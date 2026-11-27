@@ -24,4 +24,5 @@
     <string name="a11y_hero_banner">Ilustración del mundo de aprendizaje Kiani</string>
     <string name="a11y_back">Volver</string>
     <string name="a11y_send_message">Enviar mensaje al tutor IA</string>
+    <string name="nav_pet">Mascota</string>
 </resources>
