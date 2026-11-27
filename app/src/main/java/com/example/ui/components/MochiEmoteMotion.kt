@@ -76,6 +76,35 @@ internal object MochiEmoteMotion {
                 else -> EmotePose(squash=.85f*(1f-ease((t-.82f)/.18f)))
             }
         }
+        fun ease01(v:Float):Float {
+            val x=v.coerceIn(0f,1f)
+            return x*x*(3f-2f*x)
+        }
+        if (i==0) {
+            // Greeting: raise one arm, give three controlled waves and return to rest.
+            val hold=ease01(t/.19f)*(1f-ease01((t-.78f)/.22f))
+            val waving=(.75f+.16f*sin(t*6*PI).toFloat())*hold
+            return EmotePose(
+                arm=waving.coerceIn(0f,1f),leftArm=.10f*hold,
+                lean=-3f*hold,smile=hold,eyeWide=.15f*hold
+            )
+        }
+        if (i==18) {
+            // Bow: prepare, lower head/body, pause in respect, recover.
+            val down=ease01((t-.10f)/.24f)
+            val up=1f-ease01((t-.70f)/.23f)
+            val bow=down*up
+            return EmotePose(lean=17f*bow,squash=.20f*bow,
+                blink=.82f*bow,smile=.30f*bow)
+        }
+        if (i==11) {
+            // Laughter: irregular little bounces layered onto a genuine laughing face.
+            val hold=ease01(t/.16f)*(1f-ease01((t-.78f)/.22f))
+            val chuckle=kotlin.math.abs(sin(t*7*PI).toFloat())
+            return EmotePose(lift=3.8f*chuckle*hold,lean=4.5f*sin(t*4*PI).toFloat()*hold,
+                smile=hold,blink=.94f*hold,mouth=.76f*hold,
+                squash=.15f*(1f-chuckle)*hold)
+        }
         val envelope=(sin(PI*t).toFloat()*2f).coerceIn(0f,1f)
         val beat=t*c.beats
         val a=beat*2*PI
