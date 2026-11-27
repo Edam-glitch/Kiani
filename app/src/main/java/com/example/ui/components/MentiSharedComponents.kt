@@ -191,7 +191,8 @@ fun PetAvatarView(
     pet: VirtualPet?,
     size: Dp = 112.dp,
     animateFloat: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    previewHairId: String? = null
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -223,6 +224,8 @@ fun PetAvatarView(
     val wiggle = remember { Animatable(0f) }
     val pout = remember { Animatable(0f) }
     val wave = remember { Animatable(0f) }
+    val hop = remember { Animatable(0f) }
+    val compression = remember { Animatable(0f) }
     val expression = remember { Animatable(0f) }
     var activity by remember { mutableStateOf("idle") }
     var previousPet by remember { mutableStateOf(pet) }
@@ -268,6 +271,8 @@ fun PetAvatarView(
         wiggle.snapTo(0f)
         pout.snapTo(0f)
         wave.snapTo(0f)
+        hop.snapTo(0f)
+        compression.snapTo(0f)
         if (activity in listOf("surprise", "grumpy", "drawing", "car", "coloring")) {
             activity = "idle"
             expression.snapTo(0f)
@@ -275,7 +280,7 @@ fun PetAvatarView(
         if (!animateFloat || sleepy || delighted || activity != "idle") return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
-            when (Random.nextInt(9)) {
+            when (Random.nextInt(10)) {
                 0 -> {
                     glance.animateTo(if (Random.nextBoolean()) 1f else -1f, tween(350))
                     delay(700)
@@ -296,6 +301,14 @@ fun PetAvatarView(
                         wave.animateTo(1f, tween(240))
                         wave.animateTo(0f, tween(240))
                     }
+                }
+                9 -> {
+                    compression.animateTo(1f, tween(180))
+                    compression.animateTo(0f, tween(90))
+                    hop.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+                    hop.animateTo(0f, tween(280, easing = FastOutSlowInEasing))
+                    compression.animateTo(.65f, tween(90))
+                    compression.animateTo(0f, tween(230))
                 }
                 else -> {
                     if (activity == "idle") {
@@ -339,14 +352,14 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         drawOval(Brush.radialGradient(listOf(Color(0x5547374D), Color.Transparent), center = pt(50f,89f), radius = 36f*u), topLeft = pt(13f,84f), size = Size(74f*u,11f*u))
-        val lift = (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
+        val lift = hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ rotate(wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f - affection * 0.06f + (phase-.5f)*.025f, 1f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
+            withTransform({ rotate(wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f + compression.value*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f - compression.value*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             val face = expression.value.coerceIn(0f,1f)
             val excitement = if (activity == "gift" || activity == "play") face else 0f
@@ -440,6 +453,7 @@ fun PetAvatarView(
                 drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
                 drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
+            drawMochiHair(previewHairId, u, top, (phase-.5f)*.5f + wiggle.value*.6f + hop.value*.4f)
             drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             }
