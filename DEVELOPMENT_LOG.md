@@ -278,3 +278,12 @@ Repositorio: `Edam-glitch/Kiani`
 - **Reglas de Firestore (`firestore.test.js`)**: **6/6 PASS** (verificadas y desplegadas en Iteración 2; sin cambios posteriores en `firestore.rules`).
 
 
+
+## Iteración ChatGPT — registro y diagnóstico visual
+- Rama: chatgpt/correcciones-fase-1, basada en integración de diseño y backend.
+- OnboardingScreen: conservación de datos con rememberSaveable, scroll y teclado, edades 10–25 (contrato actual del backend), progreso animado, error y reintento. MainActivity y MentiViewModel conectan el resultado de guardado real.
+- LearningTestScreen: elimina total fijo de seis, distingue estimación y progreso, bloquea doble envío, conserva reintento y evita etiquetas rígidas.
+- ProfileRevealAndHatchScreen: resultados orientativos, nombre inicial aleatorio Yuls/Kiani, ceremonia recuperable y nuevo icono de mochi.
+- KianiDiagnosticUiTest: dos pruebas nuevas, aún NO ejecutadas.
+- CI anterior 46049000809: testDebugUnitTest y assembleDebug exitosos; APK publicado. Advertencia comprobada: falta google-services.json y GOOGLE_SERVICES_JSON_B64; autenticación y Firestore reales no verificados.
+- Pendientes de AI Studio: configuración Firebase/OAuth real, ampliación coherente de edades/niveles en reglas y repositorio, motor determinista y sincronización de evidencias. No fusionar hasta CI de esta rama.
