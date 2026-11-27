@@ -21,7 +21,10 @@ internal data class EmotePose(
     val heart:Float=0f,
     val wink:Float=0f,
     val tongue:Float=0f,
-    val blush:Float=0f
+    val blush:Float=0f,
+    val spin:Float=0f,
+    val leftStep:Float=0f,
+    val rightStep:Float=0f
 )
 private data class Clip(val duration:Int,val beats:Int,val height:Float,val angle:Float,val style:Int)
 private val clips=listOf(
@@ -104,6 +107,96 @@ internal object MochiEmoteMotion {
             return EmotePose(lift=3.8f*chuckle*hold,lean=4.5f*sin(t*4*PI).toFloat()*hold,
                 smile=hold,blink=.94f*hold,mouth=.76f*hold,
                 squash=.15f*(1f-chuckle)*hold)
+        }
+        // Action-specific choreography tracks. All channels return to rest at t=1.
+        // A fast eased gate prepares and settles each step while preserving the rhythm.
+        if (i in listOf(5, 6, 26, 27, 28)) {
+            val engage=ease01(t/.16f)*(1f-ease01((t-.83f)/.17f))
+            val beat=t*c.beats*2f*PI.toFloat()
+            val rhythm=sin(beat)
+            val opposite=sin(beat+PI.toFloat())
+            val bounce=kotlin.math.abs(rhythm)
+            when(i) {
+                5 -> {
+                    // Robot: alternating abrupt-but-smoothed locked shoulder positions,
+                    // with small deliberate head tilts and minimal vertical bounce.
+                    val stepIndex=floor(t*c.beats*4f).toInt()
+                    val stepFraction=(t*c.beats*4f-stepIndex).coerceIn(0f,1f)
+                    val snap=ease01(stepFraction/.32f)
+                    val start=if((stepIndex-1)%2==0) 1f else 0f
+                    val end=if(stepIndex%2==0) 1f else 0f
+                    val pose=start+(end-start)*snap
+                    return EmotePose(
+                        lean=if(stepIndex%2==0) 7f*engage else -7f*engage,
+                        shift=(if(stepIndex%2==0) 2.2f else -2.2f)*engage,
+                        leftArm=(.18f+pose*.72f)*engage,
+                        arm=(.18f+(1f-pose)*.72f)*engage,
+                        leftStep=if(stepIndex%2==0) 2.4f*engage else 0f,
+                        rightStep=if(stepIndex%2!=0) 2.4f*engage else 0f,
+                        eyeWide=.16f*engage,
+                        squash=.08f*engage
+                    )
+                }
+                6 -> {
+                    // Breakdance: crouch, floor-oriented full rotational move, rebound.
+                    val prep=ease01(t/.22f)*(1f-ease01((t-.70f)/.22f))
+                    val turn=ease01((t-.23f)/.51f)
+                    val activeTurn=when {
+                        t<.23f -> 0f
+                        t<.74f -> 360f*turn
+                        else -> 360f
+                    }
+                    return EmotePose(
+                        spin=activeTurn,
+                        lean=-12f*prep,
+                        squash=.60f*prep,
+                        lift=(2.2f+3f*bounce)*prep,
+                        arm=(.68f+.2f*bounce)*engage,
+                        leftArm=(.68f+.2f*(1f-bounce))*engage,
+                        leftStep=4f*bounce*engage,
+                        rightStep=4f*(1f-bounce)*engage,
+                        smile=.7f*engage
+                    )
+                }
+                26 -> {
+                    // Disco: alternating overhead pointer and grounded side-to-side step.
+                    return EmotePose(
+                        lean=9f*rhythm*engage,shift=5f*rhythm*engage,
+                        arm=(.25f+.75f*kotlin.math.max(0f,rhythm))*engage,
+                        leftArm=(.25f+.75f*kotlin.math.max(0f,opposite))*engage,
+                        leftStep=2.5f*kotlin.math.max(0f,opposite)*engage,
+                        rightStep=2.5f*kotlin.math.max(0f,rhythm)*engage,
+                        lift=2f*bounce*engage,smile=engage
+                    )
+                }
+                27 -> {
+                    // Salsa: two quick lateral weight transfers and an expressive pause.
+                    val stepPulse=kotlin.math.abs(sin(beat*.5f))
+                    return EmotePose(
+                        shift=7f*sin(beat*.5f)*engage,
+                        lean=-6f*sin(beat*.5f)*engage,
+                        leftStep=4f*kotlin.math.max(0f,rhythm)*engage,
+                        rightStep=4f*kotlin.math.max(0f,opposite)*engage,
+                        arm=(.27f+.35f*kotlin.math.max(0f,rhythm))*engage,
+                        leftArm=(.27f+.35f*kotlin.math.max(0f,opposite))*engage,
+                        lift=1.4f*stepPulse*engage,
+                        smile=.85f*engage
+                    )
+                }
+                28 -> {
+                    // Cumbia: smaller grounded sways and delayed alternating hand lifts.
+                    val sway=sin(beat*.5f)
+                    return EmotePose(
+                        shift=4.5f*sway*engage,
+                        lean=12f*sway*engage,
+                        leftStep=2f*kotlin.math.max(0f,opposite)*engage,
+                        rightStep=2f*kotlin.math.max(0f,rhythm)*engage,
+                        arm=(.13f+.35f*(.5f+.5f*sin(beat-.75f)))*engage,
+                        leftArm=(.13f+.35f*(.5f+.5f*sin(beat+1.8f)))*engage,
+                        lift=.8f*bounce*engage,smile=.9f*engage
+                    )
+                }
+            }
         }
         val envelope=(sin(PI*t).toFloat()*2f).coerceIn(0f,1f)
         val beat=t*c.beats
