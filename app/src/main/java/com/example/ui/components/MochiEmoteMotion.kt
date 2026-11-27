@@ -18,7 +18,10 @@ internal data class EmotePose(
     val blink:Float=0f,
     val mouth:Float=0f,
     val eyeWide:Float=0f,
-    val heart:Float=0f
+    val heart:Float=0f,
+    val wink:Float=0f,
+    val tongue:Float=0f,
+    val blush:Float=0f
 )
 private data class Clip(val duration:Int,val beats:Int,val height:Float,val angle:Float,val style:Int)
 private val clips=listOf(
@@ -103,7 +106,8 @@ internal object MochiEmoteMotion {
             else -> 0f
         }
         val openMouth = when(i) {
-            2, 11, 12, 20, 22 -> .75f*envelope
+            11, 12, 20, 22 -> .75f*envelope
+            2 -> .30f*envelope
             8 -> envelope
             else -> 0f
         }
@@ -112,6 +116,10 @@ internal object MochiEmoteMotion {
             else -> 0f
         }
         val hearts = if(i==3 || i==10) envelope else 0f
+        // A wink affects just one eyelid; tongue protrusion is not an open-mouth oval.
+        val wink = if (i==14) envelope else 0f
+        val tongue = if (i==2) envelope else 0f
+        val blush = if (i==13 || i==10) envelope else 0f
         val leftArm = when(i) {
             10, 15, 22 -> pulse*envelope
             4, 5, 6, 7, 9, 25, 26, 27, 28, 29 -> ((1f-wave)*.4f)*envelope
@@ -121,7 +129,8 @@ internal object MochiEmoteMotion {
             lift=lift*envelope,lean=lean*c.angle*envelope,shift=shift*envelope,
             squash=(anticipation+landing)*envelope,
             arm=arm*envelope,leftArm=leftArm,
-            smile=smile,blink=eyesClosed,mouth=openMouth,eyeWide=wideEyes,heart=hearts
+            smile=smile,blink=eyesClosed,mouth=openMouth,eyeWide=wideEyes,
+            heart=hearts,wink=wink,tongue=tongue,blush=blush
         )
     }
 }
