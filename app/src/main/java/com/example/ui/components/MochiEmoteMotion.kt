@@ -54,7 +54,14 @@ internal object MochiEmoteMotion {
         val a=beat*2*PI
         val wave=sin(a).toFloat()
         val pulse=abs(wave)
-        val step=sin(floor(beat*4)/4*2*PI).toFloat()
+        val quarter=beat*4
+        val cell=floor(quarter)
+        val fraction=(quarter-cell).toFloat()
+        val transition=(fraction/.22f).coerceIn(0f,1f)
+        val smooth=transition*transition*(3f-2f*transition)
+        val from=sin((cell-1)/4*2*PI).toFloat()
+        val to=sin(cell/4*2*PI).toFloat()
+        val step=from+(to-from)*smooth
         val anticipation=if(t<.15f)sin(PI*t/.15f).toFloat()*.65f else 0f
         val landing=if(t>.85f)sin(PI*(t-.85f)/.15f).toFloat()*.45f else 0f
         val lean=when(c.style){2->step;3->sin(a).toFloat();4->cos(a).toFloat();else->wave}
