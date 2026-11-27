@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
@@ -197,7 +201,8 @@ fun PetWorldScreen(
                     pet = pet,
                     room = currentRoom,
                     dialogueLoading = petDialogueLoading,
-                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") }
+                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
+                    onActivity = { action -> onCareAction(action, null) }
                 )
             }
 
@@ -263,8 +268,14 @@ private fun PetStageHeroCard(
     pet: VirtualPet,
     room: PetRoom,
     dialogueLoading: Boolean,
-    onTalk: () -> Unit
+    onTalk: () -> Unit,
+    onActivity: (String) -> Unit
 ) {
+    var activeObject by remember(room) { mutableStateOf("") }
+    LaunchedEffect(activeObject) {
+        if (activeObject.isNotEmpty()) { delay(2200); activeObject = "" }
+    }
+    val objectMotion by animateFloatAsState(if (activeObject.isEmpty()) 0f else 1f, spring(), label = "object motion")
     val scenery = rememberInfiniteTransition(label = "room scenery")
     val breeze by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
     val nextStage = PetStage.entries.firstOrNull { it.order == pet.petStage.order + 1 }
@@ -445,7 +456,29 @@ private fun PetStageHeroCard(
                         }
                     }
                 }
-                PetAvatarView(pet = pet, size = 152.dp, modifier = Modifier.padding(bottom = 12.dp))
+                PetAvatarView(pet = pet, size = 152.dp, modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .offset(x = (if(activeObject == "sleep" || activeObject == "train_gym" || activeObject == "play_park") 58f*objectMotion else 0f).dp,
+                        y = (if(activeObject == "play_park") -24f*objectMotion else 0f).dp)
+                    .rotate(if(activeObject == "sleep") 65f*objectMotion else 0f))
+                val objects = when(room) {
+                    PetRoom.CASA -> listOf("Sofá" to "hug", "Cama" to "sleep")
+                    PetRoom.HABITACION -> listOf("Cama" to "sleep")
+                    PetRoom.ESCUELA -> listOf("Pupitre" to "study_school")
+                    PetRoom.GIMNASIO -> listOf("Máquinas" to "train_gym")
+                    PetRoom.PARQUE -> listOf("Columpio" to "play_park")
+                    PetRoom.SALA_JUEGOS -> listOf("Juguetes" to "preview_play")
+                    PetRoom.TIENDA -> emptyList()
+                }
+                Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    objects.forEach { (label, action) ->
+                        FilterChip(selected = activeObject == action, enabled = activeObject.isEmpty(),
+                            onClick = {
+                                activeObject = action
+                                if(action != "preview_play") onActivity(action)
+                            }, label = { Text(label) })
+                    }
+                }
             }
             Text("Toca a ${pet.name} para darle mimos", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
