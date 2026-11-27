@@ -314,15 +314,18 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
-        val lift = (if (sleepy) phase else phase * 4f) + affection * (5f + phase * 3f) + wave.value * 2f
+        val lift = (if (sleepy) phase else phase * 4f) + affection * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ rotate(wiggle.value * 8f, pivot = pt(50f,85f)); scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
+            withTransform({ rotate(wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
+            val face = expression.value.coerceIn(0f,1f)
+            val excitement = if (activity == "gift" || activity == "play") face else 0f
+            val focus = if (activity == "coloring" || activity == "car") face else 0f
             oval(body, 9f, 58f-lift, 15f, 20f)
             oval(body, 76f, 58f-lift-wave.value*13f, 15f, 20f)
             oval(ink, 10f, top, 80f, 60f+lift)
@@ -331,7 +334,7 @@ fun PetAvatarView(
             oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
             oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
             for (x in listOf(36f,64f)) {
-                val openness = if (sleepy || activity == "sleep") 0.12f else (1f - affection * 0.87f - blink.value * 0.95f).coerceIn(0.08f,1f)
+                val openness = if (sleepy) 0.12f else if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f)
                 oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f + (if (activity == "surprise" || activity == "gift") expression.value*3f else 0f),13f*openness)
                 drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f+glance.value*3f,50.5f-lift-3.5f*openness))
                 val eye = Path().apply {
@@ -340,12 +343,22 @@ fun PetAvatarView(
                 }
                 drawPath(eye,ink.copy(alpha=affection.coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
+            if (activity == "surprise" || activity == "gift" || activity == "play") {
+                for (x in listOf(36f,64f)) {
+                    val brow = Path().apply {
+                        moveTo((x-5f)*u,(40f-lift-face*4f)*u)
+                        quadraticBezierTo(x*u,(34f-lift-face*4f)*u,(x+5f)*u,(40f-lift-face*4f)*u)
+                    }
+                    drawPath(brow,ink.copy(alpha=face),style=Stroke(width=1.8f*u,cap=StrokeCap.Round))
+                }
+            }
             if (activity == "grumpy") {
                 drawLine(ink,pt(29f,43f-lift),pt(42f,47f-lift),2f*u,StrokeCap.Round)
                 drawLine(ink,pt(58f,47f-lift),pt(71f,43f-lift),2f*u,StrokeCap.Round)
             }
             if (activity == "eat") {
-                oval(ink,44f,59f-lift,12f,3f+phase*9f)
+                oval(ink,44f+phase*2f,59f-lift,12f-phase*5f,3f+phase*9f)
+                oval(Color(0xFFF18BA8),47f+phase*2f,61f-lift+phase*3f,5f,2f+phase*2f)
                 oval(Color(0xFFF5A8B7),19f,58f-lift,14f+phase*4f,9f)
                 oval(Color(0xFFF5A8B7),65f,58f-lift,14f+phase*4f,9f)
             } else if (activity == "surprise" || activity == "gift") {
