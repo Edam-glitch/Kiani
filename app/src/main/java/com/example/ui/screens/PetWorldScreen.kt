@@ -937,60 +937,58 @@ private fun HabitacionRoomSection(
     inventory: List<InventoryItem>,
     onEquip: (InventoryItem) -> Unit
 ) {
+    val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
+    var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
+    var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
+    val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
+    val previewPet = when (preview?.category) {
+        ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
+        ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
+        ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = preview.catalogId)
+        else -> pet
+    }
+    val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
+    val equipped = when (category) {
+        ShopCategory.SKIN -> pet.equippedSkin
+        ShopCategory.ROPA -> pet.equippedOutfit
+        ShopCategory.ACCESORIO -> pet.equippedAccessory
+        else -> pet.equippedDecor
+    }
     MentiCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Habitación y colección", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                text = "Personaliza la apariencia de ${pet.name} y equipa objetos comprados con tus Points.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val equippables = inventory.filter {
-                it.category in listOf(ShopCategory.SKIN.key, ShopCategory.ROPA.key, ShopCategory.DECORACION.key, ShopCategory.ACCESORIO.key) && it.quantity > 0L
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp), contentAlignment = Alignment.Center) {
+                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
             }
-            if (equippables.isEmpty()) {
-                Text(
-                    text = "Aún no tienes skins, ropa ni decoración. Visita la Tienda para desbloquearlos estudiando.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                equippables.forEach { item ->
-                    val equippedNow = pet.equippedSkin == item.catalogId ||
-                        pet.equippedOutfit == item.catalogId ||
-                        pet.equippedDecor == item.catalogId ||
-                        pet.equippedAccessory == item.catalogId
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (equippedNow) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = if (equippedNow) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(item.category.uppercase(), style = MaterialTheme.typography.labelSmall)
-                            }
-                            OutlinedButton(
-                                onClick = { onEquip(item) },
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                if (equippedNow) {
-                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Equipado")
-                                } else {
-                                    Text("Equipar")
-                                }
-                            }
+            Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
+            Text("Vista previa provisional. No cambia tu mascota ni consume Points.", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categories.forEach { cat ->
+                    FilterChip(selected = category == cat, onClick = { category = cat; previewId = null }, label = { Text(cat.label) })
+                }
+            }
+            if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)
+            ShopCatalog.items.filter { it.category == category && !it.consumable }.forEach { item ->
+                val isOwned = owned.any { it.catalogId == item.catalogId }
+                Surface(onClick = { previewId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, fontWeight = FontWeight.Bold)
+                            Text(if (equipped == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else "₱${item.price} · No adquirido", style = MaterialTheme.typography.labelSmall)
                         }
+                        Text("Probar")
                     }
                 }
             }
+            if (preview != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { previewId = null }) { Text("Cancelar prueba") }
+                    Button(enabled = selectedOwned != null && equipped != previewId, onClick = { selectedOwned?.let(onEquip); previewId = null }) { Text("Equipar") }
+                }
+                if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
