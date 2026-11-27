@@ -256,7 +256,7 @@ fun PetWorldScreen(
                     )
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         HabitacionRoomSection(pet = pet, inventory = data.inventory, onEquip = onEquipItem)
-                        MochiAnimationPreviewLab(pet = pet)
+                        MochiAnimationPreviewLab(pet = pet, inventory = data.inventory)
                     }
                 }
             }
@@ -995,13 +995,17 @@ private fun HabitacionRoomSection(
 /** Local-only playback lab. Never grants, buys, or equips emotes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MochiAnimationPreviewLab(pet: VirtualPet) {
+private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryItem>) {
     val titles = listOf("Saludo", "Sonrisa", "Sacar lengua", "Corazones", "Baile gracioso", "Baile robot", "Breakdance", "Baile futurista", "Transformación legendaria", "Baile de constancia", "Abrazo", "Risa", "Sorpresa", "Timidez", "Guiño", "Aplauso", "Salto", "Giro", "Reverencia", "Siesta", "Bostezo", "Confeti", "Victoria", "Dibujo", "Meditación", "Baile lunar", "Baile disco", "Baile salsa", "Baile cumbia", "Baile estelar")
     var selected by rememberSaveable(pet.userId) { mutableStateOf(0) }
+    var clothingPreview by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     var replay by rememberSaveable(pet.userId) { mutableStateOf(0) }
     var scrubMode by rememberSaveable(pet.userId) { mutableStateOf(false) }
     var scrubProgress by rememberSaveable(pet.userId) { mutableStateOf(0f) }
     val emoteId = "v2_emote_" + (selected + 1).toString().padStart(2, '0')
+    val ownedClothes = inventory.filter { it.quantity > 0L && it.category == ShopCategory.ROPA.key }
+    val validClothingPreview = clothingPreview?.takeIf { id -> ownedClothes.any { it.catalogId == id } }
+    val previewPet = pet.copy(equippedOutfit = validClothingPreview ?: pet.equippedOutfit)
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Laboratorio de animaciones", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1012,7 +1016,7 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet) {
                 contentAlignment = Alignment.Center
             ) {
                 PetAvatarView(
-                    pet = pet,
+                    pet = previewPet,
                     size = 210.dp,
                     previewEmoteId = emoteId,
                     previewReplay = replay,
@@ -1021,6 +1025,22 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet) {
                 )
             }
             Text(titles[selected], style = MaterialTheme.typography.titleMedium)
+            Text("Prueba de superposición con vestuario adquirido", style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = validClothingPreview == null, onClick = { clothingPreview = null },
+                    label = { Text("Vestuario actual") }, modifier = Modifier.testTag("emote_outfit_current"))
+                ownedClothes.forEach { owned ->
+                    val outfit = ShopCatalog.items.firstOrNull { it.catalogId == owned.catalogId }
+                    FilterChip(
+                        selected = validClothingPreview == owned.catalogId,
+                        onClick = { clothingPreview = owned.catalogId },
+                        label = { Text(outfit?.name ?: owned.catalogId) },
+                        modifier = Modifier.testTag("emote_outfit_${owned.catalogId}")
+                    )
+                }
+            }
+            Text("Solo se muestran prendas de tu inventario. Esta prueba no equipa ni modifica artículos.",
+                style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Switch(checked = scrubMode, onCheckedChange = {
                     scrubMode = it
