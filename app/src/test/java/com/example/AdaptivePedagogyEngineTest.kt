@@ -205,4 +205,118 @@ class AdaptivePedagogyEngineTest {
         assertFalse(report.isStagnant)
         assertFalse(report.shouldLaunchAdaptiveMiniTest)
     }
+
+    @Test
+    fun `single low attempt never falsely triggers stagnation`() {
+        val profile = StudentProfile(userId = "u1", nickname = "Valeria", passingGrade = 3.0)
+        val topic = LearningTopic(id = "t_fis", title = "Leyes de Newton", subject = "Ciencias Naturales")
+        val singleEval = listOf(
+            EvaluationRecord(
+                topicId = "t_fis",
+                subject = "Ciencias Naturales",
+                strategyUsed = PedagogicalStrategy.COGNITIVISMO.key,
+                grade = 2.0,
+                passed = false,
+                correctCount = 1,
+                totalCount = 5,
+                hintsUsed = 4,
+                weakConcepts = listOf("Tercera ley")
+            )
+        )
+        val report = reevaluationEngine.analyzeTopicTrajectory(profile, topic, singleEval, mapOf(topic.id to topic))
+        assertFalse(report.isStagnant)
+        assertFalse(report.shouldLaunchAdaptiveMiniTest)
+    }
+
+    @Test
+    fun `retention drop and hint dependence trigger stagnation and findTopStagnationCandidate detects it`() {
+        val profile = StudentProfile(userId = "u1", nickname = "Andrés", passingGrade = 3.0)
+        val healthyTopic = LearningTopic(id = "t_lit", title = "Realismo mágico", subject = "Literatura", completedLessons = 3)
+        val strugglingTopic = LearningTopic(id = "t_ing", title = "Present Perfect", subject = "Inglés", completedLessons = 3)
+        val topics = listOf(healthyTopic, strugglingTopic)
+        val evals = listOf(
+            EvaluationRecord(
+                topicId = "t_lit",
+                subject = "Literatura",
+                strategyUsed = PedagogicalStrategy.AUSUBEL_SIGNIFICATIVO.key,
+                evaluationType = EvaluationType.QUIZ_LECCION.key,
+                grade = 4.7,
+                passed = true,
+                correctCount = 5,
+                totalCount = 5
+            ),
+            EvaluationRecord(
+                topicId = "t_ing",
+                subject = "Inglés",
+                strategyUsed = PedagogicalStrategy.CONDUCTISMO.key,
+                evaluationType = EvaluationType.REPASO_ESPACIADO.key,
+                grade = 2.4,
+                passed = false,
+                correctCount = 2,
+                totalCount = 5,
+                hintsUsed = 3,
+                weakConcepts = listOf("for vs since")
+            ),
+            EvaluationRecord(
+                topicId = "t_ing",
+                subject = "Inglés",
+                strategyUsed = PedagogicalStrategy.CONDUCTISMO.key,
+                evaluationType = EvaluationType.QUIZ_LECCION.key,
+                grade = 3.4,
+                passed = true,
+                correctCount = 3,
+                totalCount = 5,
+                hintsUsed = 3,
+                weakConcepts = listOf("for vs since")
+            )
+        )
+
+        val candidate = reevaluationEngine.findTopStagnationCandidate(profile, topics, evals)
+        assertTrue(candidate != null)
+        assertEquals("t_ing", candidate!!.topicId)
+        assertTrue(candidate.isStagnant)
+        assertTrue(candidate.shouldLaunchAdaptiveMiniTest)
+        assertTrue(candidate.retentionAverage != null && candidate.retentionAverage!! < 3.0)
+    }
+
+    @Test
+    fun `back-to-back adaptive mini-test does not loop infinitely while still recommending strategy pivot`() {
+        val profile = StudentProfile(userId = "u1", nickname = "Lucía", passingGrade = 3.0)
+        val topic = LearningTopic(id = "t_alg2", title = "Logaritmos", subject = "Álgebra", completedLessons = 2)
+        val evals = listOf(
+            // Most recent evaluation WAS already an adaptive mini-test
+            EvaluationRecord(
+                topicId = "t_alg2",
+                subject = "Álgebra",
+                strategyUsed = PedagogicalStrategy.METODO_SOCRATICO.key,
+                evaluationType = EvaluationType.MINITEST_ADAPTATIVO.key,
+                grade = 2.7,
+                passed = false,
+                correctCount = 2,
+                totalCount = 4,
+                miniTestReevaluation = true,
+                weakConcepts = listOf("Cambio de base")
+            ),
+            EvaluationRecord(
+                topicId = "t_alg2",
+                subject = "Álgebra",
+                strategyUsed = PedagogicalStrategy.CONDUCTISMO.key,
+                evaluationType = EvaluationType.QUIZ_LECCION.key,
+                grade = 2.5,
+                passed = false,
+                correctCount = 2,
+                totalCount = 5,
+                weakConcepts = listOf("Cambio de base")
+            )
+        )
+
+        val report = reevaluationEngine.analyzeTopicTrajectory(profile, topic, evals, mapOf(topic.id to topic))
+        assertTrue(report.isStagnant)
+        // Must NOT trigger another immediate mini-test loop
+        assertFalse(report.shouldLaunchAdaptiveMiniTest)
+        // Must STILL pivot away from both underperforming strategies
+        assertTrue(report.recommendedPivotStrategies.isNotEmpty())
+        assertFalse(report.recommendedPivotStrategies.first() in report.underperformingStrategies)
+    }
 }
+

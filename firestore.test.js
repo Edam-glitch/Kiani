@@ -39,9 +39,9 @@ function validProfilePayload(uid, ts = pastDate()) {
     evolutionNotice: "",
     xp: 0,
     level: 1,
-    eduCoins: 20,
-    streakDays: 1,
-    longestStreak: 1,
+    eduCoins: 0,
+    streakDays: 0,
+    longestStreak: 0,
     streakProtectors: 0,
     xpMultiplierRemaining: 0,
     extraHints: 2,
@@ -141,7 +141,7 @@ test("Owner can create, read, and partially update StudentProfile; ghost fields 
       xp: 120,
       level: 2,
       eduCoins: 65,
-      streakDays: 2,
+      streakDays: 1,
       updatedAt: pastDate(1000),
     })
   );
@@ -310,8 +310,8 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
       txType: "earn",
       amount: 15,
       reason: "Lección completada",
-      referenceKey: "lesson_topic_tutela_0",
-      balanceAfter: 35,
+      referenceKey: "tx_lesson_1",
+      balanceAfter: 15,
       createdAt: ts,
     })
   );
@@ -461,4 +461,157 @@ test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rul
     })
   );
 });
+
+test("EduCoins & streak security: rejects spoofed initial balance, inflated jumps, streak spoofing, mismatched referenceKey, and duplicate rewards", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = pastDate(6000);
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+
+  // 1. Reject creating a profile with non-zero initial EduCoins or XP
+  await assertFails(
+    userRef.set({
+      ...validProfilePayload(ALICE_UID, ts),
+      eduCoins: 500,
+    })
+  );
+  await assertFails(
+    userRef.set({
+      ...validProfilePayload(ALICE_UID, ts),
+      streakDays: 30,
+    })
+  );
+
+  // 2. Valid zero-start profile creation succeeds
+  await assertSucceeds(userRef.set(validProfilePayload(ALICE_UID, ts)));
+
+  // 3. Legitimate single-session earn (+150 coins, +120 XP, streakDays 0 -> 1) succeeds
+  await assertSucceeds(
+    userRef.update({
+      eduCoins: 150,
+      xp: 120,
+      level: 1,
+      streakDays: 1,
+      updatedAt: pastDate(3000),
+    })
+  );
+
+  // 4. Legitimate spend (150 -> 110) succeeds
+  await assertSucceeds(
+    userRef.update({
+      eduCoins: 110,
+      updatedAt: pastDate(2500),
+    })
+  );
+
+  // 5. Reject inflated EduCoins jump (+890 > 400 normal cap)
+  await assertFails(
+    userRef.update({
+      eduCoins: 1000,
+      updatedAt: pastDate(2000),
+    })
+  );
+
+  // 6. Reject inflated XP jump (+580 > 500 cap) and decreasing XP
+  await assertFails(
+    userRef.update({
+      xp: 700,
+      updatedAt: pastDate(2000),
+    })
+  );
+  await assertFails(
+    userRef.update({
+      xp: 50,
+      updatedAt: pastDate(2000),
+    })
+  );
+
+  // 7. Reject streak spoofing (jumping from 1 to 30 in a single update)
+  await assertFails(
+    userRef.update({
+      streakDays: 30,
+      claimedStreakMilestones: [30],
+      eduCoins: 710,
+      updatedAt: pastDate(1800),
+    })
+  );
+
+  // 8. Reject transaction with amount > 2500
+  const inflatedTxRef = userRef.collection("transactions").doc("tx_inflated_1");
+  await assertFails(
+    inflatedTxRef.set({
+      userId: ALICE_UID,
+      txType: "earn",
+      amount: 3000,
+      reason: "Recompensa inflada",
+      referenceKey: "tx_inflated_1",
+      balanceAfter: 3110,
+      createdAt: pastDate(1500),
+    })
+  );
+
+  // 9. Reject transaction with mismatched referenceKey != txId
+  const mismatchTxRef = userRef.collection("transactions").doc("tx_lesson_real");
+  await assertFails(
+    mismatchTxRef.set({
+      userId: ALICE_UID,
+      txType: "earn",
+      amount: 25,
+      reason: "Quiz aprobado",
+      referenceKey: "different_key",
+      balanceAfter: 135,
+      createdAt: pastDate(1500),
+    })
+  );
+
+  // 10. Deterministic transaction succeeds once and cannot be overwritten/replayed
+  const dupTxRef = userRef.collection("transactions").doc("tx_lesson_algebra_0");
+  await assertSucceeds(
+    dupTxRef.set({
+      userId: ALICE_UID,
+      txType: "earn",
+      amount: 15,
+      reason: "Lección completada",
+      referenceKey: "tx_lesson_algebra_0",
+      balanceAfter: 125,
+      createdAt: pastDate(1200),
+    })
+  );
+  await assertFails(
+    dupTxRef.set({
+      userId: ALICE_UID,
+      txType: "earn",
+      amount: 15,
+      reason: "Lección completada",
+      referenceKey: "tx_lesson_algebra_0",
+      balanceAfter: 140,
+      createdAt: pastDate(1000),
+    })
+  );
+
+  // 11. Legitimate 29 -> 30 day streak milestone (+640 coins) succeeds, and replaying 30-day bonus fails
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).update({
+      streakDays: 29,
+      claimedStreakMilestones: [7],
+    });
+  });
+  await assertSucceeds(
+    userRef.update({
+      streakDays: 30,
+      claimedStreakMilestones: [7, 30],
+      eduCoins: 750,
+      updatedAt: pastDate(800),
+    })
+  );
+  // Attempting another +640 jump now that 30 is already claimed must fail
+  await assertFails(
+    userRef.update({
+      streakDays: 31,
+      claimedStreakMilestones: [7, 30],
+      eduCoins: 1390,
+      updatedAt: pastDate(600),
+    })
+  );
+});
+
 

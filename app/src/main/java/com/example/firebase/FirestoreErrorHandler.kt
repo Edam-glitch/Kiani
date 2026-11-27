@@ -29,16 +29,15 @@ fun handleFirestoreError(
     val auth = FirebaseAuth.getInstance()
     val currentUser = auth.currentUser
 
+    // Privacy-safe diagnostics: log UID and provider IDs without exposing student email PII in Logcat
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
             put("providerId", provider.providerId)
-            put("email", provider.email)
         }
     } ?: emptyList()
 
     val authInfoJson = JSONObject().apply {
         put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))

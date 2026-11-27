@@ -80,38 +80,41 @@ class MentiViewModel(
         tag: String,
         fallbackMessage: String,
         sourceProvider: () -> Flow<T>
-    ): StateFlow<StreamSnapshot<T>> = retryTrigger
-        .flatMapLatest {
-            flow {
-                var lastKnown: T? = null
-                emit(StreamSnapshot<T>(value = null, loading = true, error = null))
-                sourceProvider()
-                    .catch { error ->
-                        val firestoreError = generateSequence(error) { it.cause }
-                            .filterIsInstance<FirebaseFirestoreException>()
-                            .firstOrNull()
-                        if (firestoreError == null && error is CancellationException) throw error
-                        val rootError = firestoreError ?: error
-                        Log.w(TAG, "Non-fatal stream error observing $tag", rootError)
-                        emit(
-                            StreamSnapshot(
-                                value = lastKnown,
-                                loading = false,
-                                error = rootError.message ?: fallbackMessage
+    ): StateFlow<StreamSnapshot<T>> {
+        // Hoisted outside flatMapLatest so retrySync() preserves last-known cached data seamlessly
+        var lastKnown: T? = null
+        return retryTrigger
+            .flatMapLatest {
+                flow {
+                    emit(StreamSnapshot(value = lastKnown, loading = lastKnown == null, error = null))
+                    sourceProvider()
+                        .catch { error ->
+                            val firestoreError = generateSequence(error) { it.cause }
+                                .filterIsInstance<FirebaseFirestoreException>()
+                                .firstOrNull()
+                            if (firestoreError == null && error is CancellationException) throw error
+                            val rootError = firestoreError ?: error
+                            Log.w(TAG, "Non-fatal stream error observing $tag", rootError)
+                            emit(
+                                StreamSnapshot(
+                                    value = lastKnown,
+                                    loading = false,
+                                    error = rootError.message ?: fallbackMessage
+                                )
                             )
-                        )
-                    }
-                    .collect { item ->
-                        lastKnown = item
-                        emit(StreamSnapshot(value = item, loading = false, error = null))
-                    }
+                        }
+                        .collect { item ->
+                            lastKnown = item
+                            emit(StreamSnapshot(value = item, loading = false, error = null))
+                        }
+                }
             }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = StreamSnapshot(loading = true)
-        )
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000L),
+                initialValue = StreamSnapshot(loading = true)
+            )
+    }
 
     private val profileState = observeResilient("profile", "No pudimos cargar tu perfil.") {
         repository.observeProfile(currentUserId)
@@ -232,7 +235,12 @@ class MentiViewModel(
                     if (transition.animationEvent is MochiAnimationEvent.WelcomeBackWarm) {
                         mochiAnimationController.dispatch(transition.animationEvent, transition.updatedPet)
                         launch {
-                            repository.persistGentlePetReturn(transition)
+                            runCatching {
+                                repository.persistGentlePetReturn(transition)
+                            }.onFailure { err ->
+                                if (err is CancellationException) throw err
+                                Log.w(TAG, "Non-fatal error persisting gentle pet return", err)
+                            }
                         }
                     }
                 }
@@ -335,6 +343,15 @@ class MentiViewModel(
                             adaptiveConfidencePercent = stepDecision.confidencePercent
                         )
                     }
+                    if (answers.isNotEmpty()) {
+                        runCatching {
+                            sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                                userId = currentUserId,
+                                answers = answers,
+                                latestInsight = question.liveInsightBanner
+                            )
+                        }
+                    }
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "Diagnostic question timed out", e)
                     _diagnosticState.update {
@@ -397,19 +414,18 @@ class MentiViewModel(
             )
         }
 
-        viewModelScope.launch {
-            runCatching {
-                sessionRecoveryStore?.saveDiagnosticCheckpoint(
-                    userId = currentUserId,
-                    answers = updatedAnswers,
-                    latestInsight = state.latestInsight
-                )
-            }
-        }
-
         if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, updatedAnswers)
         } else {
+            viewModelScope.launch {
+                runCatching {
+                    sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                        userId = currentUserId,
+                        answers = updatedAnswers,
+                        latestInsight = state.latestInsight
+                    )
+                }
+            }
             loadNextDiagnosticQuestion(
                 nickname = profile.nickname,
                 age = profile.age,

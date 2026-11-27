@@ -1,7 +1,9 @@
 package com.example.data.repository
 
 import android.util.Log
+import com.example.data.ai.AiModelFallbackPolicy
 import com.example.data.ai.AiResponseValidator
+import com.example.data.ai.GeminiModelRegistry
 import com.example.data.model.ActivityKind
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.DiagnosticAnswerRecord
@@ -28,22 +30,20 @@ import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.SubjectCurriculumCatalog
 import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerationConfig
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.mapNotNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "GeminiAiRepository"
-// Primary model: frontier reasoning + speed + cost balance without Blaze-only lock.
-private const val MODEL_NAME = "gemini-3.8-flash"
-// Ultra-fast low-cost workhorse for short playful pet reactions.
-private const val LITE_MODEL_NAME = "gemini-3.5-flash-lite"
 private const val AI_TIMEOUT_MS = 60_000L
 
 class GeminiAiRepository {
@@ -51,221 +51,193 @@ class GeminiAiRepository {
     private val approachesLegend = LearningApproach.entries.joinToString(", ") { "${it.key} (${it.title})" }
     private val strategiesLegend = PedagogicalStrategy.entries.joinToString(", ") { "${it.key} (${it.displayName})" }
 
-    // 1. Dynamic Viral Learning Test Question Model
-    private val diagnosticQuestionModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "categoryLabel" to Schema.string("Tipo de reto breve: Situación cotidiana, Reto práctico, Razonamiento, Memoria o Comprensión"),
-                "questionText" to Schema.string("Pregunta fresca, juvenil y directa en español de Colombia"),
-                "scenarioContext" to Schema.string("Mini escenario o ejercicio práctico concreto (1 a 3 frases)"),
-                "liveInsightBanner" to Schema.string("Mensaje animado y real basado exclusivamente en respuestas previas (sin inventar datos)"),
-                "options" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "id" to Schema.string(),
-                            "text" to Schema.string("Opción corta y clara"),
-                            "approachTag" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                            "correctForMiniTask" to Schema.boolean("true si resuelve correctamente el mini reto cognitivo o siempre true si es de preferencia práctica")
+    // Lazy thread-safe cache of configured GenerativeModel instances keyed by "<task>:<modelName>"
+    private val modelCache = ConcurrentHashMap<String, GenerativeModel>()
+
+    private fun getOrCreateModel(
+        cacheKey: String,
+        modelName: String,
+        config: GenerationConfig? = null
+    ): GenerativeModel = modelCache.computeIfAbsent("$cacheKey:$modelName") {
+        if (config != null) {
+            Firebase.ai.generativeModel(modelName = modelName, generationConfig = config)
+        } else {
+            Firebase.ai.generativeModel(modelName = modelName)
+        }
+    }
+
+    // --- SCHEMAS (constructed lazily, shared cleanly across primary & fallback models) ---
+
+    private val diagnosticQuestionConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "categoryLabel" to Schema.string("Tipo de reto breve: Situación cotidiana, Reto práctico, Razonamiento, Memoria o Comprensión"),
+                    "questionText" to Schema.string("Pregunta fresca, juvenil y directa en español de Colombia"),
+                    "scenarioContext" to Schema.string("Mini escenario o ejercicio práctico concreto (1 a 3 frases)"),
+                    "liveInsightBanner" to Schema.string("Mensaje animado y real basado exclusivamente en respuestas previas (sin inventar datos)"),
+                    "options" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "id" to Schema.string(),
+                                "text" to Schema.string("Opción corta y clara"),
+                                "approachTag" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                                "correctForMiniTask" to Schema.boolean("true si resuelve correctamente el mini reto cognitivo o siempre true si es de preferencia práctica")
+                            )
                         )
                     )
                 )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 2. Learning Profile Analysis Model
-    private val profileAnalysisModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "primaryApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                "secondaryApproaches" to Schema.array(Schema.enumeration(LearningApproach.entries.map { it.key })),
-                "scores" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "approach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                            "score" to Schema.integer("Puntaje de 20 a 98 basado en evidencia real")
+    private val profileAnalysisConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "primaryApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                    "secondaryApproaches" to Schema.array(Schema.enumeration(LearningApproach.entries.map { it.key })),
+                    "scores" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "approach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                                "score" to Schema.integer("Puntaje de 20 a 98 basado en evidencia real")
+                            )
                         )
-                    )
-                ),
-                "strengths" to Schema.array(Schema.string("Fortaleza educativa concreta")),
-                "strategies" to Schema.array(Schema.string("Estrategia práctica recomendada")),
-                "explanation" to Schema.string("Explicación sencilla, motivadora y sin etiquetas psicológicas rígidas"),
-                "confidencePercent" to Schema.integer("Confianza real de la evaluación entre 65 y 95")
+                    ),
+                    "strengths" to Schema.array(Schema.string("Fortaleza educativa concreta")),
+                    "strategies" to Schema.array(Schema.string("Estrategia práctica recomendada")),
+                    "explanation" to Schema.string("Explicación sencilla, motivadora y sin etiquetas psicológicas rígidas"),
+                    "confidencePercent" to Schema.integer("Confianza real de la evaluación entre 65 y 95")
+                )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 3. Multi-topic Organizer Model
-    private val topicOrganizerModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "topics" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "title" to Schema.string("Título claro y atractivo del tema"),
-                            "subject" to Schema.string("Área académica colombiana: Constitución y Civismo, Lengua Castellana, Matemáticas, Ciencias Sociales, Ciencias Naturales, Filosofía, Inglés, etc."),
-                            "summary" to Schema.string("Resumen motivador de 1-2 frases"),
-                            "recommendedApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                            "lessonTitles" to Schema.array(Schema.string("Título de micro-lección de 3-7 min (exactamente 4 lecciones progresivas)"))
+    private val topicOrganizerConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "topics" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "title" to Schema.string("Título claro y atractivo del tema"),
+                                "subject" to Schema.string("Área académica colombiana: Derecho, Literatura, Lengua Castellana, Matemáticas, Álgebra, Español, Inglés, Japonés, Ciencias Naturales, Ciencias Sociales, etc."),
+                                "summary" to Schema.string("Resumen motivador de 1-2 frases"),
+                                "recommendedApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                                "lessonTitles" to Schema.array(Schema.string("Título de micro-lección de 3-7 min (exactamente 4 lecciones progresivas)"))
+                            )
                         )
                     )
                 )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 4. Adaptive Interactive Lesson & Assessment Generator
-    private val lessonModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "lessonTitle" to Schema.string(),
-                "estimatedMinutes" to Schema.integer("Duración entre 3 y 7 minutos"),
-                "microIntroTitle" to Schema.string("Título corto del concepto clave"),
-                "microIntroBody" to Schema.string("Explicación clara y concisa (máximo 70 palabras, sin bloques largos)"),
-                "colombianExample" to Schema.string("Ejemplo real y cercano al contexto colombiano"),
-                "petEncouragement" to Schema.string("Frase breve y alegre de la mascota acompañando la clase"),
-                "activities" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "id" to Schema.string(),
-                            "kind" to Schema.enumeration(ActivityKind.entries.map { it.key }),
-                            "prompt" to Schema.string("Consigna clara de la actividad"),
-                            "contextCard" to Schema.string("Caso cotidiano, oración con espacio _____, o contexto breve"),
-                            "options" to Schema.array(Schema.string("Opciones de respuesta o pasos desordenados")),
-                            "correctAnswer" to Schema.string("Respuesta correcta exacta; para order_steps separar los pasos en orden correcto con '|'"),
-                            "matchPairs" to Schema.array(
-                                Schema.obj(
-                                    properties = mapOf(
-                                        "left" to Schema.string(),
-                                        "right" to Schema.string()
+    private val lessonConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "lessonTitle" to Schema.string(),
+                    "estimatedMinutes" to Schema.integer("Duración entre 3 y 7 minutos"),
+                    "microIntroTitle" to Schema.string("Título corto del concepto clave"),
+                    "microIntroBody" to Schema.string("Explicación clara y concisa (máximo 70 palabras, sin bloques largos)"),
+                    "colombianExample" to Schema.string("Ejemplo real y cercano al contexto colombiano"),
+                    "petEncouragement" to Schema.string("Frase breve y alegre de la mascota acompañando la clase"),
+                    "activities" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "id" to Schema.string(),
+                                "kind" to Schema.enumeration(ActivityKind.entries.map { it.key }),
+                                "prompt" to Schema.string("Consigna clara de la actividad"),
+                                "contextCard" to Schema.string("Caso cotidiano, oración con espacio _____, o contexto breve"),
+                                "options" to Schema.array(Schema.string("Opciones de respuesta o pasos desordenados")),
+                                "correctAnswer" to Schema.string("Respuesta correcta exacta; para order_steps separar los pasos en orden correcto con '|'"),
+                                "matchPairs" to Schema.array(
+                                    Schema.obj(
+                                        properties = mapOf(
+                                            "left" to Schema.string(),
+                                            "right" to Schema.string()
+                                        )
                                     )
-                                )
-                            ),
-                            "hint" to Schema.string("Pista pedagógica sin regalar la respuesta"),
-                            "explanation" to Schema.string("Explicación breve e inmediata del porqué"),
-                            "alternativeExample" to Schema.string("Otro ejemplo sencillo en caso de que el estudiante no comprenda")
+                                ),
+                                "hint" to Schema.string("Pista pedagógica sin regalar la respuesta"),
+                                "explanation" to Schema.string("Explicación breve e inmediata del porqué"),
+                                "alternativeExample" to Schema.string("Otro ejemplo sencillo en caso de que el estudiante no comprenda")
+                            )
                         )
                     )
                 )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 5. Open Answer Evaluator
-    private val openAnswerModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "understood" to Schema.boolean(),
-                "scoreOutOfFive" to Schema.double("Nota justa entre 0.0 y 5.0 según comprensión real"),
-                "feedback" to Schema.string("Retroalimentación empática, precisa y constructiva"),
-                "improvementTip" to Schema.string("Consejo puntual para afianzar el concepto"),
-                "alternativeExample" to Schema.string("Nuevo ejemplo cotidiano colombiano para reforzar")
+    private val openAnswerConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "understood" to Schema.boolean(),
+                    "scoreOutOfFive" to Schema.double("Nota justa entre 0.0 y 5.0 según comprensión real"),
+                    "feedback" to Schema.string("Retroalimentación empática, precisa y constructiva"),
+                    "improvementTip" to Schema.string("Consejo puntual para afianzar el concepto"),
+                    "alternativeExample" to Schema.string("Nuevo ejemplo cotidiano colombiano para reforzar")
+                )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 6. Adaptive Minigame Generator
-    private val minigameModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "title" to Schema.string("Nombre divertido del minijuego"),
-                "gameModeLabel" to Schema.string("Tipo de minijuego adaptado al enfoque"),
-                "storyIntro" to Schema.string("Introducción breve donde participa la mascota virtual del estudiante"),
-                "rounds" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "prompt" to Schema.string("Situación o reto de la ronda integrando el tema académico"),
-                            "petActionCue" to Schema.string("Acción o frase de la mascota en esta ronda"),
-                            "options" to Schema.array(Schema.string("3 o 4 decisiones/respuestas posibles")),
-                            "correctOption" to Schema.string("Opción exactamente igual a una de options"),
-                            "feedbackWin" to Schema.string("Celebración y explicación breve al acertar"),
-                            "feedbackTryAgain" to Schema.string("Explicación amigable si se equivoca")
+    private val minigameConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "title" to Schema.string("Nombre divertido del minijuego"),
+                    "gameModeLabel" to Schema.string("Tipo de minijuego adaptado al enfoque"),
+                    "storyIntro" to Schema.string("Introducción breve donde participa la mascota virtual del estudiante"),
+                    "rounds" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "prompt" to Schema.string("Situación o reto de la ronda integrando el tema académico"),
+                                "petActionCue" to Schema.string("Acción o frase de la mascota en esta ronda"),
+                                "options" to Schema.array(Schema.string("3 o 4 decisiones/respuestas posibles")),
+                                "correctOption" to Schema.string("Opción exactamente igual a una de options"),
+                                "feedbackWin" to Schema.string("Celebración y explicación breve al acertar"),
+                                "feedbackTryAgain" to Schema.string("Explicación amigable si se equivoca")
+                            )
                         )
                     )
                 )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 7. Adaptive Evolution Evaluator
-    private val evolutionModel by lazy {
-        val schema = Schema.obj(
-            properties = mapOf(
-                "evolved" to Schema.boolean("true solo si hay evidencia real de mejora con otro enfoque"),
-                "newPrimaryApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                "scores" to Schema.array(
-                    Schema.obj(
-                        properties = mapOf(
-                            "approach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
-                            "score" to Schema.integer("Puntaje actualizado 15..99")
+    private val evolutionConfig by lazy {
+        generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = Schema.obj(
+                properties = mapOf(
+                    "evolved" to Schema.boolean("true solo si hay evidencia real de mejora con otro enfoque"),
+                    "newPrimaryApproach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                    "scores" to Schema.array(
+                        Schema.obj(
+                            properties = mapOf(
+                                "approach" to Schema.enumeration(LearningApproach.entries.map { it.key }),
+                                "score" to Schema.integer("Puntaje actualizado 15..99")
+                            )
                         )
-                    )
-                ),
-                "noticeMessage" to Schema.string("Notificación motivadora solo si evolved=true, ej: '¡Tu perfil está evolucionando! Hemos descubierto que también aprendes muy bien resolviendo problemas.'")
+                    ),
+                    "noticeMessage" to Schema.string("Notificación motivadora solo si evolved=true")
+                )
             )
-        )
-        Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = schema
-            }
-        )
+        }
     }
 
-    // 8. Conversational Socratic Tutor Model (gemini-3.8-flash)
-    private val tutorModel by lazy {
-        Firebase.ai.generativeModel(modelName = MODEL_NAME)
-    }
-
-    // 9. Fast Low-Cost Pet Dialogue Model (gemini-3.5-flash-lite)
-    private val petDialogueModel by lazy {
-        Firebase.ai.generativeModel(modelName = LITE_MODEL_NAME)
-    }
-
-    // --- METHODS ---
+    // --- METHODS (ALL PROTECTED BY AUTOMATIC MODEL FALLBACK & VALIDATION) ---
 
     suspend fun generateNextDiagnosticQuestion(
         nickname: String,
@@ -284,7 +256,6 @@ class GeminiAiRepository {
                 "- Paso ${it.stepIndex + 1} (${it.categoryLabel}): pregunta='${it.questionText.take(100)}' | eligió='${it.selectedOptionText}' [enfoque=${it.approachTag}, resolvióBien=${it.solvedCorrectly}]"
             }
         }
-
         val targetStrategies = stepDecision.targetStrategiesToProbe.joinToString(", ") { it.displayName }
 
         val prompt = """
@@ -308,10 +279,14 @@ class GeminiAiRepository {
               * Pasos siguientes: comenta una señal real observada en las respuestas previas.
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                diagnosticQuestionModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "diagnostic_question",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("diagnostic_question", modelName, diagnosticQuestionConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val optionsArr = json.getJSONArray("options")
             val options = (0 until optionsArr.length()).map { i ->
@@ -333,11 +308,6 @@ class GeminiAiRepository {
                 options = options
             )
             AiResponseValidator.validateDiagnosticQuestion(rawQuestion)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error generating diagnostic question", e)
-            throw e
         }
     }
 
@@ -366,10 +336,14 @@ class GeminiAiRepository {
             - Redacta explanation en tono cercano aclarando explícitamente que este perfil evoluciona con la práctica y puede variar según la materia (Derecho, Matemáticas, Literatura, Idiomas, Ciencias, etc.).
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                profileAnalysisModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "profile_analysis",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("profile_analysis", modelName, profileAnalysisConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val scoresMap = mutableMapOf<String, Long>()
             val scoresArr = json.optJSONArray("scores") ?: JSONArray()
@@ -389,11 +363,6 @@ class GeminiAiRepository {
                 confidencePercent = json.optLong("confidencePercent", 82L).coerceIn(60L, 96L)
             )
             AiResponseValidator.validateProfileAnalysis(raw)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error analyzing learning profile", e)
-            throw e
         }
     }
 
@@ -427,10 +396,14 @@ class GeminiAiRepository {
             - Asegura precisión académica (Constitución Política de Colombia 1991, RAE, álgebra/matemáticas, gramática inglesa/japonesa con kana+romaji, ciencias).
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                topicOrganizerModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "topic_organizer",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("topic_organizer", modelName, topicOrganizerConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val arr = json.getJSONArray("topics")
             val drafts = (0 until arr.length()).map { i ->
@@ -444,11 +417,6 @@ class GeminiAiRepository {
                 )
             }
             AiResponseValidator.validateTopicDrafts(drafts)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error organizing topics", e)
-            throw e
         }
     }
 
@@ -521,10 +489,14 @@ class GeminiAiRepository {
             - Incluye SIEMPRE hint (andamiaje sin regalar la respuesta), explanation y alternativeExample útiles.
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                lessonModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "adaptive_lesson",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("adaptive_lesson", modelName, lessonConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val activitiesArr = json.getJSONArray("activities")
             val activities = (0 until activitiesArr.length()).map { i ->
@@ -566,11 +538,6 @@ class GeminiAiRepository {
                 activities = activities
             )
             AiResponseValidator.validateLesson(rawLesson)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error generating adaptive lesson", e)
-            throw e
         }
     }
 
@@ -594,10 +561,14 @@ class GeminiAiRepository {
             Da retroalimentación empática, explica cualquier error sin regañar y ofrece una analogía o ejemplo cotidiano alternativo si le faltó precisión.
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                openAnswerModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "open_answer",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("open_answer", modelName, openAnswerConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
             val rawGrade = OpenAnswerGrade(
@@ -608,11 +579,6 @@ class GeminiAiRepository {
                 alternativeExample = json.optString("alternativeExample", "")
             )
             AiResponseValidator.validateOpenAnswerGrade(rawGrade, profile.passingGrade)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error evaluating open answer", e)
-            throw e
         }
     }
 
@@ -639,10 +605,14 @@ class GeminiAiRepository {
             - Cada ronda debe tener 3 o 4 opciones distintas y correctOption DEBE coincidir textualmente con una de las opciones.
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                minigameModel.generateContent(prompt)
-            }
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "adaptive_minigame",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("adaptive_minigame", modelName, minigameConfig)
+            val response = model.generateContent(prompt)
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val roundsArr = json.getJSONArray("rounds")
             val rounds = (0 until roundsArr.length()).map { i ->
@@ -668,11 +638,6 @@ class GeminiAiRepository {
                 rounds = rounds
             )
             AiResponseValidator.validateMinigame(rawGame)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error generating adaptive minigame", e)
-            throw e
         }
     }
 
@@ -681,11 +646,12 @@ class GeminiAiRepository {
         recentEvaluations: List<EvaluationRecord>
     ): ProfileEvolutionResult? {
         if (recentEvaluations.size < 2) return null
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val evalSummary = recentEvaluations.take(10).joinToString("\n") {
-            "- Tema='${it.topicTitle}', Tipo=${it.evaluationType}, Enfoque=${it.approachUsed}, Nota=${it.grade}/5.0, Aprobado=${it.passed}"
+            "- Tema='${it.topicTitle}', Tipo=${it.evaluationType}, Enfoque=${it.approachUsed}, Estrategia=${it.strategyUsed}, Nota=${it.grade}/5.0, Aprobado=${it.passed}"
         }
         val prompt = """
-            Evalúa si el perfil de aprendizaje de ${profile.nickname} debe evolucionar con base en su historial REAL de rendimiento.
+            Evalúa si el perfil de aprendizaje de $safeNick debe evolucionar con base en su historial REAL de rendimiento.
             Enfoque predominante actual: ${profile.primaryApproach}
             Puntajes actuales: ${profile.approachScores}
             Historial de evaluaciones recientes:
@@ -694,32 +660,38 @@ class GeminiAiRepository {
             Reglas:
             - No asumas que responder rápido significa aprender mejor; evalúa comprensión real (notas y retención en repasos/exámenes).
             - Un estudiante puede tener múltiples enfoques fuertes al mismo tiempo.
-            - Si detectas evidencia real de que destaca en otro enfoque o consolida una nueva fortaleza, pon evolved=true y redacta un noticeMessage motivador (ej: "¡Tu perfil está evolucionando! Hemos descubierto que también aprendes muy bien resolviendo problemas.").
+            - Si detectas evidencia real de que destaca en otro enfoque o consolida una nueva fortaleza, pon evolved=true y redacta un noticeMessage motivador.
             - Si aún no hay cambio significativo, pon evolved=false y actualiza suavemente los puntajes reflejando el historial.
         """.trimIndent()
 
         return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                evolutionModel.generateContent(prompt)
+            AiModelFallbackPolicy.executeWithFallback(
+                operationName = "profile_evolution",
+                primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+                fallbackModel = GeminiModelRegistry.FAST_LITE,
+                timeoutMs = AI_TIMEOUT_MS
+            ) { modelName ->
+                val model = getOrCreateModel("profile_evolution", modelName, evolutionConfig)
+                val response = model.generateContent(prompt)
+                val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+                val scoresMap = mutableMapOf<String, Long>()
+                val arr = json.optJSONArray("scores") ?: JSONArray()
+                for (i in 0 until arr.length()) {
+                    val item = arr.getJSONObject(i)
+                    scoresMap[LearningApproach.fromKey(item.optString("approach")).key] =
+                        item.optLong("score", 60L).coerceIn(15L, 99L)
+                }
+                ProfileEvolutionResult(
+                    evolved = json.optBoolean("evolved", false),
+                    newPrimaryApproach = LearningApproach.fromKey(json.optString("newPrimaryApproach", profile.primaryApproach)).key,
+                    updatedScores = scoresMap,
+                    noticeMessage = json.optString("noticeMessage", "")
+                )
             }
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
-            val scoresMap = mutableMapOf<String, Long>()
-            val arr = json.optJSONArray("scores") ?: JSONArray()
-            for (i in 0 until arr.length()) {
-                val item = arr.getJSONObject(i)
-                scoresMap[LearningApproach.fromKey(item.optString("approach")).key] =
-                    item.optLong("score", 60L).coerceIn(15L, 99L)
-            }
-            ProfileEvolutionResult(
-                evolved = json.optBoolean("evolved", false),
-                newPrimaryApproach = LearningApproach.fromKey(json.optString("newPrimaryApproach", profile.primaryApproach)).key,
-                updatedScores = scoresMap,
-                noticeMessage = json.optString("noticeMessage", "")
-            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Error evaluating adaptive evolution", e)
+            Log.e(TAG, "Error evaluating adaptive evolution across primary and fallback models", e)
             null
         }
     }
@@ -745,17 +717,17 @@ class GeminiAiRepository {
             Regla clave: NUNCA hagas sentir culpable al estudiante por ausentarse ni por equivocarse.
         """.trimIndent()
 
-        return try {
-            val response = withTimeout(AI_TIMEOUT_MS) {
-                petDialogueModel.generateContent(prompt)
-            }
+        // Pet dialogue starts on fast/low-cost gemini-3.5-flash-lite and falls back to gemini-3.8-flash if needed
+        return AiModelFallbackPolicy.executeWithFallback(
+            operationName = "pet_dialogue",
+            primaryModel = GeminiModelRegistry.FAST_LITE,
+            fallbackModel = GeminiModelRegistry.PRIMARY_FLASH,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("pet_dialogue", modelName, null)
+            val response = model.generateContent(prompt)
             response.text?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
                 ?: "¡Hoy es un gran día para aprender juntos!"
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error generating pet dialogue", e)
-            throw e
         }
     }
 
@@ -766,7 +738,7 @@ class GeminiAiRepository {
         history: List<TutorMessage>,
         userQuestion: String,
         topicContext: String
-    ): Flow<String> = flow {
+    ): Flow<String> {
         val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val safeQuestion = PrivacySanitizer.redactPersonalData(userQuestion)
         val approach = LearningApproach.fromKey(profile.primaryApproach)
@@ -801,19 +773,21 @@ class GeminiAiRepository {
             }
         }
 
-        val chat = tutorModel.startChat(
-            history = listOf(
-                content("user") { text(systemInstruction) },
-                content("model") { text("¡Entendido! Acompañaré a $safeNick con claridad, preguntas socráticas y ejemplos adaptados a cada materia.") }
-            ) + recentHistory
-        )
-
-        withTimeout(AI_TIMEOUT_MS) {
-            chat.sendMessageStream(safeQuestion).collect { chunk ->
-                val text = chunk.text.orEmpty()
-                if (text.isNotEmpty()) {
-                    emit(text)
-                }
+        return AiModelFallbackPolicy.streamWithFallback(
+            operationName = "tutor_stream",
+            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
+            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            timeoutMs = AI_TIMEOUT_MS
+        ) { modelName ->
+            val model = getOrCreateModel("tutor_chat", modelName, null)
+            val chat = model.startChat(
+                history = listOf(
+                    content("user") { text(systemInstruction) },
+                    content("model") { text("¡Entendido! Acompañaré a $safeNick con claridad, preguntas socráticas y ejemplos adaptados a cada materia.") }
+                ) + recentHistory
+            )
+            chat.sendMessageStream(safeQuestion).mapNotNull { chunk ->
+                chunk.text?.takeIf { it.isNotEmpty() }
             }
         }
     }
@@ -821,7 +795,7 @@ class GeminiAiRepository {
     private fun JSONArray?.toStringList(): List<String> {
         if (this == null) return emptyList()
         return (0 until length()).mapNotNull { idx ->
-            optString(idx)?.takeIf { it.isNotBlank() }
+            optString(idx)?.trim()?.takeIf { it.isNotBlank() }
         }
     }
 }

@@ -80,6 +80,30 @@ service cloud.firestore {
              (!('stagnationAlertTopicId' in data) || (data.stagnationAlertTopicId is string && data.stagnationAlertTopicId.size() <= 128));
     }
 
+    function isValidGamificationDelta(next, prev) {
+      return next.streakDays <= prev.streakDays + 1 &&
+             next.xp >= prev.xp &&
+             next.xp - prev.xp <= 500 &&
+             (
+               next.eduCoins - prev.eduCoins <= 400 ||
+               (next.streakDays >= 30 &&
+                !(30 in prev.get('claimedStreakMilestones', [])) &&
+                (30 in next.get('claimedStreakMilestones', [])) &&
+                next.eduCoins - prev.eduCoins <= 800) ||
+               (next.streakDays >= 100 &&
+                !(100 in prev.get('claimedStreakMilestones', [])) &&
+                (100 in next.get('claimedStreakMilestones', [])) &&
+                next.eduCoins - prev.eduCoins <= 2800)
+             );
+    }
+
+    function isAllowedProfileAction(diffKeys, next, prev) {
+      return diffKeys.hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'dailyGoalLessons', 'passingGrade', 'updatedAt']) ||
+             diffKeys.hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) ||
+             (diffKeys.hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) &&
+              isValidGamificationDelta(next, prev));
+    }
+
     function isValidVirtualPet(data, userId) {
       return data.userId == userId &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
@@ -150,12 +174,12 @@ service cloud.firestore {
              (!('weakConcepts' in data) || isBoundedStringList(data.weakConcepts, 10));
     }
 
-    function isValidCoinTransaction(data, userId) {
+    function isValidCoinTransaction(data, userId, txId) {
       return data.userId == userId &&
              data.txType in ['earn', 'spend'] &&
-             data.amount is int && data.amount >= 1 && data.amount <= 10000 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 2500 &&
              data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 140 &&
-             data.referenceKey is string && data.referenceKey.size() >= 1 && data.referenceKey.size() <= 140 &&
+             data.referenceKey is string && data.referenceKey == txId && data.referenceKey.size() >= 1 && data.referenceKey.size() <= 140 &&
              data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000;
     }
 
@@ -185,23 +209,25 @@ service cloud.firestore {
                        isValidId(userId) &&
                        incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'xp', 'level', 'eduCoins', 'streakDays', 'passingGrade', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt']) &&
+                       incoming().eduCoins == 0 &&
+                       incoming().xp == 0 &&
+                       incoming().level == 1 &&
+                       incoming().streakDays == 0 &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isValidStudentProfile(incoming(), userId);
 
       allow update: if isOwner(userId) &&
                        isValidId(userId) &&
-                       isValidStudentProfile(incoming(), userId) &&
-                       incoming().userId == existing().userId &&
-                       incoming().createdAt == existing().createdAt &&
-                       isValidTimestamp(incoming().updatedAt) && (
-                         // Action 1: Update onboarding / settings / profile info
-                         incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'dailyGoalLessons', 'passingGrade', 'updatedAt']) ||
-                         // Action 2: Update adaptive learning profile & evolution
-                         incoming().diff(existing()).affectedKeys().hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) ||
-                         // Action 3: Update gamification, streaks, EduCoins, missions & adaptive pedagogy maps
-                         incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt'])
-                       );
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       isValidTimestamp(request.resource.data.updatedAt) &&
+                       isAllowedProfileAction(
+                         request.resource.data.diff(resource.data).affectedKeys(),
+                         request.resource.data,
+                         resource.data
+                       ) &&
+                       isValidStudentProfile(request.resource.data, userId);
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -290,7 +316,7 @@ service cloud.firestore {
                          incoming().keys().hasAll(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
                          incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
                          isValidTimestamp(incoming().createdAt) &&
-                         isValidCoinTransaction(incoming(), userId);
+                         isValidCoinTransaction(incoming(), userId, txId);
 
         // Ledger records are immutable to prevent duplicate or tampered coin entries
         allow update: if false;

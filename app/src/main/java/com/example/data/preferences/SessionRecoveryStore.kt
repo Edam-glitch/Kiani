@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.DiagnosticAnswerRecord
+import com.example.data.model.LearningApproach
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,22 +33,32 @@ class SessionRecoveryStore(private val context: Context) {
         latestInsight: String
     ) {
         if (userId.isBlank()) return
+        val sanitized = answers
+            .filter { it.stepIndex in 0..11 }
+            .distinctBy { it.stepIndex }
+            .sortedBy { it.stepIndex }
+            .take(12)
+        if (sanitized.isEmpty()) {
+            clearDiagnosticCheckpoint()
+            return
+        }
+
         val arr = JSONArray()
-        answers.forEach { record ->
+        sanitized.forEach { record ->
             arr.put(
                 JSONObject().apply {
                     put("stepIndex", record.stepIndex)
-                    put("categoryLabel", record.categoryLabel)
-                    put("questionText", record.questionText)
-                    put("selectedOptionText", record.selectedOptionText)
-                    put("approachTag", record.approachTag)
+                    put("categoryLabel", record.categoryLabel.take(60))
+                    put("questionText", record.questionText.take(420))
+                    put("selectedOptionText", record.selectedOptionText.take(220))
+                    put("approachTag", LearningApproach.fromKey(record.approachTag).key)
                     put("solvedCorrectly", record.solvedCorrectly)
                 }
             )
         }
         val payload = JSONObject().apply {
             put("userId", userId)
-            put("latestInsight", latestInsight)
+            put("latestInsight", latestInsight.take(240))
             put("answers", arr)
         }.toString()
 
@@ -63,22 +74,28 @@ class SessionRecoveryStore(private val context: Context) {
             val obj = JSONObject(raw)
             if (obj.optString("userId") != userId) return null
             val arr = obj.optJSONArray("answers") ?: JSONArray()
-            val answers = (0 until arr.length()).map { i ->
-                val item = arr.getJSONObject(i)
+            val answers = (0 until arr.length()).mapNotNull { i ->
+                val item = arr.optJSONObject(i) ?: return@mapNotNull null
+                val step = item.optInt("stepIndex", -1)
+                if (step !in 0..11) return@mapNotNull null
                 DiagnosticAnswerRecord(
-                    stepIndex = item.getInt("stepIndex"),
-                    categoryLabel = item.optString("categoryLabel", ""),
-                    questionText = item.optString("questionText", ""),
-                    selectedOptionText = item.optString("selectedOptionText", ""),
-                    approachTag = item.optString("approachTag", ""),
+                    stepIndex = step,
+                    categoryLabel = item.optString("categoryLabel", "Reto adaptativo").take(60),
+                    questionText = item.optString("questionText", "").take(420),
+                    selectedOptionText = item.optString("selectedOptionText", "").take(220),
+                    approachTag = LearningApproach.fromKey(item.optString("approachTag")).key,
                     solvedCorrectly = item.optBoolean("solvedCorrectly", true)
                 )
-            }.distinctBy { it.stepIndex }.sortedBy { it.stepIndex }
+            }
+                .distinctBy { it.stepIndex }
+                .sortedBy { it.stepIndex }
+                .take(12)
+
             if (answers.isEmpty()) return null
             DiagnosticRecoverySnapshot(
                 userId = userId,
                 answers = answers,
-                latestInsight = obj.optString("latestInsight", "")
+                latestInsight = obj.optString("latestInsight", "").take(240)
             )
         }.getOrNull()
     }

@@ -20,6 +20,8 @@ import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
+import com.example.data.resilience.EduCoinLedgerGuard
+import com.example.data.resilience.PendingCoinReward
 import com.example.data.security.PrivacySanitizer
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.SubjectCurriculumCatalog
@@ -754,93 +756,52 @@ class MentiFirestoreRepository(
                     ).await()
             }
 
-            // 3. Anti-farming EduCoins & XP computation with deterministic transaction ledger
+            // 3. Anti-farming EduCoins, Streak, XP & Profile commit inside ONE atomic Firestore transaction
             val today = todayDateString()
             val yesterday = yesterdayDateString()
-            val rewardDetails = mutableListOf<String>()
-            var totalCoinsToAdd = 0L
-            val pendingTxs = mutableListOf<Triple<String, Long, String>>() // (refKey, amount, reason)
+            val candidateRewards = mutableListOf<PendingCoinReward>()
 
-            suspend fun tryAddReward(refKey: String, amount: Long, reason: String) {
+            fun enqueueReward(refKey: String, amount: Long, reason: String) {
                 if (amount <= 0L) return
-                val txId = sanitizeDocId("tx_$refKey")
-                val txRef = db.collection("users").document(uid).collection("transactions").document(txId)
-                // Deduplicate against ledger so repeating easy lessons or double taps cannot farm coins
-                val exists = txRef.get().await().exists()
-                if (!exists) {
-                    totalCoinsToAdd += amount
-                    pendingTxs.add(Triple(txId, amount, reason))
-                    rewardDetails.add("+$amount EduCoins · $reason")
-                }
+                candidateRewards.add(
+                    PendingCoinReward(
+                        txId = EduCoinLedgerGuard.deterministicTxId(refKey),
+                        amount = amount,
+                        reason = reason
+                    )
+                )
             }
 
             if (passed) {
                 when (evaluationType) {
                     EvaluationType.QUIZ_LECCION -> {
-                        tryAddReward(
-                            "lesson_${topicId}_${lessonIndex}",
-                            EduCoinRewards.COMPLETE_LESSON,
-                            "Lección completada"
-                        )
-                        tryAddReward(
-                            "quiz_${topicId}_${lessonIndex}_${today}",
-                            EduCoinRewards.PASS_QUIZ,
-                            "Quiz aprobado"
-                        )
+                        enqueueReward("lesson_${topicId}_${lessonIndex}", EduCoinRewards.COMPLETE_LESSON, "Lección completada")
+                        enqueueReward("quiz_${topicId}_${lessonIndex}_${today}", EduCoinRewards.PASS_QUIZ, "Quiz aprobado")
                     }
                     EvaluationType.EXAMEN_TEMA, EvaluationType.SEMANAL, EvaluationType.ACUMULATIVO -> {
-                        tryAddReward(
-                            "exam_${topicId}_${evaluationType.key}_${today}",
-                            EduCoinRewards.PASS_QUIZ,
-                            "${evaluationType.label} aprobado"
-                        )
+                        enqueueReward("exam_${topicId}_${evaluationType.key}_${today}", EduCoinRewards.PASS_QUIZ, "${evaluationType.label} aprobado")
                     }
                     EvaluationType.EXAMEN_SORPRESA -> {
-                        tryAddReward(
-                            "surprise_${topicId}_${today}",
-                            EduCoinRewards.PASS_SURPRISE_EXAM,
-                            "Examen sorpresa aprobado"
-                        )
+                        enqueueReward("surprise_${topicId}_${today}", EduCoinRewards.PASS_SURPRISE_EXAM, "Examen sorpresa aprobado")
                     }
                     EvaluationType.REPASO_ESPACIADO -> {
-                        tryAddReward(
-                            "recall_${topicId}_${today}",
-                            EduCoinRewards.RECALL_OLD_TOPIC,
-                            "Recordaste un tema anterior"
-                        )
+                        enqueueReward("recall_${topicId}_${today}", EduCoinRewards.RECALL_OLD_TOPIC, "Recordaste un tema anterior")
                     }
                     EvaluationType.MINIJUEGO -> {
-                        tryAddReward(
-                            "minigame_${topicId}_${today}",
-                            EduCoinRewards.COMPLETE_LESSON,
-                            "Minijuego educativo completado"
-                        )
+                        enqueueReward("minigame_${topicId}_${today}", EduCoinRewards.COMPLETE_LESSON, "Minijuego educativo completado")
                     }
                     EvaluationType.MINITEST_ADAPTATIVO -> {
-                        tryAddReward(
-                            "minitest_${topicId}_${today}",
-                            EduCoinRewards.RECALL_OLD_TOPIC,
-                            "Minitest adaptativo superado"
-                        )
+                        enqueueReward("minitest_${topicId}_${today}", EduCoinRewards.RECALL_OLD_TOPIC, "Minitest adaptativo superado")
                     }
                 }
-
                 if (awardedFirstLessonBonus) {
-                    tryAddReward(
-                        "new_topic_first_${topicId}",
-                        EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS,
-                        "Primera lección de tema nuevo"
-                    )
+                    enqueueReward("new_topic_first_${topicId}", EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS, "Primera lección de tema nuevo")
                 }
                 if (awardedTopicCompletionBonus) {
-                    tryAddReward(
-                        "topic_complete_${topicId}",
-                        EduCoinRewards.COMPLETE_TOPIC,
-                        "Tema académico completado"
-                    )
+                    enqueueReward("topic_complete_${topicId}", EduCoinRewards.COMPLETE_TOPIC, "Tema académico completado")
                 }
                 if (safeGrade >= 4.5) {
-                    tryAddReward(
+                    enqueueReward(
                         "outstanding_${topicId}_${evaluationType.key}_${today}",
                         EduCoinRewards.OUTSTANDING_GRADE_BONUS,
                         "Calificación sobresaliente (${String.format(Locale.US, "%.1f", safeGrade)})"
@@ -848,148 +809,223 @@ class MentiFirestoreRepository(
                 }
             }
 
-            // 4. Streak & Daily Missions (significant academic activity updates streak!)
-            var newStreak = profile.streakDays
-            var newLongest = profile.longestStreak
-            var newProtectors = profile.streakProtectors
-            val updatedActiveDates = (profile.activeDates + today).distinct().takeLast(365)
-            val newDailyLessons = if (profile.lastActiveDate == today) {
-                profile.dailyLessonsCompleted + 1L
-            } else {
-                1L
+            // Conditional daily streak & mission deterministic candidates (evaluated against live profile inside tx)
+            val dailyStreakTxId = EduCoinLedgerGuard.deterministicTxId("streak_day_${today}")
+            val streak7TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_7")
+            val streak30TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_30")
+            val streak100TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_100")
+            val missionLessonTxId = EduCoinLedgerGuard.deterministicTxId("mission_mision_leccion_${today}")
+            val missionReviewTxId = EduCoinLedgerGuard.deterministicTxId("mission_mision_tutor_o_repaso_${today}")
+
+            val allCandidateTxIds = (candidateRewards.map { it.txId } +
+                listOf(dailyStreakTxId, streak7TxId, streak30TxId, streak100TxId, missionLessonTxId, missionReviewTxId))
+                .distinct()
+
+            val userRef = db.collection("users").document(uid)
+            val txRefs = allCandidateTxIds.associateWith { txId ->
+                userRef.collection("transactions").document(txId)
             }
 
-            if (profile.lastActiveDate != today) {
-                newStreak = when {
-                    profile.lastActiveDate == yesterday -> profile.streakDays + 1L
-                    profile.lastActiveDate.isNotBlank() && profile.streakProtectors > 0L -> {
-                        newProtectors -= 1L
-                        profile.streakDays + 1L
+            data class AtomicCreditResult(
+                val coinsEarned: Long,
+                val xpEarned: Long,
+                val rewardDetails: List<String>,
+                val streakUpdatedTo: Long,
+                val badgesAfter: List<String>
+            )
+
+            val atomicResult = db.runTransaction { tx ->
+                // PHASE A: Read ALL documents first (Firestore transaction requirement)
+                val liveUserSnap = tx.get(userRef)
+                val existingTxIds = txRefs.entries
+                    .filter { (_, ref) -> tx.get(ref).exists() }
+                    .map { it.key }
+                    .toSet()
+
+                val liveCoins = liveUserSnap.getLong("eduCoins") ?: profile.eduCoins
+                val liveXp = liveUserSnap.getLong("xp") ?: profile.xp
+                val liveStreak = liveUserSnap.getLong("streakDays") ?: profile.streakDays
+                val liveLongest = liveUserSnap.getLong("longestStreak") ?: profile.longestStreak
+                val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
+                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
+                val liveLastActive = liveUserSnap.getString("lastActiveDate") ?: profile.lastActiveDate
+                val liveDailyLessons = liveUserSnap.getLong("dailyLessonsCompleted") ?: profile.dailyLessonsCompleted
+                @Suppress("UNCHECKED_CAST")
+                val liveActiveDates = (liveUserSnap.get("activeDates") as? List<String>) ?: profile.activeDates
+                @Suppress("UNCHECKED_CAST")
+                val liveBadges = ((liveUserSnap.get("unlockedBadges") as? List<String>) ?: profile.unlockedBadges).toMutableList()
+                @Suppress("UNCHECKED_CAST")
+                val liveClaimedMilestones = ((liveUserSnap.get("claimedStreakMilestones") as? List<Number>)?.map { it.toLong() }
+                    ?: profile.claimedStreakMilestones).toMutableList()
+                val liveMissionDate = liveUserSnap.getString("completedMissionsDate") ?: profile.completedMissionsDate
+                @Suppress("UNCHECKED_CAST")
+                val liveMissionIds = (if (liveMissionDate == today) {
+                    (liveUserSnap.get("completedMissionIds") as? List<String>) ?: profile.completedMissionIds
+                } else emptyList()).toMutableList()
+
+                // Compute streak & dynamic milestone/mission rewards against LIVE server state
+                var newStreak = liveStreak
+                var newLongest = liveLongest
+                var newProtectors = liveProtectors
+                val updatedActiveDates = (liveActiveDates + today).distinct().takeLast(365)
+                val newDailyLessons = if (liveLastActive == today) liveDailyLessons + 1L else 1L
+
+                val sessionRewards = candidateRewards.toMutableList()
+
+                if (liveLastActive != today) {
+                    newStreak = when {
+                        liveLastActive == yesterday -> liveStreak + 1L
+                        liveLastActive.isNotBlank() && liveProtectors > 0L -> {
+                            newProtectors -= 1L
+                            liveStreak + 1L
+                        }
+                        else -> 1L
                     }
-                    else -> 1L
+                    newLongest = max(liveLongest, newStreak)
+                    sessionRewards.add(
+                        PendingCoinReward(dailyStreakTxId, EduCoinRewards.DAILY_STREAK_MAINTAINED, "Racha diaria activa ($newStreak días)")
+                    )
                 }
-                newLongest = max(profile.longestStreak, newStreak)
-                tryAddReward(
-                    "streak_day_${today}",
-                    EduCoinRewards.DAILY_STREAK_MAINTAINED,
-                    "Racha diaria activa ($newStreak días)"
+
+                if ("primera_leccion" !in liveBadges && passed) liveBadges.add("primera_leccion")
+                if (safeGrade >= 4.5 && "nota_sobresaliente" !in liveBadges) liveBadges.add("nota_sobresaliente")
+                if (newMastery == MasteryStatus.DOMINADO && "tema_dominado" !in liveBadges) liveBadges.add("tema_dominado")
+                if ((evaluationType == EvaluationType.REPASO_ESPACIADO || evaluationType == EvaluationType.EXAMEN_SORPRESA) &&
+                    passed && "memoria_fuerte" !in liveBadges
+                ) {
+                    liveBadges.add("memoria_fuerte")
+                }
+
+                if (newStreak >= 7L && 7L !in liveClaimedMilestones) {
+                    liveClaimedMilestones.add(7L)
+                    if ("racha_7" !in liveBadges) liveBadges.add("racha_7")
+                    sessionRewards.add(PendingCoinReward(streak7TxId, EduCoinRewards.STREAK_7_DAYS, "¡Meta de 7 días de racha!"))
+                }
+                if (newStreak >= 30L && 30L !in liveClaimedMilestones) {
+                    liveClaimedMilestones.add(30L)
+                    if ("racha_30" !in liveBadges) liveBadges.add("racha_30")
+                    sessionRewards.add(PendingCoinReward(streak30TxId, EduCoinRewards.STREAK_30_DAYS, "¡Meta de 30 días de racha!"))
+                }
+                if (newStreak >= 100L && 100L !in liveClaimedMilestones) {
+                    liveClaimedMilestones.add(100L)
+                    if ("racha_100" !in liveBadges) liveBadges.add("racha_100")
+                    sessionRewards.add(PendingCoinReward(streak100TxId, EduCoinRewards.STREAK_100_DAYS, "¡Leyenda de 100 días de racha!"))
+                }
+
+                if (evaluationType == EvaluationType.QUIZ_LECCION && passed && "mision_leccion" !in liveMissionIds) {
+                    liveMissionIds.add("mision_leccion")
+                    sessionRewards.add(PendingCoinReward(missionLessonTxId, EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: 1 lección"))
+                }
+                if ((evaluationType == EvaluationType.REPASO_ESPACIADO || evaluationType == EvaluationType.EXAMEN_SORPRESA) &&
+                    passed && "mision_tutor_o_repaso" !in liveMissionIds
+                ) {
+                    liveMissionIds.add("mision_tutor_o_repaso")
+                    sessionRewards.add(PendingCoinReward(missionReviewTxId, EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: Repaso"))
+                }
+
+                val claimed30Now = newStreak >= 30L && 30L in liveClaimedMilestones && streak30TxId !in existingTxIds &&
+                    sessionRewards.any { it.txId == streak30TxId }
+                val claimed100Now = newStreak >= 100L && 100L in liveClaimedMilestones && streak100TxId !in existingTxIds &&
+                    sessionRewards.any { it.txId == streak100TxId }
+                val maxSessionDelta = when {
+                    claimed100Now -> EduCoinLedgerGuard.MAX_MILESTONE_100_SESSION_EARN_DELTA
+                    claimed30Now -> EduCoinLedgerGuard.MAX_MILESTONE_30_SESSION_EARN_DELTA
+                    else -> EduCoinLedgerGuard.MAX_NORMAL_SESSION_EARN_DELTA
+                }
+                val acceptedRewards = EduCoinLedgerGuard.filterNewRewards(
+                    candidates = sessionRewards,
+                    existingTxIds = existingTxIds,
+                    maxSessionDelta = maxSessionDelta
                 )
-            }
+                val totalCoinsToAdd = acceptedRewards.sumOf { it.amount }
+                val rewardDetails = acceptedRewards.map { "+${it.amount} EduCoins · ${it.reason}" }
 
-            val claimedMilestones = profile.claimedStreakMilestones.toMutableList()
-            val badges = profile.unlockedBadges.toMutableList()
-            if ("primera_leccion" !in badges && passed) badges.add("primera_leccion")
-            if (safeGrade >= 4.5 && "nota_sobresaliente" !in badges) badges.add("nota_sobresaliente")
-            if (newMastery == MasteryStatus.DOMINADO && "tema_dominado" !in badges) badges.add("tema_dominado")
-            if ((evaluationType == EvaluationType.REPASO_ESPACIADO || evaluationType == EvaluationType.EXAMEN_SORPRESA) && passed && "memoria_fuerte" !in badges) {
-                badges.add("memoria_fuerte")
-            }
+                // XP & Level calculation (bounded <= 500 per update to match Firestore rules)
+                val baseXp = if (passed) (30L + (safeGrade * 10.0).toLong()) else 15L
+                val hasMultiplier = liveMultiplier > 0L
+                val xpEarned = min(500L, if (hasMultiplier) baseXp * 2L else baseXp)
+                val newXp = liveXp + xpEarned
+                val newLevel = (newXp / 200L) + 1L
+                val newMultiplierRemaining = if (hasMultiplier) max(0L, liveMultiplier - 1L) else 0L
+                val newCoinBalance = liveCoins + totalCoinsToAdd
 
-            if (newStreak >= 7L && 7L !in claimedMilestones) {
-                claimedMilestones.add(7L)
-                if ("racha_7" !in badges) badges.add("racha_7")
-                tryAddReward("streak_milestone_7", EduCoinRewards.STREAK_7_DAYS, "¡Meta de 7 días de racha!")
-            }
-            if (newStreak >= 30L && 30L !in claimedMilestones) {
-                claimedMilestones.add(30L)
-                if ("racha_30" !in badges) badges.add("racha_30")
-                tryAddReward("streak_milestone_30", EduCoinRewards.STREAK_30_DAYS, "¡Meta de 30 días de racha!")
-            }
-            if (newStreak >= 100L && 100L !in claimedMilestones) {
-                claimedMilestones.add(100L)
-                if ("racha_100" !in badges) badges.add("racha_100")
-                tryAddReward("streak_milestone_100", EduCoinRewards.STREAK_100_DAYS, "¡Leyenda de 100 días de racha!")
-            }
-
-            // Daily missions completion check
-            val missionIdsToday = if (profile.completedMissionsDate == today) {
-                profile.completedMissionIds.toMutableList()
-            } else {
-                mutableListOf()
-            }
-            if (evaluationType == EvaluationType.QUIZ_LECCION && passed && "mision_leccion" !in missionIdsToday) {
-                missionIdsToday.add("mision_leccion")
-                tryAddReward("mission_leccion_${today}", EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: 1 lección")
-            }
-            if ((evaluationType == EvaluationType.REPASO_ESPACIADO || evaluationType == EvaluationType.EXAMEN_SORPRESA) &&
-                passed && "mision_tutor_o_repaso" !in missionIdsToday
-            ) {
-                missionIdsToday.add("mision_tutor_o_repaso")
-                tryAddReward("mission_repaso_${today}", EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: Repaso")
-            }
-
-            // 5. XP & Level calculation (respects temporary 2x XP advantage)
-            val baseXp = if (passed) (30L + (safeGrade * 10.0).toLong()) else 15L
-            val hasMultiplier = profile.xpMultiplierRemaining > 0L
-            val xpEarned = if (hasMultiplier) baseXp * 2L else baseXp
-            val newXp = profile.xp + xpEarned
-            val newLevel = (newXp / 200L) + 1L
-            val newMultiplierRemaining = if (hasMultiplier) max(0L, profile.xpMultiplierRemaining - 1L) else 0L
-            val newCoinBalance = profile.eduCoins + totalCoinsToAdd
-
-            // Commit transaction records
-            var runningBalance = profile.eduCoins
-            for ((txId, amount, reason) in pendingTxs) {
-                runningBalance += amount
-                db.collection("users").document(uid)
-                    .collection("transactions").document(txId)
-                    .set(
+                // PHASE B: Commit all ledger entries and profile update atomically
+                var runningBalance = liveCoins
+                for (reward in acceptedRewards) {
+                    runningBalance += reward.amount
+                    val txDocRef = txRefs[reward.txId] ?: userRef.collection("transactions").document(reward.txId)
+                    tx.set(
+                        txDocRef,
                         mapOf(
                             "userId" to uid,
                             "txType" to "earn",
-                            "amount" to amount,
-                            "reason" to reason.take(135),
-                            "referenceKey" to txId.take(135),
+                            "amount" to reward.amount,
+                            "reason" to reward.reason.take(135),
+                            "referenceKey" to reward.txId,
                             "balanceAfter" to runningBalance,
                             "createdAt" to FieldValue.serverTimestamp()
                         )
-                    ).await()
-            }
+                    )
+                }
 
-            // Update student profile gamification + adaptive evolution if detected
-            val profileUpdate = mutableMapOf<String, Any>(
-                "xp" to newXp,
-                "level" to newLevel,
-                "eduCoins" to newCoinBalance,
-                "streakDays" to newStreak,
-                "longestStreak" to newLongest,
-                "streakProtectors" to newProtectors,
-                "xpMultiplierRemaining" to newMultiplierRemaining,
-                "dailyLessonsCompleted" to newDailyLessons,
-                "lastActiveDate" to today,
-                "activeDates" to updatedActiveDates,
-                "unlockedBadges" to badges.distinct().take(50),
-                "completedMissionsDate" to today,
-                "completedMissionIds" to missionIdsToday.distinct().take(20),
-                "claimedStreakMilestones" to claimedMilestones.distinct().take(20),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            if (!evolvedNotice.isNullOrBlank()) {
-                profileUpdate["evolutionNotice"] = evolvedNotice.take(480)
-            }
-            if (!evolvedPrimaryApproach.isNullOrBlank()) {
-                profileUpdate["primaryApproach"] = LearningApproach.fromKey(evolvedPrimaryApproach).key
-            }
-            if (!updatedApproachScores.isNullOrEmpty()) {
-                profileUpdate["approachScores"] = updatedApproachScores.entries
-                    .take(12)
-                    .associate { (k, v) -> LearningApproach.fromKey(k).key to v.coerceIn(0L, 100L) }
-            }
-            if (!updatedStrategyEvidenceScores.isNullOrEmpty()) {
-                profileUpdate["strategyEvidenceScores"] = updatedStrategyEvidenceScores.entries
-                    .take(20)
-                    .associate { (k, v) -> k.take(45) to v.coerceIn(0L, 100L) }
-            }
-            if (!updatedSubjectStrategyMap.isNullOrEmpty()) {
-                profileUpdate["subjectStrategyMap"] = updatedSubjectStrategyMap.entries
-                    .take(25)
-                    .associate { (k, v) -> k.take(55) to v.take(45) }
-            }
-            if (stagnationAlertTopicId != null) {
-                profileUpdate["stagnationAlertTopicId"] = stagnationAlertTopicId.take(128)
-            }
+                val profileUpdate = mutableMapOf<String, Any>(
+                    "xp" to newXp,
+                    "level" to newLevel,
+                    "eduCoins" to newCoinBalance,
+                    "streakDays" to newStreak,
+                    "longestStreak" to newLongest,
+                    "streakProtectors" to newProtectors,
+                    "xpMultiplierRemaining" to newMultiplierRemaining,
+                    "dailyLessonsCompleted" to newDailyLessons,
+                    "lastActiveDate" to today,
+                    "activeDates" to updatedActiveDates,
+                    "unlockedBadges" to liveBadges.distinct().take(50),
+                    "completedMissionsDate" to today,
+                    "completedMissionIds" to liveMissionIds.distinct().take(20),
+                    "claimedStreakMilestones" to liveClaimedMilestones.distinct().take(20),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!evolvedNotice.isNullOrBlank()) {
+                    profileUpdate["evolutionNotice"] = evolvedNotice.take(480)
+                }
+                if (!evolvedPrimaryApproach.isNullOrBlank()) {
+                    profileUpdate["primaryApproach"] = LearningApproach.fromKey(evolvedPrimaryApproach).key
+                }
+                if (!updatedApproachScores.isNullOrEmpty()) {
+                    profileUpdate["approachScores"] = updatedApproachScores.entries
+                        .take(12)
+                        .associate { (k, v) -> LearningApproach.fromKey(k).key to v.coerceIn(0L, 100L) }
+                }
+                if (!updatedStrategyEvidenceScores.isNullOrEmpty()) {
+                    profileUpdate["strategyEvidenceScores"] = updatedStrategyEvidenceScores.entries
+                        .take(20)
+                        .associate { (k, v) -> k.take(45) to v.coerceIn(0L, 100L) }
+                }
+                if (!updatedSubjectStrategyMap.isNullOrEmpty()) {
+                    profileUpdate["subjectStrategyMap"] = updatedSubjectStrategyMap.entries
+                        .take(25)
+                        .associate { (k, v) -> k.take(55) to v.take(45) }
+                }
+                if (stagnationAlertTopicId != null) {
+                    profileUpdate["stagnationAlertTopicId"] = stagnationAlertTopicId.take(128)
+                }
 
-            db.collection("users").document(uid).update(profileUpdate).await()
+                tx.update(userRef, profileUpdate)
+
+                AtomicCreditResult(
+                    coinsEarned = totalCoinsToAdd,
+                    xpEarned = xpEarned,
+                    rewardDetails = rewardDetails,
+                    streakUpdatedTo = newStreak,
+                    badgesAfter = liveBadges.distinct()
+                )
+            }.await()
+
+            val totalCoinsToAdd = atomicResult.coinsEarned
+            val xpEarned = atomicResult.xpEarned
+            val rewardDetails = atomicResult.rewardDetails
+            val newStreak = atomicResult.streakUpdatedTo
+            val badges = atomicResult.badgesAfter
 
             // 6. Grow Virtual Pet with student's academic progress (isolated so pet sync error never breaks academic record)
             var evolvedStage: PetStage? = null
@@ -1164,98 +1200,129 @@ class MentiFirestoreRepository(
         existingInventory: List<InventoryItem>
     ): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        if (profile.eduCoins < item.price) {
-            return Result.failure(IllegalStateException("Necesitas ${item.price} EduCoins para comprar ${item.name}."))
-        }
-        val owned = existingInventory.firstOrNull { it.catalogId == item.catalogId }
-        if (!item.consumable && owned != null && owned.quantity > 0L) {
-            return Result.failure(IllegalStateException("Ya tienes ${item.name} en tu colección."))
+        val localValidationError = EduCoinLedgerGuard.validatePurchase(
+            liveEduCoins = profile.eduCoins,
+            item = item,
+            liveOwnedQuantity = existingInventory.firstOrNull { it.catalogId == item.catalogId }?.quantity ?: 0L
+        )
+        if (localValidationError != null) {
+            return Result.failure(IllegalStateException(localValidationError))
         }
 
         return try {
-            val newBalance = profile.eduCoins - item.price
-            val txId = sanitizeDocId("spend_${item.catalogId}_${System.currentTimeMillis()}")
+            val userRef = db.collection("users").document(uid)
+            val invDocId = sanitizeDocId(item.catalogId)
+            val invRef = userRef.collection("inventory").document(invDocId)
+            val petRef = userRef.collection("pets").document("companion")
+            val txId = if (item.consumable) {
+                sanitizeDocId("spend_${item.catalogId}_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}")
+            } else {
+                // Deterministic ID for non-consumables prevents duplicate purchase even under multi-device races
+                sanitizeDocId("spend_unique_${item.catalogId}")
+            }
+            val txRef = userRef.collection("transactions").document(txId)
 
-            // 1. Append spend ledger entry
-            db.collection("users").document(uid)
-                .collection("transactions").document(txId)
-                .set(
+            db.runTransaction { tx ->
+                // PHASE A: Read all live server documents first
+                val liveUserSnap = tx.get(userRef)
+                val liveInvSnap = tx.get(invRef)
+                val liveTxSnap = tx.get(txRef)
+                val needsPetUpdate = item.catalogId == "ampliacion_vivienda" || item.catalogId == "ventaja_animacion_mascota"
+                val livePetSnap = if (needsPetUpdate) tx.get(petRef) else null
+
+                if (liveTxSnap.exists()) {
+                    throw IllegalStateException("Esta compra ya fue procesada anteriormente.")
+                }
+
+                val liveCoins = liveUserSnap.getLong("eduCoins") ?: 0L
+                val liveOwnedQty = if (liveInvSnap.exists()) (liveInvSnap.getLong("quantity") ?: 0L) else 0L
+                val serverError = EduCoinLedgerGuard.validatePurchase(liveCoins, item, liveOwnedQty)
+                if (serverError != null) {
+                    throw IllegalStateException(serverError)
+                }
+
+                val newBalance = liveCoins - item.price
+                val liveExtraHints = liveUserSnap.getLong("extraHints") ?: profile.extraHints
+                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
+                val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
+
+                // PHASE B: Atomic ledger write + EduCoins deduction + inventory upsert + pet perk
+                tx.set(
+                    txRef,
                     mapOf(
                         "userId" to uid,
                         "txType" to "spend",
                         "amount" to item.price,
                         "reason" to "Compra: ${item.name}".take(135),
-                        "referenceKey" to txId.take(135),
+                        "referenceKey" to txId,
                         "balanceAfter" to newBalance,
                         "createdAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
 
-            // 2. Deduct EduCoins + apply immediate advantages (strictly non-grade advantages!)
-            val profileUpdates = mutableMapOf<String, Any>(
-                "eduCoins" to newBalance,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            when (item.catalogId) {
-                "ventaja_pistas" -> profileUpdates["extraHints"] = min(500L, profile.extraHints + 3L)
-                "ventaja_xp_2x" -> profileUpdates["xpMultiplierRemaining"] = min(100L, profile.xpMultiplierRemaining + 3L)
-                "ventaja_protector_racha" -> profileUpdates["streakProtectors"] = min(100L, profile.streakProtectors + 1L)
-            }
-            db.collection("users").document(uid).update(profileUpdates).await()
-
-            // 3. Upsert inventory item
-            val invDocId = sanitizeDocId(item.catalogId)
-            val invRef = db.collection("users").document(uid).collection("inventory").document(invDocId)
-            val invSnap = invRef.get().await()
-            if (invSnap.exists()) {
-                val currentQty = invSnap.getLong("quantity") ?: 0L
-                invRef.update(
-                    mapOf(
-                        "quantity" to min(999L, currentQty + 1L),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            } else {
-                invRef.set(
-                    mapOf(
-                        "userId" to uid,
-                        "catalogId" to item.catalogId,
-                        "name" to item.name.take(78),
-                        "category" to item.category.key,
-                        "quantity" to 1L,
-                        "equipped" to false,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }
-
-            // 4. Auto-apply house expansion or unlocked animation to pet
-            if (pet != null) {
+                val profileUpdates = mutableMapOf<String, Any>(
+                    "eduCoins" to newBalance,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
                 when (item.catalogId) {
-                    "ampliacion_vivienda" -> {
-                        db.collection("users").document(uid).collection("pets").document("companion")
-                            .update(
+                    "ventaja_pistas" -> profileUpdates["extraHints"] = min(500L, liveExtraHints + 3L)
+                    "ventaja_xp_2x" -> profileUpdates["xpMultiplierRemaining"] = min(100L, liveMultiplier + 3L)
+                    "ventaja_protector_racha" -> profileUpdates["streakProtectors"] = min(100L, liveProtectors + 1L)
+                }
+                tx.update(userRef, profileUpdates)
+
+                if (liveInvSnap.exists()) {
+                    tx.update(
+                        invRef,
+                        mapOf(
+                            "quantity" to min(999L, liveOwnedQty + 1L),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                } else {
+                    tx.set(
+                        invRef,
+                        mapOf(
+                            "userId" to uid,
+                            "catalogId" to item.catalogId,
+                            "name" to item.name.take(78),
+                            "category" to item.category.key,
+                            "quantity" to 1L,
+                            "equipped" to false,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+
+                if (livePetSnap != null && livePetSnap.exists()) {
+                    when (item.catalogId) {
+                        "ampliacion_vivienda" -> {
+                            tx.update(
+                                petRef,
                                 mapOf(
                                     "houseExpanded" to true,
                                     "happiness" to 100L,
                                     "updatedAt" to FieldValue.serverTimestamp()
                                 )
-                            ).await()
-                    }
-                    "ventaja_animacion_mascota" -> {
-                        val anims = (pet.unlockedAnimations + "baile_estelar").distinct().take(30)
-                        db.collection("users").document(uid).collection("pets").document("companion")
-                            .update(
+                            )
+                        }
+                        "ventaja_animacion_mascota" -> {
+                            @Suppress("UNCHECKED_CAST")
+                            val currentAnims = (livePetSnap.get("unlockedAnimations") as? List<String>) ?: (pet?.unlockedAnimations ?: emptyList())
+                            val currentHappiness = livePetSnap.getLong("happiness") ?: (pet?.happiness ?: 85L)
+                            tx.update(
+                                petRef,
                                 mapOf(
-                                    "unlockedAnimations" to anims,
-                                    "happiness" to min(100L, pet.happiness + 15L),
+                                    "unlockedAnimations" to (currentAnims + "baile_estelar").distinct().take(30),
+                                    "happiness" to min(100L, currentHappiness + 15L),
                                     "updatedAt" to FieldValue.serverTimestamp()
                                 )
-                            ).await()
+                            )
+                        }
                     }
                 }
-            }
+            }.await()
 
             Result.success("¡Compraste ${item.name} por ${item.price} EduCoins!")
         } catch (e: CancellationException) {
@@ -1392,38 +1459,48 @@ class MentiFirestoreRepository(
     ) {
         val uid = auth.currentUser?.uid ?: return
         val today = todayDateString()
-        val completedToday = if (profile.completedMissionsDate == today) {
-            profile.completedMissionIds
-        } else {
-            emptyList()
-        }
-        if (missionId in completedToday) return
+        val txId = EduCoinLedgerGuard.deterministicTxId("mission_${missionId}_${today}")
+        val userRef = db.collection("users").document(uid)
+        val txRef = userRef.collection("transactions").document(txId)
 
-        val txId = sanitizeDocId("tx_mission_${missionId}_${today}")
-        val txRef = db.collection("users").document(uid).collection("transactions").document(txId)
-        if (txRef.get().await().exists()) return
+        db.runTransaction { tx ->
+            val userSnap = tx.get(userRef)
+            val txSnap = tx.get(txRef)
+            if (txSnap.exists() || !userSnap.exists()) return@runTransaction
 
-        val reward = EduCoinRewards.COMPLETE_DAILY_MISSION
-        val newBalance = profile.eduCoins + reward
-        txRef.set(
-            mapOf(
-                "userId" to uid,
-                "txType" to "earn",
-                "amount" to reward,
-                "reason" to reason.take(135),
-                "referenceKey" to txId.take(135),
-                "balanceAfter" to newBalance,
-                "createdAt" to FieldValue.serverTimestamp()
+            val liveMissionDate = userSnap.getString("completedMissionsDate").orEmpty()
+            @Suppress("UNCHECKED_CAST")
+            val completedToday = if (liveMissionDate == today) {
+                (userSnap.get("completedMissionIds") as? List<String>).orEmpty()
+            } else emptyList()
+            if (missionId in completedToday) return@runTransaction
+
+            val liveCoins = userSnap.getLong("eduCoins") ?: profile.eduCoins
+            val reward = EduCoinRewards.COMPLETE_DAILY_MISSION
+            val newBalance = liveCoins + reward
+
+            tx.set(
+                txRef,
+                mapOf(
+                    "userId" to uid,
+                    "txType" to "earn",
+                    "amount" to reward,
+                    "reason" to reason.take(135),
+                    "referenceKey" to txId,
+                    "balanceAfter" to newBalance,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
             )
-        ).await()
 
-        db.collection("users").document(uid).update(
-            mapOf(
-                "eduCoins" to newBalance,
-                "completedMissionsDate" to today,
-                "completedMissionIds" to (completedToday + missionId).distinct().take(20),
-                "updatedAt" to FieldValue.serverTimestamp()
+            tx.update(
+                userRef,
+                mapOf(
+                    "eduCoins" to newBalance,
+                    "completedMissionsDate" to today,
+                    "completedMissionIds" to (completedToday + missionId).distinct().take(20),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
             )
-        ).await()
+        }.await()
     }
 }
