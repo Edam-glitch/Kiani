@@ -379,7 +379,7 @@ fun PetAvatarView(
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ translate(left = emote.shift*u); rotate(emote.lean + wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f - emote.stretch*.08f + (compression.value+emote.squash)*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f + emote.stretch*.10f - (compression.value+emote.squash)*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
+            withTransform({ translate(left = emote.shift*u); rotate(emote.lean + wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); rotate(emote.spin, pivot = pt(50f,55f-lift)); scale(1f - emote.stretch*.08f + (compression.value+emote.squash)*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f + emote.stretch*.10f - (compression.value+emote.squash)*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             val face = expression.value.coerceIn(0f,1f)
             val excitement = if (activity == "gift" || activity == "play") face else 0f
@@ -392,10 +392,10 @@ fun PetAvatarView(
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
             // Separate feet and arms: no longer teleport the hand upward as a rectangle.
             withTransform({ rotate(-emote.lean*.13f, pivot=pt(28f,75f)) }) {
-                plush(12f, 74f-lift*.25f, 24f, 13f)
+                plush(12f, 74f-lift*.25f-emote.leftStep, 24f, 13f)
             }
             withTransform({ rotate(emote.lean*.13f, pivot=pt(72f,75f)) }) {
-                plush(64f, 74f-lift*.25f, 24f, 13f)
+                plush(64f, 74f-lift*.25f-emote.rightStep, 24f, 13f)
             }
             val leftArmRaise = emote.leftArm.coerceIn(0f,1f)
             val rightArmRaise = maxOf(wave.value,emote.arm).coerceIn(0f,1f)
