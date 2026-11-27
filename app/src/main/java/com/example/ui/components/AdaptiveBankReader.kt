@@ -1,0 +1,385 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
+
+private fun JSONObject.rows(key: String): List<JSONObject> =
+    optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+private fun JSONObject.words(key: String): List<String> =
+    optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+private fun JSONObject.value(key: String): String = if (isNull(key)) "" else optString(key)
+private fun JSONObject.fields(): List<Pair<String, String>> =
+    keys().asSequence().map { it to get(it).toString() }.toList()
+
+val bankFormatLabels = linkedMapOf(
+    "manga_narrativa" to "Manga y narrativa",
+    "lectura_inmersiva" to "Lectura inmersiva",
+    "debate_conversacion" to "Debate y conversación",
+    "simulacion" to "Simulación",
+    "exploracion_visual" to "Exploración visual",
+    "juegos_educativos" to "Juegos educativos",
+    "casos_practicos" to "Casos prácticos",
+    "audiovisual" to "Audiovisual"
+)
+
+/**
+ * Reusable presentation route. The official engine owns scheduling, grading,
+ * persistence and duplicate protection. It must authorize delayed retrieval
+ * from real previous exposure and trusted time, not from a local UI timer.
+ * The callback accepts the stable option ID, not its label or position.
+ */
+@Composable
+fun AdaptiveBankReader(
+    activity: JSONObject,
+    sessionId: String,
+    onSubmit: (activityId: String, version: String, optionId: String) -> Boolean,
+    modifier: Modifier = Modifier,
+    authorizedDeferred: Boolean = false,
+    submitting: Boolean = false,
+    retryRevision: Int = 0
+) {
+    val id = activity.getString("id")
+    val version = activity.getString("version")
+    val format = activity.getString("formato")
+    val dimension = activity.getString("dimension_evaluada")
+    val deferred = dimension == "retencion_diferida"
+    val preference = dimension == "preferencias_personales"
+    require(bankFormatLabels.containsKey(format))
+    require(deferred == (activity.getString("tipo_evaluacion") == "diferida"))
+    if (deferred && !authorizedDeferred) {
+        Text("Este repaso aún no está habilitado.", modifier.padding(24.dp))
+        return
+    }
+    if (format == "manga_narrativa") {
+        MangaDiagnosticReader(
+            content = MangaBankPresentation.fromActivity(activity, authorizedDeferred),
+            sessionId = sessionId,
+            onSubmit = { onSubmit(id, version, it) },
+            modifier = modifier,
+            submitting = submitting,
+            retryRevision = retryRevision
+        )
+        return
+    }
+
+    val educational = activity.getJSONObject("contenido_educativo")
+    val body = educational.getJSONObject("cuerpo_contenido")
+    val prompt = activity.getJSONObject("pregunta")
+    val key = "$sessionId:$id:$version"
+    var questionVisible by rememberSaveable(key) { mutableStateOf(deferred || preference) }
+    var selected by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    var accepted by rememberSaveable(key, retryRevision) { mutableStateOf(false) }
+    var explorationReady by rememberSaveable(key) { mutableStateOf(format != "juegos_educativos") }
+
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(bankFormatLabels.getValue(format), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        Text(educational.getString("titulo"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("A tu ritmo · sin límite de tiempo", style = MaterialTheme.typography.labelMedium)
+        if (questionVisible) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (preference) Text("No hay una respuesta correcta o incorrecta.", color = MaterialTheme.colorScheme.primary)
+                if (deferred) Text("Recuerda lo aprendido sin consultar el material anterior.")
+                Text(prompt.getString("enunciado"), style = MaterialTheme.typography.titleLarge)
+                Text(prompt.getString("contexto_pregunta"), style = MaterialTheme.typography.bodyMedium)
+                activity.rows("opciones").forEach { option ->
+                    val optionId = option.getString("id")
+                    Surface(
+                        onClick = { selected = optionId },
+                        enabled = !accepted && !submitting,
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (selected == optionId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth().testTag("bank_option_$optionId")
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = selected == optionId, onClick = null)
+                            Spacer(Modifier.width(10.dp))
+                            Text(option.getString("texto"))
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    val option = selected
+                    if (option != null && !accepted && !submitting) {
+                        accepted = true
+                        if (!onSubmit(id, version, option)) accepted = false
+                    }
+                },
+                enabled = selected != null && !accepted && !submitting,
+                modifier = Modifier.fillMaxWidth().testTag("bank_submit")
+            ) { Text(if (accepted || submitting) "Registrando…" else "Confirmar respuesta") }
+        } else {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(activity.getString("instrucciones"), style = MaterialTheme.typography.bodyMedium)
+                when (format) {
+                    "lectura_inmersiva" -> ReadingStudy(body, key)
+                    "debate_conversacion" -> DebateStudy(body, key)
+                    "simulacion" -> SimulationStudy(body, key)
+                    "exploracion_visual" -> VisualStudy(body, key)
+                    "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
+                    "casos_practicos" -> CaseStudy(body, key)
+                    "audiovisual" -> AudiovisualStudy(body, key)
+                }
+            }
+            Button(
+                onClick = { questionVisible = true },
+                enabled = explorationReady,
+                modifier = Modifier.fillMaxWidth().testTag("bank_open_question")
+            ) { Text("Ir al reto") }
+        }
+    }
+}
+
+@Composable
+private fun StudyCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PageControls(index: Int, count: Int, onPage: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { onPage(index - 1) }, enabled = index > 0) { Text("Anterior") }
+        Text("${index + 1}/$count", style = MaterialTheme.typography.labelLarge)
+        OutlinedButton(onClick = { onPage(index + 1) }, enabled = index < count - 1) { Text("Siguiente") }
+    }
+}
+
+@Composable
+private fun ReadingStudy(body: JSONObject, key: String) {
+    val sections = body.rows("secciones_lectura")
+    var index by rememberSaveable(key) { mutableIntStateOf(0) }
+    Text(body.value("organizador_previo"))
+    sections.getOrNull(index)?.let { section ->
+        StudyCard(section.getString("subtitulo")) {
+            Text(section.getString("texto_narrativo"), style = MaterialTheme.typography.bodyLarge)
+            Text(section.value("ejemplo_contextualizado"))
+            Text(section.value("pausa_reflexiva"), color = MaterialTheme.colorScheme.primary)
+        }
+        PageControls(index, sections.size) { index = it }
+    }
+    var glossary by rememberSaveable(key) { mutableStateOf(false) }
+    TextButton(onClick = { glossary = !glossary }) { Text(if (glossary) "Ocultar glosario" else "Abrir glosario") }
+    if (glossary) body.rows("glosario_contextual").forEach {
+        StudyCard(it.getString("termino")) { Text(it.getString("definicion")) }
+    }
+}
+
+@Composable
+private fun DebateStudy(body: JSONObject, key: String) {
+    val context = body.getJSONObject("contexto_debate")
+    val names = body.rows("personajes_debate").associate { it.getString("id_personaje") to it.getString("nombre") }
+    StudyCard(context.value("escenario")) {
+        Text(context.value("situacion_detonante"))
+        Text(context.value("pregunta_central_debate"), fontWeight = FontWeight.Bold)
+    }
+    val exchanges = body.rows("intercambios_debate")
+    var visible by rememberSaveable(key) { mutableIntStateOf(1) }
+    exchanges.take(visible).forEach { turn ->
+        StudyCard(names[turn.getString("hablante_id")] ?: turn.getString("hablante_id")) { Text(turn.getString("contenido")) }
+    }
+    if (visible < exchanges.size) Button(onClick = { visible++ }) { Text("Escuchar siguiente argumento") }
+    var evidence by rememberSaveable(key) { mutableStateOf(false) }
+    TextButton(onClick = { evidence = !evidence }) { Text(if (evidence) "Cerrar evidencias" else "Contrastar evidencias") }
+    if (evidence) body.rows("evidencias_y_escenarios").forEach {
+        StudyCard(it.value("tipo")) { Text(it.value("enunciado")); Text(it.value("fuente_o_condicion"), style = MaterialTheme.typography.bodySmall) }
+    }
+    body.rows("preguntas_socraticas").forEach { Text(it.value("pregunta"), color = MaterialTheme.colorScheme.primary) }
+    body.rows("turnos_participacion_estudiante").forEachIndexed { index, turn ->
+        var reflection by remember(key, index) { mutableStateOf("") }
+        OutlinedTextField(
+            value = reflection, onValueChange = { reflection = it.take(600) },
+            label = { Text(turn.value("consigna_participacion")) },
+            supportingText = { Text("Reflexión local, sin calificación ni envío.") },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun SimulationStudy(body: JSONObject, key: String) {
+    Text(body.value("supuestos_modelo"))
+    Text(body.value("actividad_exploracion"))
+    val states = body.rows("estados")
+    val initial = body.value("estado_inicial")
+    var stateId by rememberSaveable(key) { mutableStateOf(initial) }
+    val current = states.firstOrNull { it.getString("id") == stateId } ?: states.firstOrNull()
+    if (current != null) {
+        body.rows("controles").forEach { control ->
+            val id = control.getString("id")
+            Text(control.getString("etiqueta") + " (" + control.value("unidad") + ")", fontWeight = FontWeight.Bold)
+            val values = control.getJSONArray("valores")
+            for (index in 0 until values.length()) {
+                val value = values.get(index)
+                val match = states.firstOrNull { candidate ->
+                    val entries = candidate.getJSONObject("entradas")
+                    current.getJSONObject("entradas").fields().all { (field, oldValue) ->
+                        entries.opt(field)?.toString() == if (field == id) value.toString() else oldValue
+                    }
+                }
+                FilterChip(
+                    selected = current.getJSONObject("entradas").opt(id)?.toString() == value.toString(),
+                    onClick = { if (match != null) stateId = match.getString("id") },
+                    enabled = match != null,
+                    label = { Text(value.toString()) }
+                )
+            }
+        }
+        StudyCard("Resultado del modelo") {
+            current.getJSONObject("salidas").fields().forEach { (name, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(name.replace('_', ' '), modifier = Modifier.weight(1f))
+                    Text(value, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisualStudy(body: JSONObject, key: String) {
+    body.words("instrucciones_exploracion").forEach { Text(it) }
+    val elements = body.rows("elementos_visuales")
+    val byId = elements.associateBy { it.getString("id_elemento") }
+    val layers = body.rows("interacciones_disponibles").filter { it.value("tipo_interaccion") == "alternar_capa" }
+    var enabledLayers by rememberSaveable(key) {
+        mutableStateOf(ArrayList(layers.filter { it.optJSONObject("parametros_control")?.optBoolean("valor_inicial") == true }.map { it.getString("id_interaccion") }))
+    }
+    val activeTargets = layers.filter { it.getString("id_interaccion") in enabledLayers }.flatMap { it.words("elementos_objetivo") }.toSet()
+    val layerTargets = layers.flatMap { it.words("elementos_objetivo") }.toSet()
+    val visible = elements.filter { it.getString("id_elemento") !in layerTargets || it.getString("id_elemento") in activeTargets }
+    var selected by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    layers.forEach { layer ->
+        val id = layer.getString("id_interaccion")
+        FilterChip(selected = id in enabledLayers, onClick = {
+            enabledLayers = ArrayList(if (id in enabledLayers) enabledLayers - id else enabledLayers + id)
+        }, label = { Text(layer.value("etiqueta_accion")) })
+    }
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val outline = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.fillMaxWidth().height(220.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))) {
+        fun center(node: JSONObject): Offset {
+            val p = node.getJSONObject("coordenadas_normalizadas")
+            return Offset(
+                ((p.optDouble("x", 0.0) + p.optDouble("ancho", 0.0)/2).coerceIn(0.03,0.97)*size.width).toFloat(),
+                ((p.optDouble("y", 0.0) + p.optDouble("alto", 0.0)/2).coerceIn(0.03,0.97)*size.height).toFloat()
+            )
+        }
+        val shown = visible.map { it.getString("id_elemento") }.toSet()
+        body.rows("conexiones_y_relaciones").forEach { edge ->
+            val from = edge.getString("origen_id")
+            val to = edge.getString("destino_id")
+            if (from in shown && to in shown) {
+                val a = byId[from]; val b = byId[to]
+                if (a != null && b != null) drawLine(outline, center(a), center(b), strokeWidth = 3.dp.toPx())
+            }
+        }
+        visible.forEach { node ->
+            drawCircle(if (node.getString("id_elemento") == selected) primary else secondary, radius = 8.dp.toPx(), center = center(node))
+        }
+    }
+    Text("Selecciona un elemento del diagrama", style = MaterialTheme.typography.labelLarge)
+    visible.forEach { element ->
+        val id = element.getString("id_elemento")
+        FilterChip(selected = selected == id, onClick = { selected = id }, label = { Text(element.getString("etiqueta")) })
+    }
+    visible.firstOrNull { it.getString("id_elemento") == selected }?.let {
+        StudyCard(it.getString("etiqueta")) {
+            Text(it.value("descripcion_accesible"))
+            it.optJSONObject("datos_dominio")?.fields()?.forEach { (name, value) -> Text(name.replace('_',' ') + ": " + value) }
+        }
+    }
+    body.rows("conexiones_y_relaciones").filter { it.getString("origen_id") == selected || it.getString("destino_id") == selected }.forEach {
+        Text(it.value("descripcion_accesible"), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit) {
+    val rounds = body.rows("rondas_practica")
+    var index by rememberSaveable(key) { mutableIntStateOf(0) }
+    var picked by rememberSaveable(key, index) { mutableStateOf(arrayListOf<String>()) }
+    var feedback by rememberSaveable(key, index) { mutableStateOf("") }
+    LaunchedEffect(index, rounds.size) { onReady(index >= rounds.size) }
+    Text(body.value("contexto_juego"))
+    Text("Práctica sin nota. Puedes repetir sin penalización.", style = MaterialTheme.typography.labelMedium)
+    val round = rounds.getOrNull(index)
+    if (round == null) { Text("¡Práctica terminada!"); return }
+    val order = round.value("modo") == "order"
+    StudyCard("Ronda ${index + 1}/${rounds.size}") {
+        Text(round.getString("consigna"))
+        round.rows("cartas").forEach { card ->
+            val id = card.getString("id")
+            FilterChip(
+                selected = id in picked,
+                onClick = {
+                    picked = ArrayList(if (order) {
+                        if (id in picked) picked - id else picked + id
+                    } else listOf(id))
+                    feedback = ""
+                },
+                label = { Text((if (order && id in picked) "${picked.indexOf(id)+1}. " else "") + card.getString("texto")) }
+            )
+        }
+        if (order) TextButton(onClick = { picked = arrayListOf() }) { Text("Reordenar") }
+        Button(onClick = {
+            if (picked.toList() == round.words("solucion_ids")) {
+                feedback = ""
+                index++
+            } else {
+                feedback = round.value("retroalimentacion")
+            }
+        }, enabled = picked.isNotEmpty()) { Text("Comprobar práctica") }
+        if (feedback.isNotBlank()) Text(feedback, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun CaseStudy(body: JSONObject, key: String) {
+    StudyCard("Tu papel: " + body.value("rol_estudiante")) { Text(body.value("situacion")) }
+    val evidence = body.rows("evidencias")
+    var revealed by rememberSaveable(key) { mutableStateOf(arrayListOf<String>()) }
+    evidence.forEach { item ->
+        val id = item.getString("id")
+        OutlinedButton(onClick = { revealed = ArrayList(if (id in revealed) revealed - id else revealed + id) }) {
+            Text(if (id in revealed) "Cerrar evidencia $id" else "Examinar evidencia $id")
+        }
+        if (id in revealed) StudyCard("Evidencia $id") { Text(item.getString("texto")); Text(item.value("origen"), style = MaterialTheme.typography.labelSmall) }
+    }
+    Text(body.value("tarea_previa"), style = MaterialTheme.typography.titleMedium)
+}
+
+@Composable
+private fun AudiovisualStudy(body: JSONObject, key: String) {
+    val scenes = body.rows("escenas")
+    var index by rememberSaveable(key) { mutableIntStateOf(0) }
+    Text("Guion con transcripción · video y voces pendientes de producción", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    scenes.getOrNull(index)?.let { scene ->
+        StudyCard("Escena ${index + 1} · ${scene.getInt("inicio_segundos")}–${scene.getInt("fin_segundos")} s") {
+            Text(scene.getString("descripcion_visual"), style = MaterialTheme.typography.bodyMedium)
+            Text(scene.getString("narracion"), style = MaterialTheme.typography.bodyLarge)
+        }
+        PageControls(index, scenes.size) { index = it }
+    }
+}
