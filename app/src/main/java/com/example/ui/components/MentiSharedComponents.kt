@@ -67,6 +67,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -206,7 +208,7 @@ fun PetAvatarView(
         val transition = rememberInfiniteTransition(label = "mochi")
         val value by transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(if (sleepy) 1800 else 850), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(if (sleepy) 2400 else 1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "breathing"
         )
         value
@@ -312,6 +314,8 @@ fun PetAvatarView(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "affection"
     )
+    val sleepBlend by animateFloatAsState(if (sleepy) 1f else 0f, tween(650), label = "sleepBlend")
+    val joyBlend by animateFloatAsState(if (happy) 1f else 0f, tween(450), label = "joyBlend")
     val description = "${pet?.name ?: "Mochi"}, " + when {
         stage == PetStage.HUEVO -> "en su huevo"
         sleepy -> "con sueño"
@@ -325,7 +329,7 @@ fun PetAvatarView(
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
-        oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
+        drawOval(Brush.radialGradient(listOf(Color(0x5547374D), Color.Transparent), center = pt(50f,89f), radius = 36f*u), topLeft = pt(13f,84f), size = Size(74f*u,11f*u))
         val lift = (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
@@ -338,15 +342,31 @@ fun PetAvatarView(
             val face = expression.value.coerceIn(0f,1f)
             val excitement = if (activity == "gift" || activity == "play") face else 0f
             val focus = if (activity == "coloring" || activity == "car") face else 0f
-            oval(body, 9f, 58f-lift, 15f, 20f)
-            oval(body, 76f, 58f-lift-wave.value*13f, 15f, 20f)
-            oval(ink, 10f, top, 80f, 60f+lift)
-            oval(body, 12f, top+2f, 76f, 56f+lift)
-            oval(Color(0x66FFFFFF), 22f, top+7f, 24f, 9f)
-            oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
-            oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
+            val shade = lerp(body, Color(0xFF9A729D), .28f)
+            val light = lerp(body, Color.White, .65f)
+            fun plush(x: Float, y: Float, w: Float, h: Float) {
+                drawOval(Brush.linearGradient(listOf(light, body, shade), start = pt(x,y), end = pt(x+w,y+h)), topLeft = pt(x,y), size = Size(w*u,h*u))
+            }
+            plush(12f, 74f-lift*.25f, 24f, 13f)
+            plush(64f, 74f-lift*.25f, 24f, 13f)
+            plush(7f, 55f-lift, 20f, 24f)
+            plush(73f, 55f-lift-wave.value*13f, 20f, 24f)
+            val silhouette = Path().apply {
+                moveTo(12f*u, 65f*u)
+                cubicTo(7f*u, (top+13f)*u, 25f*u, top*u, 50f*u, top*u)
+                cubicTo(77f*u, top*u, 92f*u, (top+17f)*u, 88f*u, 65f*u)
+                cubicTo(86f*u, 82f*u, 69f*u, 86f*u, 50f*u, 86f*u)
+                cubicTo(28f*u, 86f*u, 15f*u, 81f*u, 12f*u, 65f*u)
+                close()
+            }
+            drawPath(silhouette, Brush.radialGradient(listOf(light, body, shade), center = pt(34f,top+12f), radius = 72f*u))
+            drawPath(silhouette, lerp(shade, ink, .22f), style = Stroke(width = .65f*u))
+            oval(Color.White.copy(alpha=.23f), 25f, top+6f, 22f, 7f)
+            for (x in listOf(28f,72f)) {
+                drawOval(Brush.radialGradient(listOf(Color(0xDDF49BAF), Color.Transparent), center = pt(x,61f-lift), radius = 9f*u), topLeft = pt(x-9f,55f-lift), size = Size(18f*u,12f*u))
+            }
             for (x in listOf(36f,64f)) {
-                val openness = if (sleepy) 0.12f else if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f)
+                val openness = (1f-sleepBlend*.88f) * (if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f))
                 oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f + (if (activity == "surprise" || activity == "gift") expression.value*3f else 0f),13f*openness)
                 drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f+glance.value*3f,50.5f-lift-3.5f*openness))
                 val eye = Path().apply {
@@ -381,7 +401,7 @@ fun PetAvatarView(
             else {
                 val mouth = Path().apply {
                     moveTo(44f*u,(59f-lift)*u)
-                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-pout.value*13f+(if(activity == "play") 8f*expression.value else if(activity == "grumpy") -15f*expression.value else 0f)-lift)*u,56f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((62f+8f*joyBlend)+affection*5f-pout.value*13f+(if(activity == "play") 8f*expression.value else if(activity == "grumpy") -15f*expression.value else 0f)-lift)*u,56f*u,(59f-lift)*u)
                 }
                 drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
@@ -413,8 +433,14 @@ fun PetAvatarView(
                 drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
             if (!pet?.equippedOutfit.isNullOrBlank()) {
-                oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
-                drawCircle(Color(0xFFFFD59E), 3*u, pt(50f,77f))
+                val cloth = Path().apply {
+                    moveTo(19f*u, 66f*u); quadraticBezierTo(50f*u, 78f*u, 81f*u, 66f*u)
+                    lineTo(78f*u, 78f*u); quadraticBezierTo(50f*u, 90f*u, 22f*u, 78f*u); close()
+                }
+                drawPath(cloth, Brush.verticalGradient(listOf(Color(0xFFB3A0F0), Color(0xFF6750C9)), startY=66f*u,endY=86f*u))
+                drawPath(cloth, Color(0xFF5140A0), style=Stroke(width=.8f*u))
+                drawLine(Color(0xFFDBD0FF),pt(50f,76f),pt(50f,84f),.8f*u)
+                drawCircle(Color(0xFFFFD59E), 2.2f*u, pt(50f,78f))
             }
             }
         }
