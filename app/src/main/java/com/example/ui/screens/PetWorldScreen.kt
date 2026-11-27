@@ -2,6 +2,12 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -291,7 +297,62 @@ private fun PetStageHeroCard(
                 }
             }
 
-            PetAvatarView(pet = pet, size = 124.dp)
+            Box(
+                modifier = Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val wall = when(room) {
+                        PetRoom.PARQUE -> Color(0xFFDDF4F1)
+                        PetRoom.ESCUELA -> Color(0xFFFFEACB)
+                        PetRoom.GIMNASIO -> Color(0xFFDDE9FF)
+                        PetRoom.SALA_JUEGOS -> Color(0xFFE9DFFF)
+                        PetRoom.TIENDA -> Color(0xFFFFE2E9)
+                        else -> Color(0xFFF4E9FF)
+                    }
+                    drawRect(wall)
+                    drawRect(Color(0xFFE1C9B7), Offset(0f,h*.73f), Size(w,h*.27f))
+                    drawOval(Color(0xFFCEB9E9), Offset(w*.23f,h*.78f), Size(w*.54f,h*.18f))
+                    fun furniture(c: Color,x:Float,y:Float,ww:Float,hh:Float) =
+                        drawRoundRect(c,Offset(w*x,h*y),Size(w*ww,h*hh),CornerRadius(w*.025f))
+                    if(room == PetRoom.PARQUE) {
+                        drawRect(Color(0xFFB9E2AC),Offset(0f,h*.65f),Size(w,h*.35f))
+                        furniture(Color(0xFFB58B6C),.12f,.31f,.045f,.42f)
+                        drawCircle(Color(0xFF8DCB9E),w*.13f,Offset(w*.14f,h*.29f))
+                        drawCircle(Color(0xFFFFD78A),w*.065f,Offset(w*.83f,h*.15f))
+                    } else {
+                        furniture(Color.White,.08f,.09f,.29f,.34f)
+                        furniture(Color(0xFFBFE3F6),.095f,.11f,.26f,.30f)
+                        drawLine(Color.White,Offset(w*.225f,h*.11f),Offset(w*.225f,h*.41f),w*.012f)
+                        drawLine(Color.White,Offset(w*.095f,h*.26f),Offset(w*.355f,h*.26f),w*.012f)
+                        when(room) {
+                            PetRoom.ESCUELA -> {
+                                furniture(Color(0xFF699C8A),.55f,.10f,.36f,.29f)
+                                furniture(Color(0xFFC59C83),.65f,.54f,.27f,.20f)
+                            }
+                            PetRoom.GIMNASIO -> {
+                                furniture(Color(0xFF8C8AC4),.65f,.58f,.27f,.09f)
+                                drawCircle(Color(0xFF6750C9),w*.045f,Offset(w*.67f,h*.62f))
+                                drawCircle(Color(0xFF6750C9),w*.045f,Offset(w*.90f,h*.62f))
+                            }
+                            PetRoom.SALA_JUEGOS, PetRoom.TIENDA -> {
+                                furniture(Color(0xFFC6A9E4),.65f,.12f,.27f,.55f)
+                                repeat(3) { i -> furniture(Color(0xFFFFD59E),.69f,.17f+i*.16f,.18f,.09f) }
+                            }
+                            else -> {
+                                furniture(Color(0xFFC4A7DB),.62f,.45f,.31f,.27f)
+                                furniture(Color(0xFFFFF7E8),.64f,.48f,.27f,.12f)
+                                furniture(Color(0xFFB6D9CF),.64f,.59f,.27f,.11f)
+                            }
+                        }
+                    }
+                }
+                PetAvatarView(pet = pet, size = 152.dp, modifier = Modifier.padding(bottom = 12.dp))
+            }
+            Text("Toca a ${pet.name} para darle mimos", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
