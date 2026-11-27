@@ -7,6 +7,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
+import kotlin.random.Random
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -216,6 +219,48 @@ fun PetAvatarView(
             delighted = false
         }
     }
+    val blink = remember { Animatable(0f) }
+    val glance = remember { Animatable(0f) }
+    val wiggle = remember { Animatable(0f) }
+    val pout = remember { Animatable(0f) }
+    val wave = remember { Animatable(0f) }
+    LaunchedEffect(animateFloat, sleepy, delighted) {
+        if (!animateFloat || sleepy || delighted) return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(2400, 5200))
+            blink.animateTo(1f, tween(100))
+            blink.animateTo(0f, tween(150))
+        }
+    }
+    LaunchedEffect(animateFloat, sleepy, delighted) {
+        if (!animateFloat || sleepy || delighted) return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(3500, 8000))
+            when (Random.nextInt(4)) {
+                0 -> {
+                    glance.animateTo(if (Random.nextBoolean()) 1f else -1f, tween(350))
+                    delay(700)
+                    glance.animateTo(0f, tween(450))
+                }
+                1 -> {
+                    wiggle.animateTo(1f, tween(250))
+                    wiggle.animateTo(-1f, tween(400))
+                    wiggle.animateTo(0f, tween(300))
+                }
+                2 -> {
+                    pout.animateTo(1f, tween(400))
+                    delay(900)
+                    pout.animateTo(0f, tween(500))
+                }
+                else -> {
+                    repeat(2) {
+                        wave.animateTo(1f, tween(240))
+                        wave.animateTo(0f, tween(240))
+                    }
+                }
+            }
+        }
+    }
     val affection by animateFloatAsState(
         targetValue = if (delighted) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
@@ -235,26 +280,26 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
-        val lift = (if (sleepy) phase else phase * 4f) + affection * (5f + phase * 3f)
+        val lift = (if (sleepy) phase else phase * 4f) + affection * (5f + phase * 3f) + wave.value * 2f
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
+            withTransform({ rotate(wiggle.value * 8f, pivot = pt(50f,85f)); scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             oval(body, 9f, 58f-lift, 15f, 20f)
-            oval(body, 76f, 58f-lift, 15f, 20f)
+            oval(body, 76f, 58f-lift-wave.value*13f, 15f, 20f)
             oval(ink, 10f, top, 80f, 60f+lift)
             oval(body, 12f, top+2f, 76f, 56f+lift)
             oval(Color(0x66FFFFFF), 22f, top+7f, 24f, 9f)
             oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
             oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
             for (x in listOf(36f,64f)) {
-                val openness = if (sleepy) 0.12f else (1f - affection * 0.87f).coerceIn(0.12f,1f)
-                oval(ink,x-4.5f,50.5f-lift-6.5f*openness,9f,13f*openness)
-                drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f,50.5f-lift-3.5f*openness))
+                val openness = if (sleepy) 0.12f else (1f - affection * 0.87f - blink.value * 0.95f).coerceIn(0.08f,1f)
+                oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f,13f*openness)
+                drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f+glance.value*3f,50.5f-lift-3.5f*openness))
                 val eye = Path().apply {
                     moveTo((x-5f)*u,(53f-lift)*u)
                     quadraticBezierTo(x*u,(53f-10f*affection-lift)*u,(x+5f)*u,(53f-lift)*u)
@@ -265,9 +310,12 @@ fun PetAvatarView(
             else {
                 val mouth = Path().apply {
                     moveTo(44f*u,(59f-lift)*u)
-                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-lift)*u,56f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-pout.value*13f-lift)*u,56f*u,(59f-lift)*u)
                 }
                 drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+            }
+            if (pout.value > 0.01f) {
+                oval(Color(0xFFF5A8B7).copy(alpha=pout.value), 45f, 60f-lift, 10f, 5f)
             }
             if (affection > 0.01f) {
                 val heart = Path().apply {
