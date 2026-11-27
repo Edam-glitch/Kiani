@@ -256,6 +256,11 @@ fun PetAvatarView(
             delay(Random.nextLong(2400, 5200))
             blink.animateTo(1f, tween(100))
             blink.animateTo(0f, tween(150))
+            if (Random.nextInt(5) == 0) {
+                delay(180)
+                blink.animateTo(1f, tween(85))
+                blink.animateTo(0f, tween(145))
+            }
         }
     }
     LaunchedEffect(animateFloat, sleepy, delighted, activity == "gift" || activity == "eat" || activity == "sleep" || activity == "play") {
@@ -435,6 +440,7 @@ fun PetAvatarView(
                 drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
                 drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
+            drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             }
         }
