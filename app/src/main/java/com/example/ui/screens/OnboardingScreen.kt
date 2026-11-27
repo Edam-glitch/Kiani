@@ -42,6 +42,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.ui.components.PetAvatarView
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,24 +69,26 @@ import com.example.ui.components.triggerOptionalHaptic
 @Composable
 fun OnboardingScreen(
     hapticsEnabled: Boolean,
-    onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit
+    onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
+    submitting: Boolean = false,
+    saveError: String? = null
 ) {
     val context = LocalContext.current
-    var step by remember { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
-    var nickname by remember { mutableStateOf("") }
-    var age by remember { mutableIntStateOf(16) }
-    var gender by remember { mutableStateOf("prefiero_no_responder") }
-    var grade by remember { mutableStateOf("decimo") }
-    var submitting by remember { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
+    var nickname by rememberSaveable { mutableStateOf("") }
+    var age by rememberSaveable { mutableIntStateOf(16) }
+    var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
+    var grade by rememberSaveable { mutableStateOf("decimo") }
 
     val totalSteps = 5
-    val progress = (step + 1).toFloat() / totalSteps.toFloat()
+    val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding(),
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -95,6 +106,7 @@ fun OnboardingScreen(
                 if (step > 0) {
                     IconButton(
                         onClick = { step -= 1 },
+                        enabled = !submitting,
                         modifier = Modifier.testTag("onboarding_back_button")
                     ) {
                         Icon(
@@ -176,13 +188,15 @@ fun OnboardingScreen(
                 else -> true
             }
 
+            if (saveError != null) {
+                Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
+            }
             Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
                         step += 1
                     } else if (!submitting) {
-                        submitting = true
                         onComplete(nickname.trim(), age, gender, grade)
                     }
                 },
@@ -195,6 +209,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = when {
+                        submitting -> "Guardando tu perfil…"
                         step == 0 -> "¡Empezar!"
                         step == totalSteps - 1 -> "Ir a mi test de aprendizaje"
                         else -> "Continuar"
@@ -215,18 +230,11 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingIntroStep() {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_pet_egg),
-            contentDescription = stringResource(R.string.a11y_pet_avatar),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(170.dp)
-                .clip(RoundedCornerShape(36.dp))
-        )
+        PetAvatarView(pet = null, size = 170.dp)
         Spacer(modifier = Modifier.height(24.dp))
         Surface(
             shape = CircleShape,
@@ -252,13 +260,13 @@ private fun OnboardingIntroStep() {
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Vamos a descubrir cómo aprende tu mente",
+            text = "Construyamos tu ruta de aprendizaje",
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Primero haremos 4 preguntas rápidas y luego un test interactivo con retos divertidos para personalizar tus clases, tu Tutor IA y el nacimiento de tu mascota virtual.",
+            text = "Completa tu perfil y prueba algunos retos. Tus respuestas nos ayudarán a elegir estrategias de estudio que iremos ajustando con la práctica.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -272,7 +280,7 @@ private fun NicknameStep(
     onNicknameChange: (String) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -281,7 +289,7 @@ private fun NicknameStep(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Puedes usar tu nombre o tu apodo favorito. Por tu privacidad no te pedimos apellidos ni datos personales.",
+            text = "Usa un apodo. Evita escribir tu nombre completo, correo o número de documento.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -305,9 +313,9 @@ private fun AgeStep(
     selectedAge: Int,
     onSelectAge: (Int) -> Unit
 ) {
-    val ages = listOf(14, 15, 16, 17, 18, 19)
+    val ages = (10..25).toList()
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -316,7 +324,7 @@ private fun AgeStep(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Esto nos ayuda a adaptar los ejemplos y retos a tu etapa escolar.",
+            text = "Usaremos tu edad para ajustar los ejemplos y el nivel de los retos.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -330,7 +338,7 @@ private fun AgeStep(
                     rowAges.forEach { ageOption ->
                         val selected = selectedAge == ageOption
                         SelectableBigCard(
-                            title = if (ageOption == 19) "19+" else "$ageOption años",
+                            title = "$ageOption años",
                             subtitle = null,
                             selected = selected,
                             onClick = { onSelectAge(ageOption) },
@@ -357,7 +365,7 @@ private fun GenderStep(
         "prefiero_no_responder" to "Prefiero no responder"
     )
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -393,7 +401,7 @@ private fun GradeStep(
     onSelectGrade: (String) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
