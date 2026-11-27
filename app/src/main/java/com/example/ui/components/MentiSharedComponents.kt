@@ -192,7 +192,8 @@ fun PetAvatarView(
     size: Dp = 112.dp,
     animateFloat: Boolean = true,
     modifier: Modifier = Modifier,
-    previewHairId: String? = null
+    previewHairId: String? = null,
+    previewEmoteId: String? = null
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -218,6 +219,12 @@ fun PetAvatarView(
             delay(1100)
             delighted = false
         }
+    }
+    val emoteTime = remember { Animatable(0f) }
+    LaunchedEffect(previewEmoteId, animateFloat) {
+        emoteTime.snapTo(0f)
+        val duration = MochiEmoteMotion.duration(previewEmoteId)
+        if (animateFloat && duration > 0) emoteTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
     }
     val blink = remember { Animatable(0f) }
     val glance = remember { Animatable(0f) }
@@ -352,14 +359,15 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         drawOval(Brush.radialGradient(listOf(Color(0x5547374D), Color.Transparent), center = pt(50f,89f), radius = 36f*u), topLeft = pt(13f,84f), size = Size(74f*u,11f*u))
-        val lift = hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
+        val emote = MochiEmoteMotion.pose(previewEmoteId, emoteTime.value)
+        val lift = emote.lift + hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ rotate(wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f + compression.value*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f - compression.value*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
+            withTransform({ translate(left = emote.shift*u); rotate(emote.lean + wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f + (compression.value+emote.squash)*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f - (compression.value+emote.squash)*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             val face = expression.value.coerceIn(0f,1f)
             val excitement = if (activity == "gift" || activity == "play") face else 0f
@@ -373,7 +381,7 @@ fun PetAvatarView(
             plush(12f, 74f-lift*.25f, 24f, 13f)
             plush(64f, 74f-lift*.25f, 24f, 13f)
             plush(7f, 55f-lift, 20f, 24f)
-            plush(73f, 55f-lift-wave.value*13f, 20f, 24f)
+            plush(73f, 55f-lift-maxOf(wave.value,emote.arm)*13f, 20f, 24f)
             val silhouette = Path().apply {
                 moveTo(12f*u, 65f*u)
                 cubicTo(7f*u, (top+13f)*u, 25f*u, top*u, 50f*u, top*u)
