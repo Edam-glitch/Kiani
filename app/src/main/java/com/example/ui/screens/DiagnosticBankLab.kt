@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.components.AdaptiveBankReader
 import com.example.ui.components.DiagnosticBankArchive
 import com.example.ui.components.bankFormatLabels
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +46,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
         try {
             activities = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }.orEmpty()
         } catch (e: Exception) {
+                    if (e is CancellationException) throw e
             error = "No se pudo abrir el banco revisado. Puedes volver a importarlo."
         } finally { loading = false }
     }
@@ -55,13 +57,14 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                 error = null
                 try {
                     activities = withContext(Dispatchers.IO) {
-                        val stream = context.contentResolver.openInputStream(uri) ?: error("Archivo no disponible")
+                        val stream = context.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("Archivo no disponible")
                         stream.use { DiagnosticBankArchive.import(context, it) }
                     }
                     selectedFormat = null
                     selectedActivity = null
                     answer = null
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     error = "Importación rechazada. Selecciona el ZIP original revisado 1.0.0."
                 } finally { loading = false }
             }
