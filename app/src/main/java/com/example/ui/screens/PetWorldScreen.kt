@@ -1,7 +1,26 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +66,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.MochiAudio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,7 +206,8 @@ fun PetWorldScreen(
                     pet = pet,
                     room = currentRoom,
                     dialogueLoading = petDialogueLoading,
-                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") }
+                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
+                    onActivity = { action -> onCareAction(action, null) }
                 )
             }
 
@@ -249,8 +273,17 @@ private fun PetStageHeroCard(
     pet: VirtualPet,
     room: PetRoom,
     dialogueLoading: Boolean,
-    onTalk: () -> Unit
+    onTalk: () -> Unit,
+    onActivity: (String) -> Unit
 ) {
+    val audioContext = LocalContext.current
+    var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
+    var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
+    var activeObject by remember(room) { mutableStateOf("") }
+    LaunchedEffect(activeObject) {
+        if (activeObject.isNotEmpty()) { delay(2200); activeObject = "" }
+    }
+    val objectMotion by animateFloatAsState(if (activeObject.isEmpty()) 0f else 1f, spring(), label = "object motion")
     val nextStage = PetStage.entries.firstOrNull { it.order == pet.petStage.order + 1 }
     val evoProgress = if (nextStage == null) {
         1f
@@ -291,7 +324,184 @@ private fun PetStageHeroCard(
                 }
             }
 
-            PetAvatarView(pet = pet, size = 124.dp)
+            val scenery = rememberInfiniteTransition(label = "scenery")
+            val breeze by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
+            Box(
+                modifier = Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val wall = when(room) {
+                        PetRoom.PARQUE -> Color(0xFFDDF4F1)
+                        PetRoom.ESCUELA -> Color(0xFFFFEACB)
+                        PetRoom.GIMNASIO -> Color(0xFFDDE9FF)
+                        PetRoom.SALA_JUEGOS -> Color(0xFFE9DFFF)
+                        PetRoom.TIENDA -> Color(0xFFFFE2E9)
+                        else -> Color(0xFFF4E9FF)
+                    }
+                    drawRect(wall)
+                    drawRect(Color(0xFFE1C9B7), Offset(0f,h*.73f), Size(w,h*.27f))
+                    drawOval(Color(0xFFCEB9E9), Offset(w*.23f,h*.78f), Size(w*.54f,h*.18f))
+                    fun furniture(c: Color,x:Float,y:Float,ww:Float,hh:Float) =
+                        drawRoundRect(c,Offset(w*x,h*y),Size(w*ww,h*hh),CornerRadius(w*.025f))
+                    fun line(c:Color,x:Float,y:Float,xx:Float,yy:Float,t:Float=.012f) =
+                        drawLine(c,Offset(w*x,h*y),Offset(w*xx,h*yy),w*t)
+                    fun dot(c:Color,x:Float,y:Float,r:Float) = drawCircle(c,w*r,Offset(w*x,h*y))
+                    val wood=Color(0xFFB78E75)
+                    val purple=Color(0xFF8C78C8)
+                    val mint=Color(0xFF9AD6BD)
+                    val cream=Color(0xFFFFF6E6)
+                    when(room) {
+                        PetRoom.PARQUE -> {
+                            drawRect(Color(0xFFB9E2AC),Offset(0f,h*.60f),Size(w,h*.40f))
+                            drawOval(Color(0xFFF2D6AC),Offset(w*.12f,h*.76f),Size(w*.76f,h*.30f))
+                            dot(Color(0xFFFFD78A),.83f,.14f,.065f+breeze*.004f)
+                            repeat(8){ i ->
+                                val angle=i*Math.PI/4+breeze*.08
+                                line(Color(0xFFFFD78A),.83f+kotlin.math.cos(angle).toFloat()*.08f,.14f+kotlin.math.sin(angle).toFloat()*.10f,.83f+kotlin.math.cos(angle).toFloat()*.105f,.14f+kotlin.math.sin(angle).toFloat()*.13f,.006f)
+                            }
+                            furniture(wood,.12f,.29f,.045f,.42f)
+                            withTransform({rotate(breeze*4f,Offset(w*.14f,h*.40f))}){
+                                dot(Color(0xFF8DCB9E),.14f,.25f,.13f)
+                                dot(Color(0xFFA4D8A3),.06f,.30f,.085f)
+                                dot(Color(0xFF76BC91),.23f,.30f,.09f)
+                            }
+                            line(purple,.66f,.64f,.73f,.27f,.018f)
+                            line(purple,.94f,.64f,.87f,.27f,.018f)
+                            line(purple,.73f,.27f,.87f,.27f,.018f)
+                            withTransform({rotate(breeze*12f,Offset(w*.80f,h*.27f))}){
+                                line(wood,.77f,.28f,.77f,.52f,.006f)
+                                line(wood,.83f,.28f,.83f,.52f,.006f)
+                                furniture(wood,.75f,.52f,.10f,.035f)
+                            }
+                            repeat(6){i -> dot(Color(0xFFFFB6C9),.05f+i*.15f,.89f,.012f)}
+                        }
+                        PetRoom.GIMNASIO -> {
+                            furniture(Color(0xFFB8D8EB),.06f,.08f,.88f,.31f)
+                            repeat(3){i -> line(Color.White,.08f+i*.29f,.09f,.08f+i*.29f,.38f,.006f)}
+                            furniture(Color(0xFF646681),.05f,.63f,.29f,.10f)
+                            line(Color(0xFF646681),.28f,.64f,.34f,.42f,.025f)
+                            furniture(purple,.27f,.39f,.13f,.055f)
+                            line(purple,.70f,.68f,.70f,.39f,.025f)
+                            line(purple,.92f,.68f,.92f,.39f,.025f)
+                            line(Color(0xFF646681),.66f,.43f,.96f,.43f,.015f)
+                            dot(Color(0xFF646681),.69f,.43f,.04f)
+                            dot(Color(0xFF646681),.93f,.43f,.04f)
+                            furniture(purple,.73f,.59f,.16f,.06f)
+                            line(wood,.76f,.65f,.76f,.73f)
+                            line(wood,.86f,.65f,.86f,.73f)
+                            furniture(mint,.04f,.82f,.25f,.12f)
+                            repeat(2){i -> line(purple,.77f,.83f+i*.08f,.91f,.83f+i*.08f);dot(purple,.77f,.83f+i*.08f,.027f);dot(purple,.91f,.83f+i*.08f,.027f)}
+                        }
+                        PetRoom.ESCUELA -> {
+                            furniture(wood,.18f,.07f,.64f,.34f)
+                            furniture(Color(0xFF699C8A),.20f,.09f,.60f,.30f)
+                            repeat(3){i -> line(cream,.27f,.17f+i*.07f,.61f-i*.05f,.17f+i*.07f,.006f)}
+                            dot(cream,.90f,.13f,.055f)
+                            line(wood,.90f,.13f,.90f,.09f,.005f)
+                            line(wood,.90f,.13f,.93f,.14f,.005f)
+                            for(x in listOf(.07f,.70f)){
+                                furniture(wood,x,.57f,.23f,.065f)
+                                line(wood,x+.03f,.63f,x+.03f,.75f)
+                                line(wood,x+.20f,.63f,x+.20f,.75f)
+                                furniture(Color(0xFF9CBCE5),x+.04f,.48f,.12f,.07f)
+                                furniture(mint,x+.15f,.51f,.06f,.04f)
+                            }
+                            furniture(purple,.04f,.10f,.09f,.29f)
+                        }
+                        PetRoom.SALA_JUEGOS -> {
+                            for(x in listOf(.06f,.70f)){
+                                furniture(purple,x,.13f,.24f,.53f)
+                                furniture(Color(0xFF403952),x+.025f,.19f,.19f,.21f)
+                                dot(mint,x+.12f,.28f,.045f)
+                                furniture(Color(0xFFF5B2C5),x+.02f,.42f,.20f,.08f)
+                                dot(cream,x+.06f,.45f,.018f)
+                                dot(Color(0xFFFFD59E),x+.17f,.45f,.018f)
+                            }
+                            furniture(Color(0xFF514767),.37f,.08f,.26f,.20f)
+                            furniture(Color(0xFF9AD6BD),.39f,.10f,.22f,.16f)
+                            furniture(Color(0xFFFFD59E),.40f,.78f,.20f,.10f)
+                            dot(purple,.43f,.82f,.018f);dot(purple,.57f,.82f,.018f)
+                        }
+                        PetRoom.TIENDA -> {
+                            furniture(Color(0xFFFFF5E6),.04f,.04f,.92f,.13f)
+                            repeat(8){i -> furniture(if(i%2==0) Color(0xFFF2A6BA) else cream,.04f+i*.115f,.12f,.115f,.10f)}
+                            furniture(wood,.04f,.29f,.30f,.42f)
+                            repeat(3){i -> 
+                                line(cream,.05f,.40f+i*.13f,.33f,.40f+i*.13f)
+                                furniture(if(i%2==0) mint else purple,.08f,.31f+i*.13f,.09f,.08f)
+                                furniture(Color(0xFFFFD59E),.21f,.31f+i*.13f,.09f,.08f)
+                            }
+                            furniture(Color(0xFFE8B0C5),.67f,.49f,.30f,.24f)
+                            furniture(cream,.65f,.47f,.34f,.06f)
+                            furniture(Color(0xFF514767),.76f,.38f,.13f,.09f)
+                            furniture(mint,.78f,.39f,.09f,.05f)
+                        }
+                        else -> {
+                            furniture(cream,.06f,.08f,.30f,.34f)
+                            furniture(Color(0xFFBFE3F6),.08f,.10f,.26f,.30f)
+                            line(Color.White,.21f,.10f,.21f,.40f)
+                            line(Color.White,.08f,.25f,.34f,.25f)
+                            furniture(Color(0xFFE6B6CE),.04f,.10f,.055f,.34f)
+                            furniture(Color(0xFFE6B6CE),.33f,.10f,.055f,.34f)
+                            furniture(purple,.05f,.48f,.31f,.23f)
+                            furniture(Color(0xFFBCA8E0),.06f,.43f,.29f,.17f)
+                            furniture(cream,.08f,.49f,.10f,.09f)
+                            furniture(mint,.23f,.49f,.10f,.09f)
+                            furniture(wood,.69f,.43f,.25f,.30f)
+                            furniture(cream,.70f,.45f,.23f,.10f)
+                            furniture(mint,.70f,.55f,.23f,.16f)
+                            furniture(wood,.56f,.56f,.10f,.15f)
+                            line(wood,.61f,.56f,.61f,.37f)
+                            furniture(Color(0xFFFFD59E),.55f,.32f,.12f,.09f)
+                            furniture(wood,.48f,.08f,.17f,.16f)
+                            furniture(cream,.49f,.09f,.15f,.14f)
+                            dot(mint,.565f,.16f,.045f)
+                        }
+                    }
+                }
+                PetAvatarView(pet = pet, size = 152.dp, modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .offset(x = (if(activeObject == "sleep" || activeObject == "train_gym" || activeObject == "play_park") 58f*objectMotion else 0f).dp,
+                        y = (if(activeObject == "play_park") -24f*objectMotion else 0f).dp)
+                    .rotate(if(activeObject == "sleep") 65f*objectMotion else 0f))
+                val objects = when(room) {
+                    PetRoom.CASA -> listOf("Sofá" to "hug", "Cama" to "sleep")
+                    PetRoom.HABITACION -> listOf("Cama" to "sleep")
+                    PetRoom.ESCUELA -> listOf("Pupitre" to "study_school")
+                    PetRoom.GIMNASIO -> listOf("Máquinas" to "train_gym")
+                    PetRoom.PARQUE -> listOf("Columpio" to "play_park")
+                    PetRoom.SALA_JUEGOS -> listOf("Juguetes" to "preview_play")
+                    PetRoom.TIENDA -> emptyList()
+                }
+                Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    objects.forEach { (label, action) ->
+                        FilterChip(selected = activeObject == action, enabled = activeObject.isEmpty(),
+                            onClick = {
+                                activeObject = action
+                                if(action != "preview_play") onActivity(action)
+                            }, label = { Text(label) })
+                    }
+                }
+            }
+            Text("Toca a ${pet.name} para darle mimos", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sonidos de prueba", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = soundEnabled, onCheckedChange = {
+                    soundEnabled = it
+                    MochiAudio.setMuted(audioContext, !it)
+                })
+            }
+            if (soundEnabled) {
+                Text("Volumen de efectos", style = MaterialTheme.typography.labelMedium)
+                Slider(value = soundVolume, onValueChange = {
+                    soundVolume = it
+                    MochiAudio.setVolume(audioContext, it)
+                })
+            }
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -693,7 +903,7 @@ private fun HabitacionRoomSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             val equippables = inventory.filter {
-                it.category in listOf(ShopCategory.SKIN.key, ShopCategory.ROPA.key, ShopCategory.DECORACION.key) && it.quantity > 0L
+                it.category in listOf(ShopCategory.SKIN.key, ShopCategory.ROPA.key, ShopCategory.DECORACION.key, ShopCategory.ACCESORIO.key) && it.quantity > 0L
             }
             if (equippables.isEmpty()) {
                 Text(
