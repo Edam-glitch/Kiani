@@ -1,0 +1,66 @@
+package com.example.ui.components
+
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.abs
+import kotlin.math.floor
+
+internal data class EmotePose(val lift:Float=0f,val lean:Float=0f,val shift:Float=0f,val squash:Float=0f,val arm:Float=0f)
+private data class Clip(val duration:Int,val beats:Int,val height:Float,val angle:Float,val style:Int)
+private val clips=listOf(
+    Clip(1800,2,3f,8f,1),
+    Clip(1600,1,1f,0f,0),
+    Clip(1500,1,2f,5f,0),
+    Clip(2200,2,5f,8f,1),
+    Clip(3200,4,8f,15f,1),
+    Clip(3200,4,3f,20f,2),
+    Clip(3600,3,9f,65f,3),
+    Clip(3600,5,7f,25f,2),
+    Clip(4200,2,13f,35f,4),
+    Clip(3200,4,8f,12f,1),
+    Clip(1800,1,2f,0f,0),
+    Clip(2200,5,4f,6f,1),
+    Clip(1400,1,8f,4f,0),
+    Clip(1800,2,1f,9f,0),
+    Clip(1000,1,0f,3f,0),
+    Clip(1800,5,2f,0f,2),
+    Clip(1200,1,13f,0f,0),
+    Clip(1600,1,5f,55f,3),
+    Clip(1800,1,0f,18f,0),
+    Clip(3000,1,0f,8f,0),
+    Clip(2200,1,1f,5f,0),
+    Clip(2200,2,7f,10f,1),
+    Clip(2400,3,10f,12f,1),
+    Clip(3000,3,0f,7f,0),
+    Clip(3600,1,1f,0f,0),
+    Clip(3600,3,6f,18f,1),
+    Clip(3200,4,7f,22f,2),
+    Clip(3600,6,4f,13f,1),
+    Clip(3600,4,3f,10f,1),
+    Clip(4200,4,10f,28f,4)
+)
+internal object MochiEmoteMotion {
+    private fun index(id:String?)=id?.takeIf{it.startsWith("v2_emote_")}?.substringAfterLast('_')?.toIntOrNull()?.minus(1) ?: -1
+    fun duration(id:String?)=clips.getOrNull(index(id))?.duration ?: 0
+    /** Normalized time; exact neutral pose at both ends. */
+    fun pose(id:String?,progress:Float):EmotePose {
+        val i=index(id)
+        val c=clips.getOrNull(i) ?: return EmotePose()
+        val t=progress.coerceIn(0f,1f)
+        if(t==0f||t==1f)return EmotePose()
+        val envelope=(sin(PI*t).toFloat()*2f).coerceIn(0f,1f)
+        val beat=t*c.beats
+        val a=beat*2*PI
+        val wave=sin(a).toFloat()
+        val pulse=abs(wave)
+        val step=sin(floor(beat*4)/4*2*PI).toFloat()
+        val anticipation=if(t<.15f)sin(PI*t/.15f).toFloat()*.65f else 0f
+        val landing=if(t>.85f)sin(PI*(t-.85f)/.15f).toFloat()*.45f else 0f
+        val lean=when(c.style){2->step;3->sin(a).toFloat();4->cos(a).toFloat();else->wave}
+        val lift=if(i==16)sin(PI*t).toFloat()*c.height else pulse*c.height
+        val shift=when(i){27->wave*7f;28->sin(a/2).toFloat()*9f;25->wave*4f;6->wave*6f;else->if(c.style==1)wave*3f else 0f}
+        val arm=when(i){0,10,15,22->pulse;19,24->0f;else->if(c.style>0)pulse*.7f else 0f}
+        return EmotePose(lift*envelope,lean*c.angle*envelope,shift*envelope,(anticipation+landing)*envelope,arm*envelope)
+    }
+}
