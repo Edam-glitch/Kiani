@@ -318,3 +318,8 @@ Repositorio: `Edam-glitch/Kiani`
 ## Points v2 — primera implementación visual
 - Nombre oficial Points (P), 100 unidades menores por Point. Catálogo docs/catalog/mochi-v2.json: 254 IDs únicos, slots corregidos de cara/cabeza/cuello/espalda y separación de voz y habla; sigue deshabilitado para producción.
 - PointsRewardPreview.kt: cálculo entero de recompensa, multiplicadores, repetición, hitos y formato. Solo presentación; no acredita saldo. Pendientes CI, pruebas, backend autoritativo, migración, reglas, integración y recursos. No cambiar EduCoinRewards aisladamente.
+
+## Points v3 — catalog and integration contract
+- PointsRewardPreview updated for mastery-sensitive repeat, lessons and presentations; symbol ₱. Display only, no wallet authority. Unified conflicting policy revisions.
+- Catalog pricing revision 3: 189 prices changed; 220 paid permanent items total ₱56,290. Assets pending, production disabled.
+- docs/points-authoritative-contract.md defines migration, wallet, shop API and security acceptance. Backend implementation, emulator tests, real migration and live shop integration remain pending with technical owner per AGENTS.md. No deployment or verified compile in this iteration.
