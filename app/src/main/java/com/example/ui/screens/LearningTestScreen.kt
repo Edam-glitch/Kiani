@@ -38,6 +38,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.TextButton
+import com.example.ui.components.PetAvatarView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,9 +73,11 @@ fun LearningTestScreen(
         onStart()
     }
 
-    val total = state.currentQuestion?.totalSteps ?: 6
     val currentStep = state.answers.size
-    val progress = (currentStep.toFloat() / total.toFloat()).coerceIn(0.08f, 1f)
+    val total = state.currentQuestion?.totalSteps?.coerceAtLeast(currentStep + 1)
+    val targetProgress = if (total != null) (currentStep.toFloat() / total).coerceIn(0f, 0.99f) else 0f
+    val progress by animateFloatAsState(targetProgress, tween(280), label = "diagnostic progress")
+    var selectedOptionId by remember(state.currentQuestion) { mutableStateOf<String?>(null) }
 
     Box(
         modifier = Modifier
@@ -115,12 +125,12 @@ fun LearningTestScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Test de Aprendizaje IA",
+                            text = "Diagnóstico inicial",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${(currentStep + 1).coerceAtMost(total)} / $total",
+                            text = if (total != null) "Reto ${currentStep + 1} · aprox. $total" else "$currentStep respondidos",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -140,9 +150,11 @@ fun LearningTestScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            Text("Sin límite de tiempo. Responde a tu ritmo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
             // Dynamic Real-Time AI Insight Banner
             AnimatedVisibility(
-                visible = state.latestInsight.isNotBlank(),
+                visible = !state.analyzing && !state.loading && state.error == null && state.currentQuestion != null,
                 enter = fadeIn() + slideInVertically(),
                 exit = fadeOut()
             ) {
@@ -163,7 +175,7 @@ fun LearningTestScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = state.latestInsight,
+                            text = "Cada actividad aporta pistas para ajustar tu ruta. No hay una forma única de aprender.",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -185,13 +197,13 @@ fun LearningTestScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Ups, hubo una pausa con la IA",
+                            text = "No pudimos continuar",
                             style = MaterialTheme.typography.headlineMedium,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = state.error,
+                            text = "Revisa tu conexión y reintenta. Conservaremos las respuestas de esta sesión.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -209,6 +221,15 @@ fun LearningTestScreen(
                     }
                 }
 
+                state.completedAnalysis != null -> {
+                    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        PetAvatarView(pet = null, size = 104.dp)
+                        Text("Tu diagnóstico inicial está listo", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Actualizando tu perfil de aprendizaje…", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                        CircularProgressIndicator(modifier = Modifier.padding(16.dp).size(32.dp))
+                    }
+                }
                 state.analyzing || state.loading || state.currentQuestion == null -> {
                     Column(
                         modifier = Modifier
@@ -224,9 +245,9 @@ fun LearningTestScreen(
                         Spacer(modifier = Modifier.height(18.dp))
                         Text(
                             text = if (state.analyzing) {
-                                "¡Revelando tu combinación de aprendizaje!"
+                                "Preparando tus recomendaciones"
                             } else {
-                                "Adaptando tu siguiente reto con IA..."
+                                "Preparando el siguiente reto…"
                             },
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center
@@ -234,9 +255,9 @@ fun LearningTestScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (state.analyzing) {
-                                "Estamos analizando tus respuestas reales y preparando una sorpresa especial."
+                                "Revisamos las respuestas registradas para orientar tus próximas actividades."
                             } else {
-                                "Cada pregunta cambia según lo que acabas de responder."
+                                "La cantidad de retos puede variar según las evidencias disponibles."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -311,11 +332,15 @@ fun LearningTestScreen(
                             question.options.forEachIndexed { idx, opt ->
                                 Surface(
                                     onClick = {
-                                        triggerOptionalHaptic(context, hapticsEnabled, 24L)
-                                        onSelectOption(opt)
+                                        if (selectedOptionId == null && question == state.currentQuestion) {
+                                            selectedOptionId = opt.id
+                                            triggerOptionalHaptic(context, hapticsEnabled, 24L)
+                                            onSelectOption(opt)
+                                        }
                                     },
+                                    enabled = selectedOptionId == null && question == state.currentQuestion,
                                     shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.surface,
+                                    color = if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                     tonalElevation = 2.dp,
                                     border = BorderStroke(
                                         1.dp,
