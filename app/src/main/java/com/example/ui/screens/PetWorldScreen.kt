@@ -88,6 +88,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.CoinTransaction
 import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.PetStage
@@ -243,6 +244,7 @@ fun PetWorldScreen(
                     )
                     PetRoom.TIENDA -> TiendaRoomSection(
                         eduCoins = profile.eduCoins,
+                        transactions = data.transactions,
                         inventory = data.inventory,
                         selectedCategory = selectedShopFilter,
                         onSelectCategory = { selectedShopFilter = it },
@@ -768,6 +770,7 @@ private fun ParqueRoomSection(
 @Composable
 private fun TiendaRoomSection(
     eduCoins: Long,
+    transactions: List<CoinTransaction>,
     inventory: List<InventoryItem>,
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
@@ -833,6 +836,9 @@ private fun TiendaRoomSection(
                 }
             }
         }
+
+        PointsHistorySection(transactions)
+        MochiCollectionsPreview()
 
         val filtered = ShopCatalog.items.filter { item ->
             (selectedCategory == null || item.category == selectedCategory) &&
@@ -1038,5 +1044,73 @@ private fun AttributeChip(label: String, value: Long) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
+    }
+}
+
+@Composable
+private fun PointsHistorySection(transactions: List<CoinTransaction>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf("all") }
+    var limit by rememberSaveable { mutableStateOf(20) }
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Historial de Points", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar movimientos" else "Ver movimientos") }
+            if (expanded) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("all" to "Todos", "earn" to "Ganancias", "spend" to "Gastos").forEach { (key, label) ->
+                        FilterChip(selected = filter == key, onClick = { filter = key; limit = 20 }, label = { Text(label) })
+                    }
+                }
+                val visible = transactions.filter { filter == "all" || it.txType == filter }.sortedByDescending { it.createdAt?.seconds ?: Long.MIN_VALUE }
+                if (visible.isEmpty()) Text("No hay movimientos disponibles para este filtro.")
+                visible.take(limit).forEach { tx ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tx.reason.ifBlank { "Movimiento de Points" }, fontWeight = FontWeight.Medium)
+                            Text(tx.createdAt?.toDate()?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: "Fecha pendiente", style = MaterialTheme.typography.bodySmall)
+                            Text("Saldo posterior: ₱${tx.balanceAfter}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(when (tx.txType) { "earn" -> "+₱${tx.amount}"; "spend" -> "−₱${kotlin.math.abs(tx.amount)}"; else -> "₱${tx.amount}" }, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (visible.size > limit) TextButton(onClick = { limit += 20 }) { Text("Ver más") }
+                Text("Movimientos disponibles en la sincronización actual.", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MochiCollectionsPreview() {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(0) }
+    val collections = listOf(
+        "Exploración espacial" to listOf("Galaxia", "Traje espacial", "Casco espacial", "Nave espacial", "Telescopio", "Baile lunar"),
+        "Aventura anime" to listOf("Traje ninja", "Traje samurái", "Puntas anime", "Cuernos dragón", "Dragón"),
+        "Vida estudiantil" to listOf("Chaqueta universitaria", "Uniforme escolar", "Mochila escolar", "Escritorio", "Pizarra", "Atlas"),
+        "Mochi deportivo" to listOf("Camiseta deportiva", "Pantalón corto", "Atlético", "Bicicleta", "Pesas", "Casco bicicleta"),
+        "Reino encantado" to listOf("Capa mago", "Alas hada", "Tiara cristal", "Cristal", "Cabello cristal"),
+        "Hogar acogedor" to listOf("Pijama nube", "Cama nube", "Planta", "Sofá", "Cojín", "Peluchito"),
+        "Festival musical" to listOf("Piano", "Guitarra", "Tambor", "Baile disco", "Baile salsa", "Baile cumbia"),
+        "Futuro robótico" to listOf("Traje robot", "Baile robot", "Mochi Toilet", "Robot juguete", "Voz robot"),
+        "Reino lunar" to listOf("Mochi lunar", "Capa lunar", "Cabello lunar", "Corona lunar", "Nave lunar", "Cama lunar"),
+        "Exploradores" to listOf("Capa aventurera", "Chaleco explorador", "Sombrero pescador", "Bicicleta montaña", "Casa árbol")
+    )
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Colecciones temáticas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Próximamente · Catálogo nuevo en preparación", style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar colecciones" else "Explorar colecciones") }
+            if (expanded) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    collections.forEachIndexed { index, collection ->
+                        FilterChip(selected = selected == index, onClick = { selected = index }, label = { Text(collection.first) })
+                    }
+                }
+                collections[selected].second.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Text("Vista previa; estos artículos todavía no están disponibles para compra.", style = MaterialTheme.typography.labelSmall)
+            }
+        }
     }
 }
