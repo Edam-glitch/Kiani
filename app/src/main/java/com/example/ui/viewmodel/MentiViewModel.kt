@@ -264,13 +264,14 @@ class MentiViewModel(
 
     // --- ONBOARDING ---
 
-    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String) {
+    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             deduplicator.runExclusive("onboarding_save") {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tus datos."
+                    _snackbarMessage.value = "No pudimos guardar tu perfil. Revisa tu conexión e inténtalo nuevamente."
                 }
+                onSaved(res.isSuccess)
             }
         }
     }
