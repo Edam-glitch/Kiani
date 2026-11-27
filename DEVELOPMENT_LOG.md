@@ -302,3 +302,12 @@ Repositorio: `Edam-glitch/Kiani`
 - tools/diagnostic/verify_bank_release.py y android-ci.yml verifican el archivo antes de empaquetar si está presente; advierten explícitamente si falta.
 - No se ha podido transferir el ZIP binario al repositorio con el conector disponible. Colocación exacta requerida: app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip. README y documentación incluidos. El importador local acepta el ZIP real sin recomprimir.
 - Pendiente AI Studio: conexión oficial MPAK, evaluación y elegibilidad autoritativas, sincronización Firebase, producción multimedia y pruebas en dispositivo real. No fusionar hasta comprobar CI y reconciliar el trabajo técnico.
+
+
+## Iteración ChatGPT — registro y Firebase
+- EducationLevels.kt define nueve niveles, conserva las claves decimo/undecimo y amplía edad de 10–25 a 10–120. Se mantiene el mínimo existente de 10; para menores se requiere revisión de consentimiento, privacidad y requisitos de lanzamiento. No equivale a validación legal.
+- OnboardingScreen.kt exige introducir la edad y elegir nivel explícitamente; género sigue opcional. ProfileScreen.kt y DomainModels.kt muestran las mismas opciones. MentiFirestoreRepository.kt valida los valores, aplica PrivacySanitizer al apodo y usa transacción para crear/completar el perfil sin restablecer uno ya completado, manteniendo el UID y el progreso existente.
+- MentiViewModel.kt/MainActivity.kt mantienen estado de guardado y error en ViewModel y permiten cerrar sesión cuando falla sincronización. Registro inicial necesita conexión real.
+- firestore.rules: acepta los niveles y edades definidos sin cambiar controles de propiedad. firestore.test.js añade caso de adultos, valores inválidos y aislamiento. EducationLevelsTest.kt añade tres pruebas. firestore-registration-ci.yml ejecuta pruebas en emulador local con proyecto demo; android-ci.yml comprueba paquete OAuth y muestra huellas públicas de firma.
+- No se ha desplegado ninguna regla ni cambiado configuración en Firebase Console. La firma debug de CI es efímera si falta DEBUG_KEYSTORE_B64 (o un respaldo existente); se necesita una firma de prueba estable para OAuth. La configuración Google real debe corresponder al paquete com.aistudio.menti.kxrzpm y a la base Firestore nombrada de AI Studio (firebase.json). Mantener secretos fuera de commits. Verificar registro con dos cuentas en dispositivo real antes de declarar integración completa.
+- Nuevas pruebas y compilación pendientes de CI. No fusionar ni desplegar reglas sin revisar resultados.
