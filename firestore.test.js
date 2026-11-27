@@ -1,0 +1,349 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_student_10";
+const BOB_UID = "bob_student_11";
+
+const [emulatorHost, emulatorPortStr] = (
+  process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
+).split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+function pastDate(offsetMs = 5000) {
+  return new Date(Date.now() - offsetMs);
+}
+
+function validProfilePayload(uid, ts = pastDate()) {
+  return {
+    userId: uid,
+    nickname: "Valentina",
+    age: 16,
+    gender: "femenino",
+    grade: "decimo",
+    onboardingCompleted: true,
+    testCompleted: false,
+    primaryApproach: "experiencial",
+    secondaryApproaches: ["activo", "problemas"],
+    approachScores: { experiencial: 78, activo: 65 },
+    strengths: ["Aprende resolviendo casos reales"],
+    strategies: ["Simulaciones y ejemplos cotidianos"],
+    profileExplanation: "Aprendes mejor conectando conceptos con situaciones prácticas.",
+    confidencePercent: 84,
+    evolutionNotice: "",
+    xp: 0,
+    level: 1,
+    eduCoins: 20,
+    streakDays: 1,
+    longestStreak: 1,
+    streakProtectors: 0,
+    xpMultiplierRemaining: 0,
+    extraHints: 2,
+    dailyGoalLessons: 2,
+    dailyLessonsCompleted: 0,
+    lastActiveDate: "2026-11-27",
+    activeDates: ["2026-11-27"],
+    passingGrade: 3.0,
+    unlockedBadges: ["primer_paso"],
+    completedMissionsDate: "2026-11-27",
+    completedMissionIds: [],
+    claimedStreakMilestones: [],
+    createdAt: ts,
+    updatedAt: ts,
+  };
+}
+
+function validPetPayload(uid, ts = pastDate()) {
+  return {
+    userId: uid,
+    name: "Chispita",
+    hatched: true,
+    stage: "bebe",
+    food: 85,
+    happiness: 90,
+    energy: 80,
+    hygiene: 90,
+    fitness: 70,
+    education: 75,
+    rest: 85,
+    affection: 95,
+    intelligence: 15,
+    strength: 10,
+    creativity: 12,
+    agility: 11,
+    curiosity: 18,
+    petXp: 25,
+    equippedSkin: "skin_default",
+    equippedOutfit: "",
+    equippedDecor: "",
+    houseExpanded: false,
+    unlockedAnimations: ["saludo"],
+    lastDialogue: "¡Hoy aprendimos algo nuevo juntos!",
+    memories: ["Nacimiento tras descubrir perfil experiencial"],
+    createdAt: ts,
+    updatedAt: ts,
+  };
+}
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+test("Unauthenticated users are denied all reads and writes", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID))
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("topics").get()
+  );
+});
+
+test("Owner can create, read, and partially update StudentProfile; ghost fields & future timestamps rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID, created))
+  );
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).get());
+
+  // Valid gamification update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      xp: 120,
+      level: 2,
+      eduCoins: 65,
+      streakDays: 2,
+      updatedAt: pastDate(1000),
+    })
+  );
+
+  // Reject ghost field (Shadow Update Test)
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      xp: 200,
+      isAdmin: true,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Reject immutable createdAt mutation
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      createdAt: pastDate(500),
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Reject tampered future timestamp
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      xp: 150,
+      updatedAt: new Date(Date.now() + 60000),
+    })
+  );
+
+  // Reject listing /users root collection
+  await assertFails(aliceDb.collection("users").get());
+});
+
+test("Cross-user isolation: Bob cannot read or mutate Alice's profile or subcollections", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID))
+  );
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("pets")
+      .doc("companion")
+      .set(validPetPayload(ALICE_UID))
+  );
+
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({ nickname: "Hacker", updatedAt: pastDate() })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("pets").get()
+  );
+});
+
+test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMessage lifecycle", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = pastDate(8000);
+
+  // Pet create & care update
+  const petRef = aliceDb.collection("users").doc(ALICE_UID).collection("pets").doc("companion");
+  await assertSucceeds(petRef.set(validPetPayload(ALICE_UID, ts)));
+  await assertSucceeds(
+    petRef.update({ food: 100, happiness: 95, updatedAt: pastDate(1000) })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("pets").get()
+  );
+
+  // Topic create, list, & mastery update
+  const topicRef = aliceDb.collection("users").doc(ALICE_UID).collection("topics").doc("topic_tutela");
+  await assertSucceeds(
+    topicRef.set({
+      userId: ALICE_UID,
+      title: "Qué es una acción de tutela",
+      subject: "Constitución y Democracia",
+      summary: "Mecanismo constitucional colombiano para proteger derechos fundamentales.",
+      masteryStatus: "en_aprendizaje",
+      recommendedApproach: "experiencial",
+      totalLessons: 4,
+      completedLessons: 1,
+      lessonTitles: ["¿Qué protege?", "Cuándo procede", "Caso práctico", "Reto final"],
+      bestGrade: 4.5,
+      averageGrade: 4.5,
+      attemptsCount: 1,
+      difficultyLevel: 2,
+      reviewIntervalDays: 1,
+      nextReviewEpochMs: Date.now() + 86400000,
+      firstLessonBonusClaimed: true,
+      topicCompletionBonusClaimed: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    topicRef.update({
+      masteryStatus: "comprendido",
+      completedLessons: 2,
+      reviewIntervalDays: 3,
+      updatedAt: pastDate(1000),
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("topics").get()
+  );
+
+  // Reject topic with @DocumentId "id" key inside payload
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("topics").doc("topic_bad").set({
+      id: "topic_bad",
+      userId: ALICE_UID,
+      title: "Bad Topic",
+      subject: "Matemáticas",
+      masteryStatus: "no_estudiado",
+      totalLessons: 3,
+      completedLessons: 0,
+      difficultyLevel: 1,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // EvaluationRecord create succeeds; update forbidden (immutable grades)
+  const evalRef = aliceDb.collection("users").doc(ALICE_UID).collection("evaluations").doc("eval_1");
+  await assertSucceeds(
+    evalRef.set({
+      userId: ALICE_UID,
+      topicId: "topic_tutela",
+      topicTitle: "Qué es una acción de tutela",
+      evaluationType: "quiz_leccion",
+      approachUsed: "experiencial",
+      grade: 4.6,
+      passed: true,
+      correctCount: 4,
+      totalCount: 5,
+      aiFeedback: "Excelente aplicación del artículo 86 de la Constitución.",
+      weakConcepts: ["Plazo de 10 días"],
+      createdAt: ts,
+    })
+  );
+  await assertFails(evalRef.update({ grade: 5.0 }));
+
+  // Out-of-range Colombian grade (> 5.0) rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("evaluations").doc("eval_invalid").set({
+      userId: ALICE_UID,
+      topicId: "topic_tutela",
+      topicTitle: "Qué es una acción de tutela",
+      evaluationType: "quiz_leccion",
+      grade: 5.5,
+      passed: true,
+      correctCount: 5,
+      totalCount: 5,
+      createdAt: ts,
+    })
+  );
+
+  // CoinTransaction append-only (update & delete forbidden)
+  const txRef = aliceDb.collection("users").doc(ALICE_UID).collection("transactions").doc("tx_lesson_1");
+  await assertSucceeds(
+    txRef.set({
+      userId: ALICE_UID,
+      txType: "earn",
+      amount: 15,
+      reason: "Lección completada",
+      referenceKey: "lesson_topic_tutela_0",
+      balanceAfter: 35,
+      createdAt: ts,
+    })
+  );
+  await assertFails(txRef.update({ amount: 9999 }));
+  await assertFails(txRef.delete());
+
+  // InventoryItem create & update
+  const invRef = aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("fruta_lulo");
+  await assertSucceeds(
+    invRef.set({
+      userId: ALICE_UID,
+      catalogId: "fruta_lulo",
+      name: "Lulo fresco",
+      category: "comida",
+      quantity: 2,
+      equipped: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(invRef.update({ quantity: 1, updatedAt: pastDate(1000) }));
+
+  // TutorMessage create succeeds; update forbidden
+  const msgRef = aliceDb.collection("users").doc(ALICE_UID).collection("tutor_messages").doc("msg_1");
+  await assertSucceeds(
+    msgRef.set({
+      userId: ALICE_UID,
+      sender: "user",
+      text: "¿Cómo sé si una palabra es esdrújula?",
+      topicContext: "Palabras esdrújulas",
+      createdAt: ts,
+    })
+  );
+  await assertFails(msgRef.update({ text: "Edited" }));
+});

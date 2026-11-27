@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isBoundedIntList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is int);
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidStudentProfile(data, userId) {
+      return data.userId == userId &&
+             data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 40 &&
+             data.age is int && data.age >= 10 && data.age <= 25 &&
+             data.gender in ['femenino', 'masculino', 'no_binario', 'prefiero_no_responder'] &&
+             data.grade in ['decimo', 'undecimo'] &&
+             data.onboardingCompleted is bool &&
+             data.testCompleted is bool &&
+             (!('primaryApproach' in data) || (data.primaryApproach is string && data.primaryApproach.size() <= 40)) &&
+             (!('secondaryApproaches' in data) || isBoundedStringList(data.secondaryApproaches, 8)) &&
+             (!('approachScores' in data) || (data.approachScores is map && data.approachScores.size() <= 12)) &&
+             (!('strengths' in data) || isBoundedStringList(data.strengths, 10)) &&
+             (!('strategies' in data) || isBoundedStringList(data.strategies, 10)) &&
+             (!('profileExplanation' in data) || (data.profileExplanation is string && data.profileExplanation.size() <= 1500)) &&
+             (!('confidencePercent' in data) || (data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100)) &&
+             (!('evolutionNotice' in data) || (data.evolutionNotice is string && data.evolutionNotice.size() <= 500)) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             data.eduCoins is int && data.eduCoins >= 0 && data.eduCoins <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             (!('longestStreak' in data) || (data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000)) &&
+             (!('streakProtectors' in data) || (data.streakProtectors is int && data.streakProtectors >= 0 && data.streakProtectors <= 100)) &&
+             (!('xpMultiplierRemaining' in data) || (data.xpMultiplierRemaining is int && data.xpMultiplierRemaining >= 0 && data.xpMultiplierRemaining <= 100)) &&
+             (!('extraHints' in data) || (data.extraHints is int && data.extraHints >= 0 && data.extraHints <= 500)) &&
+             (!('dailyGoalLessons' in data) || (data.dailyGoalLessons is int && data.dailyGoalLessons >= 1 && data.dailyGoalLessons <= 20)) &&
+             (!('dailyLessonsCompleted' in data) || (data.dailyLessonsCompleted is int && data.dailyLessonsCompleted >= 0 && data.dailyLessonsCompleted <= 100)) &&
+             (!('lastActiveDate' in data) || (data.lastActiveDate is string && data.lastActiveDate.size() <= 20)) &&
+             (!('activeDates' in data) || isBoundedStringList(data.activeDates, 366)) &&
+             data.passingGrade is number && data.passingGrade >= 1.0 && data.passingGrade <= 5.0 &&
+             (!('unlockedBadges' in data) || isBoundedStringList(data.unlockedBadges, 50)) &&
+             (!('completedMissionsDate' in data) || (data.completedMissionsDate is string && data.completedMissionsDate.size() <= 20)) &&
+             (!('completedMissionIds' in data) || isBoundedStringList(data.completedMissionIds, 20)) &&
+             (!('claimedStreakMilestones' in data) || isBoundedIntList(data.claimedStreakMilestones, 20));
+    }
+
+    function isValidVirtualPet(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+             data.hatched is bool &&
+             data.stage in ['huevo', 'bebe', 'infancia', 'adolescencia', 'adultez'] &&
+             data.food is int && data.food >= 0 && data.food <= 100 &&
+             data.happiness is int && data.happiness >= 0 && data.happiness <= 100 &&
+             data.energy is int && data.energy >= 0 && data.energy <= 100 &&
+             data.hygiene is int && data.hygiene >= 0 && data.hygiene <= 100 &&
+             data.fitness is int && data.fitness >= 0 && data.fitness <= 100 &&
+             data.education is int && data.education >= 0 && data.education <= 100 &&
+             data.rest is int && data.rest >= 0 && data.rest <= 100 &&
+             data.affection is int && data.affection >= 0 && data.affection <= 100 &&
+             (!('intelligence' in data) || (data.intelligence is int && data.intelligence >= 0 && data.intelligence <= 1000)) &&
+             (!('strength' in data) || (data.strength is int && data.strength >= 0 && data.strength <= 1000)) &&
+             (!('creativity' in data) || (data.creativity is int && data.creativity >= 0 && data.creativity <= 1000)) &&
+             (!('agility' in data) || (data.agility is int && data.agility >= 0 && data.agility <= 1000)) &&
+             (!('curiosity' in data) || (data.curiosity is int && data.curiosity >= 0 && data.curiosity <= 1000)) &&
+             data.petXp is int && data.petXp >= 0 && data.petXp <= 10000000 &&
+             (!('equippedSkin' in data) || (data.equippedSkin is string && data.equippedSkin.size() <= 60)) &&
+             (!('equippedOutfit' in data) || (data.equippedOutfit is string && data.equippedOutfit.size() <= 60)) &&
+             (!('equippedDecor' in data) || (data.equippedDecor is string && data.equippedDecor.size() <= 60)) &&
+             (!('houseExpanded' in data) || data.houseExpanded is bool) &&
+             (!('unlockedAnimations' in data) || isBoundedStringList(data.unlockedAnimations, 30)) &&
+             (!('lastDialogue' in data) || (data.lastDialogue is string && data.lastDialogue.size() <= 600)) &&
+             (!('memories' in data) || isBoundedStringList(data.memories, 30));
+    }
+
+    function isValidLearningTopic(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             (!('summary' in data) || (data.summary is string && data.summary.size() <= 600)) &&
+             data.masteryStatus in ['no_estudiado', 'en_aprendizaje', 'comprendido', 'dominado', 'necesita_repaso'] &&
+             (!('recommendedApproach' in data) || (data.recommendedApproach is string && data.recommendedApproach.size() <= 40)) &&
+             data.totalLessons is int && data.totalLessons >= 1 && data.totalLessons <= 10 &&
+             data.completedLessons is int && data.completedLessons >= 0 && data.completedLessons <= 10 &&
+             (!('lessonTitles' in data) || isBoundedStringList(data.lessonTitles, 10)) &&
+             (!('bestGrade' in data) || (data.bestGrade is number && data.bestGrade >= 0.0 && data.bestGrade <= 5.0)) &&
+             (!('averageGrade' in data) || (data.averageGrade is number && data.averageGrade >= 0.0 && data.averageGrade <= 5.0)) &&
+             (!('attemptsCount' in data) || (data.attemptsCount is int && data.attemptsCount >= 0 && data.attemptsCount <= 10000)) &&
+             data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5 &&
+             (!('reviewIntervalDays' in data) || (data.reviewIntervalDays is int && data.reviewIntervalDays >= 0 && data.reviewIntervalDays <= 180)) &&
+             (!('nextReviewEpochMs' in data) || (data.nextReviewEpochMs is int && data.nextReviewEpochMs >= 0)) &&
+             (!('firstLessonBonusClaimed' in data) || data.firstLessonBonusClaimed is bool) &&
+             (!('topicCompletionBonusClaimed' in data) || data.topicCompletionBonusClaimed is bool);
+    }
+
+    function isValidEvaluationRecord(data, userId) {
+      return data.userId == userId &&
+             data.topicId is string && data.topicId.size() >= 1 && data.topicId.size() <= 128 &&
+             data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 120 &&
+             data.evaluationType in ['quiz_leccion', 'examen_tema', 'acumulativo', 'examen_sorpresa', 'semanal', 'repaso_espaciado', 'minijuego'] &&
+             (!('approachUsed' in data) || (data.approachUsed is string && data.approachUsed.size() <= 40)) &&
+             data.grade is number && data.grade >= 0.0 && data.grade <= 5.0 &&
+             data.passed is bool &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+             data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 100 &&
+             (!('aiFeedback' in data) || (data.aiFeedback is string && data.aiFeedback.size() <= 1200)) &&
+             (!('weakConcepts' in data) || isBoundedStringList(data.weakConcepts, 10));
+    }
+
+    function isValidCoinTransaction(data, userId) {
+      return data.userId == userId &&
+             data.txType in ['earn', 'spend'] &&
+             data.amount is int && data.amount >= 1 && data.amount <= 10000 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 140 &&
+             data.referenceKey is string && data.referenceKey.size() >= 1 && data.referenceKey.size() <= 140 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000;
+    }
+
+    function isValidInventoryItem(data, userId) {
+      return data.userId == userId &&
+             data.catalogId is string && data.catalogId.size() >= 1 && data.catalogId.size() <= 60 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.category in ['comida', 'juguete', 'escolar', 'deporte', 'decoracion', 'ropa', 'skin', 'vivienda', 'ventaja'] &&
+             data.quantity is int && data.quantity >= 0 && data.quantity <= 999 &&
+             data.equipped is bool;
+    }
+
+    function isValidTutorMessage(data, userId) {
+      return data.userId == userId &&
+             data.sender in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             (!('topicContext' in data) || (data.topicContext is string && data.topicContext.size() <= 120));
+    }
+
+    // --- USER PROFILE & NESTED SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'xp', 'level', 'eduCoins', 'streakDays', 'passingGrade', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStudentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         // Action 1: Update onboarding / settings / profile info
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'dailyGoalLessons', 'passingGrade', 'updatedAt']) ||
+                         // Action 2: Update adaptive learning profile & evolution
+                         incoming().diff(existing()).affectedKeys().hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'updatedAt']) ||
+                         // Action 3: Update gamification, streaks, EduCoins, missions & advantages
+                         incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Virtual Pet subcollection
+      match /pets/{petId} {
+        allow get: if isOwner(userId) && isValidId(petId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(petId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'hatched', 'stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'petXp', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'hatched', 'stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'equippedSkin', 'equippedOutfit', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'lastDialogue', 'memories', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidVirtualPet(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(petId) &&
+                         isValidVirtualPet(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           // Action 1: Hatch or rename pet
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'hatched', 'stage', 'lastDialogue', 'memories', 'updatedAt']) ||
+                           // Action 2: Care, train, evolve & dialogue
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'lastDialogue', 'memories', 'updatedAt']) ||
+                           // Action 3: Customize appearance, house & animations
+                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkin', 'equippedOutfit', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'happiness', 'affection', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(petId);
+      }
+
+      // Learning Topics subcollection
+      match /topics/{topicId} {
+        allow get: if isOwner(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'masteryStatus', 'totalLessons', 'completedLessons', 'difficultyLevel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'summary', 'masteryStatus', 'recommendedApproach', 'totalLessons', 'completedLessons', 'lessonTitles', 'bestGrade', 'averageGrade', 'attemptsCount', 'difficultyLevel', 'reviewIntervalDays', 'nextReviewEpochMs', 'firstLessonBonusClaimed', 'topicCompletionBonusClaimed', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidLearningTopic(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         isValidLearningTopic(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           // Action 1: Progress lessons, mastery, spaced repetition & bonus flags
+                           incoming().diff(existing()).affectedKeys().hasOnly(['masteryStatus', 'recommendedApproach', 'completedLessons', 'bestGrade', 'averageGrade', 'attemptsCount', 'difficultyLevel', 'reviewIntervalDays', 'nextReviewEpochMs', 'firstLessonBonusClaimed', 'topicCompletionBonusClaimed', 'updatedAt']) ||
+                           // Action 2: Refresh AI syllabus details
+                           incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'lessonTitles', 'totalLessons', 'recommendedApproach', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(topicId);
+      }
+
+      // Immutable Academic Evaluations subcollection
+      match /evaluations/{evalId} {
+        allow get: if isOwner(userId) && isValidId(evalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(evalId) &&
+                         incoming().keys().hasAll(['userId', 'topicId', 'topicTitle', 'evaluationType', 'grade', 'passed', 'correctCount', 'totalCount', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topicId', 'topicTitle', 'evaluationType', 'approachUsed', 'grade', 'passed', 'correctCount', 'totalCount', 'aiFeedback', 'weakConcepts', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidEvaluationRecord(incoming(), userId);
+
+        // Academic evaluations are immutable once recorded
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(evalId);
+      }
+
+      // Append-only EduCoins Transactions subcollection
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidCoinTransaction(incoming(), userId);
+
+        // Ledger records are immutable to prevent duplicate or tampered coin entries
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Virtual Shop Inventory subcollection
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidInventoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidInventoryItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().catalogId == existing().catalogId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           // Action: Consume/restock or toggle equipped state
+                           incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'equipped', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // AI Tutor Chat History subcollection
+      match /tutor_messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sender', 'text', 'topicContext', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTutorMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

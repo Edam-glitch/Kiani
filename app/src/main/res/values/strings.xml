@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Menti</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_learn">Aprender</string>
+    <string name="nav_tutor">Tutor IA</string>
+    <string name="nav_progress">Progreso</string>
+    <string name="nav_profile">Perfil</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Descubre cómo aprende tu mente</string>
+    <string name="auth_subtitle">Tu compañero educativo con IA adaptativa para 10.° y 11.° en Colombia.</string>
+    <string name="auth_sign_in_google">Continuar con Google</string>
+    <string name="auth_privacy_note">Privacidad protegida para estudiantes: solo guardamos tu apodo, grado y progreso educativo.</string>
+
+    <!-- Dashboard -->
+    <string name="home_what_to_learn">¿Qué quieres aprender hoy?</string>
+    <string name="home_topics_placeholder">Ej: Acción de tutela, palabras esdrújulas, ecuaciones cuadráticas...</string>
+    <string name="home_generate_path">Crear mi ruta con IA</string>
+
+    <!-- Accessibility -->
+    <string name="a11y_pet_avatar">Ilustración de tu mascota virtual</string>
+    <string name="a11y_hero_banner">Ilustración del mundo de aprendizaje Menti</string>
+    <string name="a11y_back">Volver</string>
+    <string name="a11y_send_message">Enviar mensaje al tutor IA</string>
+</resources>

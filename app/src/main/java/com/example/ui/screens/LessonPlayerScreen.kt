@@ -1,0 +1,908 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.example.data.model.ActivityKind
+import com.example.data.model.LessonActivity
+import com.example.data.model.VirtualPet
+import com.example.data.repository.AssessmentOutcome
+import com.example.ui.components.ColombianGradeBadge
+import com.example.ui.components.MasteryBadge
+import com.example.ui.components.MentiCard
+import com.example.ui.components.PetAvatarView
+import com.example.ui.components.triggerOptionalHaptic
+import com.example.ui.theme.MentiAmber
+import com.example.ui.viewmodel.LessonSessionUiState
+import java.util.Locale
+
+@Composable
+fun LessonPlayerScreen(
+    state: LessonSessionUiState,
+    pet: VirtualPet?,
+    extraHintsAvailable: Long,
+    passingGrade: Double,
+    hapticsEnabled: Boolean,
+    onBeginActivities: () -> Unit,
+    onRequestHint: () -> Unit,
+    onToggleAlternativeExample: () -> Unit,
+    onEvaluateOpenAnswer: (String) -> Unit,
+    onAdvanceActivity: (wasCorrect: Boolean, scoreFraction: Double, weakConcept: String?) -> Unit,
+    onClose: () -> Unit
+) {
+    BackHandler { onClose() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+        ) {
+            // Top Close + Progress Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.testTag("lesson_close_button")
+                ) {
+                    Icon(imageVector = Icons.Rounded.Close, contentDescription = "Salir de la lección")
+                }
+
+                val total = state.lesson?.activities?.size?.coerceAtLeast(1) ?: 1
+                val progress = when {
+                    state.outcome != null -> 1f
+                    state.showingIntro -> 0.08f
+                    else -> ((state.currentActivityIndex + 1).toFloat() / total.toFloat()).coerceIn(0.1f, 1f)
+                }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(10.dp)
+                        .clip(CircleShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+
+                if (state.lesson != null && state.outcome == null) {
+                    Text(
+                        text = "${state.lesson.estimatedMinutes} min",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            when {
+                state.loading -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        PetAvatarView(pet = pet, size = 100.dp)
+                        Spacer(modifier = Modifier.height(20.dp))
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Personalizando tu clase con Gemini IA...",
+                            style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Adaptando ejemplos colombianos y actividades a tu estilo de aprendizaje.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                state.error != null && state.lesson == null -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("No pudimos generar la lección", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = state.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(onClick = onClose, shape = RoundedCornerShape(16.dp)) {
+                            Text("Volver a mi ruta")
+                        }
+                    }
+                }
+
+                state.outcome != null -> {
+                    LessonOutcomeView(
+                        outcome = state.outcome,
+                        pet = pet,
+                        passingGrade = passingGrade,
+                        onDone = onClose
+                    )
+                }
+
+                state.lesson != null && state.showingIntro -> {
+                    LessonMicroIntroView(
+                        lesson = state.lesson,
+                        pet = pet,
+                        onStartPractice = onBeginActivities
+                    )
+                }
+
+                state.lesson != null -> {
+                    val activity = state.lesson.activities.getOrNull(state.currentActivityIndex)
+                    if (activity != null) {
+                        LessonActivityView(
+                            activity = activity,
+                            stepNumber = state.currentActivityIndex + 1,
+                            totalSteps = state.lesson.activities.size,
+                            state = state,
+                            extraHintsAvailable = extraHintsAvailable,
+                            hapticsEnabled = hapticsEnabled,
+                            onRequestHint = onRequestHint,
+                            onToggleAlternativeExample = onToggleAlternativeExample,
+                            onEvaluateOpenAnswer = onEvaluateOpenAnswer,
+                            onAdvance = onAdvanceActivity
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonMicroIntroView(
+    lesson: com.example.data.model.GeneratedLesson,
+    pet: VirtualPet?,
+    onStartPractice: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Text(
+                text = "${lesson.evaluationType.label} · ${lesson.estimatedMinutes} min",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+            )
+        }
+
+        Text(
+            text = lesson.microIntroTitle,
+            style = MaterialTheme.typography.displaySmall
+        )
+
+        MentiCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Idea clave",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = lesson.microIntroBody,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
+
+        if (lesson.colombianExample.isNotBlank()) {
+            MentiCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.School,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = "En contexto colombiano",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = lesson.colombianExample,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            PetAvatarView(pet = pet, size = 64.dp)
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = "“${lesson.petEncouragement}”",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onStartPractice,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .testTag("lesson_start_practice_button")
+        ) {
+            Text(
+                text = "¡A practicar! (${lesson.activities.size} actividades)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LessonActivityView(
+    activity: LessonActivity,
+    stepNumber: Int,
+    totalSteps: Int,
+    state: LessonSessionUiState,
+    extraHintsAvailable: Long,
+    hapticsEnabled: Boolean,
+    onRequestHint: () -> Unit,
+    onToggleAlternativeExample: () -> Unit,
+    onEvaluateOpenAnswer: (String) -> Unit,
+    onAdvance: (Boolean, Double, String?) -> Unit
+) {
+    val context = LocalContext.current
+
+    // Local interactive state keyed by activity.id + stepNumber so each activity resets cleanly
+    var selectedChoice by remember(activity.id, stepNumber) { mutableStateOf("") }
+    var textAnswer by remember(activity.id, stepNumber) { mutableStateOf("") }
+    val orderedSteps = remember(activity.id, stepNumber) { mutableStateListOf<String>() }
+    val matchedPairs = remember(activity.id, stepNumber) { mutableStateMapOf<String, String>() }
+    var selectedLeftPair by remember(activity.id, stepNumber) { mutableStateOf<String?>(null) }
+
+    var checked by remember(activity.id, stepNumber) { mutableStateOf(false) }
+    var isCorrect by remember(activity.id, stepNumber) { mutableStateOf(false) }
+
+    val shuffledRights = remember(activity.id, stepNumber) {
+        activity.matchPairs.map { it.right }.shuffled()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = activity.kind.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+            Text(
+                text = "Actividad $stepNumber de $totalSteps",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text(
+            text = activity.prompt,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        if (activity.contextCard.isNotBlank()) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = activity.contextCard,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+
+        // Render interactive control according to ActivityKind
+        when (activity.kind) {
+            ActivityKind.MULTIPLE_CHOICE,
+            ActivityKind.CASE_SCENARIO,
+            ActivityKind.TRUE_FALSE -> {
+                val opts = activity.options.ifEmpty { listOf("Verdadero", "Falso") }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    opts.forEachIndexed { idx, opt ->
+                        val isSelected = selectedChoice == opt
+                        val isRightOpt = opt.equals(activity.correctAnswer, ignoreCase = true)
+                        val bg = when {
+                            checked && isRightOpt -> Color(0xFFD1FAE5)
+                            checked && isSelected && !isRightOpt -> MaterialTheme.colorScheme.errorContainer
+                            isSelected -> MaterialTheme.colorScheme.primaryContainer
+                            else -> MaterialTheme.colorScheme.surface
+                        }
+                        Surface(
+                            onClick = { if (!checked) selectedChoice = opt },
+                            shape = RoundedCornerShape(18.dp),
+                            color = bg,
+                            border = BorderStroke(
+                                width = if (isSelected || (checked && isRightOpt)) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("activity_option_$idx")
+                        ) {
+                            Text(
+                                text = opt,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            ActivityKind.FILL_BLANK -> {
+                OutlinedTextField(
+                    value = textAnswer,
+                    onValueChange = { if (!checked) textAnswer = it },
+                    label = { Text("Completa la respuesta") },
+                    placeholder = { Text("Escribe la palabra o expresión...") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fill_blank_input")
+                )
+                if (activity.options.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        activity.options.forEach { chipWord ->
+                            OutlinedButton(
+                                onClick = { if (!checked) textAnswer = chipWord },
+                                shape = CircleShape
+                            ) {
+                                Text(chipWord)
+                            }
+                        }
+                    }
+                }
+            }
+
+            ActivityKind.ORDER_STEPS -> {
+                Text(
+                    text = "Toca los elementos en el orden correcto:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                // Selected order box
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (orderedSteps.isEmpty()) {
+                            Text(
+                                text = "Tu secuencia aparecerá aquí...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            orderedSteps.forEachIndexed { idx, step ->
+                                Surface(
+                                    onClick = { if (!checked) orderedSteps.remove(step) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}. $step",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                // Remaining items
+                val remaining = activity.options.filter { it !in orderedSteps }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    remaining.forEach { item ->
+                        OutlinedButton(
+                            onClick = { if (!checked) orderedSteps.add(item) },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(item, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+                        }
+                    }
+                }
+            }
+
+            ActivityKind.MATCH_PAIRS -> {
+                Text(
+                    text = "1) Selecciona un concepto de arriba y 2) toca su pareja abajo:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    activity.matchPairs.forEach { pair ->
+                        val linked = matchedPairs[pair.left]
+                        val selected = selectedLeftPair == pair.left
+                        Surface(
+                            onClick = { if (!checked) selectedLeftPair = pair.left },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.5.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(pair.left, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                if (linked != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                        Text(
+                                            text = "→ $linked",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    shuffledRights.forEach { rightText ->
+                        OutlinedButton(
+                            onClick = {
+                                if (!checked && selectedLeftPair != null) {
+                                    matchedPairs[selectedLeftPair!!] = rightText
+                                    selectedLeftPair = null
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(rightText)
+                        }
+                    }
+                }
+            }
+
+            ActivityKind.OPEN_ENDED -> {
+                OutlinedTextField(
+                    value = textAnswer,
+                    onValueChange = { if (state.latestOpenGrade == null) textAnswer = it },
+                    label = { Text("Explica con tus propias palabras") },
+                    placeholder = { Text("Escribe tu análisis o solución...") },
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("open_ended_input")
+                )
+                if (state.evaluatingOpenAnswer) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("Gemini IA está evaluando tu comprensión...", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+
+        // Pedagogical Hint + Alternative Example controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(
+                onClick = onRequestHint,
+                modifier = Modifier.testTag("lesson_hint_button")
+            ) {
+                Icon(imageVector = Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(if (extraHintsAvailable > 0) "Pista ($extraHintsAvailable)" else "Pista")
+            }
+            TextButton(
+                onClick = onToggleAlternativeExample,
+                modifier = Modifier.testTag("lesson_alt_example_button")
+            ) {
+                Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Ver otro ejemplo")
+            }
+        }
+
+        if (state.showHint) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "💡 Pista: ${activity.hint}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+
+        if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "🔎 Otro ejemplo: ${activity.alternativeExample}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+
+        // Immediate Feedback Card
+        val openGrade = state.latestOpenGrade
+        if (checked || openGrade != null) {
+            val positive = openGrade?.understood ?: isCorrect
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (positive) Color(0xFFD1FAE5) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (openGrade != null) {
+                            "Evaluación IA: ${String.format(Locale.US, "%.1f", openGrade.scoreOutOfFive)} / 5.0"
+                        } else if (positive) {
+                            "¡Excelente comprensión!"
+                        } else {
+                            "Buen intento · Aprendamos juntos"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    if (!openGrade?.improvementTip.isNullOrBlank()) {
+                        Text(
+                            text = "Consejo: ${openGrade?.improvementTip}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    if (!positive && activity.alternativeExample.isNotBlank()) {
+                        Text(
+                            text = "Ejemplo extra: ${openGrade?.alternativeExample?.ifBlank { activity.alternativeExample } ?: activity.alternativeExample}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.error != null) {
+            Text(
+                text = state.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Primary Action Button: Verify or Continue
+        val readyToCheck = when (activity.kind) {
+            ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE -> selectedChoice.isNotBlank()
+            ActivityKind.FILL_BLANK -> textAnswer.trim().isNotBlank()
+            ActivityKind.ORDER_STEPS -> orderedSteps.size == activity.options.size && orderedSteps.isNotEmpty()
+            ActivityKind.MATCH_PAIRS -> matchedPairs.size == activity.matchPairs.size && activity.matchPairs.isNotEmpty()
+            ActivityKind.OPEN_ENDED -> textAnswer.trim().length >= 6
+        }
+
+        if (!checked && openGrade == null) {
+            Button(
+                onClick = {
+                    if (activity.kind == ActivityKind.OPEN_ENDED) {
+                        onEvaluateOpenAnswer(textAnswer.trim())
+                    } else {
+                        val right = when (activity.kind) {
+                            ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE ->
+                                selectedChoice.trim().equals(activity.correctAnswer.trim(), ignoreCase = true)
+                            ActivityKind.FILL_BLANK ->
+                                textAnswer.trim().lowercase().contains(activity.correctAnswer.trim().lowercase()) ||
+                                    activity.correctAnswer.trim().lowercase().contains(textAnswer.trim().lowercase())
+                            ActivityKind.ORDER_STEPS -> {
+                                val expected = activity.correctAnswer.split("|").map { it.trim() }
+                                orderedSteps.toList().map { it.trim() } == expected
+                            }
+                            ActivityKind.MATCH_PAIRS ->
+                                activity.matchPairs.all { pair ->
+                                    matchedPairs[pair.left]?.trim().equals(pair.right.trim(), ignoreCase = true)
+                                }
+                            ActivityKind.OPEN_ENDED -> false
+                        }
+                        isCorrect = right
+                        checked = true
+                        triggerOptionalHaptic(context, hapticsEnabled, if (right) 35L else 18L)
+                    }
+                },
+                enabled = readyToCheck && !state.evaluatingOpenAnswer,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("lesson_check_button")
+            ) {
+                Text(
+                    text = if (activity.kind == ActivityKind.OPEN_ENDED) "Evaluar con IA" else "Comprobar",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        } else {
+            Button(
+                onClick = {
+                    val passedAct = openGrade?.understood ?: isCorrect
+                    val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }
+                        ?: if (isCorrect) 1.0 else 0.2
+                    val weak = if (!passedAct) activity.prompt.take(80) else null
+                    onAdvance(passedAct, scoreFrac, weak)
+                },
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("lesson_next_button")
+            ) {
+                Text(
+                    text = if (stepNumber < totalSteps) "Siguiente actividad" else "Ver mi resultado",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonOutcomeView(
+    outcome: AssessmentOutcome,
+    pet: VirtualPet?,
+    passingGrade: Double,
+    onDone: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
+        PetAvatarView(pet = pet, size = 120.dp)
+
+        Text(
+            text = if (outcome.passed) "¡Excelente progreso!" else "¡Buen esfuerzo de práctica!",
+            style = MaterialTheme.typography.displaySmall,
+            textAlign = TextAlign.Center
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ColombianGradeBadge(grade = outcome.grade, passingGrade = passingGrade)
+            MasteryBadge(status = outcome.newMasteryStatus)
+        }
+
+        MentiCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("+${outcome.xpEarned} XP", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Experiencia", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.MonetizationOn, contentDescription = null, tint = MentiAmber)
+                        Text("+${outcome.coinsEarned}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("EduCoins", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Text("${outcome.nextReviewDays}d", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Próx. repaso", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+
+                if (outcome.rewardDetails.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    outcome.rewardDetails.forEach { line ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(text = line, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+
+                if (outcome.petEvolvedTo != null) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "🎉 ¡Tu mascota evolucionó permanentemente a ${outcome.petEvolvedTo.label}!",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = onDone,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .testTag("lesson_outcome_done_button")
+        ) {
+            Text("Continuar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}

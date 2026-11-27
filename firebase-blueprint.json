@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Adaptive learning profile, gamification stats, streaks, and EduCoins balance for a Colombian 10th/11th grade student (minor-safe: nickname only, no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student." },
+        "nickname": { "type": "string", "description": "Student chosen nickname or first name (1-40 chars)." },
+        "age": { "type": "integer", "description": "Student age (10-25)." },
+        "gender": { "type": "string", "enum": ["femenino", "masculino", "no_binario", "prefiero_no_responder"] },
+        "grade": { "type": "string", "enum": ["decimo", "undecimo"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "testCompleted": { "type": "boolean" },
+        "primaryApproach": { "type": "string", "description": "Current predominant learning approach." },
+        "secondaryApproaches": { "type": "array", "description": "Complementary learning approaches." },
+        "approachScores": { "type": "object", "description": "Adaptive numeric scores (0-100) per educational approach." },
+        "strengths": { "type": "array", "description": "Identified student learning strengths." },
+        "strategies": { "type": "array", "description": "Recommended personalized study strategies." },
+        "profileExplanation": { "type": "string", "description": "Friendly explanation of how the student learns." },
+        "confidencePercent": { "type": "integer", "description": "Evaluation confidence percentage (0-100)." },
+        "evolutionNotice": { "type": "string", "description": "Latest adaptive evolution notification banner." },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "eduCoins": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "streakProtectors": { "type": "integer" },
+        "xpMultiplierRemaining": { "type": "integer" },
+        "extraHints": { "type": "integer" },
+        "dailyGoalLessons": { "type": "integer" },
+        "dailyLessonsCompleted": { "type": "integer" },
+        "lastActiveDate": { "type": "string" },
+        "activeDates": { "type": "array" },
+        "passingGrade": { "type": "number", "description": "Configurable Colombian scale passing threshold (1.0-5.0)." },
+        "unlockedBadges": { "type": "array" },
+        "completedMissionsDate": { "type": "string" },
+        "completedMissionIds": { "type": "array" },
+        "claimedStreakMilestones": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "nickname", "age", "gender", "grade", "onboardingCompleted", "testCompleted", "xp", "level", "eduCoins", "streakDays", "passingGrade", "createdAt", "updatedAt"]
+    },
+    "VirtualPet": {
+      "title": "VirtualPet",
+      "description": "Student's evolving virtual companion with care needs, attributes, appearance, and academic memories.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "hatched": { "type": "boolean" },
+        "stage": { "type": "string", "enum": ["huevo", "bebe", "infancia", "adolescencia", "adultez"] },
+        "food": { "type": "integer" },
+        "happiness": { "type": "integer" },
+        "energy": { "type": "integer" },
+        "hygiene": { "type": "integer" },
+        "fitness": { "type": "integer" },
+        "education": { "type": "integer" },
+        "rest": { "type": "integer" },
+        "affection": { "type": "integer" },
+        "intelligence": { "type": "integer" },
+        "strength": { "type": "integer" },
+        "creativity": { "type": "integer" },
+        "agility": { "type": "integer" },
+        "curiosity": { "type": "integer" },
+        "petXp": { "type": "integer" },
+        "equippedSkin": { "type": "string" },
+        "equippedOutfit": { "type": "string" },
+        "equippedDecor": { "type": "string" },
+        "houseExpanded": { "type": "boolean" },
+        "unlockedAnimations": { "type": "array" },
+        "lastDialogue": { "type": "string" },
+        "memories": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "hatched", "stage", "food", "happiness", "energy", "hygiene", "fitness", "education", "rest", "affection", "petXp", "createdAt", "updatedAt"]
+    },
+    "LearningTopic": {
+      "title": "LearningTopic",
+      "description": "AI-organized academic topic with micro-lessons, mastery status, and spaced repetition schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "summary": { "type": "string" },
+        "masteryStatus": { "type": "string", "enum": ["no_estudiado", "en_aprendizaje", "comprendido", "dominado", "necesita_repaso"] },
+        "recommendedApproach": { "type": "string" },
+        "totalLessons": { "type": "integer" },
+        "completedLessons": { "type": "integer" },
+        "lessonTitles": { "type": "array" },
+        "bestGrade": { "type": "number" },
+        "averageGrade": { "type": "number" },
+        "attemptsCount": { "type": "integer" },
+        "difficultyLevel": { "type": "integer" },
+        "reviewIntervalDays": { "type": "integer" },
+        "nextReviewEpochMs": { "type": "integer" },
+        "firstLessonBonusClaimed": { "type": "boolean" },
+        "topicCompletionBonusClaimed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "masteryStatus", "totalLessons", "completedLessons", "difficultyLevel", "createdAt", "updatedAt"]
+    },
+    "EvaluationRecord": {
+      "title": "EvaluationRecord",
+      "description": "Immutable academic assessment record on Colombian 0.0-5.0 scale, isolated from virtual currency.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "topicTitle": { "type": "string" },
+        "evaluationType": { "type": "string", "enum": ["quiz_leccion", "examen_tema", "acumulativo", "examen_sorpresa", "semanal", "repaso_espaciado", "minijuego"] },
+        "approachUsed": { "type": "string" },
+        "grade": { "type": "number" },
+        "passed": { "type": "boolean" },
+        "correctCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "aiFeedback": { "type": "string" },
+        "weakConcepts": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topicId", "topicTitle", "evaluationType", "grade", "passed", "correctCount", "totalCount", "createdAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Append-only EduCoins ledger record preventing duplicate rewards and tracking virtual economy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["earn", "spend"] },
+        "amount": { "type": "integer" },
+        "reason": { "type": "string" },
+        "referenceKey": { "type": "string" },
+        "balanceAfter": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txType", "amount", "reason", "referenceKey", "balanceAfter", "createdAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Owned virtual shop item or consumable in the student's pet inventory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "catalogId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["comida", "juguete", "escolar", "deporte", "decoracion", "ropa", "skin", "vivienda", "ventaja"] },
+        "quantity": { "type": "integer" },
+        "equipped": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "catalogId", "name", "category", "quantity", "equipped", "createdAt", "updatedAt"]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Persistent conversation message between the student and the adaptive AI Tutor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "topicContext": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student adaptive learning profile, gamification state, and EduCoins balance."
+    },
+    "/users/{userId}/pets/{petId}": {
+      "schema": { "$ref": "#/entities/VirtualPet" },
+      "description": "Student's virtual pet companion state and evolution."
+    },
+    "/users/{userId}/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/LearningTopic" },
+      "description": "AI-generated personalized academic topics, mastery states, and spaced repetition schedules."
+    },
+    "/users/{userId}/evaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/EvaluationRecord" },
+      "description": "Immutable Colombian 0.0-5.0 academic evaluation history."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Append-only EduCoins economy ledger."
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Student's virtual shop inventory and equipped items."
+    },
+    "/users/{userId}/tutor_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TutorMessage" },
+      "description": "Persistent AI Tutor conversation history."
+    }
+  }
+}
