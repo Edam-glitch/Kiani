@@ -7,6 +7,10 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -212,6 +216,11 @@ fun PetAvatarView(
             delighted = false
         }
     }
+    val affection by animateFloatAsState(
+        targetValue = if (delighted) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "affection"
+    )
     val description = "${pet?.name ?: "Mochi"}, " + when {
         stage == PetStage.HUEVO -> "en su huevo"
         sleepy -> "con sueño"
@@ -226,13 +235,14 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
-        val lift = if (delighted) 5f + phase * 6f else if (sleepy) phase else phase * 4f
+        val lift = (if (sleepy) phase else phase * 4f) + affection * (5f + phase * 3f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
+            withTransform({ scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             oval(body, 9f, 58f-lift, 15f, 20f)
             oval(body, 76f, 58f-lift, 15f, 20f)
@@ -242,39 +252,38 @@ fun PetAvatarView(
             oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
             oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
             for (x in listOf(36f,64f)) {
-                if (sleepy) drawLine(ink, pt(x-4f,53f-lift), pt(x+4f,53f-lift), 2.5f*u, StrokeCap.Round)
-                else if (delighted) {
-                    val eye = Path().apply {
-                        moveTo((x-5f)*u,(53f-lift)*u)
-                        quadraticBezierTo(x*u,(43f-lift)*u,(x+5f)*u,(53f-lift)*u)
-                    }
-                    drawPath(eye,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
-                } else {
-                    oval(ink,x-4.5f,44f-lift,9f,13f)
-                    drawCircle(Color.White,1.8f*u,pt(x-1.5f,47f-lift))
-                    drawCircle(Color(0xFFB8A7FF),0.9f*u,pt(x+2f,53f-lift))
+                val openness = if (sleepy) 0.12f else (1f - affection * 0.87f).coerceIn(0.12f,1f)
+                oval(ink,x-4.5f,50.5f-lift-6.5f*openness,9f,13f*openness)
+                drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f,50.5f-lift-3.5f*openness))
+                val eye = Path().apply {
+                    moveTo((x-5f)*u,(53f-lift)*u)
+                    quadraticBezierTo(x*u,(53f-10f*affection-lift)*u,(x+5f)*u,(53f-lift)*u)
                 }
+                drawPath(eye,ink.copy(alpha=affection.coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
             if (hungry && !delighted) oval(ink,46f,59f-lift,8f,9f)
             else {
                 val mouth = Path().apply {
                     moveTo(44f*u,(59f-lift)*u)
-                    quadraticBezierTo(50f*u,((if(happy || delighted) 70f else 62f)-lift)*u,56f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-lift)*u,56f*u,(59f-lift)*u)
                 }
                 drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
-            if (delighted) {
+            if (affection > 0.01f) {
                 val heart = Path().apply {
                     moveTo(50f*u,19f*u)
                     cubicTo(30f*u,6f*u,45f*u,0f,50f*u,8f*u)
                     cubicTo(55f*u,0f,70f*u,6f*u,50f*u,19f*u)
                     close()
                 }
-                drawPath(heart, Color(0xFFF18BA8))
+                withTransform({ translate(0f,-affection*5f*u); scale(affection.coerceIn(0f,1.2f), affection.coerceIn(0f,1.2f), pivot=pt(50f,10f)) }) {
+                    drawPath(heart, Color(0xFFF18BA8).copy(alpha=affection.coerceIn(0f,1f)))
+                }
             }
             if (!pet?.equippedOutfit.isNullOrBlank()) {
                 oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
                 drawCircle(Color(0xFFFFD59E), 3*u, pt(50f,77f))
+            }
             }
         }
     }
