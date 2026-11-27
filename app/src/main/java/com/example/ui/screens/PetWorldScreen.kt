@@ -999,6 +999,8 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet) {
     val titles = listOf("Saludo", "Sonrisa", "Sacar lengua", "Corazones", "Baile gracioso", "Baile robot", "Breakdance", "Baile futurista", "Transformación legendaria", "Baile de constancia", "Abrazo", "Risa", "Sorpresa", "Timidez", "Guiño", "Aplauso", "Salto", "Giro", "Reverencia", "Siesta", "Bostezo", "Confeti", "Victoria", "Dibujo", "Meditación", "Baile lunar", "Baile disco", "Baile salsa", "Baile cumbia", "Baile estelar")
     var selected by rememberSaveable(pet.userId) { mutableStateOf(0) }
     var replay by rememberSaveable(pet.userId) { mutableStateOf(0) }
+    var scrubMode by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var scrubProgress by rememberSaveable(pet.userId) { mutableStateOf(0f) }
     val emoteId = "v2_emote_" + (selected + 1).toString().padStart(2, '0')
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1014,20 +1016,35 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet) {
                     size = 210.dp,
                     previewEmoteId = emoteId,
                     previewReplay = replay,
+                    previewScrub = if (scrubMode) scrubProgress else null,
                     modifier = Modifier.testTag("mochi_emote_preview")
                 )
             }
             Text(titles[selected], style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Switch(checked = scrubMode, onCheckedChange = {
+                    scrubMode = it
+                    scrubProgress = 0f
+                    if (!it) replay++
+                }, modifier = Modifier.testTag("emote_scrub_toggle"))
+                Text("Revisión fotograma a fotograma", style = MaterialTheme.typography.bodyMedium)
+            }
+            if (scrubMode) {
+                Slider(value = scrubProgress, onValueChange = { scrubProgress = it },
+                    valueRange = 0f..1f, modifier = Modifier.testTag("emote_scrub_slider"))
+                Text("Tiempo: ${(com.example.ui.components.MochiEmoteMotion.duration(emoteId) * scrubProgress).toInt()} ms",
+                    style = MaterialTheme.typography.labelSmall)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { selected = (selected + titles.size - 1) % titles.size; replay++ },
+                    onClick = { selected = (selected + titles.size - 1) % titles.size; scrubProgress = 0f; replay++ },
                     modifier = Modifier.testTag("emote_previous")
                 ) { Text("Anterior") }
-                Button(onClick = { replay++ }, modifier = Modifier.testTag("emote_replay")) {
+                Button(onClick = { scrubMode = false; scrubProgress = 0f; replay++ }, modifier = Modifier.testTag("emote_replay")) {
                     Text("Reproducir")
                 }
                 OutlinedButton(
-                    onClick = { selected = (selected + 1) % titles.size; replay++ },
+                    onClick = { selected = (selected + 1) % titles.size; scrubProgress = 0f; replay++ },
                     modifier = Modifier.testTag("emote_next")
                 ) { Text("Siguiente") }
             }
@@ -1035,7 +1052,7 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet) {
                 titles.forEachIndexed { index, name ->
                     FilterChip(
                         selected = selected == index,
-                        onClick = { selected = index; replay++ },
+                        onClick = { selected = index; scrubProgress = 0f; replay++ },
                         label = { Text(name) },
                         modifier = Modifier.testTag("emote_select_${index + 1}")
                     )
