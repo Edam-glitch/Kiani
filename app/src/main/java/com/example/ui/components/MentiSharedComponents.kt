@@ -421,8 +421,15 @@ fun PetAvatarView(
             for (x in listOf(28f,72f)) {
                 drawOval(Brush.radialGradient(listOf(Color(0xDDF49BAF), Color.Transparent), center = pt(x,61f-lift), radius = 9f*u), topLeft = pt(x-9f,55f-lift), size = Size(18f*u,12f*u))
             }
+            if (emote.blush > 0.01f) {
+                for (x in listOf(28f, 72f)) {
+                    drawCircle(Color(0xFFFF8BA9).copy(alpha=.18f*emote.blush),
+                        radius=(8f+emote.blush*2f)*u,
+                        center=pt(x,61f-lift))
+                }
+            }
             for (x in listOf(36f,64f)) {
-                val openness = (1f-sleepBlend*.88f) * (if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - emote.blink*.90f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f))
+                val openness = (1f-sleepBlend*.88f) * (if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - emote.blink*.90f - (if (x < 50f) emote.wink*.92f else 0f) - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f))
                 val eyeWidth = 9f + emote.eyeWide*3f + (if (activity == "surprise" || activity == "gift") face*3f else 0f)
                 val eyeCenter = x + glance.value*2.4f
                 val eyeY = 50.5f-lift
@@ -433,7 +440,7 @@ fun PetAvatarView(
                     moveTo((x-5f)*u,(53f-lift)*u)
                     quadraticBezierTo(x*u,(53f-10f*affection-lift)*u,(x+5f)*u,(53f-lift)*u)
                 }
-                drawPath(eye,ink.copy(alpha=maxOf(affection, sleepBlend, blink.value, emote.blink).coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+                drawPath(eye,ink.copy(alpha=maxOf(affection, sleepBlend, blink.value, emote.blink, if (x < 50f) emote.wink else 0f).coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
             if (activity == "surprise" || activity == "gift" || activity == "play") {
                 for (x in listOf(36f,64f)) {
@@ -459,6 +466,14 @@ fun PetAvatarView(
             if (opening > .01f) {
                 oval(ink.copy(alpha=opening),45f,58f-lift,10f,12f*opening)
                 oval(Color(0xFFF18BA8).copy(alpha=opening),47f,58f-lift+7f*opening,6f,4f*opening)
+            }
+            if (emote.tongue > 0.01f) {
+                // A separate soft tongue silhouette, not merely a wider mouth.
+                oval(Color(0xFFF6A4BA).copy(alpha=emote.tongue),
+                    46.5f,62f-lift,7f,10f*emote.tongue)
+                drawLine(Color(0xFFB76C8B).copy(alpha=emote.tongue*.75f),
+                    pt(50f,65f-lift),pt(50f,68f+3f*emote.tongue-lift),
+                    .7f*u,StrokeCap.Round)
             }
             if (pout.value > 0.01f) {
                 oval(Color(0xFFF5A8B7).copy(alpha=pout.value), 45f, 60f-lift, 10f, 5f)
