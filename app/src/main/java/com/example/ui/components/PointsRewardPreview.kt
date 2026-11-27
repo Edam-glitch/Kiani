@@ -27,6 +27,6 @@ object PointsRewardPreview {
         require(amount >= 0)
         val whole = amount / 100
         val fraction = amount % 100
-        return if (fraction == 0L) "$whole P" else "$whole,${fraction.toString().padStart(2, '0')} P"
+        return if (fraction == 0L) "₱$whole" else "₱$whole,${fraction.toString().padStart(2, '0')}"
     }
 }
