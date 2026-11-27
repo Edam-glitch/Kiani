@@ -66,7 +66,8 @@ fun ProfileScreen(
     onSetAccentTheme: (String) -> Unit,
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onOpenProgress: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -93,6 +94,14 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (onOpenProgress != null) {
+            item {
+                OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth().testTag("profile_open_progress")) {
+                    Text("Ver mi progreso académico")
+                }
+            }
         }
 
         // 1. Accessibility & Visual Customization (Typography + High Contrast + Dark/Light Mode)
@@ -184,7 +193,7 @@ fun ProfileScreen(
                     if (unlockedCustomThemes) {
                         Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("indigo" to "Índigo Menti", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
+                            listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
                                 FilterChip(
                                     selected = accessibility.accentTheme == key,
                                     onClick = { onSetAccentTheme(key) },
