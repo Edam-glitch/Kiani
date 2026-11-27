@@ -52,7 +52,7 @@
       "name": "Rosa pastel",
       "category": "color",
       "slot": "color",
-      "priceMinor": 6000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -66,7 +66,7 @@
       "name": "Azul cielo",
       "category": "color",
       "slot": "color",
-      "priceMinor": 6000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -80,7 +80,7 @@
       "name": "Melocotón",
       "category": "color",
       "slot": "color",
-      "priceMinor": 6000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -94,7 +94,7 @@
       "name": "Limón",
       "category": "color",
       "slot": "color",
-      "priceMinor": 7000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -108,7 +108,7 @@
       "name": "Coral",
       "category": "color",
       "slot": "color",
-      "priceMinor": 7000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -122,7 +122,7 @@
       "name": "Turquesa",
       "category": "color",
       "slot": "color",
-      "priceMinor": 8000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
@@ -136,7 +136,7 @@
       "name": "Lila",
       "category": "color",
       "slot": "color",
-      "priceMinor": 8000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
@@ -150,7 +150,7 @@
       "name": "Café",
       "category": "color",
       "slot": "color",
-      "priceMinor": 9000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -164,7 +164,7 @@
       "name": "Gris nube",
       "category": "color",
       "slot": "color",
-      "priceMinor": 9000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -178,7 +178,7 @@
       "name": "Verde bosque",
       "category": "color",
       "slot": "color",
-      "priceMinor": 10000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
@@ -192,7 +192,7 @@
       "name": "Azul noche",
       "category": "color",
       "slot": "color",
-      "priceMinor": 10000,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
@@ -206,7 +206,7 @@
       "name": "Rojo cereza",
       "category": "color",
       "slot": "color",
-      "priceMinor": 11000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
@@ -220,7 +220,7 @@
       "name": "Perla",
       "category": "color",
       "slot": "color",
-      "priceMinor": 12000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
@@ -234,7 +234,7 @@
       "name": "Arena",
       "category": "color",
       "slot": "color",
-      "priceMinor": 12000,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
@@ -248,7 +248,7 @@
       "name": "Violeta",
       "category": "color",
       "slot": "color",
-      "priceMinor": 13000,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
@@ -262,7 +262,7 @@
       "name": "Cobre",
       "category": "color",
       "slot": "color",
-      "priceMinor": 14000,
+      "priceMinor": 7500,
       "unlock": {
         "type": "coins"
       },
@@ -276,11 +276,11 @@
       "name": "Blanco nieve",
       "category": "color",
       "slot": "color",
-      "priceMinor": 15000,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -335,7 +335,7 @@
       "name": "Cristal",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 35000,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
@@ -349,7 +349,7 @@
       "name": "Fuego",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 45000,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
@@ -363,7 +363,7 @@
       "name": "Hielo",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 45000,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
@@ -377,11 +377,11 @@
       "name": "Fantasma",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 55000,
+      "priceMinor": 40000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -391,11 +391,11 @@
       "name": "Dragón",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 90000,
+      "priceMinor": 75000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -405,11 +405,11 @@
       "name": "Celestial",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 150000,
+      "priceMinor": 120000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "epic",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -419,11 +419,11 @@
       "name": "Galaxia",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 180000,
+      "priceMinor": 150000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "epic",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -433,7 +433,7 @@
       "name": "Esmeralda",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 35000,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
@@ -447,11 +447,11 @@
       "name": "Explorador dorado",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 80000,
+      "priceMinor": 65000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -461,11 +461,11 @@
       "name": "Guardián cósmico",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 200000,
+      "priceMinor": 180000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "epic",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -475,7 +475,7 @@
       "name": "Aurora",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 300000,
+      "priceMinor": 250000,
       "unlock": {
         "type": "coins"
       },
@@ -489,7 +489,7 @@
       "name": "Mochi lunar",
       "category": "skin",
       "slot": "skin",
-      "priceMinor": 400000,
+      "priceMinor": 350000,
       "unlock": {
         "type": "coins"
       },
@@ -517,7 +517,7 @@
       "name": "Pijama nube",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 6000,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
@@ -531,7 +531,7 @@
       "name": "Sudadera menta",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 9500,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
@@ -545,7 +545,7 @@
       "name": "Chaqueta universitaria",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 13000,
+      "priceMinor": 6500,
       "unlock": {
         "type": "coins"
       },
@@ -559,11 +559,11 @@
       "name": "Uniforme escolar",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 16500,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -573,11 +573,11 @@
       "name": "Kimono floral",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 20000,
+      "priceMinor": 10000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -587,11 +587,11 @@
       "name": "Traje ninja",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 23500,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -601,11 +601,11 @@
       "name": "Capa aventurera",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 27000,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -615,11 +615,11 @@
       "name": "Abrigo invierno",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 30500,
+      "priceMinor": 9000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -629,11 +629,11 @@
       "name": "Overol",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 34000,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -643,11 +643,11 @@
       "name": "Camiseta deportiva",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 37500,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -657,11 +657,11 @@
       "name": "Pantalón corto",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 41000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -671,7 +671,7 @@
       "name": "Traje espacial",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 44500,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
@@ -685,11 +685,11 @@
       "name": "Traje elegante",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 48000,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -699,11 +699,11 @@
       "name": "Vestido floral",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 51500,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -713,11 +713,11 @@
       "name": "Poncho",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 55000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -727,11 +727,11 @@
       "name": "Impermeable",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 58500,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -741,11 +741,11 @@
       "name": "Pijama estrellas",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 62000,
+      "priceMinor": 7000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -755,11 +755,11 @@
       "name": "Chaleco explorador",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 65500,
+      "priceMinor": 8500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -769,11 +769,11 @@
       "name": "Traje robot",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 69000,
+      "priceMinor": 30000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -783,11 +783,11 @@
       "name": "Uniforme marinero",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 72500,
+      "priceMinor": 7500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -797,11 +797,11 @@
       "name": "Ropa festival",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 76000,
+      "priceMinor": 10000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -811,11 +811,11 @@
       "name": "Capa lunar",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 79500,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -825,11 +825,11 @@
       "name": "Traje detective",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 83000,
+      "priceMinor": 11000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -839,11 +839,11 @@
       "name": "Bata científica",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 86500,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -853,11 +853,11 @@
       "name": "Delantal chef",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 90000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -867,11 +867,11 @@
       "name": "Traje pirata",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 93500,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -881,11 +881,11 @@
       "name": "Capa mago",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 97000,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -895,11 +895,11 @@
       "name": "Traje samurái",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 100500,
+      "priceMinor": 22000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -909,11 +909,11 @@
       "name": "Ropa urbana",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 104000,
+      "priceMinor": 6500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -923,11 +923,11 @@
       "name": "Sudadera gato",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 107500,
+      "priceMinor": 5500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -937,11 +937,11 @@
       "name": "Pijama dinosaurio",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 111000,
+      "priceMinor": 9000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -951,11 +951,11 @@
       "name": "Chaqueta denim",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 114500,
+      "priceMinor": 7000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -965,11 +965,11 @@
       "name": "Traje jardín",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 118000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -979,11 +979,11 @@
       "name": "Traje astronauta dorado",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 121500,
+      "priceMinor": 65000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -993,11 +993,11 @@
       "name": "Armadura cristal",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 125000,
+      "priceMinor": 80000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1007,11 +1007,11 @@
       "name": "Traje príncipe",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 128500,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1021,11 +1021,11 @@
       "name": "Traje princesa",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 132000,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1035,7 +1035,7 @@
       "name": "Capa galaxia",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 135500,
+      "priceMinor": 90000,
       "unlock": {
         "type": "coins"
       },
@@ -1049,7 +1049,7 @@
       "name": "Traje celestial",
       "category": "ropa",
       "slot": "ropa",
-      "priceMinor": 139000,
+      "priceMinor": 120000,
       "unlock": {
         "type": "coins"
       },
@@ -1077,7 +1077,7 @@
       "name": "Mechón",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 6300,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
@@ -1091,7 +1091,7 @@
       "name": "Rizos cortos",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 8600,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -1105,7 +1105,7 @@
       "name": "Rizos largos",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 10900,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
@@ -1119,7 +1119,7 @@
       "name": "Flequillo recto",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 13200,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -1133,11 +1133,11 @@
       "name": "Flequillo lateral",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 15500,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1147,11 +1147,11 @@
       "name": "Coleta",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 17800,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1161,11 +1161,11 @@
       "name": "Dos coletas",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 20100,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1175,11 +1175,11 @@
       "name": "Puntas anime",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 22400,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1189,11 +1189,11 @@
       "name": "Ondas",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 24700,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1203,11 +1203,11 @@
       "name": "Trenza",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 27000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1217,11 +1217,11 @@
       "name": "Moño",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 29300,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1231,11 +1231,11 @@
       "name": "Mohicano",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 31600,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1245,11 +1245,11 @@
       "name": "Corte tazón",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 33900,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1259,11 +1259,11 @@
       "name": "Cabello nube",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 36200,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1273,11 +1273,11 @@
       "name": "Cabello fuego",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 38500,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1287,11 +1287,11 @@
       "name": "Cabello hielo",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 40800,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1301,11 +1301,11 @@
       "name": "Cabello estrella",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 43100,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1315,11 +1315,11 @@
       "name": "Puntas doradas",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 45400,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1329,11 +1329,11 @@
       "name": "Rizos arcoíris",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 47700,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1343,11 +1343,11 @@
       "name": "Melena",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 50000,
+      "priceMinor": 5500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1357,11 +1357,11 @@
       "name": "Trenzas dobles",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 52300,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1371,11 +1371,11 @@
       "name": "Cabello cristal",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 54600,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1385,11 +1385,11 @@
       "name": "Cabello lunar",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 56900,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1399,11 +1399,11 @@
       "name": "Cabello galaxia",
       "category": "cabello",
       "slot": "cabello",
-      "priceMinor": 59200,
+      "priceMinor": 50000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1428,7 +1428,7 @@
       "name": "Gafas redondas",
       "category": "accesorio",
       "slot": "cara",
-      "priceMinor": 6000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -1442,7 +1442,7 @@
       "name": "Gafas cuadradas",
       "category": "accesorio",
       "slot": "cara",
-      "priceMinor": 9500,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
@@ -1456,7 +1456,7 @@
       "name": "Gafas sol",
       "category": "accesorio",
       "slot": "cara",
-      "priceMinor": 13000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
@@ -1470,11 +1470,11 @@
       "name": "Gorra",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 16500,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1484,11 +1484,11 @@
       "name": "Sombrero pescador",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 20000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1498,11 +1498,11 @@
       "name": "Boina",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 23500,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1512,11 +1512,11 @@
       "name": "Corona flores",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 27000,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1526,11 +1526,11 @@
       "name": "Corona dorada",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 30500,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1540,11 +1540,11 @@
       "name": "Diadema",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 34000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1554,11 +1554,11 @@
       "name": "Orejas gato",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 37500,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1568,11 +1568,11 @@
       "name": "Orejas conejo",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 41000,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1582,11 +1582,11 @@
       "name": "Cuernos dragón",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 44500,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1596,11 +1596,11 @@
       "name": "Halo",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 48000,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1610,11 +1610,11 @@
       "name": "Brote luminoso",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 51500,
+      "priceMinor": 10000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1624,11 +1624,11 @@
       "name": "Casco bicicleta",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 55000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1638,11 +1638,11 @@
       "name": "Casco moto",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 58500,
+      "priceMinor": 6500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1652,11 +1652,11 @@
       "name": "Casco espacial",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 62000,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1666,11 +1666,11 @@
       "name": "Sombrero mago",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 65500,
+      "priceMinor": 9000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1680,11 +1680,11 @@
       "name": "Sombrero pirata",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 69000,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1694,11 +1694,11 @@
       "name": "Lazo",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 72500,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1708,11 +1708,11 @@
       "name": "Pañuelo",
       "category": "accesorio",
       "slot": "cuello",
-      "priceMinor": 76000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1722,11 +1722,11 @@
       "name": "Mochila escolar",
       "category": "accesorio",
       "slot": "espalda",
-      "priceMinor": 79500,
+      "priceMinor": 4500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1736,11 +1736,11 @@
       "name": "Mochila cohete",
       "category": "accesorio",
       "slot": "espalda",
-      "priceMinor": 83000,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1750,11 +1750,11 @@
       "name": "Alas hada",
       "category": "accesorio",
       "slot": "espalda",
-      "priceMinor": 86500,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1764,11 +1764,11 @@
       "name": "Alas dragón",
       "category": "accesorio",
       "slot": "espalda",
-      "priceMinor": 90000,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1778,11 +1778,11 @@
       "name": "Collar estrella",
       "category": "accesorio",
       "slot": "cuello",
-      "priceMinor": 93500,
+      "priceMinor": 6500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1792,11 +1792,11 @@
       "name": "Pajarita",
       "category": "accesorio",
       "slot": "cuello",
-      "priceMinor": 97000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1806,11 +1806,11 @@
       "name": "Corbata",
       "category": "accesorio",
       "slot": "cuello",
-      "priceMinor": 100500,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1820,11 +1820,11 @@
       "name": "Auriculares",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 104000,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1834,11 +1834,11 @@
       "name": "Antifaz",
       "category": "accesorio",
       "slot": "cara",
-      "priceMinor": 107500,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1848,11 +1848,11 @@
       "name": "Monóculo",
       "category": "accesorio",
       "slot": "cara",
-      "priceMinor": 111000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1862,11 +1862,11 @@
       "name": "Visera",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 114500,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1876,11 +1876,11 @@
       "name": "Gorro lana",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 118000,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1890,11 +1890,11 @@
       "name": "Gorro chef",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 121500,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1904,11 +1904,11 @@
       "name": "Gorro fiesta",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 125000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1918,11 +1918,11 @@
       "name": "Tiara cristal",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 128500,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1932,11 +1932,11 @@
       "name": "Corona lunar",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 132000,
+      "priceMinor": 50000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1946,11 +1946,11 @@
       "name": "Alas celestiales",
       "category": "accesorio",
       "slot": "espalda",
-      "priceMinor": 135500,
+      "priceMinor": 75000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -1960,7 +1960,7 @@
       "name": "Corona cósmica",
       "category": "accesorio",
       "slot": "cabeza",
-      "priceMinor": 139000,
+      "priceMinor": 100000,
       "unlock": {
         "type": "coins"
       },
@@ -2048,7 +2048,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2076,7 +2076,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2090,7 +2090,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2115,11 +2115,11 @@
       "name": "Abrazo",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 26000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2129,11 +2129,11 @@
       "name": "Risa",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 28300,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2143,11 +2143,11 @@
       "name": "Sorpresa",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 30600,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2157,11 +2157,11 @@
       "name": "Timidez",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 32900,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2171,11 +2171,11 @@
       "name": "Guiño",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 35200,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2185,11 +2185,11 @@
       "name": "Aplauso",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 37500,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2199,11 +2199,11 @@
       "name": "Salto",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 39800,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2213,11 +2213,11 @@
       "name": "Giro",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 42100,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2227,11 +2227,11 @@
       "name": "Reverencia",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 44400,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2241,11 +2241,11 @@
       "name": "Siesta",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 46700,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2255,11 +2255,11 @@
       "name": "Bostezo",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 49000,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2269,11 +2269,11 @@
       "name": "Confeti",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 51300,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2283,11 +2283,11 @@
       "name": "Victoria",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 53600,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2297,11 +2297,11 @@
       "name": "Dibujo",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 55900,
+      "priceMinor": 8000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2311,11 +2311,11 @@
       "name": "Meditación",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 58200,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2325,11 +2325,11 @@
       "name": "Baile lunar",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 60500,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2339,11 +2339,11 @@
       "name": "Baile disco",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 62800,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2353,11 +2353,11 @@
       "name": "Baile salsa",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 65100,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2367,11 +2367,11 @@
       "name": "Baile cumbia",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 67400,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2381,11 +2381,11 @@
       "name": "Baile estelar",
       "category": "emote",
       "slot": "emote",
-      "priceMinor": 69700,
+      "priceMinor": 50000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2427,7 +2427,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2455,7 +2455,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2567,7 +2567,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2634,7 +2634,7 @@
       "name": "Lámpara",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 14000,
+      "priceMinor": 2500,
       "unlock": {
         "type": "coins"
       },
@@ -2648,11 +2648,11 @@
       "name": "Escritorio",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 20000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2662,11 +2662,11 @@
       "name": "Silla",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 26000,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2676,11 +2676,11 @@
       "name": "Estantería",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 32000,
+      "priceMinor": 7000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2690,11 +2690,11 @@
       "name": "Alfombra",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 38000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2704,11 +2704,11 @@
       "name": "Planta",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 44000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2718,11 +2718,11 @@
       "name": "Sofá",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 50000,
+      "priceMinor": 10000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2732,11 +2732,11 @@
       "name": "Mesa",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 56000,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2746,11 +2746,11 @@
       "name": "Reloj",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 62000,
+      "priceMinor": 3000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2760,11 +2760,11 @@
       "name": "Cuadro",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 68000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2774,11 +2774,11 @@
       "name": "Cortinas",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 74000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2788,11 +2788,11 @@
       "name": "Cojín",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 80000,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2802,11 +2802,11 @@
       "name": "Pelota",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 86000,
+      "priceMinor": 2000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2816,11 +2816,11 @@
       "name": "Cubo",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 92000,
+      "priceMinor": 1500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2830,11 +2830,11 @@
       "name": "Peluchito",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 98000,
+      "priceMinor": 3500,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2844,11 +2844,11 @@
       "name": "Piano",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 104000,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2858,11 +2858,11 @@
       "name": "Guitarra",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 110000,
+      "priceMinor": 12000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2872,11 +2872,11 @@
       "name": "Tambor",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 116000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2886,11 +2886,11 @@
       "name": "Consola",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 122000,
+      "priceMinor": 35000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2900,11 +2900,11 @@
       "name": "Televisor",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 128000,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2914,11 +2914,11 @@
       "name": "Telescopio",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 134000,
+      "priceMinor": 30000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2928,11 +2928,11 @@
       "name": "Acuario decorativo",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 140000,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2942,11 +2942,11 @@
       "name": "Fuente",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 146000,
+      "priceMinor": 25000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2956,11 +2956,11 @@
       "name": "Columpio",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 152000,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2970,11 +2970,11 @@
       "name": "Tobogán",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 158000,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2984,11 +2984,11 @@
       "name": "Trampolín",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 164000,
+      "priceMinor": 22000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -2998,11 +2998,11 @@
       "name": "Bicicleta estática",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 170000,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3012,11 +3012,11 @@
       "name": "Pesas",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 176000,
+      "priceMinor": 6000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3026,11 +3026,11 @@
       "name": "Banco gimnasio",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 182000,
+      "priceMinor": 10000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3040,11 +3040,11 @@
       "name": "Pizarra",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 188000,
+      "priceMinor": 5000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3054,11 +3054,11 @@
       "name": "Atlas",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 194000,
+      "priceMinor": 4000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3068,11 +3068,11 @@
       "name": "Microscopio",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 200000,
+      "priceMinor": 15000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3082,11 +3082,11 @@
       "name": "Robot juguete",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 206000,
+      "priceMinor": 20000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3096,11 +3096,11 @@
       "name": "Tren juguete",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 212000,
+      "priceMinor": 18000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3110,11 +3110,11 @@
       "name": "Casa árbol",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 218000,
+      "priceMinor": 65000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3124,11 +3124,11 @@
       "name": "Cama lunar",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 224000,
+      "priceMinor": 45000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3138,11 +3138,11 @@
       "name": "Mirador",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 230000,
+      "priceMinor": 80000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3152,11 +3152,11 @@
       "name": "Planetario",
       "category": "mueble",
       "slot": "decoracion",
-      "priceMinor": 236000,
+      "priceMinor": 150000,
       "unlock": {
         "type": "coins"
       },
-      "rarity": "legendary",
+      "rarity": "epic",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3248,7 +3248,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending",
@@ -3263,7 +3263,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending",
@@ -3278,7 +3278,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending",
@@ -3308,7 +3308,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "epic",
+      "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending",
@@ -3547,7 +3547,7 @@
       "unlock": {
         "type": "coins"
       },
-      "rarity": "rare",
+      "rarity": "common",
       "consumable": false,
       "assetStatus": "pending",
       "animationStatus": "pending"
@@ -3581,5 +3581,6 @@
       "animationStatus": "pending"
     }
   ],
-  "currencySymbol": "₱"
+  "currencySymbol": "₱",
+  "pricingRevision": 3
 }
