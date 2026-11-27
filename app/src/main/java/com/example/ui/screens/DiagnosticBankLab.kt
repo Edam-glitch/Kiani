@@ -1,0 +1,154 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.ui.components.AdaptiveBankReader
+import com.example.ui.components.DiagnosticBankArchive
+import com.example.ui.components.bankFormatLabels
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/**
+ * Local practice catalogue. No write to Firebase, academic profile, diagnostic
+ * evidence, coins or rewards. Deferred retrieval stays locked in this route.
+ */
+@Composable
+fun DiagnosticBankLab(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var selectedFormat by remember { mutableStateOf<String?>(null) }
+    var selectedActivity by remember { mutableStateOf<JSONObject?>(null) }
+    var answer by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        try {
+            activities = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }.orEmpty()
+        } catch (e: Exception) {
+            error = "No se pudo abrir el banco revisado. Puedes volver a importarlo."
+        } finally { loading = false }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                loading = true
+                error = null
+                try {
+                    activities = withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openInputStream(uri) ?: error("Archivo no disponible")
+                        stream.use { DiagnosticBankArchive.import(context, it) }
+                    }
+                    selectedFormat = null
+                    selectedActivity = null
+                    answer = null
+                } catch (e: Exception) {
+                    error = "Importación rechazada. Selecciona el ZIP original revisado 1.0.0."
+                } finally { loading = false }
+            }
+        }
+    }
+
+    val activity = selectedActivity
+    val back: () -> Unit = {
+        when {
+            selectedActivity != null -> { selectedActivity = null; answer = null }
+            selectedFormat != null -> selectedFormat = null
+            else -> onClose()
+        }
+    }
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = back) { Text("Volver") }
+            Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (activity != null && answer == null) {
+            AdaptiveBankReader(
+                activity = activity,
+                sessionId = "local-practice-$attempt",
+                onSubmit = { id, version, option ->
+                    if (answer != null || activity.getString("id") != id || activity.getString("version") != version) false
+                    else { answer = option; true }
+                },
+                modifier = Modifier.weight(1f)
+            )
+        } else if (activity != null) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val preferred = activity.getString("dimension_evaluada") == "preferencias_personales"
+                val correct = !preferred && activity.optString("respuesta_correcta") == answer
+                Text(if (preferred) "Preferencia registrada en esta práctica" else if (correct) "¡Bien hecho!" else "Una oportunidad para aprender", style = MaterialTheme.typography.headlineSmall)
+                Text(activity.getString("explicacion"))
+                Text("Esta práctica no cambia tu diagnóstico, tus notas ni tus EduCoins.", style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { selectedActivity = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
+            }
+        } else {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
+                    Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
+                    if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
+                }
+                if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error) }
+                if (activities.isEmpty()) item {
+                    Text("Importa el ZIP oficial revisado para activar las actividades.")
+                    Button(onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }, modifier = Modifier.fillMaxWidth().testTag("bank_import")) { Text("Importar banco 1.0.0") }
+                } else if (selectedFormat == null) {
+                    items(bankFormatLabels.entries.toList(), key = { it.key }) { format ->
+                        Surface(
+                            onClick = { selectedFormat = format.key },
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(18.dp)) {
+                                Text(format.value, style = MaterialTheme.typography.titleMedium)
+                                val count = activities.count { it.getString("formato") == format.key }
+                                Text("$count actividades", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                } else {
+                    items(activities.filter { it.getString("formato") == selectedFormat }, key = { it.getString("id") }) { item ->
+                        val deferred = item.getString("tipo_evaluacion") == "diferida"
+                        Surface(
+                            onClick = {
+                                if (!deferred) { attempt++; selectedActivity = item; answer = null }
+                            },
+                            enabled = !deferred,
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(item.getJSONObject("contenido_educativo").getString("titulo"), style = MaterialTheme.typography.titleMedium)
+                                Text(if (deferred) "Repaso diferido · requiere sesión oficial y exposición previa" else item.getString("area_academica").replace('_', ' '), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
