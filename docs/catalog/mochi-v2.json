@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "currency": "EC",
+  "currency": "Points",
   "minorUnitsPerCoin": 100,
   "productionEnabled": false,
   "realMoneyEnabled": false,
@@ -1412,7 +1412,7 @@
       "id": "v2_accesorio_01",
       "name": "Bufanda explorador",
       "category": "accesorio",
-      "slot": "cabeza",
+      "slot": "cuello",
       "priceMinor": 0,
       "unlock": {
         "type": "streak",
@@ -1469,7 +1469,7 @@
       "id": "v2_accesorio_05",
       "name": "Gorra",
       "category": "accesorio",
-      "slot": "cara",
+      "slot": "cabeza",
       "priceMinor": 16500,
       "unlock": {
         "type": "coins"
@@ -1707,7 +1707,7 @@
       "id": "v2_accesorio_22",
       "name": "Pañuelo",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "cuello",
       "priceMinor": 76000,
       "unlock": {
         "type": "coins"
@@ -1721,7 +1721,7 @@
       "id": "v2_accesorio_23",
       "name": "Mochila escolar",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "espalda",
       "priceMinor": 79500,
       "unlock": {
         "type": "coins"
@@ -1735,7 +1735,7 @@
       "id": "v2_accesorio_24",
       "name": "Mochila cohete",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "espalda",
       "priceMinor": 83000,
       "unlock": {
         "type": "coins"
@@ -1749,7 +1749,7 @@
       "id": "v2_accesorio_25",
       "name": "Alas hada",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "espalda",
       "priceMinor": 86500,
       "unlock": {
         "type": "coins"
@@ -1763,7 +1763,7 @@
       "id": "v2_accesorio_26",
       "name": "Alas dragón",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "espalda",
       "priceMinor": 90000,
       "unlock": {
         "type": "coins"
@@ -1777,7 +1777,7 @@
       "id": "v2_accesorio_27",
       "name": "Collar estrella",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "cuello",
       "priceMinor": 93500,
       "unlock": {
         "type": "coins"
@@ -1791,7 +1791,7 @@
       "id": "v2_accesorio_28",
       "name": "Pajarita",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "cuello",
       "priceMinor": 97000,
       "unlock": {
         "type": "coins"
@@ -1805,7 +1805,7 @@
       "id": "v2_accesorio_29",
       "name": "Corbata",
       "category": "accesorio",
-      "slot": "accesorio",
+      "slot": "cuello",
       "priceMinor": 100500,
       "unlock": {
         "type": "coins"
@@ -1833,7 +1833,7 @@
       "id": "v2_accesorio_31",
       "name": "Antifaz",
       "category": "accesorio",
-      "slot": "cabeza",
+      "slot": "cara",
       "priceMinor": 107500,
       "unlock": {
         "type": "coins"
@@ -1847,7 +1847,7 @@
       "id": "v2_accesorio_32",
       "name": "Monóculo",
       "category": "accesorio",
-      "slot": "cabeza",
+      "slot": "cara",
       "priceMinor": 111000,
       "unlock": {
         "type": "coins"
@@ -1945,7 +1945,7 @@
       "id": "v2_accesorio_39",
       "name": "Alas celestiales",
       "category": "accesorio",
-      "slot": "cabeza",
+      "slot": "espalda",
       "priceMinor": 135500,
       "unlock": {
         "type": "coins"
@@ -3165,7 +3165,7 @@
       "id": "v2_voz_01",
       "name": "Balbuceo",
       "category": "voz",
-      "slot": "voz",
+      "slot": "speech_stage",
       "priceMinor": 0,
       "unlock": {
         "type": "free"
@@ -3179,7 +3179,7 @@
       "id": "v2_voz_02",
       "name": "Primeras palabras",
       "category": "voz",
-      "slot": "voz",
+      "slot": "speech_stage",
       "priceMinor": 0,
       "unlock": {
         "type": "speech",
@@ -3195,7 +3195,7 @@
       "id": "v2_voz_03",
       "name": "Frases",
       "category": "voz",
-      "slot": "voz",
+      "slot": "speech_stage",
       "priceMinor": 0,
       "unlock": {
         "type": "speech",
@@ -3211,7 +3211,7 @@
       "id": "v2_voz_04",
       "name": "Conversador",
       "category": "voz",
-      "slot": "voz",
+      "slot": "speech_stage",
       "priceMinor": 0,
       "unlock": {
         "type": "speech",
@@ -3227,7 +3227,7 @@
       "id": "v2_voz_05",
       "name": "Conversación IA",
       "category": "voz",
-      "slot": "voz",
+      "slot": "speech_stage",
       "priceMinor": 0,
       "unlock": {
         "type": "speech",
@@ -3243,7 +3243,7 @@
       "id": "v2_voz_06",
       "name": "Voz dulce",
       "category": "voz",
-      "slot": "voz",
+      "slot": "voice_style",
       "priceMinor": 15000,
       "unlock": {
         "type": "coins"
@@ -3251,13 +3251,14 @@
       "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
-      "animationStatus": "pending"
+      "animationStatus": "pending",
+      "requiresSpeechStage": 1
     },
     {
       "id": "v2_voz_07",
       "name": "Voz alegre",
       "category": "voz",
-      "slot": "voz",
+      "slot": "voice_style",
       "priceMinor": 20000,
       "unlock": {
         "type": "coins"
@@ -3265,13 +3266,14 @@
       "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
-      "animationStatus": "pending"
+      "animationStatus": "pending",
+      "requiresSpeechStage": 1
     },
     {
       "id": "v2_voz_08",
       "name": "Voz tranquila",
       "category": "voz",
-      "slot": "voz",
+      "slot": "voice_style",
       "priceMinor": 20000,
       "unlock": {
         "type": "coins"
@@ -3279,13 +3281,14 @@
       "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
-      "animationStatus": "pending"
+      "animationStatus": "pending",
+      "requiresSpeechStage": 1
     },
     {
       "id": "v2_voz_09",
       "name": "Voz robot",
       "category": "voz",
-      "slot": "voz",
+      "slot": "voice_style",
       "priceMinor": 40000,
       "unlock": {
         "type": "coins"
@@ -3293,13 +3296,14 @@
       "rarity": "rare",
       "consumable": false,
       "assetStatus": "pending",
-      "animationStatus": "pending"
+      "animationStatus": "pending",
+      "requiresSpeechStage": 1
     },
     {
       "id": "v2_voz_10",
       "name": "Voz espacial",
       "category": "voz",
-      "slot": "voz",
+      "slot": "voice_style",
       "priceMinor": 60000,
       "unlock": {
         "type": "coins"
@@ -3307,7 +3311,8 @@
       "rarity": "epic",
       "consumable": false,
       "assetStatus": "pending",
-      "animationStatus": "pending"
+      "animationStatus": "pending",
+      "requiresSpeechStage": 1
     },
     {
       "id": "v2_cuidado_01",
@@ -3575,5 +3580,6 @@
       "assetStatus": "pending",
       "animationStatus": "pending"
     }
-  ]
+  ],
+  "currencySymbol": "P"
 }
