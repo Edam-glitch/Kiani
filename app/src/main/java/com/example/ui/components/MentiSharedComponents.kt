@@ -193,7 +193,8 @@ fun PetAvatarView(
     animateFloat: Boolean = true,
     modifier: Modifier = Modifier,
     previewHairId: String? = null,
-    previewEmoteId: String? = null
+    previewEmoteId: String? = null,
+    previewReplay: Int = 0
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -213,7 +214,7 @@ fun PetAvatarView(
     var delighted by remember { mutableStateOf(false) }
     var reaction by remember { mutableStateOf(0) }
     LaunchedEffect(reaction) {
-        if (reaction > 0) {
+        if (reaction > 0 && animateFloat && previewEmoteId == null) {
             delighted = true
             MochiAudio.play(audioContext, "pet")
             delay(1100)
@@ -221,10 +222,16 @@ fun PetAvatarView(
         }
     }
     val emoteTime = remember { Animatable(0f) }
-    LaunchedEffect(previewEmoteId, animateFloat) {
+    var emotePlaying by remember { mutableStateOf(false) }
+    LaunchedEffect(previewEmoteId, previewReplay, animateFloat) {
         emoteTime.snapTo(0f)
         val duration = MochiEmoteMotion.duration(previewEmoteId)
-        if (animateFloat && duration > 0) emoteTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
+        if (animateFloat && duration > 0) {
+            emotePlaying = true
+            try {
+                emoteTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
+            } finally { emotePlaying = false }
+        }
     }
     val blink = remember { Animatable(0f) }
     val glance = remember { Animatable(0f) }
@@ -233,13 +240,17 @@ fun PetAvatarView(
     val wave = remember { Animatable(0f) }
     val hop = remember { Animatable(0f) }
     val compression = remember { Animatable(0f) }
-    val expression = remember { Animatable(0f) }
-    var activity by remember { mutableStateOf("idle") }
+    val careExpression = remember { Animatable(0f) }
+    val idleExpression = remember { Animatable(0f) }
+    var careActivity by remember { mutableStateOf("idle") }
+    var idleActivity by remember { mutableStateOf("idle") }
+    val activity = if (careActivity != "idle") careActivity else if (emotePlaying) "idle" else idleActivity
+    val expression = if (careActivity != "idle") careExpression else idleExpression
     var previousPet by remember { mutableStateOf(pet) }
-    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness) {
+    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness, animateFloat, previewEmoteId) {
         val old = previousPet
         previousPet = pet
-        if (old != null && pet != null && animateFloat) {
+        if (old != null && pet != null && animateFloat && previewEmoteId == null) {
             val next = when {
                 pet.giftCount > old.giftCount -> "gift"
                 pet.food > old.food -> "eat"
@@ -248,14 +259,14 @@ fun PetAvatarView(
                 else -> "idle"
             }
             if (next != "idle") {
-                activity = next
+                careActivity = next
                 MochiAudio.play(audioContext, next)
                 try {
-                    expression.snapTo(0f)
-                    expression.animateTo(1f, tween(300))
+                    careExpression.snapTo(0f)
+                    careExpression.animateTo(1f, tween(300))
                     delay(1400)
-                    expression.animateTo(0f, tween(400))
-                } finally { activity = "idle" }
+                    careExpression.animateTo(0f, tween(400))
+                } finally { careActivity = "idle" }
             }
         }
     }
@@ -273,18 +284,16 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, activity == "gift" || activity == "eat" || activity == "sleep" || activity == "play") {
+    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", emotePlaying) {
         glance.snapTo(0f)
         wiggle.snapTo(0f)
         pout.snapTo(0f)
         wave.snapTo(0f)
         hop.snapTo(0f)
         compression.snapTo(0f)
-        if (activity in listOf("surprise", "grumpy", "drawing", "car", "coloring")) {
-            activity = "idle"
-            expression.snapTo(0f)
-        }
-        if (!animateFloat || sleepy || delighted || activity != "idle") return@LaunchedEffect
+        idleActivity = "idle"
+        idleExpression.snapTo(0f)
+        if (!animateFloat || sleepy || delighted || careActivity != "idle" || emotePlaying) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
             when (Random.nextInt(10)) {
@@ -318,12 +327,12 @@ fun PetAvatarView(
                     compression.animateTo(0f, tween(230))
                 }
                 else -> {
-                    if (activity == "idle") {
-                        activity = listOf("surprise", "grumpy", "drawing", "car", "coloring").random()
-                        expression.animateTo(1f, tween(450))
+                    if (idleActivity == "idle") {
+                        idleActivity = listOf("surprise", "grumpy", "drawing", "car", "coloring").random()
+                        idleExpression.animateTo(1f, tween(450))
                         delay(1800)
-                        expression.animateTo(0f, tween(450))
-                        activity = "idle"
+                        idleExpression.animateTo(0f, tween(450))
+                        idleActivity = "idle"
                     }
                 }
             }
@@ -352,7 +361,7 @@ fun PetAvatarView(
         happy -> "feliz"
         else -> "tranquilo"
     }
-    Canvas(modifier = modifier.size(size).clickable(onClickLabel = "Acariciar mochi") { reaction++ }.semantics { contentDescription = description }) {
+    Canvas(modifier = modifier.size(size).then(if (animateFloat && previewEmoteId == null) Modifier.clickable(onClickLabel = "Acariciar mochi") { reaction++ } else Modifier).semantics { contentDescription = description }) {
         val u = this.size.minDimension / 100f
         fun pt(x: Float, y: Float) = Offset(x*u, y*u)
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
