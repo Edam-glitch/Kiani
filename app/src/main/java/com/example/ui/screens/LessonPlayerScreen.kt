@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -119,8 +123,9 @@ fun LessonPlayerScreen(
                     state.showingIntro -> 0.08f
                     else -> ((state.currentActivityIndex + 1).toFloat() / total.toFloat()).coerceIn(0.1f, 1f)
                 }
+                val animatedProgress by animateFloatAsState(progress, tween(450), label = "lesson progress")
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { animatedProgress },
                     modifier = Modifier
                         .weight(1f)
                         .height(10.dp)
@@ -154,13 +159,13 @@ fun LessonPlayerScreen(
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "Personalizando tu clase con Gemini IA...",
+                            text = "Preparando tu próxima aventura",
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Adaptando ejemplos colombianos y actividades a tu estilo de aprendizaje.",
+                            text = "Elegimos ejemplos y actividades según lo que ya comprendes.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -254,10 +259,16 @@ private fun LessonMicroIntroView(
             )
         }
 
-        Text(
-            text = lesson.microIntroTitle,
-            style = MaterialTheme.typography.displaySmall
-        )
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("DESCUBRE ALGO NUEVO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(lesson.microIntroTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Comprende · Practica · Recuerda", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                PetAvatarView(pet = pet, size = 90.dp)
+            }
+        }
 
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -436,10 +447,11 @@ private fun LessonActivityView(
                             isSelected -> MaterialTheme.colorScheme.primaryContainer
                             else -> MaterialTheme.colorScheme.surface
                         }
+                        val animatedBg by animateColorAsState(bg, tween(220), label = "answer color")
                         Surface(
                             onClick = { if (!checked) selectedChoice = opt },
                             shape = RoundedCornerShape(18.dp),
-                            color = bg,
+                            color = animatedBg,
                             border = BorderStroke(
                                 width = if (isSelected || (checked && isRightOpt)) 2.dp else 1.dp,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
@@ -448,11 +460,12 @@ private fun LessonActivityView(
                                 .fillMaxWidth()
                                 .testTag("activity_option_$idx")
                         ) {
-                            Text(
-                                text = opt,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)
-                            )
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                                    Text(if (checked && isRightOpt) "✓" else ('A' + idx).toString(), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold)
+                                }
+                                Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -675,7 +688,7 @@ private fun LessonActivityView(
 
         // Immediate Feedback Card
         val openGrade = state.latestOpenGrade
-        if (checked || openGrade != null) {
+        AnimatedVisibility(visible = checked || openGrade != null) {
             val positive = openGrade?.understood ?: isCorrect
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -820,7 +833,7 @@ private fun LessonOutcomeView(
         PetAvatarView(pet = pet, size = 120.dp)
 
         Text(
-            text = if (outcome.passed) "¡Excelente progreso!" else "¡Buen esfuerzo de práctica!",
+            text = if (outcome.passed) "¡Una meta más juntos!" else "Cada intento cuenta",
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
