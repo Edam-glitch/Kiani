@@ -293,3 +293,12 @@ Repositorio: `Edam-glitch/Kiani`
 - Nuevos MangaDiagnosticReader.kt, MangaBankPresentation.kt, MangaDiagnosticReaderTest.kt (4 pruebas) y docs/manga-diagnostic-integration.md. Lector con navegación de viñetas, diálogos, arte opcional, selección por ID y confirmación única; retención diferida sin viñetas y solo con autorización del motor.
 - Pendiente: conexión al selector pedagógico, elegibilidad y persistencia autoritativas, ilustraciones, validación Android real. No declarar módulo integrado.
 - CI anterior 46054686020 exitoso; nuevas pruebas pendientes de CI.
+
+## Iteración ChatGPT — ocho formatos y banco 1.0.0
+- ZIP de origen revisado: Kiani_Diagnostic_Bank_Complete_96.zip. SHA-256 e8014b65d3e899f02c8d597ea0e869d365ccadb0ee942d9838c32c68b13c49ab; 96 actividades, 8 formatos, 55/55 pruebas Python reejecutadas localmente. CI anterior 46057625387 completado con éxito (lector manga).
+- AdaptiveBankReader.kt integra el lector manga previo y siete presentaciones específicas: lectura segmentada/glosario, debate secuencial, simulación discreta, diagrama interactivo, juego de selección/orden, expediente de casos y storyboard con narración opcional TTS del dispositivo. No se han producido ilustraciones profesionales ni videos. Los recursos visuales y multimedia definitivos siguen pendientes.
+- DiagnosticBankArchive.kt verifica la edición exacta mediante SHA-256 y carga los ocho bancos, desde asset o importación local. DiagnosticBankLab.kt permite explorar las actividades inmediatas desde Perfil; las diferidas permanecen bloqueadas fuera de una sesión autorizada. No escribe evidencias, diagnóstico, notas ni EduCoins.
+- ProfileScreen.kt incorpora acceso al laboratorio. AndroidManifest.xml declara visibilidad del servicio TTS. AdaptiveBankReaderTest.kt añade seis pruebas de regresión nuevas pendientes de ejecución.
+- tools/diagnostic/verify_bank_release.py y android-ci.yml verifican el archivo antes de empaquetar si está presente; advierten explícitamente si falta.
+- No se ha podido transferir el ZIP binario al repositorio con el conector disponible. Colocación exacta requerida: app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip. README y documentación incluidos. El importador local acepta el ZIP real sin recomprimir.
+- Pendiente AI Studio: conexión oficial MPAK, evaluación y elegibilidad autoritativas, sincronización Firebase, producción multimedia y pruebas en dispositivo real. No fusionar hasta comprobar CI y reconciliar el trabajo técnico.
