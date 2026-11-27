@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.os.Build
 import android.os.VibrationEffect
@@ -191,6 +192,7 @@ fun PetAvatarView(
     animateFloat: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
     val sleepy = (pet?.energy ?: 100L) < 35L
     val hungry = (pet?.food ?: 100L) < 35L
@@ -215,6 +217,7 @@ fun PetAvatarView(
     LaunchedEffect(reaction) {
         if (reaction > 0) {
             delighted = true
+            MochiAudio.play(audioContext, "pet")
             delay(1100)
             delighted = false
         }
@@ -240,6 +243,7 @@ fun PetAvatarView(
             }
             if (next != "idle") {
                 activity = next
+                MochiAudio.play(audioContext, next)
                 try {
                     expression.snapTo(0f)
                     expression.animateTo(1f, tween(300))
