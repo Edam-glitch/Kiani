@@ -198,12 +198,7 @@ fun PetAvatarView(
     val sleepy = (pet?.energy ?: 100L) < 35L
     val hungry = (pet?.food ?: 100L) < 35L
     val happy = (pet?.happiness ?: 80L) >= 65L
-    val body = when (pet?.equippedSkin) {
-        "skin_especial" -> Color(0xFFBCEED9)
-        "skin_epica" -> Color(0xFFFFD59E)
-        "skin_legendaria" -> Color(0xFFD9C8FF)
-        else -> Color(0xFFFFF4E8)
-    }
+    val body = MochiPalette.body(pet?.equippedSkin)
     val phase = if (animateFloat) {
         val transition = rememberInfiniteTransition(label = "mochi")
         val value by transition.animateFloat(
@@ -432,16 +427,7 @@ fun PetAvatarView(
                 drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
                 drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
-            if (!pet?.equippedOutfit.isNullOrBlank()) {
-                val cloth = Path().apply {
-                    moveTo(19f*u, 66f*u); quadraticBezierTo(50f*u, 78f*u, 81f*u, 66f*u)
-                    lineTo(78f*u, 78f*u); quadraticBezierTo(50f*u, 90f*u, 22f*u, 78f*u); close()
-                }
-                drawPath(cloth, Brush.verticalGradient(listOf(Color(0xFFB3A0F0), Color(0xFF6750C9)), startY=66f*u,endY=86f*u))
-                drawPath(cloth, Color(0xFF5140A0), style=Stroke(width=.8f*u))
-                drawLine(Color(0xFFDBD0FF),pt(50f,76f),pt(50f,84f),.8f*u)
-                drawCircle(Color(0xFFFFD59E), 2.2f*u, pt(50f,78f))
-            }
+            drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             }
         }
     }
