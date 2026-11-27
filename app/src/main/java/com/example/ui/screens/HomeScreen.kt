@@ -89,20 +89,21 @@ fun HomeScreen(
     var topicsInput by rememberSaveable { mutableStateOf("") }
     var queuedTopics by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
 
+    var showAllSubjects by rememberSaveable { mutableStateOf(false) }
     val quickSuggestions = listOf(
         "Derecho constitucional", "Literatura", "Lengua castellana",
         "Matemáticas", "Álgebra", "Español", "Inglés", "Japonés",
         "Ciencias naturales", "Ciencias sociales", "Filosofía", "Saber 11"
     )
 
-    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     val completedMissionsToday = if (profile.completedMissionsDate == today) {
         profile.completedMissionIds
     } else emptyList()
     val dailyDone = if (profile.lastActiveDate == today) profile.dailyLessonsCompleted else 0L
     val dailyProgress = (dailyDone.toFloat() / profile.dailyGoalLessons.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
 
-    val dueReviewTopics = remember(data.topics) {
+    val dueReviewTopics = remember(data.topics, today) {
         data.topics.filter { it.dueForReview() }
     }
     val surpriseCandidate = remember(data.topics, surpriseDismissed) {
@@ -126,16 +127,13 @@ fun HomeScreen(
         // 2. Greeting + Daily Progress Card
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "¡Hola, ${profile.nickname}!",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "¿Qué descubrimos hoy?",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("¡Hola, ${profile.nickname}!", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                        Text("¿Qué descubrimos hoy?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (pet != null) PetAvatarView(pet = pet, size = 76.dp)
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -301,6 +299,7 @@ fun HomeScreen(
                         OutlinedTextField(
                             value = topicsInput,
                             onValueChange = { topicsInput = it },
+                            enabled = !generatingTopics,
                             placeholder = { Text(stringResource(R.string.home_topics_placeholder)) },
                             shape = RoundedCornerShape(16.dp),
                             maxLines = 3,
@@ -311,7 +310,7 @@ fun HomeScreen(
                         Surface(
                             onClick = {
                                 val cleaned = topicsInput.trim()
-                                if (cleaned.isNotBlank() && cleaned !in queuedTopics) {
+                                if (!generatingTopics && cleaned.isNotBlank() && cleaned !in queuedTopics) {
                                     queuedTopics = ArrayList(queuedTopics + cleaned)
                                     topicsInput = ""
                                 }
@@ -354,7 +353,7 @@ fun HomeScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         IconButton(
                                             onClick = { queuedTopics = ArrayList(queuedTopics - item) },
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(48.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
@@ -373,16 +372,20 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        quickSuggestions.forEach { suggestion ->
+                        (if (showAllSubjects) quickSuggestions else quickSuggestions.take(4)).forEach { suggestion ->
                             AssistChip(
                                 onClick = {
-                                    if (suggestion !in queuedTopics) {
+                                    if (!generatingTopics && suggestion !in queuedTopics) {
                                         queuedTopics = ArrayList(queuedTopics + suggestion)
                                     }
                                 },
                                 label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) }
                             )
                         }
+                    }
+
+                    TextButton(onClick = { showAllSubjects = !showAllSubjects }) {
+                        Text(if (showAllSubjects) "Ver menos materias" else "Explorar más materias")
                     }
 
                     val combinedInput = buildList {
@@ -490,7 +493,7 @@ fun HomeScreen(
                             ) {
                                 Icon(imageVector = Icons.Rounded.Pets, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Mundo Mascota")
+                                Text("Mi mochi")
                             }
                             OutlinedButton(
                                 onClick = onRefreshPetDialogue,
