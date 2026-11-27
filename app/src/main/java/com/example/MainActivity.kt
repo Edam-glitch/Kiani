@@ -50,6 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -195,7 +198,9 @@ private fun AuthenticatedMentiApp(
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var retakingTest by remember { mutableStateOf(false) }
+    var retakingTest by rememberSaveable { mutableStateOf(false) }
+    val navController = rememberNavController()
+    val shellStateHolder = rememberSaveableStateHolder()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -319,11 +324,11 @@ private fun AuthenticatedMentiApp(
             }
 
             // 5. Main Adaptive 5-Tab Shell (NavigationBar on Compact, NavigationRail on Expanded/Tablets)
-            val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
             fun navigateToTab(route: String) {
+                if (navController.currentDestination?.route == route) return
                 navController.navigate(route) {
                     popUpTo(ROUTE_HOME) { saveState = true }
                     launchSingleTop = true
@@ -331,6 +336,7 @@ private fun AuthenticatedMentiApp(
                 }
             }
 
+            shellStateHolder.SaveableStateProvider("main_shell") {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useRail = maxWidth >= 680.dp
 
@@ -344,7 +350,7 @@ private fun AuthenticatedMentiApp(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ) {
                                 MainTab.entries.forEach { tab ->
-                                    val selected = currentRoute == tab.route
+                                    val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                     NavigationBarItem(
                                         selected = selected,
                                         onClick = { navigateToTab(tab.route) },
@@ -366,13 +372,14 @@ private fun AuthenticatedMentiApp(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
                     ) {
                         if (useRail) {
                             NavigationRail(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ) {
                                 MainTab.entries.forEach { tab ->
-                                    val selected = currentRoute == tab.route
+                                    val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                     NavigationRailItem(
                                         selected = selected,
                                         onClick = { navigateToTab(tab.route) },
@@ -483,6 +490,7 @@ private fun AuthenticatedMentiApp(
                                         onSaveProfileSettings = { nick, grade, goal, pass ->
                                             viewModel.updateSettings(nick, grade, goal, pass)
                                         },
+                                        onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                         onRetakeTest = {
                                             retakingTest = true
                                             viewModel.startOrResumeDiagnosticTest(forceRestart = true)
@@ -496,6 +504,7 @@ private fun AuthenticatedMentiApp(
                         }
                     }
                 }
+            }
             }
         }
     }
