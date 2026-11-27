@@ -6,7 +6,7 @@ import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.math.floor
 
-internal data class EmotePose(val lift:Float=0f,val lean:Float=0f,val shift:Float=0f,val squash:Float=0f,val arm:Float=0f)
+internal data class EmotePose(val lift:Float=0f,val lean:Float=0f,val shift:Float=0f,val squash:Float=0f,val arm:Float=0f,val stretch:Float=0f,val leftArm:Float=0f)
 private data class Clip(val duration:Int,val beats:Int,val height:Float,val angle:Float,val style:Int)
 private val clips=listOf(
     Clip(1800,2,3f,8f,1),
@@ -47,8 +47,19 @@ internal object MochiEmoteMotion {
     fun pose(id:String?,progress:Float):EmotePose {
         val i=index(id)
         val c=clips.getOrNull(i) ?: return EmotePose()
+        if (!progress.isFinite()) return EmotePose()
         val t=progress.coerceIn(0f,1f)
         if(t==0f||t==1f)return EmotePose()
+        if(i==16) {
+            fun ease(x:Float):Float { val v=x.coerceIn(0f,1f);return v*v*(3f-2f*v) }
+            return when {
+                t<.18f -> EmotePose(squash=.9f*ease(t/.18f))
+                t<.25f -> {val q=ease((t-.18f)/.07f);EmotePose(squash=.9f*(1f-q),stretch=.65f*q,arm=.3f*q,leftArm=.3f*q)}
+                t<.73f -> {val q=(t-.25f)/.48f;val arc=4f*q*(1f-q);EmotePose(lift=14f*arc,stretch=.65f*(1f-q),arm=.3f+.55f*arc,leftArm=.3f+.55f*arc)}
+                t<.82f -> {val q=ease((t-.73f)/.09f);EmotePose(squash=.85f*q,arm=.3f*(1f-q),leftArm=.3f*(1f-q))}
+                else -> EmotePose(squash=.85f*(1f-ease((t-.82f)/.18f)))
+            }
+        }
         val envelope=(sin(PI*t).toFloat()*2f).coerceIn(0f,1f)
         val beat=t*c.beats
         val a=beat*2*PI
