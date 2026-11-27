@@ -103,6 +103,8 @@ import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.TutorUiState
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -142,6 +144,20 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
+            // A CI APK may compile without google-services.json. Never crash or simulate login.
+            val firebaseConfigured = remember {
+                FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            }
+            if (!firebaseConfigured) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text("Kiani necesita la configuración de Firebase para conectar tu cuenta. Esta versión todavía no permite iniciar sesión.", textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+                return@setContent
+            }
             val currentUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
@@ -244,11 +260,12 @@ private fun AuthenticatedMentiApp(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = sync.message,
+                        text = "Comprueba tu conexión e intenta sincronizar de nuevo.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+                    Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
                 }
             }
         }
