@@ -323,3 +323,7 @@ Repositorio: `Edam-glitch/Kiani`
 - PointsRewardPreview updated for mastery-sensitive repeat, lessons and presentations; symbol ₱. Display only, no wallet authority. Unified conflicting policy revisions.
 - Catalog pricing revision 3: 189 prices changed; 220 paid permanent items total ₱56,290. Assets pending, production disabled.
 - docs/points-authoritative-contract.md defines migration, wallet, shop API and security acceptance. Backend implementation, emulator tests, real migration and live shop integration remain pending with technical owner per AGENTS.md. No deployment or verified compile in this iteration.
+
+## Points — tienda, colecciones e historial
+- PetWorldScreen.kt: búsqueda, filtros de propiedad y saldo, objetivo local, confirmación de compra (catálogo legado). Historial usa DashboardData.transactions, filtros earn/spend, fecha, motivo, saldo posterior y paginación local de 20. No crea movimientos ni modifica saldo. Verificar tipos de gasto y unidades contra backend antes de migrar.
+- docs/catalog/mochi-collections-v3.json: diez colecciones, 56 IDs comprobados contra catálogo y precios sumados. Navegador Compose de vista previa sin compra V3; nombres duplicados en UI provisionalmente, sustituir por fuente versionada al integrar catálogo. Arte, ownership por colección, persistencia de objetivo por UID y compilación pendientes. No desplegado.
