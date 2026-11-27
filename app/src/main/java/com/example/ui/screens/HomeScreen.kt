@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,8 +86,8 @@ fun HomeScreen(
 ) {
     val profile = data.profile ?: return
     val pet = data.pet
-    var topicsInput by remember { mutableStateOf("") }
-    var queuedTopics by remember { mutableStateOf(listOf<String>()) }
+    var topicsInput by rememberSaveable { mutableStateOf("") }
+    var queuedTopics by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
 
     val quickSuggestions = listOf(
         "Derecho constitucional", "Literatura", "Lengua castellana",
@@ -164,6 +165,58 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.secondary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
+                    }
+                }
+            }
+        }
+
+        // 8. Continue Next Topic Quick Card
+        val nextTopic = data.topics.firstOrNull { it.completedLessons < it.totalLessons }
+        if (nextTopic != null) {
+            item {
+                val nextLessonIdx = nextTopic.completedLessons.toInt().coerceAtMost((nextTopic.totalLessons - 1L).coerceAtLeast(0L).toInt())
+                MentiCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "TU PRÓXIMA LECCIÓN",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = nextTopic.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${nextTopic.subject} · ${nextTopic.completedLessons}/${nextTopic.totalLessons} lecciones",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { onStartLesson(nextTopic, nextLessonIdx, EvaluationType.QUIZ_LECCION) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_continue_lesson_button")
+                            ) {
+                                Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Estudiar")
+                            }
+                            OutlinedButton(
+                                onClick = { onStartMinigame(nextTopic) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.testTag("home_play_minigame_button")
+                            ) {
+                                Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Minijuego")
+                            }
+                        }
                     }
                 }
             }
@@ -259,7 +312,7 @@ fun HomeScreen(
                             onClick = {
                                 val cleaned = topicsInput.trim()
                                 if (cleaned.isNotBlank() && cleaned !in queuedTopics) {
-                                    queuedTopics = queuedTopics + cleaned
+                                    queuedTopics = ArrayList(queuedTopics + cleaned)
                                     topicsInput = ""
                                 }
                             },
@@ -300,7 +353,7 @@ fun HomeScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         IconButton(
-                                            onClick = { queuedTopics = queuedTopics - item },
+                                            onClick = { queuedTopics = ArrayList(queuedTopics - item) },
                                             modifier = Modifier.size(20.dp)
                                         ) {
                                             Icon(
@@ -324,7 +377,7 @@ fun HomeScreen(
                             AssistChip(
                                 onClick = {
                                     if (suggestion !in queuedTopics) {
-                                        queuedTopics = queuedTopics + suggestion
+                                        queuedTopics = ArrayList(queuedTopics + suggestion)
                                     }
                                 },
                                 label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) }
@@ -341,7 +394,7 @@ fun HomeScreen(
                         onClick = {
                             if (combinedInput.isNotBlank()) {
                                 onGenerateTopics(combinedInput)
-                                queuedTopics = emptyList()
+                                queuedTopics = arrayListOf()
                                 topicsInput = ""
                             }
                         },
@@ -544,58 +597,6 @@ fun HomeScreen(
                             modifier = Modifier.testTag("start_spaced_review_button")
                         ) {
                             Text("Repasar")
-                        }
-                    }
-                }
-            }
-        }
-
-        // 8. Continue Next Topic Quick Card
-        val nextTopic = data.topics.firstOrNull()
-        if (nextTopic != null) {
-            item {
-                val nextLessonIdx = nextTopic.completedLessons.toInt().coerceAtMost((nextTopic.totalLessons - 1L).coerceAtLeast(0L).toInt())
-                MentiCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Continúa aprendiendo",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = nextTopic.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${nextTopic.subject} · ${nextTopic.completedLessons}/${nextTopic.totalLessons} lecciones",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = { onStartLesson(nextTopic, nextLessonIdx, EvaluationType.QUIZ_LECCION) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("home_continue_lesson_button")
-                            ) {
-                                Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Estudiar")
-                            }
-                            OutlinedButton(
-                                onClick = { onStartMinigame(nextTopic) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.testTag("home_play_minigame_button")
-                            ) {
-                                Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Minijuego")
-                            }
                         }
                     }
                 }
