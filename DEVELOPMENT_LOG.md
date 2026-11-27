@@ -287,3 +287,9 @@ Repositorio: `Edam-glitch/Kiani`
 - KianiDiagnosticUiTest: dos pruebas nuevas, aún NO ejecutadas.
 - CI anterior 46049000809: testDebugUnitTest y assembleDebug exitosos; APK publicado. Advertencia comprobada: falta google-services.json y GOOGLE_SERVICES_JSON_B64; autenticación y Firestore reales no verificados.
 - Pendientes de AI Studio: configuración Firebase/OAuth real, ampliación coherente de edades/niveles en reglas y repositorio, motor determinista y sincronización de evidencias. No fusionar hasta CI de esta rama.
+
+## Iteración ChatGPT — lector de manga diagnóstico
+- Banco revisado 01: se reejecutaron 13 pruebas Python locales, todas aprobadas. No se subió el ZIP ni el JSON íntegro al repositorio en esta intervención.
+- Nuevos MangaDiagnosticReader.kt, MangaBankPresentation.kt, MangaDiagnosticReaderTest.kt (4 pruebas) y docs/manga-diagnostic-integration.md. Lector con navegación de viñetas, diálogos, arte opcional, selección por ID y confirmación única; retención diferida sin viñetas y solo con autorización del motor.
+- Pendiente: conexión al selector pedagógico, elegibilidad y persistencia autoritativas, ilustraciones, validación Android real. No declarar módulo integrado.
+- CI anterior 46054686020 exitoso; nuevas pruebas pendientes de CI.
