@@ -12,6 +12,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +108,7 @@ fun shareLearningProfileCard(context: Context, profile: StudentProfile) {
         .ifBlank { "En desarrollo" }
     val strengths = profile.strengths.take(3).joinToString("\n• ", prefix = "• ")
     val shareText = buildString {
-        appendLine("✨ ¡Descubrí mi perfil de aprendizaje en Menti!")
+        appendLine("✨ ¡Descubrí mi perfil de aprendizaje en Kiani!")
         appendLine("🧠 Enfoque predominante actual: ${primary.title}")
         appendLine("🌟 Enfoques complementarios: $complementary")
         if (profile.strengths.isNotEmpty()) {
@@ -112,7 +120,7 @@ fun shareLearningProfileCard(context: Context, profile: StudentProfile) {
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Mi perfil de aprendizaje Menti")
+        putExtra(Intent.EXTRA_SUBJECT, "Mi perfil de aprendizaje Kiani")
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     context.startActivity(Intent.createChooser(intent, "Compartir tarjeta de aprendizaje"))
@@ -171,75 +179,66 @@ fun PetAvatarView(
     modifier: Modifier = Modifier
 ) {
     val stage = pet?.petStage ?: PetStage.HUEVO
-    val drawableRes = when (stage) {
-        PetStage.HUEVO -> R.drawable.img_pet_egg
-        PetStage.BEBE, PetStage.INFANCIA -> R.drawable.img_pet_baby
-        PetStage.ADOLESCENCIA, PetStage.ADULTEZ -> R.drawable.img_pet_evolved
+    val sleepy = (pet?.energy ?: 100L) < 35L
+    val hungry = (pet?.food ?: 100L) < 35L
+    val happy = (pet?.happiness ?: 80L) >= 65L
+    val body = when (pet?.equippedSkin) {
+        "skin_especial" -> Color(0xFFBCEED9)
+        "skin_epica" -> Color(0xFFFFD59E)
+        "skin_legendaria" -> Color(0xFFD9C8FF)
+        else -> Color(0xFFFFF4E8)
     }
-
-    val auraColors = when (pet?.equippedSkin) {
-        "skin_especial" -> listOf(MentiMint, MentiEmerald)
-        "skin_epica" -> listOf(MentiAmber, Color(0xFFF97316))
-        "skin_legendaria" -> listOf(MentiIndigo, MentiCoral, MentiAmber)
-        else -> listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+    val phase = if (animateFloat) {
+        val transition = rememberInfiniteTransition(label = "mochi")
+        val value by transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(if (sleepy) 1800 else 850), RepeatMode.Reverse),
+            label = "breathing"
+        )
+        value
+    } else 0f
+    val description = "${pet?.name ?: "Mochi"}, " + when {
+        stage == PetStage.HUEVO -> "en su huevo"
+        sleepy -> "con sueño"
+        hungry -> "con hambre"
+        happy -> "feliz"
+        else -> "tranquilo"
     }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "petFloat")
-    val offsetY by infiniteTransition.animateFloat(
-        initialValue = -4f,
-        targetValue = 4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "petOffsetY"
-    )
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .offset(y = if (animateFloat) offsetY.dp else 0.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .border(
-                    width = 3.5.dp,
-                    brush = Brush.linearGradient(auraColors),
-                    shape = CircleShape
-                )
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            Image(
-                painter = painterResource(id = drawableRes),
-                contentDescription = stringResource(R.string.a11y_pet_avatar),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-            )
-        }
-
-        if (!pet?.equippedOutfit.isNullOrBlank()) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Prenda equipada",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
+    Canvas(modifier = modifier.size(size).semantics { contentDescription = description }) {
+        val u = this.size.minDimension / 100f
+        fun pt(x: Float, y: Float) = Offset(x*u, y*u)
+        fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
+            drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
+        val ink = Color(0xFF47374D)
+        oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
+        val lift = if (sleepy) phase else phase * 4f
+        if (stage == PetStage.HUEVO) {
+            oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
+            oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
+            drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
+            drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
+        } else {
+            val top = 25f-lift
+            oval(ink, 10f, top, 80f, 60f+lift)
+            oval(body, 12f, top+2f, 76f, 56f+lift)
+            oval(Color(0x66FFFFFF), 22f, top+7f, 24f, 9f)
+            oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
+            oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
+            for (x in listOf(36f,64f)) {
+                if (sleepy) drawLine(ink, pt(x-4f,53f-lift), pt(x+4f,53f-lift), 2.5f*u, StrokeCap.Round)
+                else oval(ink,x-3f,47f-lift,6f,9f)
+            }
+            if (hungry) oval(ink,46f,59f-lift,8f,9f)
+            else {
+                val mouth = Path().apply {
+                    moveTo(44f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)-lift)*u,56f*u,(59f-lift)*u)
                 }
+                drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+            }
+            if (!pet?.equippedOutfit.isNullOrBlank()) {
+                oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
+                drawCircle(Color(0xFFFFD59E), 3*u, pt(50f,77f))
             }
         }
     }
