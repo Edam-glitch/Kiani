@@ -212,6 +212,8 @@ private fun AuthenticatedMentiApp(
         }
     )
 
+    val onboardingSaving by viewModel.onboardingSaving.collectAsStateWithLifecycle()
+    val onboardingError by viewModel.onboardingError.collectAsStateWithLifecycle()
     val dashboardSync by viewModel.dashboardState.collectAsStateWithLifecycle()
     val diagnosticState by viewModel.diagnosticState.collectAsStateWithLifecycle()
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
@@ -266,6 +268,7 @@ private fun AuthenticatedMentiApp(
                         textAlign = TextAlign.Center
                     )
                     Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
+                    Button(onClick = { signOutUser(credentialManager, scope) }) { Text("Cerrar sesión") }
                 }
             }
         }
@@ -277,21 +280,12 @@ private fun AuthenticatedMentiApp(
 
             // 1. Onboarding Gate
             if (profile == null || !profile.onboardingCompleted) {
-                var onboardingSaving by remember { mutableStateOf(false) }
-                var onboardingError by rememberSaveable { mutableStateOf<String?>(null) }
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
                     saveError = onboardingError,
                     onComplete = { nick, age, gender, grade ->
-                        if (!onboardingSaving) {
-                            onboardingSaving = true
-                            onboardingError = null
-                            viewModel.completeOnboarding(nick, age, gender, grade) { success ->
-                                onboardingSaving = false
-                                if (!success) onboardingError = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
-                            }
-                        }
+                        viewModel.completeOnboarding(nick, age, gender, grade)
                     }
                 )
                 return
