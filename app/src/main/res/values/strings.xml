@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Menti</string>
+    <string name="app_name">Kiani</string>
 
     <!-- Navigation -->
     <string name="nav_home">Inicio</string>
@@ -21,7 +21,7 @@
 
     <!-- Accessibility -->
     <string name="a11y_pet_avatar">Ilustración de tu mascota virtual</string>
-    <string name="a11y_hero_banner">Ilustración del mundo de aprendizaje Menti</string>
+    <string name="a11y_hero_banner">Ilustración del mundo de aprendizaje Kiani</string>
     <string name="a11y_back">Volver</string>
     <string name="a11y_send_message">Enviar mensaje al tutor IA</string>
 </resources>
