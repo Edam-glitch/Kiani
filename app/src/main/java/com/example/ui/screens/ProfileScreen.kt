@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.EducationLevels
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
@@ -250,17 +251,11 @@ fun ProfileScreen(
                             .testTag("profile_nickname_input")
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = grade == "decimo",
-                            onClick = { grade = "decimo" },
-                            label = { Text("Décimo (10.°)") }
-                        )
-                        FilterChip(
-                            selected = grade == "undecimo",
-                            onClick = { grade = "undecimo" },
-                            label = { Text("Undécimo (11.°)") }
-                        )
+                    Text("Nivel educativo", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EducationLevels.labels.forEach { (key, label) ->
+                            FilterChip(selected = grade == key, onClick = { grade = key }, label = { Text(label) })
+                        }
                     }
 
                     Text("Meta diaria: $dailyGoal lecciones por día", style = MaterialTheme.typography.labelLarge)
