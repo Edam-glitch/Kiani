@@ -189,9 +189,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -239,10 +237,10 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
 
-        // Navigate to Progress tab
-        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        // Navigate to the dedicated Mochi tab
+        composeRule.onNodeWithTag("nav_tab_pet").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
+        composeRule.onNodeWithText("Mundo de Kiani").assertIsDisplayed()
 
         // Navigate to Profile tab
         composeRule.onNodeWithTag("nav_tab_profile").performClick()
@@ -280,9 +278,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { t, _, _ ->
@@ -360,7 +356,6 @@ class KianiNavigationAndStateTest {
 
         composeRule.setContent {
             val snackbarHostState = remember { SnackbarHostState() }
-            var showPetWorld by remember { mutableStateOf(false) }
 
             MentiTheme(accessibility = AccessibilitySettings()) {
                 KianiMainShell(
@@ -373,9 +368,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = showPetWorld,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = { showPetWorld = it },
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -450,9 +443,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -486,8 +477,10 @@ class KianiNavigationAndStateTest {
             }
         }
 
-        // Open Academic Progress tab
-        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        // Open academic progress through Profile
+        composeRule.onNodeWithTag("nav_tab_profile").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("profile_open_progress").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
@@ -540,9 +533,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
