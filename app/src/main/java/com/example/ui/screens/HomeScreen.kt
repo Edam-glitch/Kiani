@@ -89,11 +89,9 @@ fun HomeScreen(
     var queuedTopics by remember { mutableStateOf(listOf<String>()) }
 
     val quickSuggestions = listOf(
-        "Qué es una acción de tutela",
-        "Qué son las palabras esdrújulas",
-        "Cómo resolver ecuaciones cuadráticas",
-        "Revolución Industrial",
-        "Leyes de Newton en la vida diaria"
+        "Derecho constitucional", "Literatura", "Lengua castellana",
+        "Matemáticas", "Álgebra", "Español", "Inglés", "Japonés",
+        "Ciencias naturales", "Ciencias sociales", "Filosofía", "Saber 11"
     )
 
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
@@ -126,7 +124,6 @@ fun HomeScreen(
 
         // 2. Greeting + Daily Progress Card
         item {
-            val primary = LearningApproach.fromKey(profile.primaryApproach)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "¡Hola, ${profile.nickname}!",
@@ -134,7 +131,7 @@ fun HomeScreen(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "${profile.gradeLabel} · Enfoque actual: ${primary.shortTitle}",
+                    text = "¿Qué descubrimos hoy?",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -238,7 +235,7 @@ fun HomeScreen(
                         )
                     }
                     Text(
-                        text = "Agrega uno o varios temas a la vez. La IA organizará tu ruta personalizada en micro-lecciones de 3 a 7 minutos.",
+                        text = "Elige una materia o cuéntanos qué no entendiste en clase.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
