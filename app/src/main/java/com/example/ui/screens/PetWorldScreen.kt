@@ -5,6 +5,12 @@ import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
@@ -259,6 +265,8 @@ private fun PetStageHeroCard(
     dialogueLoading: Boolean,
     onTalk: () -> Unit
 ) {
+    val scenery = rememberInfiniteTransition(label = "room scenery")
+    val breeze by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
     val nextStage = PetStage.entries.firstOrNull { it.order == pet.petStage.order + 1 }
     val evoProgress = if (nextStage == null) {
         1f
