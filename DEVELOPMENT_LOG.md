@@ -330,3 +330,6 @@ Repositorio: `Edam-glitch/Kiani`
 
 ## Mochi wardrobe
 - PetWorldScreen: legacy catalog wardrobe, category filters, local preview via VirtualPet.copy, explicit cancel/equip, ownership guard, no debit or persistence during preview. Existing renderer limits visual fidelity; decoration not rendered on body. New catalog hair/body/color/multiple accessory slots require technical model and assets. No compile or device test verified.
+
+## Mochi visual refinement
+- Avatar plush gradient silhouette, smooth sleep/joy, palette 20 colors, distinct legacy jacket/glasses/sprout renderer. New mouth blend, iris gradient/reflections, eyelid closure and breathing deformation. No new ownership writes. CI 46074983141 passed initial plush revision 5423cc1; later wearable and facial changes not yet verified. Remaining catalog art, hair, multi-slot equipment, natural audio and device visual QA pending.
