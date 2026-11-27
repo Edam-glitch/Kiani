@@ -82,7 +82,8 @@ fun HomeScreen(
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
     onDismissEvolution: () -> Unit,
-    onPostponeSurprise: () -> Unit
+    onPostponeSurprise: () -> Unit,
+    onRetrySync: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val pet = data.pet
@@ -122,6 +123,33 @@ fun HomeScreen(
                 onStreakClick = onOpenProgress,
                 onCoinsClick = onOpenPetWorld
             )
+        }
+
+        if (data.partialSyncWarnings.isNotEmpty()) {
+            item {
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Sincronización pendiente", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Algunos datos todavía no se han actualizado. Puedes seguir consultando la información disponible.", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = onRetrySync, modifier = Modifier.testTag("home_retry_sync")) { Text("Reintentar") }
+                    }
+                }
+            }
+        }
+
+        val supportTopic = data.topics.firstOrNull { it.id == data.stagnationTopicId }
+        if (supportTopic != null) {
+            item {
+                MentiCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.secondaryContainer) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Probemos otra forma de aprender", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Refuerza ${supportTopic.title} con una actividad adaptada.", style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { onStartLesson(supportTopic, 0, EvaluationType.MINITEST_ADAPTATIVO) }, modifier = Modifier.testTag("home_adaptive_support")) {
+                            Text("Reforzar este tema")
+                        }
+                    }
+                }
+            }
         }
 
         // 2. Greeting + Daily Progress Card
