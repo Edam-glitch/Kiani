@@ -123,16 +123,16 @@ internal object MochiEmoteMotion {
                     val stepIndex=floor(t*c.beats*4f).toInt()
                     val stepFraction=(t*c.beats*4f-stepIndex).coerceIn(0f,1f)
                     val snap=ease01(stepFraction/.32f)
-                    val start=if((stepIndex-1)%2==0) 1f else 0f
+                    val start=if(((stepIndex-1)%2+2)%2==0) 1f else 0f
                     val end=if(stepIndex%2==0) 1f else 0f
                     val pose=start+(end-start)*snap
                     return EmotePose(
-                        lean=if(stepIndex%2==0) 7f*engage else -7f*engage,
-                        shift=(if(stepIndex%2==0) 2.2f else -2.2f)*engage,
+                        lean=(pose*2f-1f)*7f*engage,
+                        shift=(pose*2f-1f)*2.2f*engage,
                         leftArm=(.18f+pose*.72f)*engage,
                         arm=(.18f+(1f-pose)*.72f)*engage,
-                        leftStep=if(stepIndex%2==0) 2.4f*engage else 0f,
-                        rightStep=if(stepIndex%2!=0) 2.4f*engage else 0f,
+                        leftStep=2.4f*pose*engage,
+                        rightStep=2.4f*(1f-pose)*engage,
                         eyeWide=.16f*engage,
                         squash=.08f*engage
                     )
