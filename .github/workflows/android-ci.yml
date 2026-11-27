@@ -97,6 +97,15 @@ jobs:
             echo ".env configured from GitHub Secret."
           fi
 
+      - name: Verify bundled diagnostic bank
+        shell: bash
+        run: |
+          if [ -f app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip ]; then
+            python3 tools/diagnostic/verify_bank_release.py
+          else
+            echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
+          fi
+
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
 
