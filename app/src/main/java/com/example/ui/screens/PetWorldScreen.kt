@@ -1001,6 +1001,7 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
     var clothingPreview by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     var replay by rememberSaveable(pet.userId) { mutableStateOf(0) }
     var scrubMode by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var slowMotion by rememberSaveable(pet.userId) { mutableStateOf(false) }
     var scrubProgress by rememberSaveable(pet.userId) { mutableStateOf(0f) }
     val emoteId = "v2_emote_" + (selected + 1).toString().padStart(2, '0')
     val ownedClothes = inventory.filter { it.quantity > 0L && it.category == ShopCategory.ROPA.key }
@@ -1021,6 +1022,7 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
                     previewEmoteId = emoteId,
                     previewReplay = replay,
                     previewScrub = if (scrubMode) scrubProgress else null,
+                    previewSpeed = if (slowMotion) .5f else 1f,
                     modifier = Modifier.testTag("mochi_emote_preview")
                 )
             }
@@ -1048,6 +1050,11 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
                     if (!it) replay++
                 }, modifier = Modifier.testTag("emote_scrub_toggle"))
                 Text("Revisión fotograma a fotograma", style = MaterialTheme.typography.bodyMedium)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Switch(checked = slowMotion, onCheckedChange = { slowMotion = it },
+                    modifier = Modifier.testTag("emote_slow_motion_toggle"))
+                Text("Cámara lenta 0,5×", style = MaterialTheme.typography.bodyMedium)
             }
             if (scrubMode) {
                 Slider(value = scrubProgress, onValueChange = { scrubProgress = it },
