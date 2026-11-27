@@ -1,17 +1,38 @@
 package com.example.ui.components
 
 import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Animatable
+import kotlin.random.Random
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +121,7 @@ fun shareLearningProfileCard(context: Context, profile: StudentProfile) {
         .ifBlank { "En desarrollo" }
     val strengths = profile.strengths.take(3).joinToString("\n• ", prefix = "• ")
     val shareText = buildString {
-        appendLine("✨ ¡Descubrí mi perfil de aprendizaje en Menti!")
+        appendLine("✨ ¡Descubrí mi perfil de aprendizaje en Kiani!")
         appendLine("🧠 Enfoque predominante actual: ${primary.title}")
         appendLine("🌟 Enfoques complementarios: $complementary")
         if (profile.strengths.isNotEmpty()) {
@@ -112,7 +133,7 @@ fun shareLearningProfileCard(context: Context, profile: StudentProfile) {
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Mi perfil de aprendizaje Menti")
+        putExtra(Intent.EXTRA_SUBJECT, "Mi perfil de aprendizaje Kiani")
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     context.startActivity(Intent.createChooser(intent, "Compartir tarjeta de aprendizaje"))
@@ -170,76 +191,231 @@ fun PetAvatarView(
     animateFloat: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
-    val drawableRes = when (stage) {
-        PetStage.HUEVO -> R.drawable.img_pet_egg
-        PetStage.BEBE, PetStage.INFANCIA -> R.drawable.img_pet_baby
-        PetStage.ADOLESCENCIA, PetStage.ADULTEZ -> R.drawable.img_pet_evolved
+    val sleepy = (pet?.energy ?: 100L) < 35L
+    val hungry = (pet?.food ?: 100L) < 35L
+    val happy = (pet?.happiness ?: 80L) >= 65L
+    val body = when (pet?.equippedSkin) {
+        "skin_especial" -> Color(0xFFBCEED9)
+        "skin_epica" -> Color(0xFFFFD59E)
+        "skin_legendaria" -> Color(0xFFD9C8FF)
+        else -> Color(0xFFFFF4E8)
     }
-
-    val auraColors = when (pet?.equippedSkin) {
-        "skin_especial" -> listOf(MentiMint, MentiEmerald)
-        "skin_epica" -> listOf(MentiAmber, Color(0xFFF97316))
-        "skin_legendaria" -> listOf(MentiIndigo, MentiCoral, MentiAmber)
-        else -> listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-    }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "petFloat")
-    val offsetY by infiniteTransition.animateFloat(
-        initialValue = -4f,
-        targetValue = 4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "petOffsetY"
-    )
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .offset(y = if (animateFloat) offsetY.dp else 0.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .border(
-                    width = 3.5.dp,
-                    brush = Brush.linearGradient(auraColors),
-                    shape = CircleShape
-                )
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            Image(
-                painter = painterResource(id = drawableRes),
-                contentDescription = stringResource(R.string.a11y_pet_avatar),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-            )
+    val phase = if (animateFloat) {
+        val transition = rememberInfiniteTransition(label = "mochi")
+        val value by transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(if (sleepy) 1800 else 850), RepeatMode.Reverse),
+            label = "breathing"
+        )
+        value
+    } else 0f
+    var delighted by remember { mutableStateOf(false) }
+    var reaction by remember { mutableStateOf(0) }
+    LaunchedEffect(reaction) {
+        if (reaction > 0) {
+            delighted = true
+            MochiAudio.play(audioContext, "pet")
+            delay(1100)
+            delighted = false
         }
-
-        if (!pet?.equippedOutfit.isNullOrBlank()) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Prenda equipada",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
+    }
+    val blink = remember { Animatable(0f) }
+    val glance = remember { Animatable(0f) }
+    val wiggle = remember { Animatable(0f) }
+    val pout = remember { Animatable(0f) }
+    val wave = remember { Animatable(0f) }
+    val expression = remember { Animatable(0f) }
+    var activity by remember { mutableStateOf("idle") }
+    var previousPet by remember { mutableStateOf(pet) }
+    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness) {
+        val old = previousPet
+        previousPet = pet
+        if (old != null && pet != null && animateFloat) {
+            val next = when {
+                pet.giftCount > old.giftCount -> "gift"
+                pet.food > old.food -> "eat"
+                pet.energy > old.energy -> "sleep"
+                pet.happiness > old.happiness -> "play"
+                else -> "idle"
+            }
+            if (next != "idle") {
+                activity = next
+                MochiAudio.play(audioContext, next)
+                try {
+                    expression.snapTo(0f)
+                    expression.animateTo(1f, tween(300))
+                    delay(1400)
+                    expression.animateTo(0f, tween(400))
+                } finally { activity = "idle" }
+            }
+        }
+    }
+    LaunchedEffect(animateFloat, sleepy, delighted) {
+        blink.snapTo(0f)
+        if (!animateFloat || sleepy || delighted) return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(2400, 5200))
+            blink.animateTo(1f, tween(100))
+            blink.animateTo(0f, tween(150))
+        }
+    }
+    LaunchedEffect(animateFloat, sleepy, delighted, activity == "gift" || activity == "eat" || activity == "sleep" || activity == "play") {
+        glance.snapTo(0f)
+        wiggle.snapTo(0f)
+        pout.snapTo(0f)
+        wave.snapTo(0f)
+        if (activity in listOf("surprise", "grumpy", "drawing", "car", "coloring")) {
+            activity = "idle"
+            expression.snapTo(0f)
+        }
+        if (!animateFloat || sleepy || delighted || activity != "idle") return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(3500, 8000))
+            when (Random.nextInt(9)) {
+                0 -> {
+                    glance.animateTo(if (Random.nextBoolean()) 1f else -1f, tween(350))
+                    delay(700)
+                    glance.animateTo(0f, tween(450))
                 }
+                1 -> {
+                    wiggle.animateTo(1f, tween(250))
+                    wiggle.animateTo(-1f, tween(400))
+                    wiggle.animateTo(0f, tween(300))
+                }
+                2 -> {
+                    pout.animateTo(1f, tween(400))
+                    delay(900)
+                    pout.animateTo(0f, tween(500))
+                }
+                3 -> {
+                    repeat(2) {
+                        wave.animateTo(1f, tween(240))
+                        wave.animateTo(0f, tween(240))
+                    }
+                }
+                else -> {
+                    if (activity == "idle") {
+                        activity = listOf("surprise", "grumpy", "drawing", "car", "coloring").random()
+                        expression.animateTo(1f, tween(450))
+                        delay(1800)
+                        expression.animateTo(0f, tween(450))
+                        activity = "idle"
+                    }
+                }
+            }
+        }
+    }
+    val affection by animateFloatAsState(
+        targetValue = if (delighted) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "affection"
+    )
+    val description = "${pet?.name ?: "Mochi"}, " + when {
+        stage == PetStage.HUEVO -> "en su huevo"
+        sleepy -> "con sueño"
+        hungry -> "con hambre"
+        happy -> "feliz"
+        else -> "tranquilo"
+    }
+    Canvas(modifier = modifier.size(size).clickable(onClickLabel = "Acariciar mochi") { reaction++ }.semantics { contentDescription = description }) {
+        val u = this.size.minDimension / 100f
+        fun pt(x: Float, y: Float) = Offset(x*u, y*u)
+        fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
+            drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
+        val ink = Color(0xFF47374D)
+        oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
+        val lift = (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
+        if (stage == PetStage.HUEVO) {
+            oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
+            oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
+            drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
+            drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
+        } else {
+            withTransform({ rotate(wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f - affection * 0.06f, 1f + affection * 0.09f, pivot = pt(50f,85f)) }) {
+            val top = 25f-lift
+            val face = expression.value.coerceIn(0f,1f)
+            val excitement = if (activity == "gift" || activity == "play") face else 0f
+            val focus = if (activity == "coloring" || activity == "car") face else 0f
+            oval(body, 9f, 58f-lift, 15f, 20f)
+            oval(body, 76f, 58f-lift-wave.value*13f, 15f, 20f)
+            oval(ink, 10f, top, 80f, 60f+lift)
+            oval(body, 12f, top+2f, 76f, 56f+lift)
+            oval(Color(0x66FFFFFF), 22f, top+7f, 24f, 9f)
+            oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
+            oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
+            for (x in listOf(36f,64f)) {
+                val openness = if (sleepy) 0.12f else if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f)
+                oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f + (if (activity == "surprise" || activity == "gift") expression.value*3f else 0f),13f*openness)
+                drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f+glance.value*3f,50.5f-lift-3.5f*openness))
+                val eye = Path().apply {
+                    moveTo((x-5f)*u,(53f-lift)*u)
+                    quadraticBezierTo(x*u,(53f-10f*affection-lift)*u,(x+5f)*u,(53f-lift)*u)
+                }
+                drawPath(eye,ink.copy(alpha=affection.coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+            }
+            if (activity == "surprise" || activity == "gift" || activity == "play") {
+                for (x in listOf(36f,64f)) {
+                    val brow = Path().apply {
+                        moveTo((x-5f)*u,(40f-lift-face*4f)*u)
+                        quadraticBezierTo(x*u,(34f-lift-face*4f)*u,(x+5f)*u,(40f-lift-face*4f)*u)
+                    }
+                    drawPath(brow,ink.copy(alpha=face),style=Stroke(width=1.8f*u,cap=StrokeCap.Round))
+                }
+            }
+            if (activity == "grumpy") {
+                drawLine(ink,pt(29f,43f-lift),pt(42f,47f-lift),2f*u,StrokeCap.Round)
+                drawLine(ink,pt(58f,47f-lift),pt(71f,43f-lift),2f*u,StrokeCap.Round)
+            }
+            if (activity == "eat") {
+                oval(ink,44f+phase*2f,59f-lift,12f-phase*5f,3f+phase*9f)
+                oval(Color(0xFFF18BA8),47f+phase*2f,61f-lift+phase*3f,5f,2f+phase*2f)
+                oval(Color(0xFFF5A8B7),19f,58f-lift,14f+phase*4f,9f)
+                oval(Color(0xFFF5A8B7),65f,58f-lift,14f+phase*4f,9f)
+            } else if (activity == "surprise" || activity == "gift") {
+                oval(ink,45f,58f-lift,10f,12f*expression.value)
+            } else if (activity == "sleep") {
+                oval(ink,47f,60f-lift,6f,3f+phase*3f)
+            } else if (hungry && !delighted) oval(ink,46f,59f-lift,8f,9f)
+            else {
+                val mouth = Path().apply {
+                    moveTo(44f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-pout.value*13f+(if(activity == "play") 8f*expression.value else if(activity == "grumpy") -15f*expression.value else 0f)-lift)*u,56f*u,(59f-lift)*u)
+                }
+                drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+            }
+            if (pout.value > 0.01f) {
+                oval(Color(0xFFF5A8B7).copy(alpha=pout.value), 45f, 60f-lift, 10f, 5f)
+            }
+            if (affection > 0.01f) {
+                val heart = Path().apply {
+                    moveTo(50f*u,19f*u)
+                    cubicTo(30f*u,6f*u,45f*u,0f,50f*u,8f*u)
+                    cubicTo(55f*u,0f,70f*u,6f*u,50f*u,19f*u)
+                    close()
+                }
+                withTransform({ translate(0f,-affection*5f*u); scale(affection.coerceIn(0f,1.2f), affection.coerceIn(0f,1.2f), pivot=pt(50f,10f)) }) {
+                    drawPath(heart, Color(0xFFF18BA8).copy(alpha=affection.coerceIn(0f,1f)))
+                }
+            }
+            if (activity == "drawing" || activity == "coloring") {
+                drawRect(Color.White, topLeft=pt(29f,68f), size=Size(42f*u,22f*u))
+                drawCircle(Color(0xFFFFD59E),4f*u,pt(58f,74f))
+                drawLine(Color(0xFF72C9A0),pt(34f,85f),pt(46f,74f),3f*u,StrokeCap.Round)
+                drawLine(Color(0xFF72C9A0),pt(46f,74f),pt(57f,85f),3f*u,StrokeCap.Round)
+                if (activity == "coloring") drawLine(Color(0xFF6750C9),pt(42f+phase*15f,82f),pt(53f+phase*15f,65f),3f*u,StrokeCap.Round)
+            }
+            if (activity == "car") {
+                oval(Color(0xFF6750C9),30f+phase*8f,74f,34f,13f)
+                oval(Color(0xFFBCEED9),38f+phase*8f,68f,18f,12f)
+                drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
+                drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
+            }
+            if (!pet?.equippedOutfit.isNullOrBlank()) {
+                oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
+                drawCircle(Color(0xFFFFD59E), 3*u, pt(50f,77f))
+            }
             }
         }
     }
