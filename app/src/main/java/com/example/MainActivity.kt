@@ -277,10 +277,21 @@ private fun AuthenticatedMentiApp(
 
             // 1. Onboarding Gate
             if (profile == null || !profile.onboardingCompleted) {
+                var onboardingSaving by remember { mutableStateOf(false) }
+                var onboardingError by rememberSaveable { mutableStateOf<String?>(null) }
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
+                    submitting = onboardingSaving,
+                    saveError = onboardingError,
                     onComplete = { nick, age, gender, grade ->
-                        viewModel.completeOnboarding(nick, age, gender, grade)
+                        if (!onboardingSaving) {
+                            onboardingSaving = true
+                            onboardingError = null
+                            viewModel.completeOnboarding(nick, age, gender, grade) { success ->
+                                onboardingSaving = false
+                                if (!success) onboardingError = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
+                            }
+                        }
                     }
                 )
                 return
