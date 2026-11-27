@@ -12,6 +12,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -275,10 +283,36 @@ private fun VisualStudy(body: JSONObject, key: String) {
             enabledLayers = ArrayList(if (id in enabledLayers) enabledLayers - id else enabledLayers + id)
         }, label = { Text(layer.value("etiqueta_accion")) })
     }
+    val parameter = body.rows("interacciones_disponibles").firstOrNull { it.value("tipo_interaccion") == "deslizar_parametro" }
+    val parameterControl = parameter?.optJSONObject("parametros_control")
+    var parameterValue by rememberSaveable(key) { mutableIntStateOf(parameterControl?.optInt("valor_inicial",1) ?: 1) }
+    if (parameterControl != null) {
+        Text(parameter!!.value("etiqueta_accion") + " · " + parameterValue)
+        Slider(
+            value = parameterValue.toFloat(),
+            onValueChange = { parameterValue = it.roundToInt() },
+            valueRange = parameterControl.getInt("min").toFloat()..parameterControl.getInt("max").toFloat(),
+            steps = (parameterControl.getInt("max") - parameterControl.getInt("min") - 1).coerceAtLeast(0)
+        )
+    }
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val outline = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.fillMaxWidth().height(220.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))) {
+    var zoom by rememberSaveable(key) { mutableFloatStateOf(1f) }
+    var panX by rememberSaveable(key) { mutableFloatStateOf(0f) }
+    var panY by rememberSaveable(key) { mutableFloatStateOf(0f) }
+    Text("Amplía con dos dedos o restablece la vista.", style = MaterialTheme.typography.bodySmall)
+    TextButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }) { Text("Restablecer vista") }
+    Canvas(Modifier.fillMaxWidth().height(220.dp)
+        .clip(RoundedCornerShape(18.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .pointerInput(key) {
+            detectTransformGestures { _, pan, change, _ ->
+                zoom = (zoom * change).coerceIn(1f, 3f)
+                panX = (panX + pan.x).coerceIn(-size.width.toFloat(), size.width.toFloat())
+                panY = (panY + pan.y).coerceIn(-size.height.toFloat(), size.height.toFloat())
+            }
+        }) {
         fun center(node: JSONObject): Offset {
             val p = node.getJSONObject("coordenadas_normalizadas")
             return Offset(
@@ -286,6 +320,10 @@ private fun VisualStudy(body: JSONObject, key: String) {
                 ((p.optDouble("y", 0.0) + p.optDouble("alto", 0.0)/2).coerceIn(0.03,0.97)*size.height).toFloat()
             )
         }
+        withTransform({
+            translate(panX, panY)
+            scale(zoom, zoom, center)
+        }) {
         val shown = visible.map { it.getString("id_elemento") }.toSet()
         body.rows("conexiones_y_relaciones").forEach { edge ->
             val from = edge.getString("origen_id")
@@ -296,8 +334,73 @@ private fun VisualStudy(body: JSONObject, key: String) {
             }
         }
         visible.forEach { node ->
-            drawCircle(if (node.getString("id_elemento") == selected) primary else secondary, radius = 8.dp.toPx(), center = center(node))
+            val c = center(node)
+            val p = node.getJSONObject("coordenadas_normalizadas")
+            val w = (p.optDouble("ancho", 0.1) * size.width).toFloat().coerceAtLeast(12.dp.toPx())
+            val h = (p.optDouble("alto", 0.1) * size.height).toFloat().coerceAtLeast(12.dp.toPx())
+            val top = Offset(c.x - w/2, c.y - h/2)
+            val color = if (node.getString("id_elemento") == selected) primary else secondary
+            val domain = node.optJSONObject("datos_dominio") ?: JSONObject()
+            when (node.value("tipo_elemento")) {
+                "vector" -> {
+                    val angle = Math.toRadians(domain.optDouble("angulo_deg", 0.0))
+                    val direction = Offset(kotlin.math.cos(angle).toFloat(), -kotlin.math.sin(angle).toFloat())
+                    val start = c - direction * (w/2)
+                    val end = c + direction * (w/2)
+                    drawLine(color, start, end, strokeWidth = 4.dp.toPx())
+                    val normal = Offset(-direction.y, direction.x)
+                    drawLine(color, end, end - direction * 12.dp.toPx() + normal * 6.dp.toPx(), strokeWidth = 3.dp.toPx())
+                    drawLine(color, end, end - direction * 12.dp.toPx() - normal * 6.dp.toPx(), strokeWidth = 3.dp.toPx())
+                }
+                "celda_3d" -> {
+                    val n = parameterValue.coerceIn(1, 6)
+                    val dim = domain.optInt("dimension", 2)
+                    val cell = minOf(w, h) / n
+                    for (row in 0 until n) for (col in 0 until n) {
+                        drawRect(color, top + Offset(col * cell, row * cell), Size(cell, cell), style = Stroke(2.dp.toPx()))
+                    }
+                    if (dim == 3) {
+                        val depth = cell * 0.35f
+                        for (layer in 1..n) {
+                            val shift = Offset(layer * depth, -layer * depth)
+                            drawRect(color, top + shift, Size(cell * n, cell * n), style = Stroke(1.dp.toPx()))
+                        }
+                        drawLine(color, top, top + Offset(n * depth, -n * depth))
+                        drawLine(color, top + Offset(n * cell, 0f), top + Offset(n * cell + n * depth, -n * depth))
+                    }
+                }
+                "eje_temporal" -> drawLine(outline, Offset(top.x,c.y), Offset(top.x+w,c.y), strokeWidth = 3.dp.toPx())
+                "curva_funcion" -> {
+                    // Use the actual tabulated samples on common graph axes; no invented extrapolation.
+                    val points = domain.optJSONArray("puntos_muestra")
+                    val axis = elements.firstOrNull { it.value("tipo_elemento") == "eje_temporal" }?.optJSONObject("datos_dominio")
+                    val xMin = axis?.optDouble("x_min",1.0) ?: 1.0
+                    val xMax = axis?.optDouble("x_max",4.0) ?: 4.0
+                    val yMin = axis?.optDouble("y_min",0.0) ?: 0.0
+                    val yMax = axis?.optDouble("y_max",64.0) ?: 64.0
+                    if (points != null && points.length() > 0) {
+                        val path = Path()
+                        for (i in 0 until points.length()) {
+                            val pt = points.getJSONArray(i)
+                            val x = (size.width * (0.1 + 0.8 * (pt.getDouble(0)-xMin)/(xMax-xMin))).toFloat()
+                            val y = (size.height * (0.9 - 0.8 * (pt.getDouble(1)-yMin)/(yMax-yMin))).toFloat()
+                            if (i == 0) path.moveTo(x,y) else path.lineTo(x,y)
+                            drawCircle(color, 4.dp.toPx(), Offset(x,y))
+                        }
+                        drawPath(path, color, style = Stroke(3.dp.toPx()))
+                    }
+                }
+                "nodo", "panel_comparativo", "etiqueta_dato" -> {
+                    drawRect(color.copy(alpha = 0.18f), top, Size(w,h))
+                    drawRect(color, top, Size(w,h), style = Stroke(2.dp.toPx()))
+                }
+                else -> drawCircle(color, radius = 8.dp.toPx(), center = c)
+            }
         }
+        }
+    }
+    if (parameterControl != null) {
+        Text("Factor k = $parameterValue · cara: ${parameterValue * parameterValue} unidades · bloque: ${parameterValue * parameterValue * parameterValue} unidades")
     }
     Text("Selecciona un elemento del diagrama", style = MaterialTheme.typography.labelLarge)
     visible.forEach { element ->
