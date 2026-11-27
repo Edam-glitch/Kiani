@@ -194,7 +194,8 @@ fun PetAvatarView(
     modifier: Modifier = Modifier,
     previewHairId: String? = null,
     previewEmoteId: String? = null,
-    previewReplay: Int = 0
+    previewReplay: Int = 0,
+    previewScrub: Float? = null
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -202,7 +203,7 @@ fun PetAvatarView(
     val hungry = (pet?.food ?: 100L) < 35L
     val happy = (pet?.happiness ?: 80L) >= 65L
     val body = MochiPalette.body(pet?.equippedSkin)
-    val phase = if (animateFloat) {
+    val phase = if (animateFloat && previewScrub == null) {
         val transition = rememberInfiniteTransition(label = "mochi")
         val value by transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
@@ -223,10 +224,10 @@ fun PetAvatarView(
     }
     val emoteTime = remember { Animatable(0f) }
     var emotePlaying by remember { mutableStateOf(false) }
-    LaunchedEffect(previewEmoteId, previewReplay, animateFloat) {
+    LaunchedEffect(previewEmoteId, previewReplay, animateFloat, previewScrub != null) {
         emoteTime.snapTo(0f)
         val duration = MochiEmoteMotion.duration(previewEmoteId)
-        if (animateFloat && duration > 0) {
+        if (animateFloat && previewScrub == null && duration > 0) {
             emotePlaying = true
             try {
                 emoteTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
@@ -244,7 +245,8 @@ fun PetAvatarView(
     val idleExpression = remember { Animatable(0f) }
     var careActivity by remember { mutableStateOf("idle") }
     var idleActivity by remember { mutableStateOf("idle") }
-    val activity = if (careActivity != "idle") careActivity else if (emotePlaying) "idle" else idleActivity
+    val previewActive = emotePlaying || (previewEmoteId != null && previewScrub != null)
+    val activity = if (careActivity != "idle") careActivity else if (previewActive) "idle" else idleActivity
     val expression = if (careActivity != "idle") careExpression else idleExpression
     var previousPet by remember { mutableStateOf(pet) }
     LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness, animateFloat, previewEmoteId) {
@@ -284,7 +286,7 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", emotePlaying) {
+    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive) {
         glance.snapTo(0f)
         wiggle.snapTo(0f)
         pout.snapTo(0f)
@@ -293,7 +295,7 @@ fun PetAvatarView(
         compression.snapTo(0f)
         idleActivity = "idle"
         idleExpression.snapTo(0f)
-        if (!animateFloat || sleepy || delighted || careActivity != "idle" || emotePlaying) return@LaunchedEffect
+        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewActive) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
             when (Random.nextInt(10)) {
@@ -368,7 +370,7 @@ fun PetAvatarView(
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         drawOval(Brush.radialGradient(listOf(Color(0x5547374D), Color.Transparent), center = pt(50f,89f), radius = 36f*u), topLeft = pt(13f,84f), size = Size(74f*u,11f*u))
-        val emote = MochiEmoteMotion.pose(previewEmoteId, emoteTime.value)
+        val emote = MochiEmoteMotion.pose(previewEmoteId, previewScrub ?: emoteTime.value)
         val lift = emote.lift + hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
