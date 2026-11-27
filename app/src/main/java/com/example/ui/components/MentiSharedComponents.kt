@@ -408,6 +408,8 @@ fun PetAvatarView(
                 plush(73f, 55f-lift, 20f, 24f)
                 oval(Color.White.copy(alpha=.16f),77f,58f-lift,7f,12f)
             }
+            // Match cloth sleeves to the independently rotating arm pivots.
+            drawMochiSleeves(pet?.equippedOutfit, u, lift, leftArmRaise, rightArmRaise)
             val silhouette = Path().apply {
                 moveTo(12f*u, 65f*u)
                 cubicTo(7f*u, (top+13f)*u, 25f*u, top*u, 50f*u, top*u)
