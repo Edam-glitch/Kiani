@@ -13,6 +13,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -197,6 +203,15 @@ fun PetAvatarView(
         )
         value
     } else 0f
+    var delighted by remember { mutableStateOf(false) }
+    var reaction by remember { mutableStateOf(0) }
+    LaunchedEffect(reaction) {
+        if (reaction > 0) {
+            delighted = true
+            delay(1100)
+            delighted = false
+        }
+    }
     val description = "${pet?.name ?: "Mochi"}, " + when {
         stage == PetStage.HUEVO -> "en su huevo"
         sleepy -> "con sueño"
@@ -204,14 +219,14 @@ fun PetAvatarView(
         happy -> "feliz"
         else -> "tranquilo"
     }
-    Canvas(modifier = modifier.size(size).semantics { contentDescription = description }) {
+    Canvas(modifier = modifier.size(size).clickable(onClickLabel = "Acariciar mochi") { reaction++ }.semantics { contentDescription = description }) {
         val u = this.size.minDimension / 100f
         fun pt(x: Float, y: Float) = Offset(x*u, y*u)
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
         oval(Color(0x2247374D), 17f, 86f, 66f, 7f)
-        val lift = if (sleepy) phase else phase * 4f
+        val lift = if (delighted) 5f + phase * 6f else if (sleepy) phase else phase * 4f
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
@@ -219,6 +234,8 @@ fun PetAvatarView(
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
             val top = 25f-lift
+            oval(body, 9f, 58f-lift, 15f, 20f)
+            oval(body, 76f, 58f-lift, 15f, 20f)
             oval(ink, 10f, top, 80f, 60f+lift)
             oval(body, 12f, top+2f, 76f, 56f+lift)
             oval(Color(0x66FFFFFF), 22f, top+7f, 24f, 9f)
@@ -226,15 +243,34 @@ fun PetAvatarView(
             oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
             for (x in listOf(36f,64f)) {
                 if (sleepy) drawLine(ink, pt(x-4f,53f-lift), pt(x+4f,53f-lift), 2.5f*u, StrokeCap.Round)
-                else oval(ink,x-3f,47f-lift,6f,9f)
+                else if (delighted) {
+                    val eye = Path().apply {
+                        moveTo((x-5f)*u,(53f-lift)*u)
+                        quadraticBezierTo(x*u,(43f-lift)*u,(x+5f)*u,(53f-lift)*u)
+                    }
+                    drawPath(eye,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+                } else {
+                    oval(ink,x-4.5f,44f-lift,9f,13f)
+                    drawCircle(Color.White,1.8f*u,pt(x-1.5f,47f-lift))
+                    drawCircle(Color(0xFFB8A7FF),0.9f*u,pt(x+2f,53f-lift))
+                }
             }
-            if (hungry) oval(ink,46f,59f-lift,8f,9f)
+            if (hungry && !delighted) oval(ink,46f,59f-lift,8f,9f)
             else {
                 val mouth = Path().apply {
                     moveTo(44f*u,(59f-lift)*u)
-                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)-lift)*u,56f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy || delighted) 70f else 62f)-lift)*u,56f*u,(59f-lift)*u)
                 }
                 drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+            }
+            if (delighted) {
+                val heart = Path().apply {
+                    moveTo(50f*u,19f*u)
+                    cubicTo(30f*u,6f*u,45f*u,0f,50f*u,8f*u)
+                    cubicTo(55f*u,0f,70f*u,6f*u,50f*u,19f*u)
+                    close()
+                }
+                drawPath(heart, Color(0xFFF18BA8))
             }
             if (!pet?.equippedOutfit.isNullOrBlank()) {
                 oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
