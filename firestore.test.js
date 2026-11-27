@@ -347,3 +347,118 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
   );
   await assertFails(msgRef.update({ text: "Edited" }));
 });
+
+test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rules; invalid enums fail", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = pastDate(5000);
+
+  // Extended StudentProfile with strategyEvidenceScores, subjectStrategyMap, stagnationAlertTopicId
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      ...validProfilePayload(ALICE_UID, ts),
+      strategyEvidenceScores: {
+        constructivismo: 80,
+        kolb_experiencial: 86,
+        metodo_socratico: 78,
+      },
+      subjectStrategyMap: {
+        Derecho: "metodo_socratico",
+        Matemáticas: "aprendizaje_problemas",
+        Japonés: "repeticion_espaciada",
+      },
+      stagnationAlertTopicId: "topic_algebra_1",
+    })
+  );
+
+  // Extended VirtualPet mochi fields
+  const petRef = aliceDb.collection("users").doc(ALICE_UID).collection("pets").doc("companion");
+  await assertSucceeds(
+    petRef.set({
+      ...validPetPayload(ALICE_UID, ts),
+      name: "Yuls",
+      emotionalState: "radiante",
+      giftCount: 2,
+      lastVisitEpochMs: Date.now() - 1000,
+      equippedAccessory: "accesorio_brote_mochi",
+    })
+  );
+  // Action 1: Rename pet from Yuls to Kiani
+  await assertSucceeds(
+    petRef.update({
+      name: "Kiani",
+      lastDialogue: "¡Me encanta mi nuevo nombre, Kiani!",
+      updatedAt: pastDate(600),
+    })
+  );
+  // Action 2: Give gift & update emotional state
+  await assertSucceeds(
+    petRef.update({
+      emotionalState: "orgulloso",
+      giftCount: 3,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Adaptive mini-test evaluation record with strategyUsed, subject, hintsUsed, miniTestReevaluation
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("evaluations").doc("eval_minitest").set({
+      userId: ALICE_UID,
+      topicId: "topic_algebra_1",
+      topicTitle: "Ecuaciones cuadráticas",
+      subject: "Álgebra",
+      evaluationType: "minitest_adaptativo",
+      approachUsed: "problemas",
+      strategyUsed: "aprendizaje_problemas",
+      grade: 4.2,
+      passed: true,
+      correctCount: 4,
+      totalCount: 4,
+      hintsUsed: 1,
+      miniTestReevaluation: true,
+      aiFeedback: "Excelente avance al cambiar de estrategia pedagógica.",
+      weakConcepts: [],
+      createdAt: ts,
+    })
+  );
+
+  // New inventory categories: regalo & accesorio
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("regalo_cajita_sorpresa").set({
+      userId: ALICE_UID,
+      catalogId: "regalo_cajita_sorpresa",
+      name: "Cajita Sorpresa",
+      category: "regalo",
+      quantity: 1,
+      equipped: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("accesorio_brote_mochi").set({
+      userId: ALICE_UID,
+      catalogId: "accesorio_brote_mochi",
+      name: "Brote de Matcha",
+      category: "accesorio",
+      quantity: 1,
+      equipped: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Invalid inventory category rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("bad_cat").set({
+      userId: ALICE_UID,
+      catalogId: "bad_cat",
+      name: "Item ilegal",
+      category: "arma_prohibida",
+      quantity: 1,
+      equipped: false,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+});
+

@@ -17,11 +17,13 @@ object EduCoinRewards {
 
 enum class ShopCategory(val key: String, val label: String) {
     COMIDA("comida", "Comida"),
+    REGALO("regalo", "Regalos"),
     JUGUETE("juguete", "Juguetes"),
     ESCOLAR("escolar", "Escolar"),
     DEPORTE("deporte", "Deporte"),
     DECORACION("decoracion", "Habitación"),
     ROPA("ropa", "Ropa"),
+    ACCESORIO("accesorio", "Accesorios"),
     SKIN("skin", "Skins"),
     VIVIENDA("vivienda", "Vivienda"),
     VENTAJA("ventaja", "Ventajas")
@@ -98,12 +100,39 @@ object ShopCatalog {
         ),
         ShopItem(
             catalogId = "ropa_basica",
-            name = "Chaqueta universitaria Menti",
+            name = "Chaqueta universitaria Kiani",
             description = "Estilo juvenil cómodo para acompañar tus tardes de estudio.",
             price = 120L,
             category = ShopCategory.ROPA,
             consumable = false,
             effectSummary = "Prenda equipable en la habitación"
+        ),
+        ShopItem(
+            catalogId = "accesorio_brote_mochi",
+            name = "Brote luminoso de mochi",
+            description = "Accesorio para la cabeza que celebra la curiosidad de tu mascota.",
+            price = 90L,
+            category = ShopCategory.ACCESORIO,
+            consumable = false,
+            effectSummary = "Accesorio equipable en la cabeza"
+        ),
+        ShopItem(
+            catalogId = "accesorio_gafas_estudio",
+            name = "Gafas redondas de lectura",
+            description = "Accesorio clásico para sesiones de lectura y debates.",
+            price = 110L,
+            category = ShopCategory.ACCESORIO,
+            consumable = false,
+            effectSummary = "Accesorio equipable para estudio"
+        ),
+        ShopItem(
+            catalogId = "regalo_cajita_sorpresa",
+            name = "Cajita de regalo pastel",
+            description = "Un detalle tierno que llena de afecto y alegría a tu mochi.",
+            price = 30L,
+            category = ShopCategory.REGALO,
+            consumable = true,
+            effectSummary = "+20 Felicidad, +22 Afecto y animación de regalo"
         ),
         // Skins & Vivienda
         ShopItem(

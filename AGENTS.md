@@ -1,0 +1,67 @@
+# AGENTS.md — Protocolo de Coordinación Colaborativa (Kiani)
+
+Repositorio oficial: `Edam-glitch/Kiani`
+
+Este documento define las responsabilidades, límites de edición y contratos técnicos para la colaboración entre los dos agentes que construyen **Kiani**.
+
+---
+
+## 1. División de Roles y Propiedad de Archivos
+
+### Agente A — ChatGPT (Dirección Creativa, UI/UX y Experiencia Visual)
+- **Responsabilidad exclusiva:** Identidad visual definitiva, diseño de interfaces, jerarquía tipográfica, paletas de color, micro-interacciones, redacción de copy visual, selección de logo definitivo e integración visual de la mascota mochi.
+- **Carpetas bajo propiedad principal:**
+  - `app/src/main/java/com/example/ui/screens/**`
+  - `app/src/main/java/com/example/ui/theme/**`
+  - `app/src/main/java/com/example/ui/components/**`
+  - `app/src/main/res/drawable/**` (excepto propuestas nuevas entregadas para revisión)
+  - `app/src/main/res/values/strings.xml` (copy de interfaz y branding)
+- **Regla:** Los cambios visuales realizados por ChatGPT **NO deben ser rediseñados ni sobrescritos** por el agente técnico sin autorización explícita.
+
+### Agente B — Desarrollador Técnico (IA, Kotlin, Firebase, Rendimiento y Arquitectura)
+- **Responsabilidad exclusiva:** Motor pedagógico adaptativo, diagnóstico dinámico, reevaluación continua, orquestación Gemini (Firebase AI Logic), sincronización resiliente con Firestore, reglas de seguridad, recuperación de sesiones, protección de datos personales, lógica interna + sistema de animaciones de la mascota mochi, pruebas unitarias/Robolectric y optimización de rendimiento.
+- **Carpetas bajo propiedad principal:**
+  - `app/src/main/java/com/example/domain/pedagogy/**`
+  - `app/src/main/java/com/example/domain/pet/**`
+  - `app/src/main/java/com/example/data/ai/**`
+  - `app/src/main/java/com/example/data/resilience/**`
+  - `app/src/main/java/com/example/data/security/**`
+  - `app/src/main/java/com/example/data/preferences/**`
+  - `app/src/main/java/com/example/data/model/**`
+  - `app/src/main/java/com/example/data/repository/**`
+  - `app/src/main/java/com/example/firebase/**`
+  - `app/src/main/java/com/example/ui/viewmodel/**` (preservando siempre protecciones previas de ChatGPT)
+  - `firestore.rules`, `firebase-blueprint.json`, `firestore.test.js`
+  - `app/src/test/**`
+
+---
+
+## 2. Invariantes Pedagógicas y de Producto (Obligatorias)
+
+1. **Sin etiquetas rígidas ni diagnósticos psicológicos:** Kiani utiliza un motor basado en 15 teorías y estrategias educativas (constructivismo, conductismo, cognitivismo, Ausubel, Vygotsky, Kolb, método socrático, ABP, proyectos, gamificación, repetición espaciada, recuperación activa, metacognición, aprendizaje por dominio y carga cognitiva). La selección se basa en evidencia real de comprensión, retención y aplicación, y puede variar por materia.
+2. **Lentitud ≠ falta de comprensión:** El tiempo que tarda el estudiante en responder jamás penaliza su calificación ni degrada su perfil cognitivo.
+3. **Protección de menores y datos personales:** Solo se almacenan apodo, edad, género (opcional), grado y progreso académico. `PrivacySanitizer` redacta correos, teléfonos o documentos antes de enviar texto libre a la IA o persistir mensajes.
+4. **Mascota mochi con bienestar positivo:** Nombre inicial aleatorio entre **Yuls** o **Kiani** (modificable en cualquier momento). La mascota **nunca muere**, nunca retrocede de etapa evolutiva y **nunca culpa emocionalmente** al estudiante por ausentarse.
+5. **Economía académica íntegra:** Las evaluaciones (`evaluations`) son inmutables y desacopladas de las EduCoins (`transactions` append-only). Nunca se venden calificaciones ni cajas aleatorias.
+
+---
+
+## 3. Contratos Técnicos Clave para Integración con ChatGPT
+
+- **Animaciones de la Mascota Mochi:** `MentiViewModel.mochiAnimationState: StateFlow<MochiAnimationState>` expone `clip`, `emotionalState`, `physics` (`squashX`, `squashY`, `bounceDp`, `breathScale`, `blushAlpha`, `sparkleIntensity`), `equippedSlots` y `evolutionStage`. ChatGPT puede conectar Compose Canvas, vectores o Lottie directamente a este estado sin tocar lógica interna.
+- **Protección contra respuestas duplicadas:** Mantener los guards en `MentiViewModel.submitDiagnosticAnswer` (`loading`, `analyzing`, `completedAnalysis`, `answers.any { it.stepIndex == question.stepIndex }`) + `RequestDeduplicator`.
+- **Resiliencia Firebase:** Errores en subcolecciones secundarias (`pet`, `topics`, `evaluations`, `transactions`, `inventory`, `tutor_messages`) **nunca bloquean** la pantalla completa; se exponen de forma no bloqueante en `DashboardData.partialSyncWarnings`.
+- **Firebase & Gemini Invariants:**
+  - `configureAppCheck(this, intent)` siempre al inicio de `MainActivity.onCreate()`.
+  - `FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))` (nunca instancia sin argumentos).
+  - Autenticación exclusivamente con Google Sign-In mediante Jetpack `CredentialManager`.
+  - Gemini via Firebase AI Logic (`Firebase.ai`), sin `GEMINI_API_KEY` en cliente.
+
+---
+
+## 4. Flujo de Trabajo y Registro
+
+1. Antes de editar archivos compartidos, revisar `DEVELOPMENT_LOG.md`.
+2. Registrar todos los archivos creados/modificados y el estado de las pruebas en `DEVELOPMENT_LOG.md`.
+3. Ejecutar `gradle :app:testDebugUnitTest`, `FIRESTORE_EMULATOR_HOST="127.0.0.1:8085" node --test firestore.test.js` y `compile_applet` antes de dar por cerrada una iteración técnica.
+4. Distinguir explícitamente qué funcionalidades están verificadas por pruebas y cuáles quedan pendientes de integración visual o sincronización manual en GitHub.

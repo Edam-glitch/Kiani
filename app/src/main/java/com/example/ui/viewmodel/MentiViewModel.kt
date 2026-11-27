@@ -3,72 +3,139 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.model.CoinTransaction
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.model.DiagnosticOption
+import com.example.data.model.EvaluationRecord
 import com.example.data.model.EvaluationType
+import com.example.data.model.GeneratedLesson
 import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
+import com.example.data.model.StudentProfile
+import com.example.data.model.TutorMessage
+import com.example.data.model.VirtualPet
+import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.GeminiAiRepository
 import com.example.data.repository.MentiFirestoreRepository
+import com.example.data.resilience.RequestDeduplicator
+import com.example.domain.pedagogy.AdaptivePedagogyEngine
+import com.example.domain.pedagogy.ContinuousReevaluationEngine
+import com.example.domain.pedagogy.DiagnosticStepDecision
+import com.example.domain.pedagogy.DynamicDiagnosticController
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pet.MochiAnimationController
+import com.example.domain.pet.MochiAnimationEvent
+import com.example.domain.pet.MochiAnimationState
+import com.example.domain.pet.MochiPetEngine
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val TAG = "MentiViewModel"
-private const val DIAGNOSTIC_TOTAL_STEPS = 6
 
+private data class StreamSnapshot<T>(
+    val value: T? = null,
+    val loading: Boolean = true,
+    val error: String? = null
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
     private val repository: MentiFirestoreRepository,
     private val aiRepository: GeminiAiRepository,
-    private val currentUserId: String
+    private val currentUserId: String,
+    private val sessionRecoveryStore: SessionRecoveryStore? = null
 ) : ViewModel() {
 
-    private fun <T> kotlinx.coroutines.flow.Flow<T>.toSafeUiState(
+    private val pedagogyEngine = AdaptivePedagogyEngine()
+    private val diagnosticController = DynamicDiagnosticController()
+    private val reevaluationEngine = ContinuousReevaluationEngine()
+    private val deduplicator = RequestDeduplicator()
+
+    val mochiAnimationController = MochiAnimationController()
+    val mochiAnimationState: StateFlow<MochiAnimationState> = mochiAnimationController.state
+
+    private val retryTrigger = MutableStateFlow(0)
+    private var hasCheckedGentleReturn = false
+
+    /**
+     * Wraps a Firestore realtime Flow so transient or secondary stream errors NEVER
+     * crash or wipe last-known-good cached data.
+     */
+    private fun <T> observeResilient(
         tag: String,
-        fallbackMessage: String
-    ): StateFlow<SyncState<T>> = this
-        .map<T, SyncState<T>> { SyncState.Ready(it) }
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing $tag", rootError)
-            emit(SyncState.Error(rootError.message ?: fallbackMessage))
+        fallbackMessage: String,
+        sourceProvider: () -> Flow<T>
+    ): StateFlow<StreamSnapshot<T>> = retryTrigger
+        .flatMapLatest {
+            flow {
+                var lastKnown: T? = null
+                emit(StreamSnapshot<T>(value = null, loading = true, error = null))
+                sourceProvider()
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        val rootError = firestoreError ?: error
+                        Log.w(TAG, "Non-fatal stream error observing $tag", rootError)
+                        emit(
+                            StreamSnapshot(
+                                value = lastKnown,
+                                loading = false,
+                                error = rootError.message ?: fallbackMessage
+                            )
+                        )
+                    }
+                    .collect { item ->
+                        lastKnown = item
+                        emit(StreamSnapshot(value = item, loading = false, error = null))
+                    }
+            }
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = SyncState.Loading
+            initialValue = StreamSnapshot(loading = true)
         )
 
-    private val profileState = repository.observeProfile(currentUserId)
-        .toSafeUiState("profile", "No pudimos cargar tu perfil.")
-    private val petState = repository.observePet(currentUserId)
-        .toSafeUiState("pet", "No pudimos cargar tu mascota.")
-    private val topicsState = repository.observeTopics(currentUserId)
-        .toSafeUiState("topics", "No pudimos cargar tus temas.")
-    private val evaluationsState = repository.observeEvaluations(currentUserId)
-        .toSafeUiState("evaluations", "No pudimos cargar tus evaluaciones.")
-    private val transactionsState = repository.observeTransactions(currentUserId)
-        .toSafeUiState("transactions", "No pudimos cargar tus EduCoins.")
-    private val inventoryState = repository.observeInventory(currentUserId)
-        .toSafeUiState("inventory", "No pudimos cargar tu inventario.")
-    private val tutorMessagesState = repository.observeTutorMessages(currentUserId)
-        .toSafeUiState("tutor_messages", "No pudimos cargar el chat del Tutor IA.")
+    private val profileState = observeResilient("profile", "No pudimos cargar tu perfil.") {
+        repository.observeProfile(currentUserId)
+    }
+    private val petState = observeResilient("pet", "Sincronización temporal de mascota pendiente.") {
+        repository.observePet(currentUserId)
+    }
+    private val topicsState = observeResilient("topics", "Sincronización temporal de temas pendiente.") {
+        repository.observeTopics(currentUserId)
+    }
+    private val evaluationsState = observeResilient("evaluations", "Sincronización temporal de evaluaciones pendiente.") {
+        repository.observeEvaluations(currentUserId)
+    }
+    private val transactionsState = observeResilient("transactions", "Sincronización temporal de EduCoins pendiente.") {
+        repository.observeTransactions(currentUserId)
+    }
+    private val inventoryState = observeResilient("inventory", "Sincronización temporal de inventario pendiente.") {
+        repository.observeInventory(currentUserId)
+    }
+    private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
+        repository.observeTutorMessages(currentUserId)
+    }
 
+    @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<SyncState<DashboardData>> = combine(
         profileState,
         petState,
@@ -78,31 +145,47 @@ class MentiViewModel(
         inventoryState,
         tutorMessagesState
     ) { arr ->
-        val p = arr[0] as SyncState<com.example.data.model.StudentProfile?>
-        val pet = arr[1] as SyncState<com.example.data.model.VirtualPet?>
-        val topics = arr[2] as SyncState<List<LearningTopic>>
-        val evals = arr[3] as SyncState<List<com.example.data.model.EvaluationRecord>>
-        val txs = arr[4] as SyncState<List<com.example.data.model.CoinTransaction>>
-        val inv = arr[5] as SyncState<List<InventoryItem>>
-        val msgs = arr[6] as SyncState<List<com.example.data.model.TutorMessage>>
+        val p = arr[0] as StreamSnapshot<StudentProfile?>
+        val pet = arr[1] as StreamSnapshot<VirtualPet?>
+        val topics = arr[2] as StreamSnapshot<List<LearningTopic>>
+        val evals = arr[3] as StreamSnapshot<List<EvaluationRecord>>
+        val txs = arr[4] as StreamSnapshot<List<CoinTransaction>>
+        val inv = arr[5] as StreamSnapshot<List<InventoryItem>>
+        val msgs = arr[6] as StreamSnapshot<List<TutorMessage>>
 
-        val firstError = listOf(p, pet, topics, evals, txs, inv, msgs)
-            .filterIsInstance<SyncState.Error>()
-            .firstOrNull()
-        if (firstError != null) {
-            firstError
-        } else if (p is SyncState.Loading) {
+        // Only block the app if the PRIMARY profile stream fails with no cached profile at all.
+        if (p.error != null && p.value == null) {
+            SyncState.Error(p.error)
+        } else if (p.loading && p.value == null) {
             SyncState.Loading
         } else {
+            val secondaryWarnings = listOfNotNull(
+                pet.error,
+                topics.error,
+                evals.error,
+                txs.error,
+                inv.error,
+                msgs.error
+            )
+            val profileData = p.value
+            val topicList = topics.value.orEmpty()
+            val evalList = evals.value.orEmpty()
+            val stagnationTopic = if (profileData != null) {
+                reevaluationEngine.findTopStagnationCandidate(profileData, topicList, evalList)?.topicId
+                    ?: profileData.stagnationAlertTopicId.takeIf { it.isNotBlank() }
+            } else null
+
             SyncState.Ready(
                 DashboardData(
-                    profile = (p as? SyncState.Ready)?.data,
-                    pet = (pet as? SyncState.Ready)?.data,
-                    topics = (topics as? SyncState.Ready)?.data.orEmpty(),
-                    evaluations = (evals as? SyncState.Ready)?.data.orEmpty(),
-                    transactions = (txs as? SyncState.Ready)?.data.orEmpty(),
-                    inventory = (inv as? SyncState.Ready)?.data.orEmpty(),
-                    tutorMessages = (msgs as? SyncState.Ready)?.data.orEmpty()
+                    profile = profileData,
+                    pet = pet.value,
+                    topics = topicList,
+                    evaluations = evalList,
+                    transactions = txs.value.orEmpty(),
+                    inventory = inv.value.orEmpty(),
+                    tutorMessages = msgs.value.orEmpty(),
+                    partialSyncWarnings = secondaryWarnings,
+                    stagnationTopicId = stagnationTopic
                 )
             )
         }
@@ -136,7 +219,32 @@ class MentiViewModel(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
+    init {
+        // Keep the technical mochi animation controller synchronized with Firestore pet state
+        // and apply gentle, zero-guilt absence recovery once per session.
+        viewModelScope.launch {
+            petState.collect { snapshot ->
+                val pet = snapshot.value ?: return@collect
+                mochiAnimationController.syncFromPet(pet)
+                if (pet.hatched && !hasCheckedGentleReturn) {
+                    hasCheckedGentleReturn = true
+                    val transition = MochiPetEngine.applyGentleAbsenceRecovery(pet)
+                    if (transition.animationEvent is MochiAnimationEvent.WelcomeBackWarm) {
+                        mochiAnimationController.dispatch(transition.animationEvent, transition.updatedPet)
+                        launch {
+                            repository.persistGentlePetReturn(transition)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun currentData(): DashboardData? = (dashboardState.value as? SyncState.Ready)?.data
+
+    fun retrySync() {
+        retryTrigger.update { it + 1 }
+    }
 
     fun consumeSnackbar() {
         _snackbarMessage.value = null
@@ -150,65 +258,95 @@ class MentiViewModel(
 
     fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String) {
         viewModelScope.launch {
-            val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
-            if (res.isFailure) {
-                _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tus datos."
+            deduplicator.runExclusive("onboarding_save") {
+                val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
+                if (res.isFailure) {
+                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tus datos."
+                }
             }
         }
     }
 
-    // --- VIRAL ADAPTIVE LEARNING TEST ---
+    // --- DYNAMIC ADAPTIVE DIAGNOSTIC TEST (NO RIGID 6-QUESTION LIMIT) ---
 
     fun startOrResumeDiagnosticTest(forceRestart: Boolean = false) {
         val current = _diagnosticState.value
         if (!forceRestart && (current.loading || current.currentQuestion != null)) return
         val profile = currentData()?.profile ?: return
 
-        _diagnosticState.value = DiagnosticUiState(
-            active = true,
-            loading = true,
-            answers = emptyList(),
-            latestInsight = "¡Wow! Estamos descubriendo cómo aprende tu cerebro."
-        )
-        loadNextDiagnosticQuestion(profile.nickname, profile.age, profile.grade, 0, emptyList())
+        viewModelScope.launch {
+            val restored = if (!forceRestart) {
+                sessionRecoveryStore?.loadDiagnosticCheckpoint(currentUserId)
+            } else {
+                sessionRecoveryStore?.clearDiagnosticCheckpoint()
+                null
+            }
+
+            val seedAnswers = restored?.answers.orEmpty()
+            val decision = diagnosticController.evaluateNextStep(seedAnswers)
+
+            _diagnosticState.value = DiagnosticUiState(
+                active = true,
+                loading = !decision.shouldFinalize,
+                analyzing = decision.shouldFinalize,
+                answers = seedAnswers,
+                adaptiveConfidencePercent = decision.confidencePercent,
+                latestInsight = restored?.latestInsight?.takeIf { it.isNotBlank() }
+                    ?: "¡Wow! Estamos descubriendo cómo aprende tu cerebro."
+            )
+
+            if (decision.shouldFinalize) {
+                finalizeDiagnostic(profile.nickname, profile.age, profile.grade, seedAnswers)
+            } else {
+                loadNextDiagnosticQuestion(profile.nickname, profile.age, profile.grade, decision, seedAnswers)
+            }
+        }
     }
 
     private fun loadNextDiagnosticQuestion(
         nickname: String,
         age: Long,
         grade: String,
-        stepIndex: Int,
+        stepDecision: DiagnosticStepDecision,
         answers: List<DiagnosticAnswerRecord>
     ) {
         viewModelScope.launch {
-            _diagnosticState.update { it.copy(loading = true, error = null) }
-            try {
-                val question = aiRepository.generateNextDiagnosticQuestion(
-                    nickname = nickname,
-                    age = age,
-                    grade = grade,
-                    stepIndex = stepIndex,
-                    totalSteps = DIAGNOSTIC_TOTAL_STEPS,
-                    previousAnswers = answers
-                )
+            deduplicator.runExclusive("diagnostic_q_${stepDecision.nextStepIndex}") {
                 _diagnosticState.update {
                     it.copy(
-                        loading = false,
-                        currentQuestion = question,
-                        latestInsight = question.liveInsightBanner
+                        loading = true,
+                        error = null,
+                        adaptiveConfidencePercent = stepDecision.confidencePercent
                     )
                 }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Diagnostic question timed out", e)
-                _diagnosticState.update {
-                    it.copy(loading = false, error = "La IA tardó demasiado en responder. Toca reintentar.")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Diagnostic question failed", e)
-                _diagnosticState.update {
-                    it.copy(loading = false, error = e.localizedMessage ?: "No pudimos generar la pregunta.")
+                try {
+                    val question = aiRepository.generateNextDiagnosticQuestion(
+                        nickname = nickname,
+                        age = age,
+                        grade = grade,
+                        stepDecision = stepDecision,
+                        previousAnswers = answers
+                    )
+                    _diagnosticState.update {
+                        it.copy(
+                            loading = false,
+                            currentQuestion = question,
+                            latestInsight = question.liveInsightBanner,
+                            adaptiveConfidencePercent = stepDecision.confidencePercent
+                        )
+                    }
+                } catch (e: TimeoutCancellationException) {
+                    Log.e(TAG, "Diagnostic question timed out", e)
+                    _diagnosticState.update {
+                        it.copy(loading = false, error = "La IA tardó demasiado en responder. Toca reintentar.")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Diagnostic question failed", e)
+                    _diagnosticState.update {
+                        it.copy(loading = false, error = e.localizedMessage ?: "No pudimos generar la pregunta.")
+                    }
                 }
             }
         }
@@ -217,14 +355,15 @@ class MentiViewModel(
     fun retryDiagnosticStep() {
         val profile = currentData()?.profile ?: return
         val state = _diagnosticState.value
-        if (state.answers.size >= DIAGNOSTIC_TOTAL_STEPS) {
+        val decision = diagnosticController.evaluateNextStep(state.answers)
+        if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, state.answers)
         } else {
             loadNextDiagnosticQuestion(
                 profile.nickname,
                 profile.age,
                 profile.grade,
-                state.answers.size,
+                decision,
                 state.answers
             )
         }
@@ -233,9 +372,11 @@ class MentiViewModel(
     fun submitDiagnosticAnswer(option: DiagnosticOption) {
         val profile = currentData()?.profile ?: return
         val state = _diagnosticState.value
+        // Preserve ChatGPT's duplicate-answer protections + reinforce with domain guard
         if (state.loading || state.analyzing || state.completedAnalysis != null) return
         val question = state.currentQuestion ?: return
         if (state.answers.any { it.stepIndex == question.stepIndex }) return
+
         val record = DiagnosticAnswerRecord(
             stepIndex = question.stepIndex,
             categoryLabel = question.categoryLabel,
@@ -244,17 +385,36 @@ class MentiViewModel(
             approachTag = option.approachTag,
             solvedCorrectly = option.correctForMiniTask
         )
-        val updatedAnswers = state.answers + record
-        _diagnosticState.update { it.copy(answers = updatedAnswers, currentQuestion = null, loading = true) }
+        val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
+        val decision = diagnosticController.evaluateNextStep(updatedAnswers)
 
-        if (updatedAnswers.size >= DIAGNOSTIC_TOTAL_STEPS) {
+        _diagnosticState.update {
+            it.copy(
+                answers = updatedAnswers,
+                currentQuestion = null,
+                loading = true,
+                adaptiveConfidencePercent = decision.confidencePercent
+            )
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                    userId = currentUserId,
+                    answers = updatedAnswers,
+                    latestInsight = state.latestInsight
+                )
+            }
+        }
+
+        if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, updatedAnswers)
         } else {
             loadNextDiagnosticQuestion(
                 nickname = profile.nickname,
                 age = profile.age,
                 grade = profile.grade,
-                stepIndex = updatedAnswers.size,
+                stepDecision = decision,
                 answers = updatedAnswers
             )
         }
@@ -267,42 +427,46 @@ class MentiViewModel(
         answers: List<DiagnosticAnswerRecord>
     ) {
         viewModelScope.launch {
-            _diagnosticState.update {
-                it.copy(
-                    loading = false,
-                    analyzing = true,
-                    error = null,
-                    latestInsight = "¡Ya casi tenemos tu perfil! Analizando tus respuestas reales..."
-                )
-            }
-            try {
-                val analysis = aiRepository.analyzeLearningProfile(nickname, age, grade, answers)
-                val saveRes = repository.saveLearningTestResultsAndCreateEgg(analysis, currentData()?.profile)
-                if (saveRes.isFailure) {
-                    _diagnosticState.update {
-                        it.copy(
-                            analyzing = false,
-                            error = saveRes.exceptionOrNull()?.localizedMessage ?: "Error al guardar perfil."
-                        )
-                    }
-                } else {
-                    _diagnosticState.update {
-                        it.copy(
-                            analyzing = false,
-                            completedAnalysis = analysis
-                        )
-                    }
-                }
-            } catch (e: TimeoutCancellationException) {
+            deduplicator.runExclusive("diagnostic_finalize") {
                 _diagnosticState.update {
-                    it.copy(analyzing = false, error = "El análisis tardó demasiado. Intenta nuevamente.")
+                    it.copy(
+                        loading = false,
+                        analyzing = true,
+                        error = null,
+                        latestInsight = "¡Ya casi tenemos tu perfil! Analizando tus respuestas reales..."
+                    )
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Diagnostic finalize failed", e)
-                _diagnosticState.update {
-                    it.copy(analyzing = false, error = e.localizedMessage ?: "No pudimos analizar el test.")
+                try {
+                    val analysis = aiRepository.analyzeLearningProfile(nickname, age, grade, answers)
+                    val saveRes = repository.saveLearningTestResultsAndCreateEgg(analysis, currentData()?.profile)
+                    if (saveRes.isFailure) {
+                        _diagnosticState.update {
+                            it.copy(
+                                analyzing = false,
+                                error = saveRes.exceptionOrNull()?.localizedMessage ?: "Error al guardar perfil."
+                            )
+                        }
+                    } else {
+                        runCatching { sessionRecoveryStore?.clearDiagnosticCheckpoint() }
+                        _diagnosticState.update {
+                            it.copy(
+                                analyzing = false,
+                                completedAnalysis = analysis,
+                                adaptiveConfidencePercent = analysis.confidencePercent.toInt()
+                            )
+                        }
+                    }
+                } catch (e: TimeoutCancellationException) {
+                    _diagnosticState.update {
+                        it.copy(analyzing = false, error = "El análisis tardó demasiado. Intenta nuevamente.")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Diagnostic finalize failed", e)
+                    _diagnosticState.update {
+                        it.copy(analyzing = false, error = e.localizedMessage ?: "No pudimos analizar el test.")
+                    }
                 }
             }
         }
@@ -311,12 +475,31 @@ class MentiViewModel(
     fun hatchCompanionEgg(petName: String) {
         val nick = currentData()?.profile?.nickname ?: "Estudiante"
         viewModelScope.launch {
-            val res = repository.hatchPet(petName, nick)
-            if (res.isSuccess) {
-                _diagnosticState.value = DiagnosticUiState()
-                _snackbarMessage.value = "¡Bienvenido, ${petName.trim().ifBlank { "Chispita" }}!"
-            } else {
-                _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos nombrar a tu mascota."
+            deduplicator.runExclusive("hatch_pet") {
+                val res = repository.hatchPet(petName, nick)
+                if (res.isSuccess) {
+                    val resolvedName = res.getOrNull() ?: MochiPetEngine.normalizePetName(petName)
+                    _diagnosticState.value = DiagnosticUiState()
+                    mochiAnimationController.dispatch(MochiAnimationEvent.WelcomeBackWarm)
+                    _snackbarMessage.value = "¡Bienvenido, $resolvedName!"
+                } else {
+                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos nombrar a tu mascota."
+                }
+            }
+        }
+    }
+
+    fun renamePet(newName: String) {
+        viewModelScope.launch {
+            deduplicator.runExclusive("rename_pet") {
+                val res = repository.renamePet(newName)
+                if (res.isSuccess) {
+                    val clean = res.getOrNull().orEmpty()
+                    mochiAnimationController.dispatch(MochiAnimationEvent.HappySquish)
+                    _snackbarMessage.value = "¡Tu mascota ahora se llama $clean!"
+                } else {
+                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos cambiar el nombre."
+                }
             }
         }
     }
@@ -330,43 +513,55 @@ class MentiViewModel(
             return
         }
         viewModelScope.launch {
-            _generatingTopics.value = true
-            try {
-                val drafts = aiRepository.organizeTopicsIntoPaths(rawInput.trim(), profile)
-                if (drafts.isEmpty()) {
-                    _snackbarMessage.value = "No identificamos temas académicos válidos. Intenta escribirlos con claridad."
-                } else {
-                    val saveRes = repository.createTopicsFromDrafts(drafts)
-                    if (saveRes.isSuccess) {
-                        _snackbarMessage.value = "¡Ruta creada con ${drafts.size} tema(s) adaptados a ti!"
-                        onSuccess()
+            deduplicator.runExclusive("organize_topics") {
+                _generatingTopics.value = true
+                try {
+                    val drafts = aiRepository.organizeTopicsIntoPaths(rawInput.trim(), profile)
+                    if (drafts.isEmpty()) {
+                        _snackbarMessage.value = "No identificamos temas académicos válidos. Intenta escribirlos con claridad."
                     } else {
-                        _snackbarMessage.value = saveRes.exceptionOrNull()?.localizedMessage ?: "Error guardando los temas."
+                        val saveRes = repository.createTopicsFromDrafts(drafts)
+                        if (saveRes.isSuccess) {
+                            _snackbarMessage.value = "¡Ruta creada con ${drafts.size} tema(s) adaptados a ti!"
+                            onSuccess()
+                        } else {
+                            _snackbarMessage.value = saveRes.exceptionOrNull()?.localizedMessage ?: "Error guardando los temas."
+                        }
                     }
+                } catch (e: TimeoutCancellationException) {
+                    _snackbarMessage.value = "La IA tardó demasiado organizando los temas. Intenta de nuevo."
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Organize topics failed", e)
+                    _snackbarMessage.value = e.localizedMessage ?: "Error generando tu ruta."
+                } finally {
+                    _generatingTopics.value = false
                 }
-            } catch (e: TimeoutCancellationException) {
-                _snackbarMessage.value = "La IA tardó demasiado organizando los temas. Intenta de nuevo."
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Organize topics failed", e)
-                _snackbarMessage.value = e.localizedMessage ?: "Error generando tu ruta."
-            } finally {
-                _generatingTopics.value = false
             }
         }
     }
 
     fun deleteTopic(topicId: String) {
         viewModelScope.launch {
-            val res = repository.deleteTopic(topicId)
-            if (res.isFailure) {
-                _snackbarMessage.value = "No pudimos eliminar el tema."
+            deduplicator.runExclusive("delete_topic_$topicId") {
+                val res = repository.deleteTopic(topicId)
+                if (res.isFailure) {
+                    _snackbarMessage.value = "No pudimos eliminar el tema."
+                }
             }
         }
     }
 
-    // --- ADAPTIVE INTERACTIVE LESSON & EVALUATION PLAYER ---
+    // --- ADAPTIVE INTERACTIVE LESSON, CONTINUOUS RE-EVALUATION & MINI-TEST PLAYER ---
+
+    fun launchAdaptiveMiniTest(topic: LearningTopic) {
+        startLessonOrAssessment(
+            topic = topic,
+            lessonIndex = topic.completedLessons.toInt().coerceAtMost((topic.totalLessons.toInt() - 1).coerceAtLeast(0)),
+            evaluationType = EvaluationType.MINITEST_ADAPTATIVO
+        )
+    }
 
     fun startLessonOrAssessment(
         topic: LearningTopic,
@@ -375,42 +570,70 @@ class MentiViewModel(
     ) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
-        val recentWeak = data.evaluations
-            .filter { it.topicId == topic.id }
-            .take(3)
-            .flatMap { it.weakConcepts }
+        val topicsById = data.topics.associateBy { it.id }
+
+        val stagnationReport = reevaluationEngine.analyzeTopicTrajectory(
+            profile = profile,
+            topic = topic,
+            allEvaluations = data.evaluations,
+            topicsById = topicsById
+        )
+
+        // Automatically pivot to an adaptive mini-test when genuine stagnation is detected
+        val effectiveType = if (evaluationType == EvaluationType.QUIZ_LECCION && stagnationReport.shouldLaunchAdaptiveMiniTest) {
+            _snackbarMessage.value = stagnationReport.summaryMessage
+            EvaluationType.MINITEST_ADAPTATIVO
+        } else {
+            evaluationType
+        }
+
+        val instructionalPlan = pedagogyEngine.buildInstructionalPlan(
+            profile = profile,
+            topic = topic,
+            evaluationType = effectiveType,
+            evaluations = data.evaluations,
+            topicsById = topicsById,
+            stagnationReport = stagnationReport
+        )
+
+        val recentWeak = (stagnationReport.recurringWeakConcepts +
+            data.evaluations.filter { it.topicId == topic.id }.take(3).flatMap { it.weakConcepts })
             .distinct()
+            .take(6)
 
         _lessonState.value = LessonSessionUiState(loading = true)
 
         viewModelScope.launch {
-            try {
-                val lesson = aiRepository.generateAdaptiveLesson(
-                    profile = profile,
-                    pet = data.pet,
-                    topic = topic,
-                    lessonIndex = lessonIndex,
-                    evaluationType = evaluationType,
-                    recentWeakConcepts = recentWeak
-                )
-                _lessonState.value = LessonSessionUiState(
-                    loading = false,
-                    lesson = lesson,
-                    showingIntro = evaluationType == EvaluationType.QUIZ_LECCION
-                )
-            } catch (e: TimeoutCancellationException) {
-                _lessonState.value = LessonSessionUiState(
-                    loading = false,
-                    error = "La generación de la clase tardó demasiado. Toca reintentar."
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Lesson generation failed", e)
-                _lessonState.value = LessonSessionUiState(
-                    loading = false,
-                    error = e.localizedMessage ?: "Error al generar la lección."
-                )
+            deduplicator.runExclusive("lesson_gen_${topic.id}_${lessonIndex}_${effectiveType.key}") {
+                try {
+                    val lesson = aiRepository.generateAdaptiveLesson(
+                        profile = profile,
+                        pet = data.pet,
+                        topic = topic,
+                        lessonIndex = lessonIndex,
+                        evaluationType = effectiveType,
+                        recentWeakConcepts = recentWeak,
+                        instructionalPlan = instructionalPlan
+                    )
+                    _lessonState.value = LessonSessionUiState(
+                        loading = false,
+                        lesson = lesson,
+                        showingIntro = effectiveType == EvaluationType.QUIZ_LECCION || effectiveType == EvaluationType.MINITEST_ADAPTATIVO
+                    )
+                } catch (e: TimeoutCancellationException) {
+                    _lessonState.value = LessonSessionUiState(
+                        loading = false,
+                        error = "La generación de la clase tardó demasiado. Toca reintentar."
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Lesson generation failed", e)
+                    _lessonState.value = LessonSessionUiState(
+                        loading = false,
+                        error = e.localizedMessage ?: "Error al generar la lección."
+                    )
+                }
             }
         }
     }
@@ -425,11 +648,11 @@ class MentiViewModel(
         if (profile.extraHints > 0L) {
             viewModelScope.launch {
                 repository.consumeExtraHint(profile)
-                _lessonState.update { it.copy(showHint = true) }
+                _lessonState.update { it.copy(showHint = true, hintsUsedCount = it.hintsUsedCount + 1) }
             }
         } else {
             // Free pedagogical hint always available without blocking learning
-            _lessonState.update { it.copy(showHint = true) }
+            _lessonState.update { it.copy(showHint = true, hintsUsedCount = it.hintsUsedCount + 1) }
         }
     }
 
@@ -444,28 +667,30 @@ class MentiViewModel(
         val activity = lesson.activities.getOrNull(state.currentActivityIndex) ?: return
 
         viewModelScope.launch {
-            _lessonState.update { it.copy(evaluatingOpenAnswer = true, error = null) }
-            try {
-                val grade = aiRepository.evaluateOpenAnswer(
-                    topicTitle = lesson.topicTitle,
-                    questionPrompt = activity.prompt,
-                    expectedCriteria = activity.correctAnswer,
-                    studentAnswer = studentAnswer,
-                    profile = profile
-                )
-                _lessonState.update {
-                    it.copy(evaluatingOpenAnswer = false, latestOpenGrade = grade)
-                }
-            } catch (e: TimeoutCancellationException) {
-                _lessonState.update {
-                    it.copy(evaluatingOpenAnswer = false, error = "La evaluación tardó demasiado. Intenta enviar de nuevo.")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Open answer eval failed", e)
-                _lessonState.update {
-                    it.copy(evaluatingOpenAnswer = false, error = e.localizedMessage ?: "No pudimos evaluar tu respuesta.")
+            deduplicator.runExclusive("open_eval_${lesson.topicId}_${state.currentActivityIndex}") {
+                _lessonState.update { it.copy(evaluatingOpenAnswer = true, error = null) }
+                try {
+                    val grade = aiRepository.evaluateOpenAnswer(
+                        topicTitle = lesson.topicTitle,
+                        questionPrompt = activity.prompt,
+                        expectedCriteria = activity.correctAnswer,
+                        studentAnswer = studentAnswer,
+                        profile = profile
+                    )
+                    _lessonState.update {
+                        it.copy(evaluatingOpenAnswer = false, latestOpenGrade = grade)
+                    }
+                } catch (e: TimeoutCancellationException) {
+                    _lessonState.update {
+                        it.copy(evaluatingOpenAnswer = false, error = "La evaluación tardó demasiado. Intenta enviar de nuevo.")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Open answer eval failed", e)
+                    _lessonState.update {
+                        it.copy(evaluatingOpenAnswer = false, error = e.localizedMessage ?: "No pudimos evaluar tu respuesta.")
+                    }
                 }
             }
         }
@@ -502,73 +727,124 @@ class MentiViewModel(
                 lesson = lesson,
                 correctCount = nextCorrect,
                 earnedPoints = nextScore,
+                hintsUsed = state.hintsUsedCount,
                 weakConcepts = nextWeak
             )
         }
     }
 
     private fun finishLessonAndRecord(
-        lesson: com.example.data.model.GeneratedLesson,
+        lesson: GeneratedLesson,
         correctCount: Int,
         earnedPoints: Double,
+        hintsUsed: Int,
         weakConcepts: List<String>
     ) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
         val topic = data.topics.firstOrNull { it.id == lesson.topicId }
+        val topicsById = data.topics.associateBy { it.id }
         val total = lesson.activities.size.coerceAtLeast(1)
         val gradeColombian = ((earnedPoints / total.toDouble()) * 5.0).coerceIn(0.0, 5.0)
+        val usedStrategy = PedagogicalStrategy.fromKey(lesson.strategyUsed.ifBlank { lesson.approachUsed })
 
         viewModelScope.launch {
-            _lessonState.update { it.copy(loading = true) }
+            deduplicator.runExclusive("lesson_finish_${lesson.topicId}_${lesson.lessonIndex}") {
+                _lessonState.update { it.copy(loading = true) }
 
-            // Check adaptive profile evolution using real evaluation history
-            val evolution = aiRepository.evaluateAdaptiveProfileEvolution(
-                profile = profile,
-                recentEvaluations = data.evaluations
-            )
+                // Update evidence-based 15-strategy scores & per-subject strategy map
+                val (updatedStrategyScores, updatedSubjectMap) = pedagogyEngine.computeUpdatedStrategyMaps(
+                    profile = profile,
+                    evaluations = data.evaluations,
+                    topicsById = topicsById,
+                    justEvaluatedSubject = topic?.subject ?: "General",
+                    justUsedStrategy = usedStrategy,
+                    justGrade = gradeColombian
+                )
 
-            val aiFeedback = when {
-                gradeColombian >= 4.5 -> "¡Dominio sobresaliente en ${lesson.lessonTitle}! Aplicaste los conceptos con gran claridad."
-                gradeColombian >= profile.passingGrade -> "¡Muy bien! Comprendiste los puntos clave de ${lesson.lessonTitle}."
-                else -> "Buen esfuerzo. Repasemos los detalles clave con nuevos ejemplos para afianzarlo."
-            }
+                // Check adaptive profile evolution using real evaluation history
+                val evolution = aiRepository.evaluateAdaptiveProfileEvolution(
+                    profile = profile,
+                    recentEvaluations = data.evaluations
+                )
 
-            val res = repository.recordAssessmentOutcome(
-                profile = profile,
-                pet = data.pet,
-                topic = topic,
-                topicTitleFallback = lesson.topicTitle,
-                lessonIndex = lesson.lessonIndex,
-                evaluationType = lesson.evaluationType,
-                approachUsed = lesson.approachUsed,
-                gradeRaw = gradeColombian,
-                correctCount = correctCount,
-                totalCount = total,
-                aiFeedback = aiFeedback,
-                weakConcepts = weakConcepts,
-                evolvedNotice = evolution?.takeIf { it.evolved }?.noticeMessage,
-                evolvedPrimaryApproach = evolution?.takeIf { it.evolved }?.newPrimaryApproach,
-                updatedApproachScores = evolution?.updatedScores
-            )
+                // Re-evaluate stagnation status after this session
+                val projectedEval = EvaluationRecord(
+                    userId = currentUserId,
+                    topicId = topic?.id ?: lesson.topicId,
+                    topicTitle = lesson.topicTitle,
+                    subject = topic?.subject ?: "General",
+                    evaluationType = lesson.evaluationType.key,
+                    approachUsed = lesson.approachUsed,
+                    strategyUsed = usedStrategy.key,
+                    grade = gradeColombian,
+                    passed = gradeColombian >= profile.passingGrade,
+                    correctCount = correctCount.toLong(),
+                    totalCount = total.toLong(),
+                    hintsUsed = hintsUsed.toLong(),
+                    miniTestReevaluation = lesson.evaluationType == EvaluationType.MINITEST_ADAPTATIVO,
+                    weakConcepts = weakConcepts
+                )
+                val nextStagnationId = reevaluationEngine.findTopStagnationCandidate(
+                    profile = profile,
+                    topics = data.topics,
+                    evaluations = listOf(projectedEval) + data.evaluations
+                )?.topicId.orEmpty()
 
-            if (res.isSuccess) {
-                if (lesson.evaluationType == EvaluationType.EXAMEN_SORPRESA) {
-                    _surpriseDismissed.value = true
+                val aiFeedback = when {
+                    gradeColombian >= 4.5 -> "¡Dominio sobresaliente en ${lesson.lessonTitle}! Aplicaste los conceptos con gran claridad."
+                    gradeColombian >= profile.passingGrade -> "¡Muy bien! Comprendiste los puntos clave de ${lesson.lessonTitle}."
+                    else -> "Buen esfuerzo. Ajustaremos la estrategia pedagógica con nuevos ejemplos para afianzarlo a tu ritmo."
                 }
-                _lessonState.update {
-                    it.copy(
-                        loading = false,
-                        correctCount = correctCount,
-                        outcome = res.getOrNull()
-                    )
-                }
-            } else {
-                _lessonState.update {
-                    it.copy(
-                        loading = false,
-                        error = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tu resultado."
-                    )
+
+                val res = repository.recordAssessmentOutcome(
+                    profile = profile,
+                    pet = data.pet,
+                    topic = topic,
+                    topicTitleFallback = lesson.topicTitle,
+                    lessonIndex = lesson.lessonIndex,
+                    evaluationType = lesson.evaluationType,
+                    approachUsed = lesson.approachUsed,
+                    gradeRaw = gradeColombian,
+                    correctCount = correctCount,
+                    totalCount = total,
+                    aiFeedback = aiFeedback,
+                    weakConcepts = weakConcepts,
+                    strategyUsed = usedStrategy.key,
+                    hintsUsed = hintsUsed,
+                    evolvedNotice = evolution?.takeIf { it.evolved }?.noticeMessage,
+                    evolvedPrimaryApproach = evolution?.takeIf { it.evolved }?.newPrimaryApproach,
+                    updatedApproachScores = evolution?.updatedScores,
+                    updatedStrategyEvidenceScores = updatedStrategyScores,
+                    updatedSubjectStrategyMap = updatedSubjectMap,
+                    stagnationAlertTopicId = nextStagnationId
+                )
+
+                if (res.isSuccess) {
+                    val outcome = res.getOrNull()
+                    if (lesson.evaluationType == EvaluationType.EXAMEN_SORPRESA) {
+                        _surpriseDismissed.value = true
+                    }
+                    when {
+                        outcome?.petEvolvedTo != null ->
+                            mochiAnimationController.dispatch(MochiAnimationEvent.EvolutionBurst(outcome.petEvolvedTo))
+                        outcome?.passed == true ->
+                            mochiAnimationController.dispatch(MochiAnimationEvent.AcademicMilestoneCelebration)
+                    }
+                    _lessonState.update {
+                        it.copy(
+                            loading = false,
+                            correctCount = correctCount,
+                            outcome = outcome
+                        )
+                    }
+                } else {
+                    _lessonState.update {
+                        it.copy(
+                            loading = false,
+                            error = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tu resultado."
+                        )
+                    }
                 }
             }
         }
@@ -586,22 +862,24 @@ class MentiViewModel(
         _minigameState.value = MinigameUiState(loading = true)
 
         viewModelScope.launch {
-            try {
-                val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
-                _minigameState.value = MinigameUiState(loading = false, game = game)
-            } catch (e: TimeoutCancellationException) {
-                _minigameState.value = MinigameUiState(
-                    loading = false,
-                    error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Minigame generation failed", e)
-                _minigameState.value = MinigameUiState(
-                    loading = false,
-                    error = e.localizedMessage ?: "No pudimos crear el minijuego."
-                )
+            deduplicator.runExclusive("minigame_${topic.id}") {
+                try {
+                    val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
+                    _minigameState.value = MinigameUiState(loading = false, game = game)
+                } catch (e: TimeoutCancellationException) {
+                    _minigameState.value = MinigameUiState(
+                        loading = false,
+                        error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Minigame generation failed", e)
+                    _minigameState.value = MinigameUiState(
+                        loading = false,
+                        error = e.localizedMessage ?: "No pudimos crear el minijuego."
+                    )
+                }
             }
         }
     }
@@ -623,28 +901,34 @@ class MentiViewModel(
             val total = game.rounds.size.coerceAtLeast(1)
             val grade = ((nextCorrect.toDouble() / total.toDouble()) * 5.0).coerceIn(0.0, 5.0)
             viewModelScope.launch {
-                _minigameState.update { it.copy(loading = true) }
-                val res = repository.recordAssessmentOutcome(
-                    profile = profile,
-                    pet = data.pet,
-                    topic = topic,
-                    topicTitleFallback = game.topicTitle,
-                    lessonIndex = 0,
-                    evaluationType = EvaluationType.MINIJUEGO,
-                    approachUsed = game.approachUsed,
-                    gradeRaw = grade,
-                    correctCount = nextCorrect,
-                    totalCount = total,
-                    aiFeedback = "Completaste el minijuego ${game.title} aplicando ${game.topicTitle}.",
-                    weakConcepts = emptyList()
-                )
-                _minigameState.update {
-                    it.copy(
-                        loading = false,
-                        correctRounds = nextCorrect,
-                        outcome = res.getOrNull(),
-                        error = res.exceptionOrNull()?.localizedMessage
+                deduplicator.runExclusive("minigame_finish_${game.topicId}") {
+                    _minigameState.update { it.copy(loading = true) }
+                    val res = repository.recordAssessmentOutcome(
+                        profile = profile,
+                        pet = data.pet,
+                        topic = topic,
+                        topicTitleFallback = game.topicTitle,
+                        lessonIndex = 0,
+                        evaluationType = EvaluationType.MINIJUEGO,
+                        approachUsed = game.approachUsed,
+                        gradeRaw = grade,
+                        correctCount = nextCorrect,
+                        totalCount = total,
+                        aiFeedback = "Completaste el minijuego ${game.title} aplicando ${game.topicTitle}.",
+                        weakConcepts = emptyList(),
+                        strategyUsed = PedagogicalStrategy.GAMIFICACION.key
                     )
+                    if (res.isSuccess) {
+                        mochiAnimationController.dispatch(MochiAnimationEvent.AcademicMilestoneCelebration)
+                    }
+                    _minigameState.update {
+                        it.copy(
+                            loading = false,
+                            correctRounds = nextCorrect,
+                            outcome = res.getOrNull(),
+                            error = res.exceptionOrNull()?.localizedMessage
+                        )
+                    }
                 }
             }
         }
@@ -654,16 +938,36 @@ class MentiViewModel(
         _minigameState.value = MinigameUiState()
     }
 
-    // --- VIRTUAL PET WORLD & SHOP ---
+    // --- MOCHI VIRTUAL PET WORLD, ANIMATIONS & SHOP ---
 
     fun careForPet(action: String, consumeItem: InventoryItem? = null) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
         val pet = data.pet ?: return
         viewModelScope.launch {
-            val res = repository.performPetCareAction(profile, pet, action, null, consumeItem)
-            _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
+            deduplicator.runExclusive("pet_care_$action") {
+                val res = repository.performPetCareAction(profile, pet, action, null, consumeItem)
+                val transition = res.getOrNull()
+                if (transition != null) {
+                    mochiAnimationController.dispatch(transition.animationEvent, transition.updatedPet)
+                    _snackbarMessage.value = transition.feedbackMessage
+                } else {
+                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage
+                }
+            }
         }
+    }
+
+    fun givePetGift(item: InventoryItem) {
+        careForPet("give_gift", item)
+    }
+
+    fun playWithPetToy(item: InventoryItem) {
+        careForPet("play_toy", item)
+    }
+
+    fun onMochiAnimationCompleted() {
+        mochiAnimationController.onClipCompleted()
     }
 
     fun askPetToTalk(contextHint: String) {
@@ -671,17 +975,20 @@ class MentiViewModel(
         val profile = data.profile ?: return
         val pet = data.pet ?: return
         viewModelScope.launch {
-            _petDialogueLoading.value = true
-            try {
-                val line = aiRepository.generatePetDialogue(profile, pet, data.topics, contextHint)
-                repository.updatePetDialogue(line)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Pet dialogue failed", e)
-                _snackbarMessage.value = "No pudimos escuchar a ${pet.name} ahora. Intenta de nuevo."
-            } finally {
-                _petDialogueLoading.value = false
+            deduplicator.runExclusive("pet_dialogue") {
+                _petDialogueLoading.value = true
+                try {
+                    val line = aiRepository.generatePetDialogue(profile, pet, data.topics, contextHint)
+                    repository.updatePetDialogue(line)
+                    mochiAnimationController.dispatch(MochiAnimationEvent.HappySquish)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Pet dialogue failed", e)
+                    _snackbarMessage.value = "No pudimos escuchar a ${pet.name} ahora. Intenta de nuevo."
+                } finally {
+                    _petDialogueLoading.value = false
+                }
             }
         }
     }
@@ -690,16 +997,27 @@ class MentiViewModel(
         val data = currentData() ?: return
         val profile = data.profile ?: return
         viewModelScope.launch {
-            val res = repository.purchaseShopItem(profile, data.pet, item, data.inventory)
-            _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
+            deduplicator.runExclusive("shop_buy_${item.catalogId}") {
+                val res = repository.purchaseShopItem(profile, data.pet, item, data.inventory)
+                _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
+            }
         }
     }
 
     fun equipItem(item: InventoryItem) {
         val pet = currentData()?.pet ?: return
         viewModelScope.launch {
-            val res = repository.equipInventoryItem(pet, item)
-            _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
+            deduplicator.runExclusive("pet_equip_${item.catalogId}") {
+                val res = repository.equipInventoryItem(pet, item)
+                if (res.isSuccess) {
+                    MochiPetEngine.slotForCategory(item.category)?.let { slot ->
+                        mochiAnimationController.dispatch(
+                            MochiAnimationEvent.EquipCosmetic(slot = slot, catalogId = item.catalogId)
+                        )
+                    }
+                }
+                _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
+            }
         }
     }
 
@@ -717,41 +1035,43 @@ class MentiViewModel(
         val topicCtx = _tutorState.value.selectedTopicContext
 
         viewModelScope.launch {
-            _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-            repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
+            deduplicator.runExclusive("tutor_send") {
+                _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
+                repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
 
-            val accumulated = StringBuilder()
-            try {
-                aiRepository.streamTutorResponse(
-                    profile = profile,
-                    topics = data.topics,
-                    evaluations = data.evaluations,
-                    history = data.tutorMessages,
-                    userQuestion = trimmed,
-                    topicContext = topicCtx
-                ).collect { chunk ->
-                    accumulated.append(chunk)
-                    _tutorState.update { it.copy(streamingReply = accumulated.toString()) }
-                }
-                val finalReply = accumulated.toString().trim()
-                if (finalReply.isNotBlank()) {
-                    repository.saveTutorMessage("model", finalReply, topicCtx)
-                    _tutorState.update { it.copy(streaming = false, streamingReply = "") }
-                } else {
-                    _tutorState.update {
-                        it.copy(streaming = false, error = "El Tutor IA devolvió una respuesta vacía.")
+                val accumulated = StringBuilder()
+                try {
+                    aiRepository.streamTutorResponse(
+                        profile = profile,
+                        topics = data.topics,
+                        evaluations = data.evaluations,
+                        history = data.tutorMessages,
+                        userQuestion = trimmed,
+                        topicContext = topicCtx
+                    ).collect { chunk ->
+                        accumulated.append(chunk)
+                        _tutorState.update { it.copy(streamingReply = accumulated.toString()) }
                     }
-                }
-            } catch (e: TimeoutCancellationException) {
-                _tutorState.update {
-                    it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Tutor streaming failed", e)
-                _tutorState.update {
-                    it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
+                    val finalReply = accumulated.toString().trim()
+                    if (finalReply.isNotBlank()) {
+                        repository.saveTutorMessage("model", finalReply, topicCtx)
+                        _tutorState.update { it.copy(streaming = false, streamingReply = "") }
+                    } else {
+                        _tutorState.update {
+                            it.copy(streaming = false, error = "El Tutor IA devolvió una respuesta vacía.")
+                        }
+                    }
+                } catch (e: TimeoutCancellationException) {
+                    _tutorState.update {
+                        it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Tutor streaming failed", e)
+                    _tutorState.update {
+                        it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
+                    }
                 }
             }
         }
@@ -770,11 +1090,13 @@ class MentiViewModel(
 
     fun updateSettings(nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) {
         viewModelScope.launch {
-            val res = repository.updateProfileSettings(nickname, grade, dailyGoal, passingGrade)
-            _snackbarMessage.value = if (res.isSuccess) {
-                "Preferencias guardadas"
-            } else {
-                res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar los cambios."
+            deduplicator.runExclusive("profile_settings") {
+                val res = repository.updateProfileSettings(nickname, grade, dailyGoal, passingGrade)
+                _snackbarMessage.value = if (res.isSuccess) {
+                    "Preferencias guardadas"
+                } else {
+                    res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar los cambios."
+                }
             }
         }
     }

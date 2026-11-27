@@ -29,6 +29,7 @@ data class DiagnosticUiState(
     val answers: List<DiagnosticAnswerRecord> = emptyList(),
     val latestInsight: String = "¡Wow! Vamos a descubrir cómo aprende tu cerebro.",
     val completedAnalysis: LearningProfileAnalysis? = null,
+    val adaptiveConfidencePercent: Int = 0,
     val error: String? = null
 )
 
@@ -39,6 +40,7 @@ data class LessonSessionUiState(
     val currentActivityIndex: Int = 0,
     val correctCount: Int = 0,
     val earnedScorePoints: Double = 0.0,
+    val hintsUsedCount: Int = 0,
     val weakConcepts: List<String> = emptyList(),
     val evaluatingOpenAnswer: Boolean = false,
     val latestOpenGrade: OpenAnswerGrade? = null,
@@ -71,5 +73,7 @@ data class DashboardData(
     val evaluations: List<EvaluationRecord> = emptyList(),
     val transactions: List<CoinTransaction> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
-    val tutorMessages: List<TutorMessage> = emptyList()
+    val tutorMessages: List<TutorMessage> = emptyList(),
+    val partialSyncWarnings: List<String> = emptyList(),
+    val stagnationTopicId: String? = null
 )

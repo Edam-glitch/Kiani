@@ -74,7 +74,10 @@ service cloud.firestore {
              (!('unlockedBadges' in data) || isBoundedStringList(data.unlockedBadges, 50)) &&
              (!('completedMissionsDate' in data) || (data.completedMissionsDate is string && data.completedMissionsDate.size() <= 20)) &&
              (!('completedMissionIds' in data) || isBoundedStringList(data.completedMissionIds, 20)) &&
-             (!('claimedStreakMilestones' in data) || isBoundedIntList(data.claimedStreakMilestones, 20));
+             (!('claimedStreakMilestones' in data) || isBoundedIntList(data.claimedStreakMilestones, 20)) &&
+             (!('strategyEvidenceScores' in data) || (data.strategyEvidenceScores is map && data.strategyEvidenceScores.size() <= 20)) &&
+             (!('subjectStrategyMap' in data) || (data.subjectStrategyMap is map && data.subjectStrategyMap.size() <= 25)) &&
+             (!('stagnationAlertTopicId' in data) || (data.stagnationAlertTopicId is string && data.stagnationAlertTopicId.size() <= 128));
     }
 
     function isValidVirtualPet(data, userId) {
@@ -82,6 +85,7 @@ service cloud.firestore {
              data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
              data.hatched is bool &&
              data.stage in ['huevo', 'bebe', 'infancia', 'adolescencia', 'adultez'] &&
+             (!('emotionalState' in data) || (data.emotionalState is string && data.emotionalState.size() <= 40)) &&
              data.food is int && data.food >= 0 && data.food <= 100 &&
              data.happiness is int && data.happiness >= 0 && data.happiness <= 100 &&
              data.energy is int && data.energy >= 0 && data.energy <= 100 &&
@@ -96,8 +100,11 @@ service cloud.firestore {
              (!('agility' in data) || (data.agility is int && data.agility >= 0 && data.agility <= 1000)) &&
              (!('curiosity' in data) || (data.curiosity is int && data.curiosity >= 0 && data.curiosity <= 1000)) &&
              data.petXp is int && data.petXp >= 0 && data.petXp <= 10000000 &&
+             (!('giftCount' in data) || (data.giftCount is int && data.giftCount >= 0 && data.giftCount <= 100000)) &&
+             (!('lastVisitEpochMs' in data) || (data.lastVisitEpochMs is int && data.lastVisitEpochMs >= 0)) &&
              (!('equippedSkin' in data) || (data.equippedSkin is string && data.equippedSkin.size() <= 60)) &&
              (!('equippedOutfit' in data) || (data.equippedOutfit is string && data.equippedOutfit.size() <= 60)) &&
+             (!('equippedAccessory' in data) || (data.equippedAccessory is string && data.equippedAccessory.size() <= 60)) &&
              (!('equippedDecor' in data) || (data.equippedDecor is string && data.equippedDecor.size() <= 60)) &&
              (!('houseExpanded' in data) || data.houseExpanded is bool) &&
              (!('unlockedAnimations' in data) || isBoundedStringList(data.unlockedAnimations, 30)) &&
@@ -129,12 +136,16 @@ service cloud.firestore {
       return data.userId == userId &&
              data.topicId is string && data.topicId.size() >= 1 && data.topicId.size() <= 128 &&
              data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 120 &&
-             data.evaluationType in ['quiz_leccion', 'examen_tema', 'acumulativo', 'examen_sorpresa', 'semanal', 'repaso_espaciado', 'minijuego'] &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() <= 60)) &&
+             data.evaluationType in ['quiz_leccion', 'examen_tema', 'acumulativo', 'examen_sorpresa', 'semanal', 'repaso_espaciado', 'minijuego', 'minitest_adaptativo'] &&
              (!('approachUsed' in data) || (data.approachUsed is string && data.approachUsed.size() <= 40)) &&
+             (!('strategyUsed' in data) || (data.strategyUsed is string && data.strategyUsed.size() <= 45)) &&
              data.grade is number && data.grade >= 0.0 && data.grade <= 5.0 &&
              data.passed is bool &&
              data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
              data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 100 &&
+             (!('hintsUsed' in data) || (data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 50)) &&
+             (!('miniTestReevaluation' in data) || data.miniTestReevaluation is bool) &&
              (!('aiFeedback' in data) || (data.aiFeedback is string && data.aiFeedback.size() <= 1200)) &&
              (!('weakConcepts' in data) || isBoundedStringList(data.weakConcepts, 10));
     }
@@ -152,7 +163,7 @@ service cloud.firestore {
       return data.userId == userId &&
              data.catalogId is string && data.catalogId.size() >= 1 && data.catalogId.size() <= 60 &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
-             data.category in ['comida', 'juguete', 'escolar', 'deporte', 'decoracion', 'ropa', 'skin', 'vivienda', 'ventaja'] &&
+             data.category in ['comida', 'regalo', 'juguete', 'escolar', 'deporte', 'decoracion', 'ropa', 'accesorio', 'skin', 'vivienda', 'ventaja'] &&
              data.quantity is int && data.quantity >= 0 && data.quantity <= 999 &&
              data.equipped is bool;
     }
@@ -173,7 +184,7 @@ service cloud.firestore {
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
                        incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'xp', 'level', 'eduCoins', 'streakDays', 'passingGrade', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt']) &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isValidStudentProfile(incoming(), userId);
@@ -187,9 +198,9 @@ service cloud.firestore {
                          // Action 1: Update onboarding / settings / profile info
                          incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'dailyGoalLessons', 'passingGrade', 'updatedAt']) ||
                          // Action 2: Update adaptive learning profile & evolution
-                         incoming().diff(existing()).affectedKeys().hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'updatedAt']) ||
-                         // Action 3: Update gamification, streaks, EduCoins, missions & advantages
-                         incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'updatedAt'])
+                         incoming().diff(existing()).affectedKeys().hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) ||
+                         // Action 3: Update gamification, streaks, EduCoins, missions & adaptive pedagogy maps
+                         incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt'])
                        );
 
       allow delete: if isOwner(userId) && isValidId(userId);
@@ -202,7 +213,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(petId) &&
                          incoming().keys().hasAll(['userId', 'name', 'hatched', 'stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'petXp', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'name', 'hatched', 'stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'equippedSkin', 'equippedOutfit', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'lastDialogue', 'memories', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'hatched', 'stage', 'emotionalState', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'giftCount', 'lastVisitEpochMs', 'equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'lastDialogue', 'memories', 'createdAt', 'updatedAt']) &&
                          isValidTimestamp(incoming().createdAt) &&
                          isValidTimestamp(incoming().updatedAt) &&
                          isValidVirtualPet(incoming(), userId);
@@ -214,11 +225,11 @@ service cloud.firestore {
                          incoming().createdAt == existing().createdAt &&
                          isValidTimestamp(incoming().updatedAt) && (
                            // Action 1: Hatch or rename pet
-                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'hatched', 'stage', 'lastDialogue', 'memories', 'updatedAt']) ||
-                           // Action 2: Care, train, evolve & dialogue
-                           incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'lastDialogue', 'memories', 'updatedAt']) ||
-                           // Action 3: Customize appearance, house & animations
-                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkin', 'equippedOutfit', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'happiness', 'affection', 'updatedAt'])
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'hatched', 'stage', 'emotionalState', 'lastVisitEpochMs', 'lastDialogue', 'memories', 'updatedAt']) ||
+                           // Action 2: Care, train, gift, evolve, gentle absence recovery & dialogue
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'emotionalState', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'giftCount', 'lastVisitEpochMs', 'lastDialogue', 'memories', 'updatedAt']) ||
+                           // Action 3: Customize appearance, accessories, house & animations
+                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'emotionalState', 'happiness', 'affection', 'updatedAt'])
                          );
 
         allow delete: if isOwner(userId) && isValidId(petId);
@@ -260,7 +271,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(evalId) &&
                          incoming().keys().hasAll(['userId', 'topicId', 'topicTitle', 'evaluationType', 'grade', 'passed', 'correctCount', 'totalCount', 'createdAt']) &&
-                         incoming().keys().hasOnly(['userId', 'topicId', 'topicTitle', 'evaluationType', 'approachUsed', 'grade', 'passed', 'correctCount', 'totalCount', 'aiFeedback', 'weakConcepts', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topicId', 'topicTitle', 'subject', 'evaluationType', 'approachUsed', 'strategyUsed', 'grade', 'passed', 'correctCount', 'totalCount', 'hintsUsed', 'miniTestReevaluation', 'aiFeedback', 'weakConcepts', 'createdAt']) &&
                          isValidTimestamp(incoming().createdAt) &&
                          isValidEvaluationRecord(incoming(), userId);
 

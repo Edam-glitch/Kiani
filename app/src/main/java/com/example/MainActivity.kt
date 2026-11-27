@@ -68,6 +68,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
+import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.GeminiAiRepository
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
@@ -174,7 +175,8 @@ private fun AuthenticatedMentiApp(
                 MentiViewModel(
                     repository = MentiFirestoreRepository(db),
                     aiRepository = GeminiAiRepository(),
-                    currentUserId = currentUserId
+                    currentUserId = currentUserId,
+                    sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
                 )
             }
         }

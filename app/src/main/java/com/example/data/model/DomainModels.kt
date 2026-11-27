@@ -124,7 +124,8 @@ enum class EvaluationType(val key: String, val label: String) {
     EXAMEN_SORPRESA("examen_sorpresa", "Examen sorpresa"),
     SEMANAL("semanal", "Evaluación semanal"),
     REPASO_ESPACIADO("repaso_espaciado", "Repaso espaciado"),
-    MINIJUEGO("minijuego", "Minijuego educativo");
+    MINIJUEGO("minijuego", "Minijuego educativo"),
+    MINITEST_ADAPTATIVO("minitest_adaptativo", "Minitest adaptativo");
 
     companion object {
         fun fromKey(raw: String?): EvaluationType =
@@ -168,6 +169,9 @@ data class StudentProfile(
     val completedMissionsDate: String = "",
     val completedMissionIds: List<String> = emptyList(),
     val claimedStreakMilestones: List<Long> = emptyList(),
+    val strategyEvidenceScores: Map<String, Long> = emptyMap(),
+    val subjectStrategyMap: Map<String, String> = emptyMap(),
+    val stagnationAlertTopicId: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -186,9 +190,10 @@ data class StudentProfile(
 data class VirtualPet(
     @DocumentId val id: String = "",
     val userId: String = "",
-    val name: String = "Menti",
+    val name: String = "Kiani",
     val hatched: Boolean = false,
     val stage: String = PetStage.HUEVO.key,
+    val emotionalState: String = "curioso",
     val food: Long = 80L,
     val happiness: Long = 85L,
     val energy: Long = 85L,
@@ -203,8 +208,11 @@ data class VirtualPet(
     val agility: Long = 10L,
     val curiosity: Long = 15L,
     val petXp: Long = 0L,
+    val giftCount: Long = 0L,
+    val lastVisitEpochMs: Long = 0L,
     val equippedSkin: String = "skin_default",
     val equippedOutfit: String = "",
+    val equippedAccessory: String = "",
     val equippedDecor: String = "",
     val houseExpanded: Boolean = false,
     val unlockedAnimations: List<String> = listOf("saludo"),
@@ -258,12 +266,16 @@ data class EvaluationRecord(
     val userId: String = "",
     val topicId: String = "",
     val topicTitle: String = "",
+    val subject: String = "",
     val evaluationType: String = EvaluationType.QUIZ_LECCION.key,
     val approachUsed: String = LearningApproach.EXPERIENCIAL.key,
+    val strategyUsed: String = "",
     val grade: Double = 0.0,
     val passed: Boolean = false,
     val correctCount: Long = 0L,
     val totalCount: Long = 1L,
+    val hintsUsed: Long = 0L,
+    val miniTestReevaluation: Boolean = false,
     val aiFeedback: String = "",
     val weakConcepts: List<String> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null

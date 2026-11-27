@@ -20,6 +20,12 @@ import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
+import com.example.data.security.PrivacySanitizer
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.SubjectCurriculumCatalog
+import com.example.domain.pet.MochiEmotionalState
+import com.example.domain.pet.MochiPetEngine
+import com.example.domain.pet.MochiStateTransition
 import com.example.firebase.OperationType
 import com.example.firebase.handleFirestoreError
 import com.google.firebase.Firebase
@@ -249,7 +255,7 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
-            val cleanNick = nickname.trim().take(40).ifBlank { "Estudiante" }
+            val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
             val safeAge = age.coerceIn(10, 25).toLong()
             val safeGender = if (gender in listOf("femenino", "masculino", "no_binario", "prefiero_no_responder")) {
                 gender
@@ -305,6 +311,9 @@ class MentiFirestoreRepository(
                         "completedMissionsDate" to today,
                         "completedMissionIds" to emptyList<String>(),
                         "claimedStreakMilestones" to emptyList<Long>(),
+                        "strategyEvidenceScores" to PedagogicalStrategy.entries.associate { it.key to 52L },
+                        "subjectStrategyMap" to emptyMap<String, String>(),
+                        "stagnationAlertTopicId" to "",
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -367,16 +376,18 @@ class MentiFirestoreRepository(
                 ).await()
             }
 
-            // Create mysterious pet egg if not yet created
+            // Create mysterious mochi pet egg with random initial name ("Yuls" or "Kiani") if not yet created
             val petRef = db.collection("users").document(uid).collection("pets").document("companion")
             val petSnap = petRef.get().await()
             if (!petSnap.exists()) {
+                val initialMochiName = MochiPetEngine.pickInitialPetName()
                 petRef.set(
                     mapOf(
                         "userId" to uid,
-                        "name" to "Huevo Misterioso",
+                        "name" to initialMochiName,
                         "hatched" to false,
                         "stage" to PetStage.HUEVO.key,
+                        "emotionalState" to MochiEmotionalState.CURIOSO.key,
                         "food" to 85L,
                         "happiness" to 90L,
                         "energy" to 90L,
@@ -391,12 +402,15 @@ class MentiFirestoreRepository(
                         "agility" to 10L,
                         "curiosity" to 16L,
                         "petXp" to 0L,
+                        "giftCount" to 0L,
+                        "lastVisitEpochMs" to System.currentTimeMillis(),
                         "equippedSkin" to "skin_default",
                         "equippedOutfit" to "",
+                        "equippedAccessory" to "",
                         "equippedDecor" to "",
                         "houseExpanded" to false,
                         "unlockedAnimations" to listOf("saludo"),
-                        "lastDialogue" to "¡Algo mágico late dentro del huevo! Toca para conocer a tu compañero.",
+                        "lastDialogue" to "¡Algo suavecito late dentro del huevo! Toca para conocer a tu compañero mochi ($initialMochiName).",
                         "memories" to listOf("Apareció tras descubrir tu enfoque ${LearningApproach.fromKey(safePrimary).shortTitle}."),
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -412,12 +426,13 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun hatchPet(petName: String, studentNickname: String): Result<Unit> {
+    suspend fun hatchPet(petName: String, studentNickname: String): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/pets/companion"
         return try {
-            val cleanName = petName.trim().take(30).ifBlank { "Chispita" }
-            val greeting = "¡Hola $studentNickname! Soy $cleanName. ¡Hoy empieza nuestra aventura aprendiendo juntos!"
+            val cleanName = MochiPetEngine.normalizePetName(petName)
+            val safeStudent = PrivacySanitizer.sanitizeNickname(studentNickname)
+            val greeting = "¡Hola $safeStudent! Soy $cleanName, tu compañero mochi. ¡Hoy empieza nuestra aventura aprendiendo juntos!"
             db.collection("users").document(uid)
                 .collection("pets").document("companion")
                 .update(
@@ -425,8 +440,61 @@ class MentiFirestoreRepository(
                         "name" to cleanName,
                         "hatched" to true,
                         "stage" to PetStage.BEBE.key,
+                        "emotionalState" to MochiEmotionalState.RADIANTE.key,
+                        "lastVisitEpochMs" to System.currentTimeMillis(),
                         "lastDialogue" to greeting.take(580),
-                        "memories" to listOf("Nació con el nombre $cleanName junto a $studentNickname."),
+                        "memories" to listOf("Nació como mochi con el nombre $cleanName junto a $safeStudent."),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(cleanName)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun renamePet(newName: String): Result<String> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val path = "users/$uid/pets/companion"
+        return try {
+            val cleanName = MochiPetEngine.normalizePetName(newName)
+            db.collection("users").document(uid)
+                .collection("pets").document("companion")
+                .update(
+                    mapOf(
+                        "name" to cleanName,
+                        "lastDialogue" to "¡Me encanta mi nuevo nombre, $cleanName!",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(cleanName)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun persistGentlePetReturn(transition: MochiStateTransition): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val path = "users/$uid/pets/companion"
+        val pet = transition.updatedPet
+        return try {
+            db.collection("users").document(uid)
+                .collection("pets").document("companion")
+                .update(
+                    mapOf(
+                        "emotionalState" to transition.emotionalState.key,
+                        "food" to pet.food,
+                        "hygiene" to pet.hygiene,
+                        "rest" to pet.rest,
+                        "energy" to pet.energy,
+                        "lastVisitEpochMs" to pet.lastVisitEpochMs,
+                        "lastDialogue" to pet.lastDialogue.take(580),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
@@ -568,9 +636,14 @@ class MentiFirestoreRepository(
         totalCount: Int,
         aiFeedback: String,
         weakConcepts: List<String>,
+        strategyUsed: String = "",
+        hintsUsed: Int = 0,
         evolvedNotice: String? = null,
         evolvedPrimaryApproach: String? = null,
-        updatedApproachScores: Map<String, Long>? = null
+        updatedApproachScores: Map<String, Long>? = null,
+        updatedStrategyEvidenceScores: Map<String, Long>? = null,
+        updatedSubjectStrategyMap: Map<String, String>? = null,
+        stagnationAlertTopicId: String? = null
     ): Result<AssessmentOutcome> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val safeGrade = ((gradeRaw.coerceIn(0.0, 5.0)) * 10.0).roundToInt() / 10.0
@@ -579,6 +652,8 @@ class MentiFirestoreRepository(
         val safeCorrect = correctCount.coerceIn(0, safeTotal)
         val topicId = topic?.id?.takeIf { it.isNotBlank() } ?: "general_review"
         val topicTitle = (topic?.title ?: topicTitleFallback).take(115).ifBlank { "Evaluación general" }
+        val safeSubject = SubjectCurriculumCatalog.normalizeSubject(topic?.subject ?: "General").take(58)
+        val safeStrategy = PedagogicalStrategy.fromKey(strategyUsed.ifBlank { approachUsed }).key
 
         return try {
             // 1. Write IMMUTABLE academic evaluation record (strictly decoupled from EduCoins)
@@ -588,12 +663,16 @@ class MentiFirestoreRepository(
                     "userId" to uid,
                     "topicId" to topicId,
                     "topicTitle" to topicTitle,
+                    "subject" to safeSubject,
                     "evaluationType" to evaluationType.key,
                     "approachUsed" to LearningApproach.fromKey(approachUsed).key,
+                    "strategyUsed" to safeStrategy,
                     "grade" to safeGrade,
                     "passed" to passed,
                     "correctCount" to safeCorrect.toLong(),
                     "totalCount" to safeTotal.toLong(),
+                    "hintsUsed" to hintsUsed.coerceIn(0, 50).toLong(),
+                    "miniTestReevaluation" to (evaluationType == EvaluationType.MINITEST_ADAPTATIVO),
                     "aiFeedback" to aiFeedback.take(1150),
                     "weakConcepts" to weakConcepts.map { it.take(100) }.take(8),
                     "createdAt" to FieldValue.serverTimestamp()
@@ -735,6 +814,13 @@ class MentiFirestoreRepository(
                             "minigame_${topicId}_${today}",
                             EduCoinRewards.COMPLETE_LESSON,
                             "Minijuego educativo completado"
+                        )
+                    }
+                    EvaluationType.MINITEST_ADAPTATIVO -> {
+                        tryAddReward(
+                            "minitest_${topicId}_${today}",
+                            EduCoinRewards.RECALL_OLD_TOPIC,
+                            "Minitest adaptativo superado"
                         )
                     }
                 }
@@ -889,50 +975,71 @@ class MentiFirestoreRepository(
                     .take(12)
                     .associate { (k, v) -> LearningApproach.fromKey(k).key to v.coerceIn(0L, 100L) }
             }
+            if (!updatedStrategyEvidenceScores.isNullOrEmpty()) {
+                profileUpdate["strategyEvidenceScores"] = updatedStrategyEvidenceScores.entries
+                    .take(20)
+                    .associate { (k, v) -> k.take(45) to v.coerceIn(0L, 100L) }
+            }
+            if (!updatedSubjectStrategyMap.isNullOrEmpty()) {
+                profileUpdate["subjectStrategyMap"] = updatedSubjectStrategyMap.entries
+                    .take(25)
+                    .associate { (k, v) -> k.take(55) to v.take(45) }
+            }
+            if (stagnationAlertTopicId != null) {
+                profileUpdate["stagnationAlertTopicId"] = stagnationAlertTopicId.take(128)
+            }
 
             db.collection("users").document(uid).update(profileUpdate).await()
 
-            // 6. Grow Virtual Pet with student's academic progress (permanent evolution, never regresses!)
+            // 6. Grow Virtual Pet with student's academic progress (isolated so pet sync error never breaks academic record)
             var evolvedStage: PetStage? = null
             if (pet != null && pet.hatched) {
-                val petXpGain = if (passed) 35L else 15L
-                val nextPetXp = pet.petXp + petXpGain
-                val computedStage = PetStage.forXp(nextPetXp, hatched = true)
-                val finalStage = if (computedStage.order >= pet.petStage.order) computedStage else pet.petStage
-                if (finalStage.order > pet.petStage.order) {
-                    evolvedStage = finalStage
-                    if ("amigo_fiel" !in badges) {
-                        db.collection("users").document(uid).update(
+                runCatching {
+                    val petXpGain = if (passed) 35L else 15L
+                    val nextPetXp = pet.petXp + petXpGain
+                    val computedStage = PetStage.forXp(nextPetXp, hatched = true)
+                    val finalStage = if (computedStage.order >= pet.petStage.order) computedStage else pet.petStage
+                    if (finalStage.order > pet.petStage.order) {
+                        evolvedStage = finalStage
+                        if ("amigo_fiel" !in badges) {
+                            db.collection("users").document(uid).update(
+                                mapOf(
+                                    "unlockedBadges" to (badges + "amigo_fiel").distinct().take(50),
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
+                            ).await()
+                        }
+                    }
+                    val newMemory = "Estudiamos \"$topicTitle\" (nota ${String.format(Locale.US, "%.1f", safeGrade)})."
+                    val memories = (pet.memories + newMemory).distinct().takeLast(25)
+                    val petLine = when {
+                        evolvedStage != null -> "¡Woooow! ¡Evolucioné a etapa ${evolvedStage!!.label} estudiando contigo!"
+                        safeGrade >= 4.5 -> "¡Increíble nota en $topicTitle! Hoy aprendimos a lo grande."
+                        passed -> "¡Genial! Hoy dominamos un paso más en $topicTitle."
+                        else -> "¡Buen intento en $topicTitle! Practicar nos hace cada vez más fuertes."
+                    }
+                    val nextEmotion = if (evolvedStage != null) MochiEmotionalState.ORGULLOSO else if (passed) MochiEmotionalState.CELEBRANDO else MochiEmotionalState.CURIOSO
+                    db.collection("users").document(uid)
+                        .collection("pets").document("companion")
+                        .update(
                             mapOf(
-                                "unlockedBadges" to (badges + "amigo_fiel").distinct().take(50),
+                                "stage" to finalStage.key,
+                                "emotionalState" to nextEmotion.key,
+                                "education" to min(100L, pet.education + 12L),
+                                "happiness" to min(100L, pet.happiness + 8L),
+                                "intelligence" to min(1000L, pet.intelligence + if (passed) 6L else 3L),
+                                "curiosity" to min(1000L, pet.curiosity + 4L),
+                                "petXp" to nextPetXp,
+                                "lastVisitEpochMs" to System.currentTimeMillis(),
+                                "lastDialogue" to petLine.take(580),
+                                "memories" to memories,
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
                         ).await()
-                    }
+                }.onFailure { err ->
+                    if (err is CancellationException) throw err
+                    (err as? Exception)?.let { handleFirestoreError(it, OperationType.UPDATE, "users/$uid/pets/companion") }
                 }
-                val newMemory = "Estudiamos \"$topicTitle\" (nota ${String.format(Locale.US, "%.1f", safeGrade)})."
-                val memories = (pet.memories + newMemory).distinct().takeLast(25)
-                val petLine = when {
-                    evolvedStage != null -> "¡Woooow! ¡Evolucioné a etapa ${evolvedStage.label} estudiando contigo!"
-                    safeGrade >= 4.5 -> "¡Increíble nota en $topicTitle! Hoy aprendimos a lo grande."
-                    passed -> "¡Genial! Hoy dominamos un paso más en $topicTitle."
-                    else -> "¡Buen intento en $topicTitle! Practicar nos hace cada vez más fuertes."
-                }
-                db.collection("users").document(uid)
-                    .collection("pets").document("companion")
-                    .update(
-                        mapOf(
-                            "stage" to finalStage.key,
-                            "education" to min(100L, pet.education + 12L),
-                            "happiness" to min(100L, pet.happiness + 8L),
-                            "intelligence" to min(1000L, pet.intelligence + if (passed) 6L else 3L),
-                            "curiosity" to min(1000L, pet.curiosity + 4L),
-                            "petXp" to nextPetXp,
-                            "lastDialogue" to petLine.take(580),
-                            "memories" to memories,
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    ).await()
             }
 
             Result.success(
@@ -964,88 +1071,16 @@ class MentiFirestoreRepository(
         action: String,
         customDialogue: String? = null,
         consumeInventoryItem: InventoryItem? = null
-    ): Result<String> {
+    ): Result<MochiStateTransition> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
         return try {
-            var food = pet.food
-            var happiness = pet.happiness
-            var energy = pet.energy
-            var hygiene = pet.hygiene
-            var fitness = pet.fitness
-            var education = pet.education
-            var rest = pet.rest
-            var affection = pet.affection
-            var intelligence = pet.intelligence
-            var strength = pet.strength
-            var creativity = pet.creativity
-            var agility = pet.agility
-            var curiosity = pet.curiosity
-            var petXp = pet.petXp
-
-            val feedback: String
-            when (action) {
-                "feed_free" -> {
-                    food = min(100L, food + 18L)
-                    energy = min(100L, energy + 8L)
-                    happiness = min(100L, happiness + 5L)
-                    feedback = "¡Mmm! ${pet.name} disfrutó su comida básica gratuita."
-                }
-                "feed_item" -> {
-                    val isFull = consumeInventoryItem?.catalogId == "comida_completa"
-                    food = min(100L, food + if (isFull) 38L else 22L)
-                    energy = min(100L, energy + if (isFull) 22L else 8L)
-                    happiness = min(100L, happiness + 12L)
-                    affection = min(100L, affection + 8L)
-                    petXp += 10L
-                    feedback = "¡Delicioso! ${pet.name} amó ${consumeInventoryItem?.name ?: "su comida"}."
-                }
-                "bathe" -> {
-                    hygiene = 100L
-                    happiness = min(100L, happiness + 10L)
-                    affection = min(100L, affection + 6L)
-                    petXp += 8L
-                    feedback = "¡Burbujas listas! ${pet.name} quedó reluciente y feliz."
-                }
-                "sleep" -> {
-                    rest = 100L
-                    energy = min(100L, energy + if (pet.houseExpanded) 40L else 28L)
-                    petXp += 6L
-                    feedback = "${pet.name} descansó plácidamente y recargó toda su energía."
-                }
-                "study_school" -> {
-                    education = min(100L, education + 20L)
-                    intelligence = min(1000L, intelligence + 8L)
-                    curiosity = min(1000L, curiosity + 6L)
-                    energy = max(15L, energy - 6L)
-                    petXp += 15L
-                    feedback = "¡${pet.name} leyó contigo en la escuela! (+8 Inteligencia)"
-                }
-                "train_gym" -> {
-                    fitness = min(100L, fitness + 22L)
-                    strength = min(1000L, strength + 8L)
-                    agility = min(1000L, agility + 8L)
-                    energy = max(15L, energy - 8L)
-                    hygiene = max(25L, hygiene - 6L)
-                    petXp += 15L
-                    feedback = "¡Gran entrenamiento en el gimnasio! (+8 Fuerza, +8 Agilidad)"
-                }
-                "play_park" -> {
-                    happiness = min(100L, happiness + 22L)
-                    affection = min(100L, affection + 14L)
-                    creativity = min(1000L, creativity + 7L)
-                    curiosity = min(1000L, curiosity + 7L)
-                    energy = max(15L, energy - 6L)
-                    petXp += 14L
-                    feedback = "¡Qué divertido en el parque! (+7 Creatividad, +7 Curiosidad)"
-                }
-                else -> {
-                    affection = min(100L, affection + 15L)
-                    happiness = min(100L, happiness + 12L)
-                    petXp += 8L
-                    feedback = "${pet.name} te dio un abrazo lleno de buena energía."
-                }
-            }
+            val transition = MochiPetEngine.applyCareAction(
+                pet = pet,
+                action = action,
+                item = consumeInventoryItem
+            )
+            val nextPet = transition.updatedPet
 
             if (consumeInventoryItem != null && consumeInventoryItem.id.isNotBlank() && consumeInventoryItem.quantity > 0L) {
                 db.collection("users").document(uid)
@@ -1058,37 +1093,41 @@ class MentiFirestoreRepository(
                     ).await()
             }
 
-            val computedStage = PetStage.forXp(petXp, hatched = pet.hatched)
-            val finalStage = if (computedStage.order >= pet.petStage.order) computedStage else pet.petStage
-
             db.collection("users").document(uid)
                 .collection("pets").document("companion")
                 .update(
                     mapOf(
-                        "stage" to finalStage.key,
-                        "food" to food,
-                        "happiness" to happiness,
-                        "energy" to energy,
-                        "hygiene" to hygiene,
-                        "fitness" to fitness,
-                        "education" to education,
-                        "rest" to rest,
-                        "affection" to affection,
-                        "intelligence" to intelligence,
-                        "strength" to strength,
-                        "creativity" to creativity,
-                        "agility" to agility,
-                        "curiosity" to curiosity,
-                        "petXp" to petXp,
-                        "lastDialogue" to (customDialogue ?: feedback).take(580),
+                        "stage" to nextPet.stage,
+                        "emotionalState" to transition.emotionalState.key,
+                        "food" to nextPet.food,
+                        "happiness" to nextPet.happiness,
+                        "energy" to nextPet.energy,
+                        "hygiene" to nextPet.hygiene,
+                        "fitness" to nextPet.fitness,
+                        "education" to nextPet.education,
+                        "rest" to nextPet.rest,
+                        "affection" to nextPet.affection,
+                        "intelligence" to nextPet.intelligence,
+                        "strength" to nextPet.strength,
+                        "creativity" to nextPet.creativity,
+                        "agility" to nextPet.agility,
+                        "curiosity" to nextPet.curiosity,
+                        "petXp" to nextPet.petXp,
+                        "giftCount" to nextPet.giftCount,
+                        "lastVisitEpochMs" to nextPet.lastVisitEpochMs,
+                        "lastDialogue" to (customDialogue ?: transition.feedbackMessage).take(580),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
 
-            // Complete daily pet mission if not completed today
-            completeDailyMissionIfEligible(profile, "mision_mascota", "Misión diaria: Cuidaste a tu mascota")
+            // Secondary daily mission reward is isolated so a transient failure never fails pet care
+            runCatching {
+                completeDailyMissionIfEligible(profile, "mision_mascota", "Misión diaria: Cuidaste a tu mascota")
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+            }
 
-            Result.success(feedback)
+            Result.success(transition)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1234,12 +1273,14 @@ class MentiFirestoreRepository(
             val field = when (item.category) {
                 ShopCategory.SKIN.key -> "equippedSkin"
                 ShopCategory.ROPA.key -> "equippedOutfit"
+                ShopCategory.ACCESORIO.key -> "equippedAccessory"
                 ShopCategory.DECORACION.key -> "equippedDecor"
                 else -> return Result.failure(IllegalArgumentException("Este objeto no es equipable."))
             }
             val alreadyEquipped = when (field) {
                 "equippedSkin" -> pet.equippedSkin == item.catalogId
                 "equippedOutfit" -> pet.equippedOutfit == item.catalogId
+                "equippedAccessory" -> pet.equippedAccessory == item.catalogId
                 "equippedDecor" -> pet.equippedDecor == item.catalogId
                 else -> false
             }
@@ -1254,6 +1295,7 @@ class MentiFirestoreRepository(
                 .update(
                     mapOf(
                         field to nextValue,
+                        "emotionalState" to MochiEmotionalState.ORGULLOSO.key,
                         "happiness" to min(100L, pet.happiness + 5L),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -1310,22 +1352,29 @@ class MentiFirestoreRepository(
         val path = "users/$uid/tutor_messages"
         return try {
             val safeSender = if (sender == "model") "model" else "user"
+            val sanitizedText = if (safeSender == "user") {
+                PrivacySanitizer.redactPersonalData(text)
+            } else text.trim()
             val docRef = db.collection("users").document(uid).collection("tutor_messages").document()
             docRef.set(
                 mapOf(
                     "userId" to uid,
                     "sender" to safeSender,
-                    "text" to text.trim().take(3950).ifBlank { "..." },
+                    "text" to sanitizedText.take(3950).ifBlank { "..." },
                     "topicContext" to topicContext.trim().take(115),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
             ).await()
             if (safeSender == "user" && profileForMission != null) {
-                completeDailyMissionIfEligible(
-                    profileForMission,
-                    "mision_tutor_o_repaso",
-                    "Misión diaria: Consulta al Tutor IA"
-                )
+                runCatching {
+                    completeDailyMissionIfEligible(
+                        profileForMission,
+                        "mision_tutor_o_repaso",
+                        "Misión diaria: Consulta al Tutor IA"
+                    )
+                }.onFailure { err ->
+                    if (err is CancellationException) throw err
+                }
             }
             Result.success(Unit)
         } catch (e: CancellationException) {

@@ -1,6 +1,8 @@
 {
-  "name": "Menti",
-  "description": "Aplicación educativa adaptativa con IA, economía EduCoins y mascota virtual para estudiantes de 10.° y 11.° en Colombia.",
+  "name": "Kiani",
+  "description": "Kiani: aplicación educativa móvil con inteligencia artificial adaptativa, motor pedagógico evolutivo y mascota virtual mochi para estudiantes de Colombia.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

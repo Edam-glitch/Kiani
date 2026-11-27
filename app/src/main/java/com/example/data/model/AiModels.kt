@@ -84,6 +84,8 @@ data class GeneratedLesson(
     val lessonTitle: String,
     val evaluationType: EvaluationType,
     val approachUsed: String,
+    val strategyUsed: String = "",
+    val contentFormatsUsed: List<String> = emptyList(),
     val estimatedMinutes: Int,
     val microIntroTitle: String,
     val microIntroBody: String,
@@ -123,5 +125,7 @@ data class ProfileEvolutionResult(
     val evolved: Boolean,
     val newPrimaryApproach: String,
     val updatedScores: Map<String, Long>,
-    val noticeMessage: String
+    val noticeMessage: String,
+    val updatedStrategyScores: Map<String, Long> = emptyMap(),
+    val updatedSubjectStrategies: Map<String, String> = emptyMap()
 )

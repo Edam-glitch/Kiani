@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.util.Log
+import com.example.data.ai.AiResponseValidator
 import com.example.data.model.ActivityKind
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.DiagnosticAnswerRecord
@@ -21,6 +22,11 @@ import com.example.data.model.ProfileEvolutionResult
 import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
+import com.example.data.security.PrivacySanitizer
+import com.example.domain.pedagogy.AdaptiveInstructionalPlan
+import com.example.domain.pedagogy.DiagnosticStepDecision
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.SubjectCurriculumCatalog
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
@@ -34,12 +40,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "GeminiAiRepository"
+// Primary model: frontier reasoning + speed + cost balance without Blaze-only lock.
 private const val MODEL_NAME = "gemini-3.8-flash"
+// Ultra-fast low-cost workhorse for short playful pet reactions.
+private const val LITE_MODEL_NAME = "gemini-3.5-flash-lite"
 private const val AI_TIMEOUT_MS = 60_000L
 
 class GeminiAiRepository {
 
     private val approachesLegend = LearningApproach.entries.joinToString(", ") { "${it.key} (${it.title})" }
+    private val strategiesLegend = PedagogicalStrategy.entries.joinToString(", ") { "${it.key} (${it.displayName})" }
 
     // 1. Dynamic Viral Learning Test Question Model
     private val diagnosticQuestionModel by lazy {
@@ -245,9 +255,14 @@ class GeminiAiRepository {
         )
     }
 
-    // 8. Conversational Tutor & Pet Dialogue Model
+    // 8. Conversational Socratic Tutor Model (gemini-3.8-flash)
     private val tutorModel by lazy {
         Firebase.ai.generativeModel(modelName = MODEL_NAME)
+    }
+
+    // 9. Fast Low-Cost Pet Dialogue Model (gemini-3.5-flash-lite)
+    private val petDialogueModel by lazy {
+        Firebase.ai.generativeModel(modelName = LITE_MODEL_NAME)
     }
 
     // --- METHODS ---
@@ -256,44 +271,41 @@ class GeminiAiRepository {
         nickname: String,
         age: Long,
         grade: String,
-        stepIndex: Int,
-        totalSteps: Int,
+        stepDecision: DiagnosticStepDecision,
         previousAnswers: List<DiagnosticAnswerRecord>
     ): DiagnosticQuestion {
+        val safeNick = PrivacySanitizer.sanitizeNickname(nickname)
+        val stepIndex = stepDecision.nextStepIndex
+        val estimatedTotal = stepDecision.adaptiveEstimatedTotal
         val historySummary = if (previousAnswers.isEmpty()) {
             "Aún no hay respuestas previas (esta es la pregunta 1)."
         } else {
             previousAnswers.joinToString("\n") {
-                "- Paso ${it.stepIndex + 1} (${it.categoryLabel}): eligió '${it.selectedOptionText}' [enfoque=${it.approachTag}, resolvióBien=${it.solvedCorrectly}]"
+                "- Paso ${it.stepIndex + 1} (${it.categoryLabel}): pregunta='${it.questionText.take(100)}' | eligió='${it.selectedOptionText}' [enfoque=${it.approachTag}, resolvióBien=${it.solvedCorrectly}]"
             }
         }
 
-        val stepFocus = when (stepIndex) {
-            0 -> "Situación cotidiana en un colegio colombiano (preferencia experiencial vs observacional vs reflexivo vs activo)"
-            1 -> "Mini reto práctico de comprensión y deducción (por ejemplo un breve caso de derechos en Colombia o lógica cotidiana donde deba aplicar razonamiento, no solo autopercepción)"
-            2 -> "Mini reto de memoria y asociación significativa (conectar un concepto de 10.°/11.° con un ejemplo de la vida diaria)"
-            3 -> "Mini problema práctico de razonamiento o patrón matemático/científico sencillo"
-            4 -> "Situación de descubrimiento y creatividad con recursos visuales, auditivos o prácticos"
-            else -> "Desafío integrador de toma de decisiones reflexiva frente a un problema real"
-        }
+        val targetStrategies = stepDecision.targetStrategiesToProbe.joinToString(", ") { it.displayName }
 
         val prompt = """
-            Eres el diseñador pedagógico de Menti, una app educativa juvenil para estudiantes de Colombia (grados 10.° y 11.°).
-            Estudiante: $nickname, $age años, grado $grade.
-            Genera la pregunta ${stepIndex + 1} de $totalSteps del test interactivo estilo viral (ágil, entretenido, moderno) para descubrir cómo aprende mejor.
-            Enfoque pedagógico de este paso: $stepFocus.
-            Enfoques válidos: $approachesLegend.
+            Eres el arquitecto pedagógico de Kiani, una app educativa juvenil con IA adaptativa para estudiantes de Colombia (grados 10.° y 11.°).
+            Estudiante: $safeNick, $age años, grado $grade.
+            Genera la pregunta dinámica #${stepIndex + 1} (estimado adaptativo actual: $estimatedTotal; el test NO tiene límite rígido de 6 preguntas, se adapta dinámicamente según la evidencia real).
+            Dimensión cognitiva objetivo de este paso: ${stepDecision.nextCognitiveDimension}.
+            Estrategias pedagógicas a contrastar ahora: $targetStrategies.
+            Enfoques válidos para approachTag: $approachesLegend.
             
-            Historial real hasta ahora:
+            TODAS las respuestas anteriores del estudiante (úsalas obligatoriamente para adaptar esta pregunta):
             $historySummary
             
             Reglas CRÍTICAS:
-            - NO uses solo autopercepción; incluye un mini reto real, caso cotidiano o actividad de comprensión/razonamiento.
-            - Exactamente 4 opciones, cada una con un approachTag distinto de la lista válida.
-            - liveInsightBanner DEBE basarse en el historial real:
-              - Si es paso 1: usa un saludo emocionante como "¡Wow! Vamos a descubrir cómo aprende tu cerebro."
-              - Si hay respuestas previas, comenta una tendencia REAL observada en el historial (ej: "¡Genial! Cada respuesta nos ayuda a conocerte mejor", "Parece que disfrutas resolver casos prácticos", "¡Ya casi tenemos tu perfil!"). Nunca inventes datos que no estén en el historial.
-            - No presentes esto como diagnóstico psicológico ni categoría rígida.
+            - NO repitas escenarios ni preguntas similares a las del historial.
+            - NO uses solo autopercepción; diseña un mini reto práctico real, situación cotidiana, deducción lógica, memoria o comprensión aplicada.
+            - Exactamente 4 opciones distintas, cada una con un approachTag diferente de la lista válida.
+            - NO clasifiques al estudiante en un estilo rígido ni uses tono clínico/psicológico.
+            - liveInsightBanner DEBE basarse exclusivamente en evidencia REAL del historial (nunca inventes resultados):
+              * Paso 1: saludo breve emocionante (ej. "¡Wow! Estamos descubriendo cómo aprende tu cerebro.").
+              * Pasos siguientes: comenta una señal real observada en las respuestas previas.
         """.trimIndent()
 
         return try {
@@ -305,21 +317,22 @@ class GeminiAiRepository {
             val options = (0 until optionsArr.length()).map { i ->
                 val o = optionsArr.getJSONObject(i)
                 DiagnosticOption(
-                    id = o.optString("id", "opt_$i"),
+                    id = o.optString("id", "opt_${stepIndex}_$i"),
                     text = o.getString("text"),
                     approachTag = LearningApproach.fromKey(o.optString("approachTag")).key,
                     correctForMiniTask = o.optBoolean("correctForMiniTask", true)
                 )
             }
-            DiagnosticQuestion(
+            val rawQuestion = DiagnosticQuestion(
                 stepIndex = stepIndex,
-                totalSteps = totalSteps,
-                categoryLabel = json.optString("categoryLabel", "Reto interactivo"),
+                totalSteps = estimatedTotal,
+                categoryLabel = json.optString("categoryLabel", "Reto adaptativo"),
                 questionText = json.getString("questionText"),
                 scenarioContext = json.optString("scenarioContext", ""),
                 liveInsightBanner = json.optString("liveInsightBanner", "¡Genial! Cada respuesta nos ayuda a conocerte mejor."),
                 options = options
             )
+            AiResponseValidator.validateDiagnosticQuestion(rawQuestion)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -334,22 +347,23 @@ class GeminiAiRepository {
         grade: String,
         answers: List<DiagnosticAnswerRecord>
     ): LearningProfileAnalysis {
+        val safeNick = PrivacySanitizer.sanitizeNickname(nickname)
         val summary = answers.joinToString("\n") {
             "Paso ${it.stepIndex + 1} (${it.categoryLabel}): Pregunta='${it.questionText}' | Respuesta='${it.selectedOptionText}' | Enfoque='${it.approachTag}' | AciertosMiniReto=${it.solvedCorrectly}"
         }
         val prompt = """
-            Analiza las respuestas REALES del test de aprendizaje de $nickname ($age años, grado $grade en Colombia).
+            Analiza TODAS las respuestas REALES (${answers.size} pasos adaptativos) del diagnóstico de $safeNick ($age años, grado $grade en Colombia) en Kiani.
             Respuestas registradas:
             $summary
             
             Enfoques educativos a considerar: $approachesLegend.
+            Teorías pedagógicas del motor interno: $strategiesLegend.
             
             Instrucciones:
-            - Identifica el enfoque predominante actual y 2 o 3 enfoques complementarios respaldados por las respuestas reales.
-            - Entrega puntajes (20..96) para al menos 6 enfoques reflejando las respuestas.
-            - Incluye 3 fortalezas identificadas y 3 estrategias concretas recomendadas para estudiar en 10.°/11.° (contexto colombiano).
-            - Redacta explanation de forma sencilla, cercana y aclarando que este perfil es flexible, evoluciona con la práctica y nunca limita sus capacidades.
-            - NO uses lenguaje de diagnóstico clínico ni categorías rígidas.
+            - Identifica la combinación actual de estrategias que mejores resultados promete según evidencia real de comprensión y resolución (nunca como categoría permanente ni diagnóstico psicológico).
+            - Entrega puntajes (20..96) para al menos 6 enfoques reflejando las respuestas reales.
+            - Incluye 3 fortalezas identificadas y 3 estrategias concretas recomendadas para estudiar materias de 10.° y 11.° en Colombia.
+            - Redacta explanation en tono cercano aclarando explícitamente que este perfil evoluciona con la práctica y puede variar según la materia (Derecho, Matemáticas, Literatura, Idiomas, Ciencias, etc.).
         """.trimIndent()
 
         return try {
@@ -364,7 +378,7 @@ class GeminiAiRepository {
                 val key = LearningApproach.fromKey(item.optString("approach")).key
                 scoresMap[key] = item.optLong("score", 55L).coerceIn(15L, 98L)
             }
-            LearningProfileAnalysis(
+            val raw = LearningProfileAnalysis(
                 primaryApproach = LearningApproach.fromKey(json.getString("primaryApproach")).key,
                 secondaryApproaches = json.optJSONArray("secondaryApproaches").toStringList()
                     .map { LearningApproach.fromKey(it).key },
@@ -374,6 +388,7 @@ class GeminiAiRepository {
                 explanation = json.getString("explanation"),
                 confidencePercent = json.optLong("confidencePercent", 82L).coerceIn(60L, 96L)
             )
+            AiResponseValidator.validateProfileAnalysis(raw)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -386,16 +401,30 @@ class GeminiAiRepository {
         rawTopicsInput: String,
         profile: StudentProfile
     ): List<OrganizedTopicDraft> {
+        val safeInput = PrivacySanitizer.redactPersonalData(rawTopicsInput)
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
+        val subjectCatalog = SubjectCurriculumCatalog.subjectTaxonomyPromptSummary()
+        val subjectPrefs = if (profile.subjectStrategyMap.isEmpty()) {
+            "Sin historial por materia aún"
+        } else {
+            profile.subjectStrategyMap.entries.joinToString(", ") { "${it.key} -> ${it.value}" }
+        }
+
         val prompt = """
-            El estudiante ${profile.nickname} (grado ${profile.gradeLabel} en Colombia, enfoque predominante: ${LearningApproach.fromKey(profile.primaryApproach).title}) quiere aprender los siguientes temas hoy:
-            "$rawTopicsInput"
+            El estudiante $safeNick (grado ${profile.gradeLabel} en Colombia) quiere aprender los siguientes temas hoy en Kiani:
+            "$safeInput"
             
-            Organiza automáticamente estos temas (pueden venir separados por comas, saltos de línea o en una frase) en una ruta de aprendizaje clara y apropiada para bachillerato colombiano (10.° y 11.°).
+            Enfoque predominante general actual: ${LearningApproach.fromKey(profile.primaryApproach).title}.
+            Estrategias observadas por materia: $subjectPrefs.
+            Materias principales soportadas: $subjectCatalog (y cualquier otro tema académico válido introducido por el estudiante).
+            
+            Organiza automáticamente estos temas (pueden venir separados por comas, saltos de línea o en una frase) en una ruta de aprendizaje clara, progresiva y rigurosa.
             Reglas:
-            - Si algún texto no es académico o apropiado para menores, ignóralo o redirígelo a un tema escolar relacionado.
+            - Si algún texto no es apropiado para menores, ignóralo o redirígelo a un tema escolar constructivo.
             - Máximo 5 temas por solicitud.
-            - Cada tema debe tener exactamente 4 micro-lecciones progresivas de 3 a 7 minutos (títulos cortos y atractivos).
-            - Verifica la precisión académica del currículo colombiano (ej. Constitución de 1991, ortografía RAE, álgebra/cálculo, historia universal y de Colombia).
+            - Clasifica cada tema en su materia exacta (ej. Derecho, Literatura, Lengua Castellana, Matemáticas, Álgebra, Español, Inglés, Japonés, Ciencias Naturales, Ciencias Sociales u otra disciplina académica precisa).
+            - Cada tema debe tener exactamente 4 micro-lecciones progresivas de 3 a 7 minutos (títulos cortos y claros).
+            - Asegura precisión académica (Constitución Política de Colombia 1991, RAE, álgebra/matemáticas, gramática inglesa/japonesa con kana+romaji, ciencias).
         """.trimIndent()
 
         return try {
@@ -404,7 +433,7 @@ class GeminiAiRepository {
             }
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val arr = json.getJSONArray("topics")
-            (0 until arr.length()).map { i ->
+            val drafts = (0 until arr.length()).map { i ->
                 val obj = arr.getJSONObject(i)
                 OrganizedTopicDraft(
                     title = obj.getString("title"),
@@ -414,6 +443,7 @@ class GeminiAiRepository {
                     lessonTitles = obj.optJSONArray("lessonTitles").toStringList()
                 )
             }
+            AiResponseValidator.validateTopicDrafts(drafts)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -428,50 +458,67 @@ class GeminiAiRepository {
         topic: LearningTopic,
         lessonIndex: Int,
         evaluationType: EvaluationType,
-        recentWeakConcepts: List<String>
+        recentWeakConcepts: List<String>,
+        instructionalPlan: AdaptiveInstructionalPlan? = null
     ): GeneratedLesson {
-        val approach = LearningApproach.fromKey(profile.primaryApproach)
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
+        val primaryStrategy = instructionalPlan?.primaryStrategy
+            ?: PedagogicalStrategy.fromKey(profile.primaryApproach)
+        val approach = primaryStrategy.mappedApproach
+        val subjectProfile = SubjectCurriculumCatalog.profileFor(topic.subject)
         val lessonTitle = topic.lessonTitles.getOrNull(lessonIndex) ?: "Lección ${lessonIndex + 1}: ${topic.title}"
-        val petName = pet?.name ?: "tu mascota"
+        val petName = pet?.name ?: "Kiani"
         val weakText = if (recentWeakConcepts.isEmpty()) "Ninguna registrada aún" else recentWeakConcepts.joinToString(", ")
+        val maxWords = instructionalPlan?.maxIntroWords ?: 65
+        val zpdLevel = instructionalPlan?.zpdScaffoldingLevel ?: 2
+        val targetDifficulty = instructionalPlan?.targetDifficulty ?: topic.difficultyLevel.toInt()
+        val formats = instructionalPlan?.contentFormats ?: subjectProfile.recommendedFormats
+        val supportingNames = instructionalPlan?.supportingStrategies?.joinToString(", ") { it.displayName }
+            ?: "Teoría de la carga cognitiva, Recuperación activa"
 
         val modeInstruction = when (evaluationType) {
             EvaluationType.QUIZ_LECCION ->
-                "Micro-lección interactiva de 3 a 7 minutos que combina una explicación súper breve + 5 actividades variadas (incluye al menos 1 case_scenario o multiple_choice, 1 fill_blank, 1 true_false, 1 order_steps o match_pairs, y 1 open_ended evaluada por IA)."
+                "Micro-lección interactiva de 3 a 7 minutos: explicación ultra clara + 5 actividades variadas integrando ${formats.joinToString(", ")} (al menos 1 case_scenario o multiple_choice, 1 fill_blank, 1 true_false, 1 order_steps o match_pairs, y 1 open_ended evaluada por IA)."
+            EvaluationType.MINITEST_ADAPTATIVO ->
+                "MINITEST ADAPTATIVO DE REEVALUACIÓN (4 actividades enfocadas): detectamos estancamiento previo. Cambia completamente la metodología usando ${primaryStrategy.displayName} (${formats.joinToString(", ")}) con preguntas diagnósticas claras para desbloquear la comprensión sin presionar por tiempo."
             EvaluationType.EXAMEN_TEMA ->
-                "Examen riguroso del tema (5 preguntas exigentes con situaciones nuevas, casos prácticos y 1 pregunta abierta para verificar comprensión real en escala colombiana 0.0-5.0)."
+                "Examen riguroso del tema (5 preguntas exigentes con situaciones nuevas, casos de estudio y 1 pregunta abierta para verificar comprensión y transferencia real en escala colombiana 0.0-5.0)."
             EvaluationType.REPASO_ESPACIADO ->
-                "Sesión de recuperación activa y repetición espaciada: PROHIBIDO repetir preguntas típicas de memoria. Reformula el concepto con situaciones completamente nuevas y casos aplicados."
+                "Sesión de recuperación activa y repetición espaciada: PROHIBIDO repetir preguntas mecánicas. Reformula el concepto con analogías, debates o casos aplicados completamente nuevos."
             EvaluationType.EXAMEN_SORPRESA ->
-                "Desafío sorpresa breve (4 preguntas rápidas y aplicadas) anunciado por la mascota $petName para comprobar retención real sin presión."
+                "Desafío sorpresa breve (4 preguntas rápidas y aplicadas) anunciado por $petName para comprobar retención real sin presión."
             else ->
                 "Evaluación integradora con 5 actividades variadas y aplicadas."
         }
 
         val prompt = """
-            Crea una experiencia educativa real y precisa en español de Colombia para ${profile.nickname} (${profile.age} años, ${profile.gradeLabel}).
-            Tema: "${topic.title}" (Área: ${topic.subject}).
+            Crea una experiencia educativa real, precisa y motivadora en español para $safeNick (${profile.age} años, ${profile.gradeLabel}, Colombia) en Kiani.
+            Tema: "${topic.title}" (Materia: ${subjectProfile.canonicalName}).
+            Guía curricular de la materia: ${subjectProfile.curriculumGuidance}
             Subtema/Lección: "$lessonTitle".
-            Nivel de dificultad actual: ${topic.difficultyLevel}/5.
-            Enfoque predominante actual del estudiante: ${approach.title} (${approach.description}).
-            Enfoques complementarios: ${profile.secondaryApproaches.joinToString(", ")}.
-            Dificultades previas a reforzar: $weakText.
-            Mascota acompañante: $petName.
+            Nivel de dificultad objetivo: $targetDifficulty/5.
+            
+            PLAN DEL MOTOR PEDAGÓGICO ADAPTATIVO:
+            - Estrategia principal: ${primaryStrategy.displayName} -> ${primaryStrategy.instructionDirective}
+            - Estrategias de apoyo: $supportingNames.
+            - Formatos de contenido a integrar: ${formats.joinToString(", ")} (puedes combinar lecturas breves, historias, ejemplos cotidianos, juegos, simulaciones, debates, ejercicios prácticos, analogías, preguntas socráticas y casos de estudio).
+            - Nivel de andamiaje Vygotsky (ZDP): $zpdLevel/3.
+            - Dificultades previas a reforzar: $weakText.
+            - Mascota acompañante mochi: $petName.
             
             Tipo de sesión: $modeInstruction
             
-            Reglas de diseño estrictas:
-            - Evita bloques largos de texto: microIntroBody <= 65 palabras.
-            - Contexto colombiano real y riguroso (ej: si es acción de tutela, usa el Art. 86 de la Constitución de 1991 y un caso real de derecho a la salud o educación; si son palabras esdrújulas, ejercicios reales de sílaba tónica, tilde y aplicación).
-            - Adapta el estilo de las actividades al enfoque ${approach.title}.
+            Reglas estrictas de calidad y Carga Cognitiva:
+            - microIntroBody <= $maxWords palabras (cero muros de texto).
+            - Si la materia es Japonés, incluye hiragana/katakana + romaji + significado claro. Si es Inglés, alterna instrucciones claras y práctica comunicativa real. Si es Derecho, usa Constitución de Colombia 1991 y casos ciudadanos reales.
             - Para cada actividad:
               * multiple_choice / case_scenario: 4 opciones claras en options; correctAnswer debe coincidir EXACTAMENTE con una opción.
               * true_false: options = ["Verdadero", "Falso"]; correctAnswer = "Verdadero" o "Falso".
               * fill_blank: contextCard contiene la oración con "____"; options vacío o 3 palabras sugeridas; correctAnswer es la palabra/expresión exacta.
               * order_steps: options contiene 3 o 4 pasos en orden DESORDENADO; correctAnswer contiene esos mismos pasos en el ORDEN CORRECTO unidos por "|".
               * match_pairs: matchPairs contiene 3 pares {left, right}; options vacío; correctAnswer = "match".
-              * open_ended: pregunta de aplicación real; options vacío; correctAnswer resume los criterios clave esperados.
-            - Incluye SIEMPRE hint, explanation y alternativeExample útiles.
+              * open_ended: pregunta socrática o de aplicación real; options vacío; correctAnswer resume los criterios clave esperados.
+            - Incluye SIEMPRE hint (andamiaje sin regalar la respuesta), explanation y alternativeExample útiles.
         """.trimIndent()
 
         return try {
@@ -502,13 +549,15 @@ class GeminiAiRepository {
                 )
             }
 
-            GeneratedLesson(
+            val rawLesson = GeneratedLesson(
                 topicId = topic.id,
                 topicTitle = topic.title,
                 lessonIndex = lessonIndex,
                 lessonTitle = json.optString("lessonTitle", lessonTitle),
                 evaluationType = evaluationType,
                 approachUsed = approach.key,
+                strategyUsed = primaryStrategy.key,
+                contentFormatsUsed = formats,
                 estimatedMinutes = json.optInt("estimatedMinutes", 5).coerceIn(3, 7),
                 microIntroTitle = json.optString("microIntroTitle", lessonTitle),
                 microIntroBody = json.optString("microIntroBody", topic.summary),
@@ -516,6 +565,7 @@ class GeminiAiRepository {
                 petEncouragement = json.optString("petEncouragement", "¡Vamos juntos con esta lección!"),
                 activities = activities
             )
+            AiResponseValidator.validateLesson(rawLesson)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -531,15 +581,17 @@ class GeminiAiRepository {
         studentAnswer: String,
         profile: StudentProfile
     ): OpenAnswerGrade {
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
+        val safeAnswer = PrivacySanitizer.redactPersonalData(studentAnswer)
         val prompt = """
-            Evalúa de manera justa y pedagógica la respuesta abierta de ${profile.nickname} (${profile.gradeLabel}, Colombia).
+            Evalúa de manera justa y pedagógica la respuesta abierta de $safeNick (${profile.gradeLabel}, Colombia) en Kiani.
             Tema: "$topicTitle"
             Pregunta: "$questionPrompt"
             Criterios esperados: "$expectedCriteria"
-            Respuesta del estudiante: "$studentAnswer"
+            Respuesta del estudiante: "$safeAnswer"
             
-            Califica en escala colombiana de 0.0 a 5.0 (umbral de aprobación: ${profile.passingGrade}) basándote únicamente en la comprensión real demostrada.
-            Da retroalimentación clara, explica cualquier error sin regañar y ofrece un ejemplo cotidiano alternativo si le faltó precisión.
+            Califica en escala colombiana de 0.0 a 5.0 (umbral de aprobación: ${profile.passingGrade}) basándote únicamente en la comprensión conceptual y aplicación real demostrada.
+            Da retroalimentación empática, explica cualquier error sin regañar y ofrece una analogía o ejemplo cotidiano alternativo si le faltó precisión.
         """.trimIndent()
 
         return try {
@@ -548,13 +600,14 @@ class GeminiAiRepository {
             }
             val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
             val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
-            OpenAnswerGrade(
+            val rawGrade = OpenAnswerGrade(
                 understood = json.optBoolean("understood", score >= profile.passingGrade),
                 scoreOutOfFive = score,
                 feedback = json.optString("feedback", "Buen trabajo reflexionando sobre el concepto."),
                 improvementTip = json.optString("improvementTip", ""),
                 alternativeExample = json.optString("alternativeExample", "")
             )
+            AiResponseValidator.validateOpenAnswerGrade(rawGrade, profile.passingGrade)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -568,18 +621,22 @@ class GeminiAiRepository {
         pet: VirtualPet?,
         topic: LearningTopic
     ): AdaptiveMinigame {
-        val approach = LearningApproach.fromKey(profile.primaryApproach)
-        val petName = pet?.name ?: "Tu mascota"
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
+        val subjectKey = SubjectCurriculumCatalog.normalizeSubject(topic.subject)
+        val strategyForSubject = profile.subjectStrategyMap[subjectKey]?.let { PedagogicalStrategy.fromKey(it) }
+            ?: PedagogicalStrategy.fromKey(profile.primaryApproach)
+        val approach = strategyForSubject.mappedApproach
+        val petName = pet?.name ?: "Kiani"
+
         val prompt = """
-            Diseña un minijuego educativo corto y súper entretenido (4 rondas) para ${profile.nickname} (${profile.gradeLabel}, Colombia).
-            Tema académico integrado: "${topic.title}" (${topic.subject}).
-            Enfoque de aprendizaje del estudiante: ${approach.title} -> Modalidad sugerida: ${approach.minigameStyle}.
-            Mascota protagonista que acompaña al estudiante: $petName (etapa ${pet?.petStage?.label ?: "Bebé"}).
+            Diseña un minijuego educativo corto y súper entretenido (4 rondas) para $safeNick (${profile.gradeLabel}, Colombia) en Kiani.
+            Tema académico integrado: "${topic.title}" ($subjectKey).
+            Estrategia pedagógica activa para esta materia: ${strategyForSubject.displayName} (${approach.minigameStyle}).
+            Mascota mochi protagonista que acompaña al estudiante: $petName (etapa ${pet?.petStage?.label ?: "Bebé"}).
             
             Instrucciones:
-            - Integra el tema académico directamente en la aventura/acertijo/patrón/decisión del minijuego.
-            - Ejemplo: si estudia derechos fundamentales, crea una aventura donde $petName ayude a un ciudadano a proteger un derecho; si estudia matemáticas, integra desafíos numéricos en la misión.
-            - Cada ronda debe tener 3 o 4 opciones y correctOption DEBE coincidir textualmente con una de las opciones.
+            - Integra el tema académico directamente en la aventura, simulación, debate o acertijo del minijuego.
+            - Cada ronda debe tener 3 o 4 opciones distintas y correctOption DEBE coincidir textualmente con una de las opciones.
         """.trimIndent()
 
         return try {
@@ -594,22 +651,23 @@ class GeminiAiRepository {
                 val correct = r.optString("correctOption", opts.firstOrNull().orEmpty())
                 MinigameRound(
                     prompt = r.getString("prompt"),
-                    petActionCue = r.optString("petActionCue", "$petName te observa con entusiasmo."),
+                    petActionCue = r.optString("petActionCue", "$petName rebota con entusiasmo."),
                     options = opts,
                     correctOption = if (correct in opts) correct else opts.firstOrNull().orEmpty(),
                     feedbackWin = r.optString("feedbackWin", "¡Excelente jugada!"),
                     feedbackTryAgain = r.optString("feedbackTryAgain", "¡Casi! Revisa la pista y sigue adelante.")
                 )
             }
-            AdaptiveMinigame(
+            val rawGame = AdaptiveMinigame(
                 title = json.optString("title", "Misión con $petName"),
                 topicId = topic.id,
                 topicTitle = topic.title,
                 approachUsed = approach.key,
-                gameModeLabel = json.optString("gameModeLabel", approach.minigameStyle),
+                gameModeLabel = json.optString("gameModeLabel", strategyForSubject.displayName),
                 storyIntro = json.optString("storyIntro", "¡$petName necesita tu ayuda para superar este reto!"),
                 rounds = rounds
             )
+            AiResponseValidator.validateMinigame(rawGame)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -672,11 +730,12 @@ class GeminiAiRepository {
         topics: List<LearningTopic>,
         contextHint: String
     ): String {
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val topicsList = topics.take(4).joinToString(", ") { "${it.title} (${it.statusEnum.label})" }
             .ifBlank { "aún explorando primeros temas" }
         val memoriesText = pet.memories.takeLast(3).joinToString(" | ").ifBlank { "recién nacida" }
         val prompt = """
-            Eres ${pet.name}, la mascota virtual (etapa: ${pet.petStage.label}) de ${profile.nickname}, estudiante de ${profile.gradeLabel} en Colombia.
+            Eres ${pet.name}, la tierna mascota virtual inspirada en un mochi (etapa: ${pet.petStage.label}, estado emocional: ${pet.emotionalState}) de $safeNick, estudiante de ${profile.gradeLabel} en Colombia dentro de Kiani.
             Saldo actual: ${profile.eduCoins} EduCoins. Nivel: ${profile.level}. Racha: ${profile.streakDays} días.
             Temas estudiados: $topicsList.
             Recuerdos recientes: $memoriesText.
@@ -688,7 +747,7 @@ class GeminiAiRepository {
 
         return try {
             val response = withTimeout(AI_TIMEOUT_MS) {
-                tutorModel.generateContent(prompt)
+                petDialogueModel.generateContent(prompt)
             }
             response.text?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
                 ?: "¡Hoy es un gran día para aprender juntos!"
@@ -708,43 +767,49 @@ class GeminiAiRepository {
         userQuestion: String,
         topicContext: String
     ): Flow<String> = flow {
+        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
+        val safeQuestion = PrivacySanitizer.redactPersonalData(userQuestion)
         val approach = LearningApproach.fromKey(profile.primaryApproach)
         val topicsSummary = topics.take(6).joinToString("; ") {
-            "${it.title} (${it.statusEnum.label}, nota prom: ${it.averageGrade})"
+            "${it.title} (${it.subject}, ${it.statusEnum.label}, nota prom: ${it.averageGrade})"
         }.ifBlank { "Aún no ha creado temas" }
         val weakConcepts = evaluations.take(5).flatMap { it.weakConcepts }.distinct().take(6)
             .joinToString(", ").ifBlank { "Ninguna registrada" }
+        val subjectStrategies = if (profile.subjectStrategyMap.isEmpty()) {
+            approach.title
+        } else {
+            profile.subjectStrategyMap.entries.joinToString(", ") { "${it.key}: ${it.value}" }
+        }
 
         val systemInstruction = """
-            Eres el Tutor IA personal de ${profile.nickname} (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Menti.
-            Perfil de aprendizaje actual: ${approach.title} (${approach.description}).
-            Enfoques complementarios: ${profile.secondaryApproaches.joinToString(", ")}.
+            Eres el Tutor IA personal de $safeNick (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Kiani.
+            Estrategias activas por materia: $subjectStrategies.
             Temas en su ruta: $topicsSummary.
             Conceptos por reforzar: $weakConcepts.
             Tema seleccionado ahora: ${topicContext.ifBlank { "Consulta general" }}.
             
             Reglas pedagógicas obligatorias:
-            1. Usa el método socrático: orienta al estudiante paso a paso para que piense y resuelva por sí mismo en lugar de entregar solo la respuesta hecha.
-            2. Adapta tus explicaciones a su perfil (${approach.shortTitle}) y usa ejemplos cercanos a Colombia y al currículo de 10.° y 11.° (incluyendo rigor académico e ICFES cuando aplique).
-            3. Sé claro, breve, estructurado y empático. Si no entiende, reformula con una analogía diferente.
-            4. Jamás pidas datos personales ni juzgues errores.
+            1. Aplica método socrático, andamiaje ZDP (Vygotsky), aprendizaje significativo (Ausubel) y carga cognitiva equilibrada.
+            2. Guía paso a paso para que el estudiante razone en vez de dar solo la respuesta hecha.
+            3. Cubre cualquier materia académica (Derecho, Literatura, Lengua Castellana, Matemáticas, Álgebra, Español, Inglés, Japonés, Ciencias Naturales, Sociales o temas libres).
+            4. Jamás pidas datos personales, nunca penalices la lentitud ni juzgues errores.
         """.trimIndent()
 
         val recentHistory = history.takeLast(8).map { msg ->
             content(role = if (msg.sender == "model") "model" else "user") {
-                text(msg.text)
+                text(PrivacySanitizer.redactPersonalData(msg.text))
             }
         }
 
         val chat = tutorModel.startChat(
             history = listOf(
                 content("user") { text(systemInstruction) },
-                content("model") { text("¡Entendido! Acompañaré a ${profile.nickname} con claridad, ejemplos de Colombia y preguntas guía adaptadas a su estilo.") }
+                content("model") { text("¡Entendido! Acompañaré a $safeNick con claridad, preguntas socráticas y ejemplos adaptados a cada materia.") }
             ) + recentHistory
         )
 
         withTimeout(AI_TIMEOUT_MS) {
-            chat.sendMessageStream(userQuestion).collect { chunk ->
+            chat.sendMessageStream(safeQuestion).collect { chunk ->
                 val text = chunk.text.orEmpty()
                 if (text.isNotEmpty()) {
                     emit(text)
