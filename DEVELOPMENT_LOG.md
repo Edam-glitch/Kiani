@@ -327,3 +327,6 @@ Repositorio: `Edam-glitch/Kiani`
 ## Points — tienda, colecciones e historial
 - PetWorldScreen.kt: búsqueda, filtros de propiedad y saldo, objetivo local, confirmación de compra (catálogo legado). Historial usa DashboardData.transactions, filtros earn/spend, fecha, motivo, saldo posterior y paginación local de 20. No crea movimientos ni modifica saldo. Verificar tipos de gasto y unidades contra backend antes de migrar.
 - docs/catalog/mochi-collections-v3.json: diez colecciones, 56 IDs comprobados contra catálogo y precios sumados. Navegador Compose de vista previa sin compra V3; nombres duplicados en UI provisionalmente, sustituir por fuente versionada al integrar catálogo. Arte, ownership por colección, persistencia de objetivo por UID y compilación pendientes. No desplegado.
+
+## Mochi wardrobe
+- PetWorldScreen: legacy catalog wardrobe, category filters, local preview via VirtualPet.copy, explicit cancel/equip, ownership guard, no debit or persistence during preview. Existing renderer limits visual fidelity; decoration not rendered on body. New catalog hair/body/color/multiple accessory slots require technical model and assets. No compile or device test verified.
