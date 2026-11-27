@@ -97,6 +97,27 @@ jobs:
             echo ".env configured from GitHub Secret."
           fi
 
+      - name: Check Google Sign-In configuration and debug certificate
+        shell: bash
+        run: |
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:'
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          package = "com.aistudio.menti.kxrzpm"
+          clients = [c for c in config.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == package]
+          if not clients:
+              raise SystemExit("Firebase configuration is missing the Android package.")
+          if not any(o.get("client_type") == 3 and o.get("client_id") for c in clients for o in c.get("oauth_client", [])):
+              raise SystemExit("Firebase configuration is missing a Web OAuth client. Enable Google Sign-In and download the updated JSON.")
+          print("Firebase Android package and Web OAuth client are present; live authentication is not verified.")
+          PY
+          else
+            echo "::warning::Google Sign-In cannot be verified: Firebase configuration not provided."
+          fi
+
       - name: Verify bundled diagnostic bank
         shell: bash
         run: |
