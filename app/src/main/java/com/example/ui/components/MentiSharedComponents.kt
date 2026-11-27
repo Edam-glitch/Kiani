@@ -195,7 +195,8 @@ fun PetAvatarView(
     previewHairId: String? = null,
     previewEmoteId: String? = null,
     previewReplay: Int = 0,
-    previewScrub: Float? = null
+    previewScrub: Float? = null,
+    previewSpeed: Float = 1f
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -224,13 +225,13 @@ fun PetAvatarView(
     }
     val emoteTime = remember { Animatable(0f) }
     var emotePlaying by remember { mutableStateOf(false) }
-    LaunchedEffect(previewEmoteId, previewReplay, animateFloat, previewScrub != null) {
+    LaunchedEffect(previewEmoteId, previewReplay, animateFloat, previewScrub != null, previewSpeed) {
         emoteTime.snapTo(0f)
         val duration = MochiEmoteMotion.duration(previewEmoteId)
         if (animateFloat && previewScrub == null && duration > 0) {
             emotePlaying = true
             try {
-                emoteTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
+                emoteTime.animateTo(1f, tween((duration / previewSpeed.coerceIn(.25f, 2f)).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
             } finally { emotePlaying = false }
         }
     }
