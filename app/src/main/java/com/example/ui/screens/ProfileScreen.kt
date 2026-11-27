@@ -71,6 +71,11 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
+    var showBankLab by remember { mutableStateOf(false) }
+    if (showBankLab) {
+        DiagnosticBankLab(onClose = { showBankLab = false })
+        return
+    }
 
     var nickname by remember(profile.nickname) { mutableStateOf(profile.nickname) }
     var grade by remember(profile.grade) { mutableStateOf(profile.grade) }
@@ -101,6 +106,12 @@ fun ProfileScreen(
                 OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth().testTag("profile_open_progress")) {
                     Text("Ver mi progreso académico")
                 }
+            }
+        }
+
+        item {
+            OutlinedButton(onClick = { showBankLab = true }, modifier = Modifier.fillMaxWidth().testTag("profile_open_bank")) {
+                Text("Banco pedagógico · práctica")
             }
         }
 
