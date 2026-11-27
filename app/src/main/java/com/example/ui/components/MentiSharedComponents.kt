@@ -224,6 +224,31 @@ fun PetAvatarView(
     val wiggle = remember { Animatable(0f) }
     val pout = remember { Animatable(0f) }
     val wave = remember { Animatable(0f) }
+    val expression = remember { Animatable(0f) }
+    var activity by remember { mutableStateOf("idle") }
+    var previousPet by remember { mutableStateOf(pet) }
+    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness) {
+        val old = previousPet
+        previousPet = pet
+        if (old != null && pet != null && animateFloat) {
+            val next = when {
+                pet.giftCount > old.giftCount -> "gift"
+                pet.food > old.food -> "eat"
+                pet.energy > old.energy -> "sleep"
+                pet.happiness > old.happiness -> "play"
+                else -> "idle"
+            }
+            if (next != "idle") {
+                activity = next
+                try {
+                    expression.snapTo(0f)
+                    expression.animateTo(1f, tween(300))
+                    delay(1400)
+                    expression.animateTo(0f, tween(400))
+                } finally { activity = "idle" }
+            }
+        }
+    }
     LaunchedEffect(animateFloat, sleepy, delighted) {
         if (!animateFloat || sleepy || delighted) return@LaunchedEffect
         while (true) {
@@ -236,7 +261,7 @@ fun PetAvatarView(
         if (!animateFloat || sleepy || delighted) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
-            when (Random.nextInt(4)) {
+            when (Random.nextInt(9)) {
                 0 -> {
                     glance.animateTo(if (Random.nextBoolean()) 1f else -1f, tween(350))
                     delay(700)
@@ -252,10 +277,19 @@ fun PetAvatarView(
                     delay(900)
                     pout.animateTo(0f, tween(500))
                 }
-                else -> {
+                3 -> {
                     repeat(2) {
                         wave.animateTo(1f, tween(240))
                         wave.animateTo(0f, tween(240))
+                    }
+                }
+                else -> {
+                    if (activity == "idle") {
+                        activity = listOf("surprise", "grumpy", "drawing", "car", "coloring").random()
+                        expression.animateTo(1f, tween(450))
+                        delay(1800)
+                        expression.animateTo(0f, tween(450))
+                        activity = "idle"
                     }
                 }
             }
@@ -297,8 +331,8 @@ fun PetAvatarView(
             oval(Color(0xFFF5A8B7), 22f, 59f-lift, 12f, 6f)
             oval(Color(0xFFF5A8B7), 66f, 59f-lift, 12f, 6f)
             for (x in listOf(36f,64f)) {
-                val openness = if (sleepy) 0.12f else (1f - affection * 0.87f - blink.value * 0.95f).coerceIn(0.08f,1f)
-                oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f,13f*openness)
+                val openness = if (sleepy || activity == "sleep") 0.12f else (1f - affection * 0.87f - blink.value * 0.95f).coerceIn(0.08f,1f)
+                oval(ink,x-4.5f+glance.value*3f,50.5f-lift-6.5f*openness,9f + (if (activity == "surprise" || activity == "gift") expression.value*3f else 0f),13f*openness)
                 drawCircle(Color.White,1.8f*u*openness,pt(x-1.5f+glance.value*3f,50.5f-lift-3.5f*openness))
                 val eye = Path().apply {
                     moveTo((x-5f)*u,(53f-lift)*u)
@@ -306,11 +340,23 @@ fun PetAvatarView(
                 }
                 drawPath(eye,ink.copy(alpha=affection.coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
-            if (hungry && !delighted) oval(ink,46f,59f-lift,8f,9f)
+            if (activity == "grumpy") {
+                drawLine(ink,pt(29f,43f-lift),pt(42f,47f-lift),2f*u,StrokeCap.Round)
+                drawLine(ink,pt(58f,47f-lift),pt(71f,43f-lift),2f*u,StrokeCap.Round)
+            }
+            if (activity == "eat") {
+                oval(ink,44f,59f-lift,12f,3f+phase*9f)
+                oval(Color(0xFFF5A8B7),19f,58f-lift,14f+phase*4f,9f)
+                oval(Color(0xFFF5A8B7),65f,58f-lift,14f+phase*4f,9f)
+            } else if (activity == "surprise" || activity == "gift") {
+                oval(ink,45f,58f-lift,10f,12f*expression.value)
+            } else if (activity == "sleep") {
+                oval(ink,47f,60f-lift,6f,3f+phase*3f)
+            } else if (hungry && !delighted) oval(ink,46f,59f-lift,8f,9f)
             else {
                 val mouth = Path().apply {
                     moveTo(44f*u,(59f-lift)*u)
-                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-pout.value*13f-lift)*u,56f*u,(59f-lift)*u)
+                    quadraticBezierTo(50f*u,((if(happy) 70f else 62f)+affection*5f-pout.value*13f+(if(activity == "play") 8f*expression.value else if(activity == "grumpy") -15f*expression.value else 0f)-lift)*u,56f*u,(59f-lift)*u)
                 }
                 drawPath(mouth,ink,style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
@@ -327,6 +373,19 @@ fun PetAvatarView(
                 withTransform({ translate(0f,-affection*5f*u); scale(affection.coerceIn(0f,1.2f), affection.coerceIn(0f,1.2f), pivot=pt(50f,10f)) }) {
                     drawPath(heart, Color(0xFFF18BA8).copy(alpha=affection.coerceIn(0f,1f)))
                 }
+            }
+            if (activity == "drawing" || activity == "coloring") {
+                drawRect(Color.White, topLeft=pt(29f,68f), size=Size(42f*u,22f*u))
+                drawCircle(Color(0xFFFFD59E),4f*u,pt(58f,74f))
+                drawLine(Color(0xFF72C9A0),pt(34f,85f),pt(46f,74f),3f*u,StrokeCap.Round)
+                drawLine(Color(0xFF72C9A0),pt(46f,74f),pt(57f,85f),3f*u,StrokeCap.Round)
+                if (activity == "coloring") drawLine(Color(0xFF6750C9),pt(42f+phase*15f,82f),pt(53f+phase*15f,65f),3f*u,StrokeCap.Round)
+            }
+            if (activity == "car") {
+                oval(Color(0xFF6750C9),30f+phase*8f,74f,34f,13f)
+                oval(Color(0xFFBCEED9),38f+phase*8f,68f,18f,12f)
+                drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
+                drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
             if (!pet?.equippedOutfit.isNullOrBlank()) {
                 oval(Color(0xFF6750C9), 31f, 73f, 38f, 9f)
