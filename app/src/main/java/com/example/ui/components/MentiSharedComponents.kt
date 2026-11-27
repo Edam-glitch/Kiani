@@ -387,10 +387,23 @@ fun PetAvatarView(
                 drawOval(Brush.linearGradient(listOf(light, body, shade), start = pt(x,y), end = pt(x+w,y+h)), topLeft = pt(x,y), size = Size(w*u,h*u))
             }
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
-            plush(12f, 74f-lift*.25f, 24f, 13f)
-            plush(64f, 74f-lift*.25f, 24f, 13f)
-            plush(7f, 55f-lift-emote.leftArm*13f, 20f, 24f)
-            plush(73f, 55f-lift-maxOf(wave.value,emote.arm)*13f, 20f, 24f)
+            // Separate feet and arms: no longer teleport the hand upward as a rectangle.
+            withTransform({ rotate(-emote.lean*.13f, pivot=pt(28f,75f)) }) {
+                plush(12f, 74f-lift*.25f, 24f, 13f)
+            }
+            withTransform({ rotate(emote.lean*.13f, pivot=pt(72f,75f)) }) {
+                plush(64f, 74f-lift*.25f, 24f, 13f)
+            }
+            val leftArmRaise = emote.leftArm.coerceIn(0f,1f)
+            val rightArmRaise = maxOf(wave.value,emote.arm).coerceIn(0f,1f)
+            withTransform({ rotate(leftArmRaise*56f, pivot=pt(24f,56f-lift)) }) {
+                plush(7f, 55f-lift, 20f, 24f)
+                oval(Color.White.copy(alpha=.16f),10f,58f-lift,7f,12f)
+            }
+            withTransform({ rotate(-rightArmRaise*56f, pivot=pt(76f,56f-lift)) }) {
+                plush(73f, 55f-lift, 20f, 24f)
+                oval(Color.White.copy(alpha=.16f),77f,58f-lift,7f,12f)
+            }
             val silhouette = Path().apply {
                 moveTo(12f*u, 65f*u)
                 cubicTo(7f*u, (top+13f)*u, 25f*u, top*u, 50f*u, top*u)
@@ -407,8 +420,8 @@ fun PetAvatarView(
                 drawOval(Brush.radialGradient(listOf(Color(0xDDF49BAF), Color.Transparent), center = pt(x,61f-lift), radius = 9f*u), topLeft = pt(x-9f,55f-lift), size = Size(18f*u,12f*u))
             }
             for (x in listOf(36f,64f)) {
-                val openness = (1f-sleepBlend*.88f) * (if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f))
-                val eyeWidth = 9f + (if (activity == "surprise" || activity == "gift") face*3f else 0f)
+                val openness = (1f-sleepBlend*.88f) * (if (activity == "sleep") (1f-face*0.92f).coerceIn(0.08f,1f) else (1f - affection * 0.87f - blink.value * 0.95f - emote.blink*.90f - focus*0.45f - excitement*phase*0.5f).coerceIn(0.08f,1f))
+                val eyeWidth = 9f + emote.eyeWide*3f + (if (activity == "surprise" || activity == "gift") face*3f else 0f)
                 val eyeCenter = x + glance.value*2.4f
                 val eyeY = 50.5f-lift
                 drawOval(Brush.verticalGradient(listOf(Color(0xFF33253F),Color(0xFF71508C),Color(0xFFB28ACD)), startY=(eyeY-6.5f*openness)*u,endY=(eyeY+6.5f*openness)*u),topLeft=pt(eyeCenter-eyeWidth/2f,eyeY-6.5f*openness),size=Size(eyeWidth*u,13f*openness*u))
@@ -418,7 +431,7 @@ fun PetAvatarView(
                     moveTo((x-5f)*u,(53f-lift)*u)
                     quadraticBezierTo(x*u,(53f-10f*affection-lift)*u,(x+5f)*u,(53f-lift)*u)
                 }
-                drawPath(eye,ink.copy(alpha=maxOf(affection, sleepBlend, blink.value).coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
+                drawPath(eye,ink.copy(alpha=maxOf(affection, sleepBlend, blink.value, emote.blink).coerceIn(0f,1f)),style=Stroke(width=2.5f*u,cap=StrokeCap.Round))
             }
             if (activity == "surprise" || activity == "gift" || activity == "play") {
                 for (x in listOf(36f,64f)) {
@@ -433,30 +446,30 @@ fun PetAvatarView(
                 drawLine(ink,pt(29f,43f-lift),pt(42f,47f-lift),2f*u,StrokeCap.Round)
                 drawLine(ink,pt(58f,47f-lift),pt(71f,43f-lift),2f*u,StrokeCap.Round)
             }
-            val curve = 62f+8f*joyBlend+affection*5f-pout.value*13f+
+            val curve = 62f+8f*joyBlend+affection*5f+emote.smile*6f-pout.value*13f+
                 (if(activity == "play") 8f*face else if(activity == "grumpy") -15f*face else 0f)
-            val opening = mouthOpen * (if(activity == "eat") .45f+.55f*phase else 1f)
+            val opening = maxOf(mouthOpen,emote.mouth) * (if(activity == "eat") .45f+.55f*phase else 1f)
             val mouth = Path().apply {
                 moveTo((44f+opening*1.5f)*u,(59f-lift)*u)
                 quadraticBezierTo(50f*u,(curve-lift)*u,(56f-opening*1.5f)*u,(59f-lift)*u)
             }
             drawPath(mouth,ink.copy(alpha=(1f-opening).coerceIn(0f,1f)),style=Stroke(width=2f*u,cap=StrokeCap.Round))
             if (opening > .01f) {
-                oval(ink.copy(alpha=mouthOpen),45f,58f-lift,10f,12f*opening)
-                oval(Color(0xFFF18BA8).copy(alpha=mouthOpen),47f,58f-lift+7f*opening,6f,4f*opening)
+                oval(ink.copy(alpha=opening),45f,58f-lift,10f,12f*opening)
+                oval(Color(0xFFF18BA8).copy(alpha=opening),47f,58f-lift+7f*opening,6f,4f*opening)
             }
             if (pout.value > 0.01f) {
                 oval(Color(0xFFF5A8B7).copy(alpha=pout.value), 45f, 60f-lift, 10f, 5f)
             }
-            if (affection > 0.01f) {
+            if (affection > 0.01f || emote.heart > 0.01f) {
                 val heart = Path().apply {
                     moveTo(50f*u,19f*u)
                     cubicTo(30f*u,6f*u,45f*u,0f,50f*u,8f*u)
                     cubicTo(55f*u,0f,70f*u,6f*u,50f*u,19f*u)
                     close()
                 }
-                withTransform({ translate(0f,-affection*5f*u); scale(affection.coerceIn(0f,1.2f), affection.coerceIn(0f,1.2f), pivot=pt(50f,10f)) }) {
-                    drawPath(heart, Color(0xFFF18BA8).copy(alpha=affection.coerceIn(0f,1f)))
+                withTransform({ translate(0f,-maxOf(affection,emote.heart)*5f*u); scale(maxOf(affection,emote.heart).coerceIn(0f,1.2f), maxOf(affection,emote.heart).coerceIn(0f,1.2f), pivot=pt(50f,10f)) }) {
+                    drawPath(heart, Color(0xFFF18BA8).copy(alpha=maxOf(affection,emote.heart).coerceIn(0f,1f)))
                 }
             }
             if (activity == "drawing" || activity == "coloring") {
