@@ -264,14 +264,28 @@ class MentiViewModel(
 
     // --- ONBOARDING ---
 
+    private val _onboardingSaving = MutableStateFlow(false)
+    val onboardingSaving = _onboardingSaving.asStateFlow()
+    private val _onboardingError = MutableStateFlow<String?>(null)
+    val onboardingError = _onboardingError.asStateFlow()
+
     fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
+        if (!_onboardingSaving.compareAndSet(false, true)) return
+        _onboardingError.value = null
         viewModelScope.launch {
-            deduplicator.runExclusive("onboarding_save") {
+            try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _snackbarMessage.value = "No pudimos guardar tu perfil. Revisa tu conexión e inténtalo nuevamente."
+                    _onboardingError.value = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
                 }
                 onSaved(res.isSuccess)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _onboardingError.value = "No pudimos guardar tu perfil. Vuelve a intentarlo."
+                onSaved(false)
+            } finally {
+                _onboardingSaving.value = false
             }
         }
     }
