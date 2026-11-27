@@ -6,7 +6,20 @@ import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.math.floor
 
-internal data class EmotePose(val lift:Float=0f,val lean:Float=0f,val shift:Float=0f,val squash:Float=0f,val arm:Float=0f,val stretch:Float=0f,val leftArm:Float=0f)
+internal data class EmotePose(
+    val lift:Float=0f,
+    val lean:Float=0f,
+    val shift:Float=0f,
+    val squash:Float=0f,
+    val arm:Float=0f,
+    val stretch:Float=0f,
+    val leftArm:Float=0f,
+    val smile:Float=0f,
+    val blink:Float=0f,
+    val mouth:Float=0f,
+    val eyeWide:Float=0f,
+    val heart:Float=0f
+)
 private data class Clip(val duration:Int,val beats:Int,val height:Float,val angle:Float,val style:Int)
 private val clips=listOf(
     Clip(1800,2,3f,8f,1),
@@ -79,6 +92,36 @@ internal object MochiEmoteMotion {
         val lift=if(i==16)sin(PI*t).toFloat()*c.height else pulse*c.height
         val shift=when(i){27->wave*7f;28->sin(a/2).toFloat()*9f;25->wave*4f;6->wave*6f;else->if(c.style==1)wave*3f else 0f}
         val arm=when(i){0,10,15,22->pulse;19,24->0f;else->if(c.style>0)pulse*.7f else 0f}
-        return EmotePose(lift*envelope,lean*c.angle*envelope,shift*envelope,(anticipation+landing)*envelope,arm*envelope)
+        // Facial animation is keyed to the chosen action, not to a generic idle smile.
+        val smile = when(i) {
+            1, 4, 7, 9, 10, 11, 15, 21, 22, 26, 27, 28, 29 -> envelope
+            3 -> .8f*envelope
+            else -> 0f
+        }
+        val eyesClosed = when(i) {
+            10, 11, 13, 14, 19, 20, 24 -> envelope
+            else -> 0f
+        }
+        val openMouth = when(i) {
+            2, 11, 12, 20, 22 -> .75f*envelope
+            8 -> envelope
+            else -> 0f
+        }
+        val wideEyes = when(i) {
+            8, 12, 17, 22 -> .8f*envelope
+            else -> 0f
+        }
+        val hearts = if(i==3 || i==10) envelope else 0f
+        val leftArm = when(i) {
+            10, 15, 22 -> pulse*envelope
+            4, 5, 6, 7, 9, 25, 26, 27, 28, 29 -> ((1f-wave)*.4f)*envelope
+            else -> arm*envelope
+        }
+        return EmotePose(
+            lift=lift*envelope,lean=lean*c.angle*envelope,shift=shift*envelope,
+            squash=(anticipation+landing)*envelope,
+            arm=arm*envelope,leftArm=leftArm,
+            smile=smile,blink=eyesClosed,mouth=openMouth,eyeWide=wideEyes,heart=hearts
+        )
     }
 }
