@@ -272,9 +272,10 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted) {
+    LaunchedEffect(animateFloat, sleepy, delighted, previewEmoteId) {
         blink.snapTo(0f)
-        if (!animateFloat || sleepy || delighted) return@LaunchedEffect
+        // Playback and scrubbing must use only keyed expression tracks, not random blinks.
+        if (!animateFloat || sleepy || delighted || previewEmoteId != null) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(2400, 5200))
             blink.animateTo(1f, tween(100))
@@ -286,7 +287,7 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive) {
+    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive, previewEmoteId) {
         glance.snapTo(0f)
         wiggle.snapTo(0f)
         pout.snapTo(0f)
@@ -295,7 +296,7 @@ fun PetAvatarView(
         compression.snapTo(0f)
         idleActivity = "idle"
         idleExpression.snapTo(0f)
-        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewActive) return@LaunchedEffect
+        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewEmoteId != null || previewActive) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
             when (Random.nextInt(10)) {
