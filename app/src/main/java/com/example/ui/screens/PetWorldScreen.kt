@@ -74,6 +74,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -129,8 +130,8 @@ fun PetWorldScreen(
     val profile = data.profile ?: return
     val pet = data.pet ?: return
 
-    var currentRoom by remember { mutableStateOf(PetRoom.CASA) }
-    var selectedShopFilter by remember { mutableStateOf<ShopCategory?>(null) }
+    var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
+    var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
 
     Column(
         modifier = Modifier
@@ -915,7 +916,8 @@ private fun HabitacionRoomSection(
                 equippables.forEach { item ->
                     val equippedNow = pet.equippedSkin == item.catalogId ||
                         pet.equippedOutfit == item.catalogId ||
-                        pet.equippedDecor == item.catalogId
+                        pet.equippedDecor == item.catalogId ||
+                        pet.equippedAccessory == item.catalogId
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = if (equippedNow) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
