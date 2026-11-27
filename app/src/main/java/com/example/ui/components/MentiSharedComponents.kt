@@ -369,6 +369,7 @@ fun PetAvatarView(
             fun plush(x: Float, y: Float, w: Float, h: Float) {
                 drawOval(Brush.linearGradient(listOf(light, body, shade), start = pt(x,y), end = pt(x+w,y+h)), topLeft = pt(x,y), size = Size(w*u,h*u))
             }
+            drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
             plush(12f, 74f-lift*.25f, 24f, 13f)
             plush(64f, 74f-lift*.25f, 24f, 13f)
             plush(7f, 55f-lift, 20f, 24f)
@@ -456,6 +457,7 @@ fun PetAvatarView(
             drawMochiHair(previewHairId, u, top, (phase-.5f)*.5f + wiggle.value*.6f + hop.value*.4f)
             drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
+            drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,false)
             }
         }
     }
