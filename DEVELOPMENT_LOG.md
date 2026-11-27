@@ -314,3 +314,7 @@ Repositorio: `Edam-glitch/Kiani`
 
 ### Verificación de configuración Firebase
 - El propietario confirma haber actualizado GOOGLE_SERVICES_JSON_B64, añadido DEBUG_KEYSTORE_B64 y registrado las huellas SHA de desarrollo. El JSON actualizado contiene el cliente OAuth Android correspondiente y el cliente web. Nueva ejecución CI requerida para comprobar restauración de secretos, firma y compilación. Autenticación real y App Check aún pendientes de prueba física.
+
+## Points v2 — primera implementación visual
+- Nombre oficial Points (P), 100 unidades menores por Point. Catálogo docs/catalog/mochi-v2.json: 254 IDs únicos, slots corregidos de cara/cabeza/cuello/espalda y separación de voz y habla; sigue deshabilitado para producción.
+- PointsRewardPreview.kt: cálculo entero de recompensa, multiplicadores, repetición, hitos y formato. Solo presentación; no acredita saldo. Pendientes CI, pruebas, backend autoritativo, migración, reglas, integración y recursos. No cambiar EduCoinRewards aisladamente.
