@@ -232,7 +232,10 @@ class MentiViewModel(
 
     fun submitDiagnosticAnswer(option: DiagnosticOption) {
         val profile = currentData()?.profile ?: return
-        val question = _diagnosticState.value.currentQuestion ?: return
+        val state = _diagnosticState.value
+        if (state.loading || state.analyzing || state.completedAnalysis != null) return
+        val question = state.currentQuestion ?: return
+        if (state.answers.any { it.stepIndex == question.stepIndex }) return
         val record = DiagnosticAnswerRecord(
             stepIndex = question.stepIndex,
             categoryLabel = question.categoryLabel,
@@ -241,8 +244,8 @@ class MentiViewModel(
             approachTag = option.approachTag,
             solvedCorrectly = option.correctForMiniTask
         )
-        val updatedAnswers = _diagnosticState.value.answers + record
-        _diagnosticState.update { it.copy(answers = updatedAnswers) }
+        val updatedAnswers = state.answers + record
+        _diagnosticState.update { it.copy(answers = updatedAnswers, currentQuestion = null, loading = true) }
 
         if (updatedAnswers.size >= DIAGNOSTIC_TOTAL_STEPS) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, updatedAnswers)
