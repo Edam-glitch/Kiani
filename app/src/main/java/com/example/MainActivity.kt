@@ -47,6 +47,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,9 +67,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.model.EvaluationType
+import com.example.data.model.InventoryItem
+import com.example.data.model.LearningTopic
+import com.example.data.model.ShopItem
+import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
+import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.SessionRecoveryStore
+import com.example.data.preferences.ThemeMode
 import com.example.data.repository.GeminiAiRepository
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
@@ -87,18 +95,22 @@ import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
 import com.example.ui.screens.TutorScreen
 import com.example.ui.theme.MentiTheme
+import com.example.ui.viewmodel.DashboardData
+import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.MentiViewModel
+import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
+import com.example.ui.viewmodel.TutorUiState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
-private const val ROUTE_HOME = "home"
-private const val ROUTE_LEARN = "learn"
-private const val ROUTE_TUTOR = "tutor"
-private const val ROUTE_PROGRESS = "progress"
-private const val ROUTE_PROFILE = "profile"
+internal const val ROUTE_HOME = "home"
+internal const val ROUTE_LEARN = "learn"
+internal const val ROUTE_TUTOR = "tutor"
+internal const val ROUTE_PROGRESS = "progress"
+internal const val ROUTE_PROFILE = "profile"
 
 private enum class MainTab(
     val route: String,
@@ -192,8 +204,8 @@ private fun AuthenticatedMentiApp(
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var showPetWorld by remember { mutableStateOf(false) }
-    var retakingTest by remember { mutableStateOf(false) }
+    var showPetWorld by rememberSaveable { mutableStateOf(false) }
+    var retakingTest by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -284,218 +296,326 @@ private fun AuthenticatedMentiApp(
                 return
             }
 
-            // 4. Full-screen Active Overlays (Lesson Player, Adaptive Minigame, Pet World)
-            if (lessonState.loading || lessonState.lesson != null || lessonState.error != null || lessonState.outcome != null) {
+            // 4 & 5. Persistent 5-Tab Main Shell with Non-Destructive Full-Screen Overlays
+            KianiMainShell(
+                data = data,
+                pet = pet,
+                lessonState = lessonState,
+                minigameState = minigameState,
+                tutorState = tutorState,
+                accessibility = accessibility,
+                generatingTopics = generatingTopics,
+                petDialogueLoading = petDialogueLoading,
+                surpriseDismissed = surpriseDismissed,
+                showPetWorld = showPetWorld,
+                snackbarHostState = snackbarHostState,
+                onShowPetWorldChange = { showPetWorld = it },
+                onGenerateTopics = { input, onDone ->
+                    viewModel.generateLearningPathForTopics(input, onDone)
+                },
+                onRefreshPetDialogue = { hint -> viewModel.askPetToTalk(hint) },
+                onStartLesson = { topic, idx, type ->
+                    viewModel.startLessonOrAssessment(topic, idx, type)
+                },
+                onStartMinigame = { topic -> viewModel.startAdaptiveMinigame(topic) },
+                onDeleteTopic = { id -> viewModel.deleteTopic(id) },
+                onDismissEvolution = { viewModel.dismissEvolutionBanner() },
+                onPostponeSurprise = { viewModel.postponeSurpriseChallenge() },
+                onSelectTutorTopicContext = { viewModel.setTutorTopicContext(it) },
+                onSendTutorMessage = { viewModel.sendTutorMessage(it) },
+                onBeginLessonActivities = { viewModel.beginLessonActivities() },
+                onRequestLessonHint = { viewModel.requestLessonHint() },
+                onToggleAlternativeExample = { viewModel.toggleAlternativeExample() },
+                onEvaluateOpenAnswer = { viewModel.evaluateOpenActivityAnswer(it) },
+                onAdvanceLessonActivity = { right, scoreFrac, weak ->
+                    viewModel.advanceLessonActivity(right, scoreFrac, weak)
+                },
+                onCloseLesson = { viewModel.clearLessonSession() },
+                onAdvanceMinigameRound = { won -> viewModel.advanceMinigameRound(won) },
+                onCloseMinigame = { viewModel.clearMinigame() },
+                onCareForPet = { action, item -> viewModel.careForPet(action, item) },
+                onBuyShopItem = { item -> viewModel.buyShopItem(item) },
+                onEquipItem = { item -> viewModel.equipItem(item) },
+                onSetThemeMode = { mode -> scope.launch { a11yPrefs.setThemeMode(mode) } },
+                onSetHighContrast = { enabled -> scope.launch { a11yPrefs.setHighContrast(enabled) } },
+                onSetFontStyle = { style -> scope.launch { a11yPrefs.setFontStyle(style) } },
+                onSetFontScale = { scale -> scope.launch { a11yPrefs.setFontScale(scale) } },
+                onSetHaptics = { enabled -> scope.launch { a11yPrefs.setHapticsEnabled(enabled) } },
+                onSetAccentTheme = { theme -> scope.launch { a11yPrefs.setAccentTheme(theme) } },
+                onSaveProfileSettings = { nick, grade, goal, pass ->
+                    viewModel.updateSettings(nick, grade, goal, pass)
+                },
+                onRetakeTest = {
+                    retakingTest = true
+                    viewModel.startOrResumeDiagnosticTest(forceRestart = true)
+                },
+                onSignOut = {
+                    signOutUser(credentialManager, scope)
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Main authenticated 5-tab navigation shell.
+ * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame,
+ * PetWorld) so opening and closing an overlay never destroys tab selection or saved screen state.
+ */
+@Composable
+internal fun KianiMainShell(
+    data: DashboardData,
+    pet: VirtualPet,
+    lessonState: LessonSessionUiState,
+    minigameState: MinigameUiState,
+    tutorState: TutorUiState,
+    accessibility: AccessibilitySettings,
+    generatingTopics: Boolean,
+    petDialogueLoading: Boolean,
+    surpriseDismissed: Boolean,
+    showPetWorld: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onShowPetWorldChange: (Boolean) -> Unit,
+    onGenerateTopics: (String, () -> Unit) -> Unit,
+    onRefreshPetDialogue: (String) -> Unit,
+    onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
+    onStartMinigame: (LearningTopic) -> Unit,
+    onDeleteTopic: (String) -> Unit,
+    onDismissEvolution: () -> Unit,
+    onPostponeSurprise: () -> Unit,
+    onSelectTutorTopicContext: (String) -> Unit,
+    onSendTutorMessage: (String) -> Unit,
+    onBeginLessonActivities: () -> Unit,
+    onRequestLessonHint: () -> Unit,
+    onToggleAlternativeExample: () -> Unit,
+    onEvaluateOpenAnswer: (String) -> Unit,
+    onAdvanceLessonActivity: (Boolean, Double, String?) -> Unit,
+    onCloseLesson: () -> Unit,
+    onAdvanceMinigameRound: (Boolean) -> Unit,
+    onCloseMinigame: () -> Unit,
+    onCareForPet: (String, InventoryItem?) -> Unit,
+    onBuyShopItem: (ShopItem) -> Unit,
+    onEquipItem: (InventoryItem) -> Unit,
+    onSetThemeMode: (ThemeMode) -> Unit,
+    onSetHighContrast: (Boolean) -> Unit,
+    onSetFontStyle: (FontStyleOption) -> Unit,
+    onSetFontScale: (Float) -> Unit,
+    onSetHaptics: (Boolean) -> Unit,
+    onSetAccentTheme: (String) -> Unit,
+    onSaveProfileSettings: (String, String, Int, Double) -> Unit,
+    onRetakeTest: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val profile = data.profile ?: return
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(ROUTE_HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    val showLessonOverlay = lessonState.loading || lessonState.lesson != null ||
+        lessonState.error != null || lessonState.outcome != null
+    val showMinigameOverlay = !showLessonOverlay && (minigameState.loading || minigameState.game != null ||
+        minigameState.error != null || minigameState.outcome != null)
+    val showPetWorldOverlay = !showLessonOverlay && !showMinigameOverlay && showPetWorld
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useRail = maxWidth >= 680.dp
+
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useRail) {
+                        NavigationBar(
+                            windowInsets = WindowInsets.navigationBars,
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ) {
+                            MainTab.entries.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(tab.labelRes)) },
+                                    modifier = Modifier.testTag("nav_tab_${tab.route}")
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useRail) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ) {
+                            MainTab.entries.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(tab.labelRes)) },
+                                    modifier = Modifier.testTag("nav_rail_${tab.route}")
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = ROUTE_HOME,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .widthIn(max = 720.dp)
+                        ) {
+                            composable(ROUTE_HOME) {
+                                HomeScreen(
+                                    data = data,
+                                    generatingTopics = generatingTopics,
+                                    petDialogueLoading = petDialogueLoading,
+                                    surpriseDismissed = surpriseDismissed,
+                                    onGenerateTopics = { input ->
+                                        onGenerateTopics(input) {
+                                            navigateToTab(ROUTE_LEARN)
+                                        }
+                                    },
+                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
+                                    onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
+                                    onStartLesson = onStartLesson,
+                                    onStartMinigame = onStartMinigame,
+                                    onDismissEvolution = onDismissEvolution,
+                                    onPostponeSurprise = onPostponeSurprise
+                                )
+                            }
+
+                            composable(ROUTE_LEARN) {
+                                LearnScreen(
+                                    data = data,
+                                    onStartLesson = onStartLesson,
+                                    onStartMinigame = onStartMinigame,
+                                    onDeleteTopic = onDeleteTopic,
+                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                                )
+                            }
+
+                            composable(ROUTE_TUTOR) {
+                                TutorScreen(
+                                    data = data,
+                                    tutorState = tutorState,
+                                    onSelectTopicContext = onSelectTutorTopicContext,
+                                    onSendMessage = onSendTutorMessage
+                                )
+                            }
+
+                            composable(ROUTE_PROGRESS) {
+                                ProgressScreen(data = data)
+                            }
+
+                            composable(ROUTE_PROFILE) {
+                                ProfileScreen(
+                                    data = data,
+                                    accessibility = accessibility,
+                                    onSetThemeMode = onSetThemeMode,
+                                    onSetHighContrast = onSetHighContrast,
+                                    onSetFontStyle = onSetFontStyle,
+                                    onSetFontScale = onSetFontScale,
+                                    onSetHaptics = onSetHaptics,
+                                    onSetAccentTheme = onSetAccentTheme,
+                                    onSaveProfileSettings = onSaveProfileSettings,
+                                    onRetakeTest = onRetakeTest,
+                                    onSignOut = onSignOut
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
+        if (showLessonOverlay) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
                 LessonPlayerScreen(
                     state = lessonState,
                     pet = pet,
                     extraHintsAvailable = profile.extraHints,
                     passingGrade = profile.passingGrade,
                     hapticsEnabled = accessibility.hapticsEnabled,
-                    onBeginActivities = { viewModel.beginLessonActivities() },
-                    onRequestHint = { viewModel.requestLessonHint() },
-                    onToggleAlternativeExample = { viewModel.toggleAlternativeExample() },
-                    onEvaluateOpenAnswer = { viewModel.evaluateOpenActivityAnswer(it) },
-                    onAdvanceActivity = { right, scoreFrac, weak ->
-                        viewModel.advanceLessonActivity(right, scoreFrac, weak)
-                    },
-                    onClose = { viewModel.clearLessonSession() }
+                    onBeginActivities = onBeginLessonActivities,
+                    onRequestHint = onRequestLessonHint,
+                    onToggleAlternativeExample = onToggleAlternativeExample,
+                    onEvaluateOpenAnswer = onEvaluateOpenAnswer,
+                    onAdvanceActivity = onAdvanceLessonActivity,
+                    onClose = onCloseLesson
                 )
-                return
             }
-
-            if (minigameState.loading || minigameState.game != null || minigameState.error != null || minigameState.outcome != null) {
+        } else if (showMinigameOverlay) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
                 MinigameScreen(
                     state = minigameState,
                     pet = pet,
                     passingGrade = profile.passingGrade,
                     hapticsEnabled = accessibility.hapticsEnabled,
-                    onAdvanceRound = { won -> viewModel.advanceMinigameRound(won) },
-                    onClose = { viewModel.clearMinigame() }
+                    onAdvanceRound = onAdvanceMinigameRound,
+                    onClose = onCloseMinigame
                 )
-                return
             }
-
-            if (showPetWorld) {
+        } else if (showPetWorldOverlay) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
                 PetWorldScreen(
                     data = data,
                     petDialogueLoading = petDialogueLoading,
-                    onCareAction = { action, item -> viewModel.careForPet(action, item) },
-                    onAskPetToTalk = { hint -> viewModel.askPetToTalk(hint) },
-                    onBuyItem = { item -> viewModel.buyShopItem(item) },
-                    onEquipItem = { item -> viewModel.equipItem(item) },
+                    onCareAction = onCareForPet,
+                    onAskPetToTalk = onRefreshPetDialogue,
+                    onBuyItem = onBuyShopItem,
+                    onEquipItem = onEquipItem,
                     onLaunchMinigame = { topic ->
-                        showPetWorld = false
-                        viewModel.startAdaptiveMinigame(topic)
+                        onShowPetWorldChange(false)
+                        onStartMinigame(topic)
                     },
-                    onBack = { showPetWorld = false }
+                    onBack = { onShowPetWorldChange(false) }
                 )
-                return
-            }
-
-            // 5. Main Adaptive 5-Tab Shell (NavigationBar on Compact, NavigationRail on Expanded/Tablets)
-            val navController = rememberNavController()
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
-
-            fun navigateToTab(route: String) {
-                navController.navigate(route) {
-                    popUpTo(ROUTE_HOME) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
-
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val useRail = maxWidth >= 680.dp
-
-                Scaffold(
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                    bottomBar = {
-                        if (!useRail) {
-                            NavigationBar(
-                                windowInsets = WindowInsets.navigationBars,
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ) {
-                                MainTab.entries.forEach { tab ->
-                                    val selected = currentRoute == tab.route
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { navigateToTab(tab.route) },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
-                                        },
-                                        label = { Text(stringResource(tab.labelRes)) },
-                                        modifier = Modifier.testTag("nav_tab_${tab.route}")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                ) { innerPadding ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                    ) {
-                        if (useRail) {
-                            NavigationRail(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ) {
-                                MainTab.entries.forEach { tab ->
-                                    val selected = currentRoute == tab.route
-                                    NavigationRailItem(
-                                        selected = selected,
-                                        onClick = { navigateToTab(tab.route) },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
-                                        },
-                                        label = { Text(stringResource(tab.labelRes)) },
-                                        modifier = Modifier.testTag("nav_rail_${tab.route}")
-                                    )
-                                }
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter
-                        ) {
-                            NavHost(
-                                navController = navController,
-                                startDestination = ROUTE_HOME,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .widthIn(max = 720.dp)
-                            ) {
-                                composable(ROUTE_HOME) {
-                                    HomeScreen(
-                                        data = data,
-                                        generatingTopics = generatingTopics,
-                                        petDialogueLoading = petDialogueLoading,
-                                        surpriseDismissed = surpriseDismissed,
-                                        onGenerateTopics = { input ->
-                                            viewModel.generateLearningPathForTopics(input) {
-                                                navigateToTab(ROUTE_LEARN)
-                                            }
-                                        },
-                                        onOpenPetWorld = { showPetWorld = true },
-                                        onRefreshPetDialogue = { viewModel.askPetToTalk("Saludos desde la pantalla de inicio") },
-                                        onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
-                                        onStartLesson = { topic, idx, type ->
-                                            viewModel.startLessonOrAssessment(topic, idx, type)
-                                        },
-                                        onStartMinigame = { topic ->
-                                            viewModel.startAdaptiveMinigame(topic)
-                                        },
-                                        onDismissEvolution = { viewModel.dismissEvolutionBanner() },
-                                        onPostponeSurprise = { viewModel.postponeSurpriseChallenge() }
-                                    )
-                                }
-
-                                composable(ROUTE_LEARN) {
-                                    LearnScreen(
-                                        data = data,
-                                        onStartLesson = { topic, idx, type ->
-                                            viewModel.startLessonOrAssessment(topic, idx, type)
-                                        },
-                                        onStartMinigame = { topic ->
-                                            viewModel.startAdaptiveMinigame(topic)
-                                        },
-                                        onDeleteTopic = { id -> viewModel.deleteTopic(id) },
-                                        onOpenPetWorld = { showPetWorld = true },
-                                        onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
-                                    )
-                                }
-
-                                composable(ROUTE_TUTOR) {
-                                    TutorScreen(
-                                        data = data,
-                                        tutorState = tutorState,
-                                        onSelectTopicContext = { viewModel.setTutorTopicContext(it) },
-                                        onSendMessage = { viewModel.sendTutorMessage(it) }
-                                    )
-                                }
-
-                                composable(ROUTE_PROGRESS) {
-                                    ProgressScreen(data = data)
-                                }
-
-                                composable(ROUTE_PROFILE) {
-                                    ProfileScreen(
-                                        data = data,
-                                        accessibility = accessibility,
-                                        onSetThemeMode = { mode -> scope.launch { a11yPrefs.setThemeMode(mode) } },
-                                        onSetHighContrast = { enabled -> scope.launch { a11yPrefs.setHighContrast(enabled) } },
-                                        onSetFontStyle = { style -> scope.launch { a11yPrefs.setFontStyle(style) } },
-                                        onSetFontScale = { scale -> scope.launch { a11yPrefs.setFontScale(scale) } },
-                                        onSetHaptics = { enabled -> scope.launch { a11yPrefs.setHapticsEnabled(enabled) } },
-                                        onSetAccentTheme = { theme -> scope.launch { a11yPrefs.setAccentTheme(theme) } },
-                                        onSaveProfileSettings = { nick, grade, goal, pass ->
-                                            viewModel.updateSettings(nick, grade, goal, pass)
-                                        },
-                                        onRetakeTest = {
-                                            retakingTest = true
-                                            viewModel.startOrResumeDiagnosticTest(forceRestart = true)
-                                        },
-                                        onSignOut = {
-                                            signOutUser(credentialManager, scope)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }

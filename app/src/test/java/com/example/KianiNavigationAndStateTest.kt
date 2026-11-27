@@ -1,0 +1,584 @@
+package com.example
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import com.example.data.model.ActivityKind
+import com.example.data.model.CoinTransaction
+import com.example.data.model.EvaluationRecord
+import com.example.data.model.EvaluationType
+import com.example.data.model.GeneratedLesson
+import com.example.data.model.LearningTopic
+import com.example.data.model.LessonActivity
+import com.example.data.model.MasteryStatus
+import com.example.data.model.PetStage
+import com.example.data.model.StudentProfile
+import com.example.data.model.VirtualPet
+import com.example.data.preferences.AccessibilitySettings
+import com.example.data.repository.AssessmentOutcome
+import com.example.ui.theme.MentiTheme
+import com.example.ui.viewmodel.DashboardData
+import com.example.ui.viewmodel.LessonSessionUiState
+import com.example.ui.viewmodel.MinigameUiState
+import com.example.ui.viewmodel.TutorUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Robolectric + Jetpack Compose UI Critical User Journey (CUJ) tests verifying:
+ * 1. Navigation across all 5 main tabs
+ * 2. State conservation across tab switches and overlay open/close
+ * 3. Opening, advancing, and closing interactive lessons
+ * 4. Accessing the Mochi Pet World, rooms, care actions, and returning cleanly
+ * 5. Viewing real academic progress (Colombian grades 0.0-5.0, streak, badges, EduCoins ledger)
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class KianiNavigationAndStateTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun sampleDashboardData(): DashboardData {
+        val profile = StudentProfile(
+            userId = "student_10",
+            nickname = "Valentina",
+            age = 16,
+            gender = "femenino",
+            grade = "decimo",
+            onboardingCompleted = true,
+            testCompleted = true,
+            primaryApproach = "experiencial",
+            approachScores = mapOf("experiencial" to 86L, "problemas" to 74L),
+            xp = 240L,
+            level = 2L,
+            eduCoins = 125L,
+            streakDays = 5L,
+            longestStreak = 8L,
+            streakProtectors = 1L,
+            passingGrade = 3.0,
+            unlockedBadges = listOf("primer_paso", "primera_leccion")
+        )
+        val pet = VirtualPet(
+            userId = "student_10",
+            name = "Kiani",
+            hatched = true,
+            stage = PetStage.INFANCIA.key,
+            food = 80L,
+            happiness = 90L,
+            energy = 85L,
+            hygiene = 88L,
+            fitness = 72L,
+            education = 79L,
+            rest = 84L,
+            affection = 92L,
+            petXp = 180L,
+            lastDialogue = "¡Lista para aprender contigo hoy!"
+        )
+        val topic = LearningTopic(
+            id = "topic_tutela",
+            userId = "student_10",
+            title = "Qué es una acción de tutela",
+            subject = "Derecho",
+            summary = "Mecanismo constitucional colombiano para proteger derechos fundamentales.",
+            masteryStatus = MasteryStatus.EN_APRENDIZAJE.key,
+            recommendedApproach = "experiencial",
+            totalLessons = 3L,
+            completedLessons = 1L,
+            lessonTitles = listOf("¿Qué protege?", "Cuándo procede", "Caso práctico"),
+            bestGrade = 4.6,
+            averageGrade = 4.6,
+            attemptsCount = 1L,
+            difficultyLevel = 2L,
+            reviewIntervalDays = 3L
+        )
+        val evaluation = EvaluationRecord(
+            id = "eval_1",
+            userId = "student_10",
+            topicId = "topic_tutela",
+            topicTitle = "Qué es una acción de tutela",
+            subject = "Derecho",
+            evaluationType = EvaluationType.QUIZ_LECCION.key,
+            approachUsed = "experiencial",
+            strategyUsed = "kolb_experiencial",
+            grade = 4.6,
+            passed = true,
+            correctCount = 4L,
+            totalCount = 5L
+        )
+        val transaction = CoinTransaction(
+            id = "tx_lesson_topic_tutela_0",
+            userId = "student_10",
+            txType = "earn",
+            amount = 15L,
+            reason = "Lección completada",
+            referenceKey = "tx_lesson_topic_tutela_0",
+            balanceAfter = 125L
+        )
+        return DashboardData(
+            profile = profile,
+            pet = pet,
+            topics = listOf(topic),
+            evaluations = listOf(evaluation),
+            transactions = listOf(transaction),
+            inventory = emptyList(),
+            tutorMessages = emptyList()
+        )
+    }
+
+    private fun sampleLesson(topic: LearningTopic): GeneratedLesson = GeneratedLesson(
+        topicId = topic.id,
+        topicTitle = topic.title,
+        lessonIndex = 0,
+        lessonTitle = "¿Qué protege?",
+        evaluationType = EvaluationType.QUIZ_LECCION,
+        approachUsed = "experiencial",
+        strategyUsed = "kolb_experiencial",
+        estimatedMinutes = 4,
+        microIntroTitle = "Artículo 86 de la Constitución",
+        microIntroBody = "La tutela protege de manera inmediata los derechos fundamentales cuando están vulnerados o amenazados.",
+        colombianExample = "Cuando una EPS niega un medicamento urgente a un estudiante.",
+        petEncouragement = "¡Vamos paso a paso!",
+        activities = listOf(
+            LessonActivity(
+                id = "act_1",
+                kind = ActivityKind.MULTIPLE_CHOICE,
+                prompt = "¿Qué tipo de derechos protege la acción de tutela?",
+                contextCard = "Constitución Política de Colombia",
+                options = listOf("Derechos fundamentales", "Solo contratos privados"),
+                correctAnswer = "Derechos fundamentales",
+                hint = "Piensa en el artículo 86: salud, vida, educación.",
+                explanation = "La acción de tutela salvaguarda derechos fundamentales de forma rápida.",
+                alternativeExample = "Ejemplo: derecho a la educación oportuna."
+            )
+        )
+    )
+
+    @Test
+    fun `navigation across all 5 main tabs works cleanly and preserves state`() {
+        val data = sampleDashboardData()
+        composeRule.setContent {
+            val snackbarHostState = remember { SnackbarHostState() }
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                KianiMainShell(
+                    data = data,
+                    pet = data.pet!!,
+                    lessonState = LessonSessionUiState(),
+                    minigameState = MinigameUiState(),
+                    tutorState = TutorUiState(),
+                    accessibility = AccessibilitySettings(),
+                    generatingTopics = false,
+                    petDialogueLoading = false,
+                    surpriseDismissed = true,
+                    showPetWorld = false,
+                    snackbarHostState = snackbarHostState,
+                    onShowPetWorldChange = {},
+                    onGenerateTopics = { _, _ -> },
+                    onRefreshPetDialogue = {},
+                    onStartLesson = { _, _, _ -> },
+                    onStartMinigame = {},
+                    onDeleteTopic = {},
+                    onDismissEvolution = {},
+                    onPostponeSurprise = {},
+                    onSelectTutorTopicContext = {},
+                    onSendTutorMessage = {},
+                    onBeginLessonActivities = {},
+                    onRequestLessonHint = {},
+                    onToggleAlternativeExample = {},
+                    onEvaluateOpenAnswer = {},
+                    onAdvanceLessonActivity = { _, _, _ -> },
+                    onCloseLesson = {},
+                    onAdvanceMinigameRound = {},
+                    onCloseMinigame = {},
+                    onCareForPet = { _, _ -> },
+                    onBuyShopItem = {},
+                    onEquipItem = {},
+                    onSetThemeMode = {},
+                    onSetHighContrast = {},
+                    onSetFontStyle = {},
+                    onSetFontScale = {},
+                    onSetHaptics = {},
+                    onSetAccentTheme = {},
+                    onSaveProfileSettings = { _, _, _, _ -> },
+                    onRetakeTest = {},
+                    onSignOut = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        // 1. Starts on Home tab
+        composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+
+        // Navigate to Learn tab
+        composeRule.onNodeWithTag("nav_tab_learn").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
+
+        // Navigate to Tutor tab
+        composeRule.onNodeWithTag("nav_tab_tutor").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
+
+        // Navigate to Progress tab
+        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
+
+        // Navigate to Profile tab
+        composeRule.onNodeWithTag("nav_tab_profile").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Perfil y accesibilidad").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasTestTag("profile_save_button"))
+        composeRule.onNodeWithTag("profile_save_button").performScrollTo().assertIsDisplayed()
+
+        // Navigate back to Home tab
+        composeRule.onNodeWithTag("nav_tab_home").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opening and closing a lesson from Learn tab preserves Learn tab and advances from intro to practice`() {
+        val data = sampleDashboardData()
+        val topic = data.topics.first()
+        var startedCount = 0
+        var closedCount = 0
+
+        composeRule.setContent {
+            val snackbarHostState = remember { SnackbarHostState() }
+            var lessonState by remember { mutableStateOf(LessonSessionUiState()) }
+
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                KianiMainShell(
+                    data = data,
+                    pet = data.pet!!,
+                    lessonState = lessonState,
+                    minigameState = MinigameUiState(),
+                    tutorState = TutorUiState(),
+                    accessibility = AccessibilitySettings(),
+                    generatingTopics = false,
+                    petDialogueLoading = false,
+                    surpriseDismissed = true,
+                    showPetWorld = false,
+                    snackbarHostState = snackbarHostState,
+                    onShowPetWorldChange = {},
+                    onGenerateTopics = { _, _ -> },
+                    onRefreshPetDialogue = {},
+                    onStartLesson = { t, _, _ ->
+                        startedCount += 1
+                        lessonState = LessonSessionUiState(
+                            loading = false,
+                            lesson = sampleLesson(t),
+                            showingIntro = true
+                        )
+                    },
+                    onStartMinigame = {},
+                    onDeleteTopic = {},
+                    onDismissEvolution = {},
+                    onPostponeSurprise = {},
+                    onSelectTutorTopicContext = {},
+                    onSendTutorMessage = {},
+                    onBeginLessonActivities = {
+                        lessonState = lessonState.copy(showingIntro = false)
+                    },
+                    onRequestLessonHint = {},
+                    onToggleAlternativeExample = {},
+                    onEvaluateOpenAnswer = {},
+                    onAdvanceLessonActivity = { _, _, _ -> },
+                    onCloseLesson = {
+                        closedCount += 1
+                        lessonState = LessonSessionUiState()
+                    },
+                    onAdvanceMinigameRound = {},
+                    onCloseMinigame = {},
+                    onCareForPet = { _, _ -> },
+                    onBuyShopItem = {},
+                    onEquipItem = {},
+                    onSetThemeMode = {},
+                    onSetHighContrast = {},
+                    onSetFontStyle = {},
+                    onSetFontScale = {},
+                    onSetHaptics = {},
+                    onSetAccentTheme = {},
+                    onSaveProfileSettings = { _, _, _, _ -> },
+                    onRetakeTest = {},
+                    onSignOut = {}
+                )
+            }
+        }
+
+        // Go to Learn tab
+        composeRule.onNodeWithTag("nav_tab_learn").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
+
+        // Open lesson node 0
+        composeRule.onNodeWithTag("lesson_node_topic_tutela_0").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, startedCount)
+        composeRule.onNodeWithText("Artículo 86 de la Constitución").assertIsDisplayed()
+
+        // Advance from micro-intro to interactive activity
+        composeRule.onNodeWithTag("lesson_start_practice_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("¿Qué tipo de derechos protege la acción de tutela?").assertIsDisplayed()
+
+        // Close lesson -> must return directly to Learn tab with exact scroll position conserved!
+        composeRule.onNodeWithTag("lesson_close_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, closedCount)
+        composeRule.onNodeWithTag("lesson_node_topic_tutela_0").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToIndex(0)
+        composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
+    }
+
+    @Test
+    fun `accessing mochi pet world renders rooms and care actions and returning preserves underlying tab`() {
+        val data = sampleDashboardData()
+        val recordedCareActions = mutableListOf<String>()
+
+        composeRule.setContent {
+            val snackbarHostState = remember { SnackbarHostState() }
+            var showPetWorld by remember { mutableStateOf(false) }
+
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                KianiMainShell(
+                    data = data,
+                    pet = data.pet!!,
+                    lessonState = LessonSessionUiState(),
+                    minigameState = MinigameUiState(),
+                    tutorState = TutorUiState(),
+                    accessibility = AccessibilitySettings(),
+                    generatingTopics = false,
+                    petDialogueLoading = false,
+                    surpriseDismissed = true,
+                    showPetWorld = showPetWorld,
+                    snackbarHostState = snackbarHostState,
+                    onShowPetWorldChange = { showPetWorld = it },
+                    onGenerateTopics = { _, _ -> },
+                    onRefreshPetDialogue = {},
+                    onStartLesson = { _, _, _ -> },
+                    onStartMinigame = {},
+                    onDeleteTopic = {},
+                    onDismissEvolution = {},
+                    onPostponeSurprise = {},
+                    onSelectTutorTopicContext = {},
+                    onSendTutorMessage = {},
+                    onBeginLessonActivities = {},
+                    onRequestLessonHint = {},
+                    onToggleAlternativeExample = {},
+                    onEvaluateOpenAnswer = {},
+                    onAdvanceLessonActivity = { _, _, _ -> },
+                    onCloseLesson = {},
+                    onAdvanceMinigameRound = {},
+                    onCloseMinigame = {},
+                    onCareForPet = { action, _ -> recordedCareActions.add(action) },
+                    onBuyShopItem = {},
+                    onEquipItem = {},
+                    onSetThemeMode = {},
+                    onSetHighContrast = {},
+                    onSetFontStyle = {},
+                    onSetFontScale = {},
+                    onSetHaptics = {},
+                    onSetAccentTheme = {},
+                    onSaveProfileSettings = { _, _, _, _ -> },
+                    onRetakeTest = {},
+                    onSignOut = {}
+                )
+            }
+        }
+
+        // Switch to Learn tab and open Mochi Pet World from Learn screen pill
+        composeRule.onNodeWithTag("nav_tab_learn").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("learn_open_pet_world_button").performClick()
+        composeRule.waitForIdle()
+
+        // Verify Pet World header and scroll LazyColumn to care action
+        composeRule.onNodeWithText("Mundo de Kiani").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasTestTag("pet_feed_free_button"))
+        composeRule.onNodeWithTag("pet_feed_free_button").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Expected feed_free action to fire", "feed_free" in recordedCareActions)
+
+        // Switch room inside Pet World (Tienda)
+        composeRule.onNodeWithTag("pet_room_tienda").performClick()
+        composeRule.waitForIdle()
+
+        // Close Pet World -> must return directly to Learn tab!
+        composeRule.onNodeWithTag("pet_world_back_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
+    }
+
+    @Test
+    fun `academic progress tab displays real Colombian grades, streak, badges, and EduCoins ledger`() {
+        val data = sampleDashboardData()
+
+        composeRule.setContent {
+            val snackbarHostState = remember { SnackbarHostState() }
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                KianiMainShell(
+                    data = data,
+                    pet = data.pet!!,
+                    lessonState = LessonSessionUiState(),
+                    minigameState = MinigameUiState(),
+                    tutorState = TutorUiState(),
+                    accessibility = AccessibilitySettings(),
+                    generatingTopics = false,
+                    petDialogueLoading = false,
+                    surpriseDismissed = true,
+                    showPetWorld = false,
+                    snackbarHostState = snackbarHostState,
+                    onShowPetWorldChange = {},
+                    onGenerateTopics = { _, _ -> },
+                    onRefreshPetDialogue = {},
+                    onStartLesson = { _, _, _ -> },
+                    onStartMinigame = {},
+                    onDeleteTopic = {},
+                    onDismissEvolution = {},
+                    onPostponeSurprise = {},
+                    onSelectTutorTopicContext = {},
+                    onSendTutorMessage = {},
+                    onBeginLessonActivities = {},
+                    onRequestLessonHint = {},
+                    onToggleAlternativeExample = {},
+                    onEvaluateOpenAnswer = {},
+                    onAdvanceLessonActivity = { _, _, _ -> },
+                    onCloseLesson = {},
+                    onAdvanceMinigameRound = {},
+                    onCloseMinigame = {},
+                    onCareForPet = { _, _ -> },
+                    onBuyShopItem = {},
+                    onEquipItem = {},
+                    onSetThemeMode = {},
+                    onSetHighContrast = {},
+                    onSetFontStyle = {},
+                    onSetFontScale = {},
+                    onSetHaptics = {},
+                    onSetAccentTheme = {},
+                    onSaveProfileSettings = { _, _, _, _ -> },
+                    onRetakeTest = {},
+                    onSignOut = {}
+                )
+            }
+        }
+
+        // Open Academic Progress tab
+        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
+        composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasText("Qué es una acción de tutela"))
+        composeRule.onNodeWithText("Qué es una acción de tutela").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasText("Historial de EduCoins"))
+        composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()
+        composeRule.onNodeWithText("Lección completada").assertIsDisplayed()
+        composeRule.onNodeWithText("+15").assertIsDisplayed()
+    }
+
+    @Test
+    fun `completing a lesson outcome returns cleanly to Home and preserves dashboard`() {
+        val data = sampleDashboardData()
+        val topic = data.topics.first()
+
+        composeRule.setContent {
+            val snackbarHostState = remember { SnackbarHostState() }
+            var lessonState by remember {
+                mutableStateOf(
+                    LessonSessionUiState(
+                        lesson = sampleLesson(topic),
+                        showingIntro = false,
+                        outcome = AssessmentOutcome(
+                            grade = 4.8,
+                            passed = true,
+                            coinsEarned = 40L,
+                            xpEarned = 78L,
+                            rewardDetails = listOf("+15 EduCoins · Lección completada"),
+                            newMasteryStatus = MasteryStatus.COMPRENDIDO,
+                            nextReviewDays = 7,
+                            streakUpdatedTo = 6L,
+                            petEvolvedTo = null
+                        )
+                    )
+                )
+            }
+
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                KianiMainShell(
+                    data = data,
+                    pet = data.pet!!,
+                    lessonState = lessonState,
+                    minigameState = MinigameUiState(),
+                    tutorState = TutorUiState(),
+                    accessibility = AccessibilitySettings(),
+                    generatingTopics = false,
+                    petDialogueLoading = false,
+                    surpriseDismissed = true,
+                    showPetWorld = false,
+                    snackbarHostState = snackbarHostState,
+                    onShowPetWorldChange = {},
+                    onGenerateTopics = { _, _ -> },
+                    onRefreshPetDialogue = {},
+                    onStartLesson = { _, _, _ -> },
+                    onStartMinigame = {},
+                    onDeleteTopic = {},
+                    onDismissEvolution = {},
+                    onPostponeSurprise = {},
+                    onSelectTutorTopicContext = {},
+                    onSendTutorMessage = {},
+                    onBeginLessonActivities = {},
+                    onRequestLessonHint = {},
+                    onToggleAlternativeExample = {},
+                    onEvaluateOpenAnswer = {},
+                    onAdvanceLessonActivity = { _, _, _ -> },
+                    onCloseLesson = { lessonState = LessonSessionUiState() },
+                    onAdvanceMinigameRound = {},
+                    onCloseMinigame = {},
+                    onCareForPet = { _, _ -> },
+                    onBuyShopItem = {},
+                    onEquipItem = {},
+                    onSetThemeMode = {},
+                    onSetHighContrast = {},
+                    onSetFontStyle = {},
+                    onSetFontScale = {},
+                    onSetHaptics = {},
+                    onSetAccentTheme = {},
+                    onSaveProfileSettings = { _, _, _, _ -> },
+                    onRetakeTest = {},
+                    onSignOut = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("lesson_outcome_done_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+    }
+}

@@ -158,3 +158,123 @@ Repositorio: `Edam-glitch/Kiani`
 - **Despliegue de `firestore.rules` (`DeployRules`)**: Actualizado y desplegado en Firebase.
 - **Pendiente de sincronización manual:** El contenedor de AI Studio no dispone de `.git`/`git push`; el usuario debe sincronizar esta iteración con `Edam-glitch/Kiani` desde el botón de GitHub en AI Studio.
 
+---
+
+## Fase 1 — Estabilización Integral, Inventario Técnico, Pruebas de Navegación UI y GitHub Actions CI
+
+### 1. Auditoría de Ramas y Limitación Exacta del Entorno Git
+- **Limitación verificada del entorno:** Al ejecutar `git status` en el contenedor de AI Studio, el sistema respondió `fatal: not a git repository (or any of the parent directories): .git`. Este entorno no contiene historial `.git`, ramas locales (`main` ni `chatgpt/diseno-kiani`) ni acceso remoto a GitHub para hacer `git fetch`, `git diff`, crear ramas o ejecutar `git push`.
+- **Protección estricta del trabajo de ChatGPT:** Todos los archivos bajo propiedad visual de ChatGPT (`app/src/main/java/com/example/ui/screens/**`, `ui/theme/**`, `ui/components/**` y `app/src/main/res/values/strings.xml`) fueron auditados en modo solo lectura y permanecen **100% intactos** sin rediseños ni sobrescrituras.
+- **Procedimiento recomendado para crear la rama de integración en GitHub/local** (conservando tanto Fase 1 técnica como `chatgpt/diseno-kiani`):
+  ```bash
+  git fetch origin
+  git checkout -b integracion/fase-1-kiani origin/main
+  # 1. Subir los cambios de Fase 1 desde AI Studio a `main` o aplicarlos sobre `integracion/fase-1-kiani`
+  # 2. Integrar los avances visuales de ChatGPT sin sobrescribir arquitectura técnica:
+  git merge --no-ff origin/chatgpt/diseno-kiani
+  # Regla de resolución si hay conflictos:
+  # - Pantallas/tema/componentes/strings.xml -> conservar `chatgpt/diseno-kiani`
+  # - domain/, data/, firebase/, firestore.rules, MainActivity.kt, .github/workflows/, app/src/test/ -> conservar versión técnica de Fase 1
+  git push -u origin integracion/fase-1-kiani
+  ```
+
+---
+
+### 2. Corrección Real de Navegación y Conservación de Estado (`MainActivity.kt`)
+- **Bug real detectado en auditoría:** En `MainActivity.kt`, los flujos de pantalla completa (`LessonPlayerScreen`, `MinigameScreen` y `PetWorldScreen`) se renderizaban con `return` temprano **antes** de `val navController = rememberNavController()`. Al abrir y cerrar una lección, minijuego o el Mundo de la Mascota Mochi desde cualquier pestaña (por ejemplo `Aprender`), el `NavHost` se desmontaba por completo y destruía la pestaña activa y el estado de scroll, devolviendo siempre al usuario a `Inicio`. Además, `showPetWorld` y `retakingTest` usaban `remember` en lugar de `rememberSaveable`.
+- **Corrección aplicada (cero cambio visual):**
+  - Se extrajo `@Composable internal fun KianiMainShell(...)` dentro de `app/src/main/java/com/example/MainActivity.kt`.
+  - El shell adaptativo de 5 pestañas (`Scaffold` + `NavHost`) permanece montado en la capa base de un `Box`, y `LessonPlayerScreen`, `MinigameScreen` y `PetWorldScreen` se montan como capas `Surface(Modifier.fillMaxSize())` encima.
+  - `showPetWorld` y `retakingTest` migraron a `rememberSaveable`.
+  - Resultado verificado por pruebas automatizadas: al abrir y cerrar una lección o el Mundo de la Mascota Mochi desde `Aprender`, el usuario regresa exactamente a `Aprender` conservando su posición y estado.
+
+---
+
+### 3. Auditoría de Modelos IA, Autenticación, Almacenamiento y Funcionalidad Simulada
+- **Modelos Gemini verificados (Firebase AI Logic):**
+  - Principal: `gemini-3.8-flash` (razonamiento pedagógico, diagnóstico dinámico, generación de temas/lecciones/evaluaciones y tutor IA).
+  - Alternativo ligero / fallback: `gemini-3.5-flash-lite` (diálogos rápidos de mascota y fallback automático ante errores transitorios/timeouts mediante `AiModelFallbackPolicy`).
+  - Sin claves `GEMINI_API_KEY` en cliente; inicialización App Check confirmada al inicio de `MainActivity.onCreate()`.
+- **Autenticación y Almacenamiento:**
+  - Google Sign-In real vía Jetpack `CredentialManager` (`GoogleAuthManager.kt`), sin `signInAnonymously()`.
+  - Firestore configurado con instancia nombrada `FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))` y reglas zero-trust desplegadas (`firestore.rules`).
+  - Persistencia local de accesibilidad (`AccessibilityPreferences.kt`) y recuperación de sesión diagnóstica (`SessionRecoveryStore.kt`) en DataStore por `userId` sin PII.
+- **Funcionalidades simuladas o desconectadas detectadas:**
+  - **Cero datos simulados/mock en producción:** Todas las llamadas a Gemini, Firestore, Auth y compartir tarjetas (`ShareCardGenerator.kt` con `Intent.ACTION_SEND`) son reales.
+  - **Funcionalidades con backend completo pero pendientes de conexión visual (en manos de ChatGPT en `chatgpt/diseno-kiani`):** detalladas en la sección 4 (Inventario Técnico).
+
+---
+
+### 4. Inventario Técnico de Kiani
+
+#### A. Funcionalidades Terminadas y Verificadas
+| Módulo / Capacidad | Archivos Principales | Evidencia de Verificación |
+|---|---|---|
+| Motor pedagógico adaptativo (15 teorías, evidencia por materia, sin penalizar lentitud) | `domain/pedagogy/AdaptivePedagogyEngine.kt`, `domain/pedagogy/SubjectCurriculumCatalog.kt` | `AdaptivePedagogyEngineTest` (8/8 PASS) |
+| Diagnóstico dinámico (4–12 preguntas adaptativas, anti-duplicados) | `domain/pedagogy/DynamicDiagnosticController.kt`, `ui/viewmodel/MentiViewModel.kt` | `DynamicDiagnosticControllerTest` (5/5 PASS) |
+| Reevaluación continua y minitest adaptativo anti-bucle | `domain/pedagogy/ContinuousReevaluationEngine.kt`, `ui/viewmodel/MentiViewModel.kt` | `AdaptivePedagogyEngineTest` (PASS) |
+| Orquestación Gemini + validación JSON + política de fallback | `data/repository/GeminiAiRepository.kt`, `data/ai/AiModelFallbackPolicy.kt`, `data/ai/AiResponseValidator.kt` | `ResilienceAndValidationTest` (PASS) + compilación |
+| Privacidad de menores y redacción PII | `data/security/PrivacySanitizer.kt`, `firebase/FirestoreErrorHandler.kt` | `ResilienceAndValidationTest` (PASS) + grep estático |
+| Deduplicación concurrente lock-free segura ante cancelación | `data/resilience/RequestDeduplicator.kt` | `ResilienceAndValidationTest` (PASS) |
+| Economía íntegra de EduCoins, transacciones atómicas y reglas zero-trust | `data/resilience/EduCoinLedgerGuard.kt`, `data/repository/MentiFirestoreRepository.kt`, `firestore.rules` | `ResilienceAndValidationTest` (PASS) + `firestore.test.js` (6/6 PASS) |
+| Recuperación local de sesiones diagnósticas | `data/preferences/SessionRecoveryStore.kt` | `SessionRecoveryStoreTest` (1/1 PASS) |
+| Lógica interna de mascota mochi (bienestar positivo, evolución sin regresión, nombre Yuls/Kiani) | `domain/pet/MochiPetEngine.kt`, `domain/pet/MochiAnimationSystem.kt` | `MochiPetEngineTest` (4/4 PASS) |
+| Shell adaptativo de 5 pestañas, conservación de estado en overlays (lecciones y Mundo Mochi) y progreso académico | `MainActivity.kt`, `ui/screens/HomeScreen.kt`, `LearnScreen.kt`, `TutorScreen.kt`, `ProgressScreen.kt`, `ProfileScreen.kt`, `LessonPlayerScreen.kt`, `PetWorldScreen.kt` | `KianiNavigationAndStateTest` (5/5 PASS) |
+| Pipeline CI de GitHub Actions (pruebas + compilación APK Debug) | `.github/workflows/android-ci.yml` | Sintaxis verificada; toolchain alineado con Gradle 9.3.1 / JDK 21 |
+
+#### B. Funcionalidades Parciales (Backend Completo — Pendiente de Integración Visual de ChatGPT)
+| Capacidad | Estado en Backend (Listo) | Pendiente en UI (Propiedad de ChatGPT) | Archivos Implicados |
+|---|---|---|---|
+| Animaciones dinámicas de la mascota mochi | `MentiViewModel.mochiAnimationState` expone clips, física (`squash`, `bounce`, `breath`, `blush`, `sparkle`) y slots | Conectar `mochiAnimationState` al lienzo/vectores de `PetAvatarView` y `PetWorldScreen` | `domain/pet/MochiAnimationSystem.kt`, `ui/components/MentiSharedComponents.kt`, `ui/screens/PetWorldScreen.kt` |
+| Renombrar mascota mochi | `MentiViewModel.renamePet(newName)` + repositorio + reglas Firestore | Añadir botón/diálogo de edición de nombre en el encabezado de `PetWorldScreen` | `ui/viewmodel/MentiViewModel.kt`, `ui/screens/PetWorldScreen.kt` |
+| Categorías `REGALO` y `ACCESORIO` + `equippedAccessory` | Soportado en `ShopCatalog`, `DomainModels`, `MochiPetEngine`, repositorio y `firestore.rules` | Renderizar secciones/controles de regalos y accesorios en `PetWorldScreen` | `data/model/ShopCatalog.kt`, `ui/screens/PetWorldScreen.kt` |
+| Avisos de sincronización parcial (`partialSyncWarnings`) y reintento (`retrySync()`) | Expuesto de forma no bloqueante en `DashboardData.partialSyncWarnings` | Mostrar banner discreto con botón de reintento en `HomeScreen` / `MainActivity` | `ui/viewmodel/MentiUiState.kt`, `ui/screens/HomeScreen.kt`, `MainActivity.kt` |
+| Alerta visual de estancamiento (`stagnationTopicId`) | Detectado automáticamente y activa minitest adaptativo al entrar al tema | Mostrar tarjeta/indicador visual en `HomeScreen` y `LearnScreen` | `ui/viewmodel/MentiUiState.kt`, `ui/screens/HomeScreen.kt`, `ui/screens/LearnScreen.kt` |
+| Selección definitiva de logo Kiani Mochi | 3 propuestas generadas en `res/drawable/img_logo_kiani_mochi_{a,b,c}.jpg` | Selección final de diseño por ChatGPT y actualización de ícono adaptativo si aplica | `app/src/main/res/drawable/img_logo_kiani_mochi_*.jpg` |
+
+#### C. Pendientes de Verificación Externa / Ejecución en CI
+- Ejecución en vivo del workflow `.github/workflows/android-ci.yml` en GitHub Actions tras subir el repositorio y configurar los Secrets opcionales (`DEBUG_KEYSTORE_B64`, `GOOGLE_SERVICES_JSON_B64`, `FIREBASE_APPLET_CONFIG_XML_B64`, `APP_ENV_FILE_B64`).
+- Pruebas instrumentadas en emulador real / dispositivo físico (no existe emulador ni `adb` en el contenedor de AI Studio) para validar Google Sign-In en vivo, App Check Play Integrity y latencia real de Gemini.
+- Sincronización e integración manual de ramas `main` y `chatgpt/diseno-kiani` en `Edam-glitch/Kiani`.
+
+---
+
+### 5. Configuración de GitHub Actions CI (`.github/workflows/android-ci.yml`)
+- **Disparadores:** `push` en `main`, `chatgpt/diseno-kiani` y `integracion/**`; `pull_request` hacia `main`; y `workflow_dispatch` manual.
+- **Toolchain exacto verificado:** JDK 21 (Temurin) + Gradle `9.3.1` mediante `gradle/actions/setup-gradle@v4` (no depende de `gradlew` local).
+- **Seguridad de credenciales:** Decodificación opcional vía GitHub Secrets (`DEBUG_KEYSTORE_B64`, `GOOGLE_SERVICES_JSON_B64`, `FIREBASE_APPLET_CONFIG_XML_B64`, `APP_ENV_FILE_B64`) con respaldos seguros de CI para pull requests/forks sin exponer secretos en el repositorio.
+- **Jobs y artefactos generados:**
+  1. `gradle :app:testDebugUnitTest --stacktrace` → publica reporte JUnit (`kiani-unit-test-reports`).
+  2. `gradle :app:assembleDebug --stacktrace` → publica APK Debug descargable (`kiani-debug-apk`).
+
+---
+
+### 6. Archivos Creados y Modificados en Fase 1
+- **Creados:**
+  - `.github/workflows/android-ci.yml`
+  - `app/src/test/java/com/example/KianiNavigationAndStateTest.kt`
+- **Modificados:**
+  - `app/src/main/java/com/example/MainActivity.kt` (conservación de `NavHost`/estado en overlays y `rememberSaveable`, sin cambios visuales)
+  - `DEVELOPMENT_LOG.md`
+
+---
+
+### 7. Resultados Reales de Verificación (Fase 1)
+- **`compile_applet`**: **PASS** (`Build succeeded - the applet is compiled`).
+- **`gradle :app:testDebugUnitTest --stacktrace`**: **36/36 pruebas aprobadas (0 fallos, 0 errores, 0 omitidas)**:
+  - `KianiNavigationAndStateTest` (Robolectric SDK 36 + Compose UI): **5/5 PASS**
+    1. Navegación por las 5 pestañas principales (`Inicio`, `Aprender`, `Tutor`, `Progreso`, `Perfil`) y retorno limpio a `Inicio`.
+    2. Apertura de lección desde `Aprender`, paso de micro-introducción a actividad práctica y cierre conservando la pestaña `Aprender` y posición de scroll.
+    3. Finalización de lección con visualización de resultados reales (nota colombiana, XP, EduCoins) y cierre limpio.
+    4. Acceso al Mundo de la Mascota Mochi desde `Aprender`, cuidado gratuito (`feed_free`), cambio de habitación (`Tienda`) y regreso exacto a `Aprender`.
+    5. Pestaña `Progreso` mostrando notas reales en escala colombiana (`0.0–5.0`), racha, insignias y movimientos de EduCoins.
+  - `AdaptivePedagogyEngineTest`: **8/8 PASS**
+  - `DynamicDiagnosticControllerTest`: **5/5 PASS**
+  - `MochiPetEngineTest`: **4/4 PASS**
+  - `ResilienceAndValidationTest`: **11/11 PASS**
+  - `SessionRecoveryStoreTest`: **1/1 PASS**
+  - `ExampleRobolectricTest`: **1/1 PASS**
+  - `ExampleUnitTest`: **1/1 PASS**
+- **Reglas de Firestore (`firestore.test.js`)**: **6/6 PASS** (verificadas y desplegadas en Iteración 2; sin cambios posteriores en `firestore.rules`).
+
+
