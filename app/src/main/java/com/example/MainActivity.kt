@@ -365,6 +365,7 @@ private fun AuthenticatedMentiApp(
                     retakingTest = true
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
+                onRetrySync = { viewModel.retrySync() },
                 onSignOut = {
                     signOutUser(credentialManager, scope)
                 }
@@ -417,7 +418,8 @@ internal fun KianiMainShell(
     onSetAccentTheme: (String) -> Unit,
     onSaveProfileSettings: (String, String, Int, Double) -> Unit,
     onRetakeTest: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onRetrySync: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
@@ -532,7 +534,8 @@ internal fun KianiMainShell(
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
                                     onDismissEvolution = onDismissEvolution,
-                                    onPostponeSurprise = onPostponeSurprise
+                                    onPostponeSurprise = onPostponeSurprise,
+                                    onRetrySync = onRetrySync
                                 )
                             }
 
