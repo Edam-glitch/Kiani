@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
@@ -68,6 +70,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
+import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.GeminiAiRepository
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
@@ -98,6 +101,7 @@ private const val ROUTE_LEARN = "learn"
 private const val ROUTE_TUTOR = "tutor"
 private const val ROUTE_PROGRESS = "progress"
 private const val ROUTE_PROFILE = "profile"
+private const val ROUTE_PET = "pet"
 
 private enum class MainTab(
     val route: String,
@@ -107,8 +111,8 @@ private enum class MainTab(
 ) {
     HOME(ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     LEARN(ROUTE_LEARN, R.string.nav_learn, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    PET(ROUTE_PET, R.string.nav_pet, Icons.Rounded.Pets, Icons.Outlined.Pets),
     TUTOR(ROUTE_TUTOR, R.string.nav_tutor, Icons.Rounded.Psychology, Icons.Outlined.Psychology),
-    PROGRESS(ROUTE_PROGRESS, R.string.nav_progress, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
@@ -174,7 +178,8 @@ private fun AuthenticatedMentiApp(
                 MentiViewModel(
                     repository = MentiFirestoreRepository(db),
                     aiRepository = GeminiAiRepository(),
-                    currentUserId = currentUserId
+                    currentUserId = currentUserId,
+                    sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
                 )
             }
         }
@@ -190,7 +195,6 @@ private fun AuthenticatedMentiApp(
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var showPetWorld by remember { mutableStateOf(false) }
     var retakingTest by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -207,7 +211,7 @@ private fun AuthenticatedMentiApp(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Cargando tu espacio Menti...", style = MaterialTheme.typography.bodyLarge)
+                    Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -314,23 +318,6 @@ private fun AuthenticatedMentiApp(
                 return
             }
 
-            if (showPetWorld) {
-                PetWorldScreen(
-                    data = data,
-                    petDialogueLoading = petDialogueLoading,
-                    onCareAction = { action, item -> viewModel.careForPet(action, item) },
-                    onAskPetToTalk = { hint -> viewModel.askPetToTalk(hint) },
-                    onBuyItem = { item -> viewModel.buyShopItem(item) },
-                    onEquipItem = { item -> viewModel.equipItem(item) },
-                    onLaunchMinigame = { topic ->
-                        showPetWorld = false
-                        viewModel.startAdaptiveMinigame(topic)
-                    },
-                    onBack = { showPetWorld = false }
-                )
-                return
-            }
-
             // 5. Main Adaptive 5-Tab Shell (NavigationBar on Compact, NavigationRail on Expanded/Tablets)
             val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -426,7 +413,7 @@ private fun AuthenticatedMentiApp(
                                                 navigateToTab(ROUTE_LEARN)
                                             }
                                         },
-                                        onOpenPetWorld = { showPetWorld = true },
+                                        onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                         onRefreshPetDialogue = { viewModel.askPetToTalk("Saludos desde la pantalla de inicio") },
                                         onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                         onStartLesson = { topic, idx, type ->
@@ -450,10 +437,25 @@ private fun AuthenticatedMentiApp(
                                             viewModel.startAdaptiveMinigame(topic)
                                         },
                                         onDeleteTopic = { id -> viewModel.deleteTopic(id) },
-                                        onOpenPetWorld = { showPetWorld = true },
+                                        onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                         onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
                                     )
                                 }
+
+                                composable(ROUTE_PET) {
+                PetWorldScreen(
+                    data = data,
+                    petDialogueLoading = petDialogueLoading,
+                    onCareAction = { action, item -> viewModel.careForPet(action, item) },
+                    onAskPetToTalk = { hint -> viewModel.askPetToTalk(hint) },
+                    onBuyItem = { item -> viewModel.buyShopItem(item) },
+                    onEquipItem = { item -> viewModel.equipItem(item) },
+                    onLaunchMinigame = { topic ->
+                        viewModel.startAdaptiveMinigame(topic)
+                    },
+                    onBack = { navigateToTab(ROUTE_HOME) }
+                )
+            }
 
                                 composable(ROUTE_TUTOR) {
                                     TutorScreen(
