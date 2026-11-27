@@ -15,15 +15,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
@@ -111,6 +112,7 @@ internal const val ROUTE_LEARN = "learn"
 internal const val ROUTE_TUTOR = "tutor"
 internal const val ROUTE_PROGRESS = "progress"
 internal const val ROUTE_PROFILE = "profile"
+internal const val ROUTE_PET = "pet"
 
 private enum class MainTab(
     val route: String,
@@ -120,8 +122,8 @@ private enum class MainTab(
 ) {
     HOME(ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     LEARN(ROUTE_LEARN, R.string.nav_learn, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    PET(ROUTE_PET, R.string.nav_pet, Icons.Rounded.Pets, Icons.Outlined.Pets),
     TUTOR(ROUTE_TUTOR, R.string.nav_tutor, Icons.Rounded.Psychology, Icons.Outlined.Psychology),
-    PROGRESS(ROUTE_PROGRESS, R.string.nav_progress, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
@@ -204,7 +206,6 @@ private fun AuthenticatedMentiApp(
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var showPetWorld by rememberSaveable { mutableStateOf(false) }
     var retakingTest by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -221,7 +222,7 @@ private fun AuthenticatedMentiApp(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Cargando tu espacio Menti...", style = MaterialTheme.typography.bodyLarge)
+                    Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -307,9 +308,7 @@ private fun AuthenticatedMentiApp(
                 generatingTopics = generatingTopics,
                 petDialogueLoading = petDialogueLoading,
                 surpriseDismissed = surpriseDismissed,
-                showPetWorld = showPetWorld,
                 snackbarHostState = snackbarHostState,
-                onShowPetWorldChange = { showPetWorld = it },
                 onGenerateTopics = { input, onDone ->
                     viewModel.generateLearningPathForTopics(input, onDone)
                 },
@@ -359,8 +358,7 @@ private fun AuthenticatedMentiApp(
 
 /**
  * Main authenticated 5-tab navigation shell.
- * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame,
- * PetWorld) so opening and closing an overlay never destroys tab selection or saved screen state.
+ * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame) so opening and closing an overlay never destroys tab selection or saved screen state.
  */
 @Composable
 internal fun KianiMainShell(
@@ -373,9 +371,7 @@ internal fun KianiMainShell(
     generatingTopics: Boolean,
     petDialogueLoading: Boolean,
     surpriseDismissed: Boolean,
-    showPetWorld: Boolean,
     snackbarHostState: SnackbarHostState,
-    onShowPetWorldChange: (Boolean) -> Unit,
     onGenerateTopics: (String, () -> Unit) -> Unit,
     onRefreshPetDialogue: (String) -> Unit,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
@@ -411,7 +407,11 @@ internal fun KianiMainShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
+    var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigateToTab(route: String) {
+        val from = navController.currentDestination?.route ?: ROUTE_HOME
+        if (from == route) return
+        if (route == ROUTE_PET) petReturnRoute = from
         navController.navigate(route) {
             popUpTo(ROUTE_HOME) { saveState = true }
             launchSingleTop = true
@@ -423,7 +423,6 @@ internal fun KianiMainShell(
         lessonState.error != null || lessonState.outcome != null
     val showMinigameOverlay = !showLessonOverlay && (minigameState.loading || minigameState.game != null ||
         minigameState.error != null || minigameState.outcome != null)
-    val showPetWorldOverlay = !showLessonOverlay && !showMinigameOverlay && showPetWorld
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
@@ -440,7 +439,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -462,13 +461,14 @@ internal fun KianiMainShell(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
                 ) {
                     if (useRail) {
                         NavigationRail(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -509,7 +509,7 @@ internal fun KianiMainShell(
                                             navigateToTab(ROUTE_LEARN)
                                         }
                                     },
-                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onStartLesson = onStartLesson,
@@ -525,8 +525,21 @@ internal fun KianiMainShell(
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
                                     onDeleteTopic = onDeleteTopic,
-                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                                )
+                            }
+
+                            composable(ROUTE_PET) {
+                                PetWorldScreen(
+                                    data = data,
+                                    petDialogueLoading = petDialogueLoading,
+                                    onCareAction = onCareForPet,
+                                    onAskPetToTalk = onRefreshPetDialogue,
+                                    onBuyItem = onBuyShopItem,
+                                    onEquipItem = onEquipItem,
+                                    onLaunchMinigame = onStartMinigame,
+                                    onBack = { navigateToTab(petReturnRoute) }
                                 )
                             }
 
@@ -554,6 +567,7 @@ internal fun KianiMainShell(
                                     onSetHaptics = onSetHaptics,
                                     onSetAccentTheme = onSetAccentTheme,
                                     onSaveProfileSettings = onSaveProfileSettings,
+                                    onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
                                     onSignOut = onSignOut
                                 )
@@ -596,25 +610,6 @@ internal fun KianiMainShell(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     onAdvanceRound = onAdvanceMinigameRound,
                     onClose = onCloseMinigame
-                )
-            }
-        } else if (showPetWorldOverlay) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                PetWorldScreen(
-                    data = data,
-                    petDialogueLoading = petDialogueLoading,
-                    onCareAction = onCareForPet,
-                    onAskPetToTalk = onRefreshPetDialogue,
-                    onBuyItem = onBuyShopItem,
-                    onEquipItem = onEquipItem,
-                    onLaunchMinigame = { topic ->
-                        onShowPetWorldChange(false)
-                        onStartMinigame(topic)
-                    },
-                    onBack = { onShowPetWorldChange(false) }
                 )
             }
         }
