@@ -102,7 +102,7 @@ internal object MochiEmoteMotion {
             else -> 0f
         }
         val eyesClosed = when(i) {
-            10, 11, 13, 14, 19, 20, 24 -> envelope
+            10, 11, 13, 19, 20, 24 -> envelope
             else -> 0f
         }
         val openMouth = when(i) {
