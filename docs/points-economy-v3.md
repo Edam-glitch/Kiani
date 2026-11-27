@@ -49,3 +49,6 @@ Track approved attempts and best validated grade by UID and canonical competency
   ]
 }
 Gross theoretical balances, no spending, all days active, no repeated content. Not measured retention. Wallet must expose immutable ledger, reason, timestamp, balance, source ID and reward breakdown. Wishlist uses current balance and conservative estimates, never promises credit. Trusted backend transaction must atomically validate UID, evidence, canonical competency, history, daily cap and unique event ID; deny direct client wallet writes. Offline events pending until verified; retries return original receipt. Migrate legacy balances and historical units with version marker and reconciliation, preserve value. No payment SDK or real-money checkout. Acceptance: concurrent duplicate events, cross-user writes, forged difficulty/grade, boundary grades, repeat improvement, new topic, daily timezone, cap, milestone uniqueness, migration retry, purchase ownership, insufficient funds and refunds. Technical owner implements backend and security tests; UI preview not authority.
+
+## Pricing revision 3
+189 individually adjusted prices, 220 paid permanent items total ₱56,290 versus ₱157,790. Prior simulation total is historical. Vehicle prices retained. Catalog remains nonproduction until assets and authoritative purchase integration are verified.
