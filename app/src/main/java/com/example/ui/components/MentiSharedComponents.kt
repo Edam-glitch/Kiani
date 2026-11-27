@@ -383,6 +383,7 @@ fun PetAvatarView(
                 close()
             }
             drawPath(silhouette, Brush.radialGradient(listOf(light, body, shade), center = pt(34f,top+12f), radius = 72f*u))
+            drawMochiSkin(pet?.equippedSkin, silhouette, u, top, phase)
             drawPath(silhouette, lerp(shade, ink, .22f), style = Stroke(width = .65f*u))
             oval(Color.White.copy(alpha=.23f), 25f, top+6f, 22f, 7f)
             for (x in listOf(28f,72f)) {
