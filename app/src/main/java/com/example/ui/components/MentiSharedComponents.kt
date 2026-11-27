@@ -376,7 +376,7 @@ fun PetAvatarView(
             drawCircle(Color(0xFFB8A7FF), 4*u, pt(42f,45f-lift))
             drawCircle(Color(0xFFB8A7FF), 3*u, pt(59f,61f-lift))
         } else {
-            withTransform({ translate(left = emote.shift*u); rotate(emote.lean + wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f + (compression.value+emote.squash)*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f - (compression.value+emote.squash)*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
+            withTransform({ translate(left = emote.shift*u); rotate(emote.lean + wiggle.value * 8f + (if(activity == "play" || activity == "car") (phase-0.5f)*14f*expression.value else 0f), pivot = pt(50f,85f)); scale(1f - emote.stretch*.08f + (compression.value+emote.squash)*.09f - affection * 0.06f + (phase-.5f)*.025f, 1f + emote.stretch*.10f - (compression.value+emote.squash)*.10f + affection * 0.09f - (phase-.5f)*.025f, pivot = pt(50f,85f)) }) {
             val top = 25f-lift
             val face = expression.value.coerceIn(0f,1f)
             val excitement = if (activity == "gift" || activity == "play") face else 0f
@@ -389,7 +389,7 @@ fun PetAvatarView(
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
             plush(12f, 74f-lift*.25f, 24f, 13f)
             plush(64f, 74f-lift*.25f, 24f, 13f)
-            plush(7f, 55f-lift, 20f, 24f)
+            plush(7f, 55f-lift-emote.leftArm*13f, 20f, 24f)
             plush(73f, 55f-lift-maxOf(wave.value,emote.arm)*13f, 20f, 24f)
             val silhouette = Path().apply {
                 moveTo(12f*u, 65f*u)
