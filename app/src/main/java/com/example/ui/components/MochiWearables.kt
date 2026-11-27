@@ -33,14 +33,7 @@ internal fun DrawScope.drawMochiWearables(u: Float, lift: Float, outfit: String?
             quadraticBezierTo(50f*u,89f*u,24f*u,82f*u)
             quadraticBezierTo(12f*u,78f*u,18f*u,neck*u); close()
         }
-        shape(Brush.linearGradient(listOf(ivory,Color(0xFFC7B8D8)),start=p(17f,neck),end=p(34f,81f)),navy) {
-            moveTo(18f*u,neck*u); quadraticBezierTo(8f*u,(neck+2f)*u,10f*u,75f*u)
-            quadraticBezierTo(15f*u,81f*u,25f*u,77f*u); lineTo(28f*u,(neck+4f)*u); close()
-        }
-        shape(Brush.linearGradient(listOf(ivory,Color(0xFFC7B8D8)),start=p(72f,neck),end=p(90f,81f)),navy) {
-            moveTo(82f*u,neck*u); quadraticBezierTo(92f*u,(neck+2f)*u,90f*u,75f*u)
-            quadraticBezierTo(85f*u,81f*u,75f*u,77f*u); lineTo(72f*u,(neck+4f)*u); close()
-        }
+        // Varsity sleeves follow animated arm pivots in drawMochiSleeves().
         seam(50f,neck+8f,50f,85f,ivory,1.2f)
         seam(30f,77f,38f,79f,ivory,1.2f)
         seam(62f,79f,70f,77f,ivory,1.2f)
