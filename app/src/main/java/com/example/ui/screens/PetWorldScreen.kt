@@ -58,6 +58,9 @@ import androidx.compose.material.icons.rounded.Shower
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -169,7 +172,7 @@ fun PetWorldScreen(
             }
             StatPill(
                 icon = Icons.Rounded.MonetizationOn,
-                value = "${profile.eduCoins}",
+                value = "₱${profile.eduCoins}",
                 tint = MentiAmber,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer
             )
@@ -770,15 +773,45 @@ private fun TiendaRoomSection(
     onSelectCategory: (ShopCategory?) -> Unit,
     onBuy: (ShopItem) -> Unit
 ) {
+    var search by rememberSaveable { mutableStateOf("") }
+    var onlyOwned by rememberSaveable { mutableStateOf(false) }
+    var onlyAffordable by rememberSaveable { mutableStateOf(false) }
+    var wishId by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
+    val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
+    val confirmation = ShopCatalog.items.firstOrNull { it.catalogId == confirmId }
+    if (confirmation != null) {
+        val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
+        val eligible = eduCoins >= confirmation.price && (confirmation.consumable || !owned)
+        AlertDialog(
+            onDismissRequest = { confirmId = null },
+            title = { Text("Confirmar compra") },
+            text = { Text("${confirmation.name} · ₱${confirmation.price}. El saldo se actualizará cuando se confirme la operación.") },
+            confirmButton = { TextButton(enabled = eligible, onClick = { confirmId = null; onBuy(confirmation) }) { Text("Comprar") } },
+            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Cancelar") } }
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tienda EduCoins", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Tienda Points", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Gana EduCoins aprendiendo de verdad. Sin dinero real, sin cajas aleatorias y sin comprar calificaciones.",
+                    text = "Gana Points aprendiendo de verdad. Sin dinero real, sin cajas aleatorias y sin comprar calificaciones.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text("Saldo disponible: ₱$eduCoins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = onlyOwned, onClick = { onlyOwned = !onlyOwned }, label = { Text("Mis artículos") })
+                    FilterChip(selected = onlyAffordable, onClick = { onlyAffordable = !onlyAffordable }, label = { Text("A mi alcance") })
+                }
+                if (wish != null) {
+                    Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
+                    LinearProgressIndicator(progress = { if (wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
+                    Text("Te faltan ₱${(wish.price - eduCoins).coerceAtLeast(0L)}")
+                    TextButton(onClick = { wishId = null }) { Text("Quitar objetivo") }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -801,11 +834,13 @@ private fun TiendaRoomSection(
             }
         }
 
-        val filtered = if (selectedCategory == null) {
-            ShopCatalog.items
-        } else {
-            ShopCatalog.items.filter { it.category == selectedCategory }
+        val filtered = ShopCatalog.items.filter { item ->
+            (selectedCategory == null || item.category == selectedCategory) &&
+                (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
+                (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
+                (!onlyAffordable || eduCoins >= item.price)
         }
+        if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
 
         filtered.forEach { item ->
             val owned = inventory.firstOrNull { it.catalogId == item.catalogId }
@@ -824,15 +859,16 @@ private fun TiendaRoomSection(
                         Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(item.effectSummary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        if (!alreadyOwnedPermanent) TextButton(onClick = { wishId = item.catalogId }) { Text(if (wishId == item.catalogId) "Objetivo elegido" else "Guardar objetivo") }
                     }
                     Button(
-                        onClick = { onBuy(item) },
+                        onClick = { confirmId = item.catalogId },
                         enabled = canAfford && !alreadyOwnedPermanent,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.testTag("shop_buy_${item.catalogId}")
                     ) {
                         Text(
-                            text = if (alreadyOwnedPermanent) "Tuyo" else "${item.price}",
+                            text = if (alreadyOwnedPermanent) "Tuyo" else "₱${item.price}",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -899,7 +935,7 @@ private fun HabitacionRoomSection(
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Habitación y colección", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                text = "Personaliza la apariencia de ${pet.name} y equipa objetos comprados con tus EduCoins.",
+                text = "Personaliza la apariencia de ${pet.name} y equipa objetos comprados con tus Points.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
