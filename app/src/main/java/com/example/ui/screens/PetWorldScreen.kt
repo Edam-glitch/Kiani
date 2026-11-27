@@ -254,11 +254,10 @@ fun PetWorldScreen(
                         topics = data.topics,
                         onLaunchMinigame = onLaunchMinigame
                     )
-                    PetRoom.HABITACION -> HabitacionRoomSection(
-                        pet = pet,
-                        inventory = data.inventory,
-                        onEquip = onEquipItem
-                    )
+                    PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        HabitacionRoomSection(pet = pet, inventory = data.inventory, onEquip = onEquipItem)
+                        MochiAnimationPreviewLab(pet = pet)
+                    }
                 }
             }
 
@@ -989,6 +988,59 @@ private fun HabitacionRoomSection(
                 if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }
             Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** Local-only playback lab. Never grants, buys, or equips emotes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MochiAnimationPreviewLab(pet: VirtualPet) {
+    val titles = listOf("Saludo", "Sonrisa", "Sacar lengua", "Corazones", "Baile gracioso", "Baile robot", "Breakdance", "Baile futurista", "Transformación legendaria", "Baile de constancia", "Abrazo", "Risa", "Sorpresa", "Timidez", "Guiño", "Aplauso", "Salto", "Giro", "Reverencia", "Siesta", "Bostezo", "Confeti", "Victoria", "Dibujo", "Meditación", "Baile lunar", "Baile disco", "Baile salsa", "Baile cumbia", "Baile estelar")
+    var selected by rememberSaveable(pet.userId) { mutableStateOf(0) }
+    var replay by rememberSaveable(pet.userId) { mutableStateOf(0) }
+    val emoteId = "v2_emote_" + (selected + 1).toString().padStart(2, '0')
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Laboratorio de animaciones", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Vista de desarrollo: no compra ni desbloquea emotes. Los movimientos aún requieren revisión artística.", style = MaterialTheme.typography.bodySmall)
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PetAvatarView(
+                    pet = pet,
+                    size = 210.dp,
+                    previewEmoteId = emoteId,
+                    previewReplay = replay,
+                    modifier = Modifier.testTag("mochi_emote_preview")
+                )
+            }
+            Text(titles[selected], style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { selected = (selected + titles.size - 1) % titles.size; replay++ },
+                    modifier = Modifier.testTag("emote_previous")
+                ) { Text("Anterior") }
+                Button(onClick = { replay++ }, modifier = Modifier.testTag("emote_replay")) {
+                    Text("Reproducir")
+                }
+                OutlinedButton(
+                    onClick = { selected = (selected + 1) % titles.size; replay++ },
+                    modifier = Modifier.testTag("emote_next")
+                ) { Text("Siguiente") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                titles.forEachIndexed { index, name ->
+                    FilterChip(
+                        selected = selected == index,
+                        onClick = { selected = index; replay++ },
+                        label = { Text(name) },
+                        modifier = Modifier.testTag("emote_select_${index + 1}")
+                    )
+                }
+            }
         }
     }
 }
