@@ -54,6 +54,18 @@ private val garments = listOf(
     Garment("robe", Color(0xFFD9D7F5), Color(0xFFF5D58A), "moon")
 )
 
+/** Match the articulated arms to the actual outfit material. */
+internal fun mochiSleevePalette(id: String?): Pair<Color,Color>? {
+    if (id == "ropa_basica" || id == "v2_ropa_04") {
+        return Color(0xFFFFF3D9) to Color(0xFF51428D)
+    }
+    val index = id?.takeIf { it.startsWith("v2_ropa_") }
+        ?.substringAfterLast('_')?.toIntOrNull()?.minus(1) ?: return null
+    val g = garments.getOrNull(index) ?: return null
+    if (g.cut !in setOf("tee","sleep","hood","jacket","coat","armor","robe")) return null
+    return g.fabric to g.trim
+}
+
 /** Procedural wardrobe draft: distinct palettes, cuts and motifs; not final asset QA. */
 internal fun DrawScope.drawCatalogGarment(id: String?, u: Float, lift: Float, motion: Float) {
     val index = id?.takeIf { it.startsWith("v2_ropa_") }?.substringAfterLast('_')?.toIntOrNull()?.minus(1) ?: return
@@ -79,16 +91,7 @@ internal fun DrawScope.drawCatalogGarment(id: String?, u: Float, lift: Float, mo
         quadraticBezierTo(50f*u,91f*u,(22f-wide+sway)*u,hem*u)
         quadraticBezierTo((13f-wide+sway)*u,78f*u,19f*u,neck*u);close()
     }
-    if(g.cut in listOf("coat","jacket","hood","armor","sleep","tee")) {
-        for(side in listOf(-1f,1f)) {
-            val x=50f+side*30f
-            piece {
-                moveTo(x*u,neck*u);quadraticBezierTo((x+side*14f)*u,(neck+2f)*u,(x+side*10f)*u,77f*u)
-                quadraticBezierTo(x*u,82f*u,(x-side*5f)*u,76f*u);close()
-            }
-            line(x-side*2f,76f,x+side*8f,77f,g.trim,1.5f)
-        }
-    }
+    // The articulated avatar rig now draws sleeves at the real arm pivots.
     when(g.cut) {
         "jacket","coat" -> { line(50f,neck+9f,50f,86f);line(28f,77f,39f,79f);line(61f,79f,72f,77f) }
         "robe" -> {line(29f,neck+3f,57f,83f,g.trim,2f);line(72f,neck+3f,43f,83f,g.trim,2f)}
