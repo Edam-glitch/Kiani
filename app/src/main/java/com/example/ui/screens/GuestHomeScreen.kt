@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopCategory
+import com.example.data.model.ShopItem
+import kotlinx.coroutines.launch
 import com.example.data.preferences.LocalMochiActions
 import com.example.data.preferences.LocalDailyKoins
 import com.example.domain.pet.MochiLocalDialogue
@@ -51,12 +53,15 @@ internal fun GuestHomeScreen(
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
     onUseHint: (() -> Boolean)? = null,
+    onPurchase: ((ShopItem) -> String)? = null,
     profileSettings: @Composable () -> Unit = {}
 ) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: ROUTE_HOME
     val snackbar = remember { SnackbarHostState() }
+    val purchaseScope = rememberCoroutineScope()
+    val currentPurchase by rememberUpdatedState(onPurchase)
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
     val currentProgress by rememberUpdatedState(progress)
     val currentChange by rememberUpdatedState(onChange)
@@ -77,7 +82,15 @@ internal fun GuestHomeScreen(
     KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
         KianiRouteHost(nav) { destination ->
             GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings,
-                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) })
+                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) },
+                onBuy = { item ->
+                    val handler = currentPurchase
+                    if (handler == null) currentChange { LocalMochiActions.buy(it,item.catalogId) }
+                    else {
+                        val result = handler(item)
+                        purchaseScope.launch { snackbar.showSnackbar(result) }
+                    }
+                })
         }
     }
     }
@@ -111,7 +124,8 @@ private fun GuestDestination(
     navigate: (String) -> Unit,
     profileSettings: @Composable () -> Unit,
     onOpenLesson: (String) -> Unit,
-    onPetBack: () -> Unit
+    onPetBack: () -> Unit,
+    onBuy: (ShopItem) -> Unit
 ) {
     if (route == ROUTE_PET) {
         SharedMochiWorld(
@@ -125,7 +139,7 @@ private fun GuestDestination(
                 if (cared == state) state else cared.earnDaily(LocalDailyKoins.CARE, LocalDailyKoins.today(now))
             } },
             onAskPetToTalk = { room -> onChange { state -> state.copy(mochi = state.mochi.copy(dialogue = MochiLocalDialogue.answer(room, state.food.toLong(), state.mochi.energy, state.completed.size.toLong(), state.mochi.dialogue))) } },
-            onBuyItem = { item -> onChange { LocalMochiActions.buy(it, item.catalogId) } },
+            onBuyItem = onBuy,
             onEquipItem = { item -> onChange { state ->
                 if (LocalMochiActions.inventory(state).none { it.catalogId == item.catalogId }) state
                 else if (item.category == ShopCategory.DECORACION.key) state.copy(mochi = state.mochi.copy(decor = item.catalogId))
