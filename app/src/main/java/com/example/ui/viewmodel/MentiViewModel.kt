@@ -1082,7 +1082,9 @@ class MentiViewModel(
         viewModelScope.launch {
             deduplicator.runExclusive("tutor_send") {
                 _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-                repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
+                // Firestore acknowledges writes only when connected. Queue persistence independently
+                // so a locally available tutor can answer even while the network is offline.
+                viewModelScope.launch { repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile) }
 
                 val accumulated = StringBuilder()
                 try {
@@ -1099,7 +1101,7 @@ class MentiViewModel(
                     }
                     val finalReply = accumulated.toString().trim()
                     if (finalReply.isNotBlank()) {
-                        repository.saveTutorMessage("model", finalReply, topicCtx)
+                        viewModelScope.launch { repository.saveTutorMessage("model", finalReply, topicCtx) }
                         _tutorState.update { it.copy(streaming = false, streamingReply = "") }
                     } else {
                         _tutorState.update {
@@ -1108,14 +1110,14 @@ class MentiViewModel(
                     }
                 } catch (e: TimeoutCancellationException) {
                     _tutorState.update {
-                        it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
+                        it.copy(streaming = false, streamingReply = "", error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Tutor streaming failed", e)
                     _tutorState.update {
-                        it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
+                        it.copy(streaming = false, streamingReply = "", error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
                     }
                 }
             }
