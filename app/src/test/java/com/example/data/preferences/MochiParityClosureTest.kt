@@ -46,18 +46,29 @@ class MochiParityClosureTest {
         guest.reset().getOrThrow()
         google.reset().getOrThrow()
         try {
-            LocalArcadeAchievements.GOALS.forEach { game ->
-                guest.save(game,JSONObject().put("sample",game)).getOrThrow()
-                assertEquals(game,guest.load(game).getOrThrow()?.getString("sample"))
+            val deck = org.json.JSONArray((0..5).flatMap { listOf(it,it) })
+            val memory = JSONObject().put("deck",deck).put("matched",0)
+            val states = mapOf(
+                "memory" to memory,
+                "pattern" to JSONObject().put("index",0).put("correct",0),
+                "logic" to JSONObject().put("index",0).put("correct",0),
+                "color_sort" to JSONObject().put("level",0).put("board","0101|1010||").put("moves",0),
+                "expedition" to JSONObject().put("stage",0).put("run",org.json.JSONArray(listOf(0,3)))
+            )
+            assertEquals(LocalArcadeAchievements.GOALS,states.keys)
+            states.forEach { (game,state) ->
+                guest.save(game,state).getOrThrow()
+                assertEquals(state.toString(),guest.load(game).getOrThrow()?.toString())
                 assertNull(google.load(game).getOrThrow())
             }
             assertTrue(guest.save("../invalid",JSONObject()).isFailure)
-            assertTrue(guest.save("memory",JSONObject().put("oversized","x".repeat(9000))).isFailure)
-            assertEquals("memory",guest.load("memory").getOrThrow()?.getString("sample"))
-            google.save("memory",JSONObject().put("sample","account")).getOrThrow()
+            assertTrue(guest.save("memory",JSONObject(memory.toString()).put("oversized","x".repeat(9000))).isFailure)
+            assertTrue(guest.save("memory",JSONObject(memory.toString()).put("matched",1)).isFailure)
+            assertEquals(memory.toString(),guest.load("memory").getOrThrow()?.toString())
+            google.save("memory",JSONObject(memory.toString()).put("matched",3)).getOrThrow()
             guest.reset().getOrThrow()
             assertNull(guest.load("memory").getOrThrow())
-            assertEquals("account",google.load("memory").getOrThrow()?.getString("sample"))
+            assertEquals(3,google.load("memory").getOrThrow()?.getInt("matched"))
         } finally { guest.reset().getOrThrow(); google.reset().getOrThrow() }
     }
 }
