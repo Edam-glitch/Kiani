@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.GuestHomeScreen
 import com.example.ui.theme.MentiTheme
 import org.junit.Rule
@@ -21,7 +22,7 @@ class GuestNavigationParityTest {
 
     @Test fun guestUsesSameFiveTabsAndPreservesLearningSubtab() {
         composeRule.setContent {
-            MentiTheme {
+            MentiTheme(accessibility = AccessibilitySettings()) {
                 GuestHomeScreen(progress = GuestProgress(active = true),
                     onChange = {}, onExit = {}, onReset = {}, error = null)
             }
