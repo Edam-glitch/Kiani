@@ -1,0 +1,160 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+
+@Composable
+internal fun MochiArcadeSection(lessons: Long, level: Long) {
+    var game by remember { mutableStateOf<MochiArcade.Game?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
+        MochiArcade.Game.entries.forEach { item ->
+            val unlocked = MochiArcade.unlocked(item, lessons, level)
+            Surface(
+                onClick = { if (unlocked) game = item },
+                enabled = unlocked,
+                color = if (unlocked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().testTag("arcade_${item.name.lowercase()}")
+            ) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (unlocked) Icons.Rounded.SportsEsports else Icons.Rounded.Lock,
+                        contentDescription = if (unlocked) "Disponible" else "Por desbloquear", modifier = Modifier.size(28.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.title, fontWeight = FontWeight.Bold)
+                        Text(item.description, style = MaterialTheme.typography.bodySmall)
+                        Text(if (unlocked) "Jugar sin internet" else item.unlockText, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        Text("Clases completadas: $lessons · Nivel $level", style = MaterialTheme.typography.labelMedium)
+        Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
+    }
+    game?.let { selected ->
+        Dialog(onDismissRequest = { game = null }) {
+            Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { game = null }) { Text("Salir") }
+                    }
+                    if (selected == MochiArcade.Game.MEMORY) MemoryArcade()
+                    else ReasoningArcade(selected)
+                    Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemoryArcade() {
+    var round by remember { mutableIntStateOf(0) }
+    val deck = remember(round) { MochiArcade.deck() }
+    var first by remember(round) { mutableIntStateOf(-1) }
+    var second by remember(round) { mutableIntStateOf(-1) }
+    var matched by remember(round) { mutableStateOf(emptySet<Int>()) }
+    val symbols = listOf("🍎", "🌙", "⭐", "🌻", "🐾", "🎈")
+    val names = listOf("Manzana", "Luna", "Estrella", "Girasol", "Huella", "Globo")
+    Text("${matched.size / 2} de 6 parejas", style = MaterialTheme.typography.titleMedium)
+    LinearProgressIndicator(progress = { matched.size / 12f }, modifier = Modifier.fillMaxWidth())
+    Text("Descubre dos fichas. Si no coinciden, puedes mirarlas antes de ocultarlas.")
+    for (row in deck.indices.chunked(3)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            row.forEach { index ->
+                val visible = index in matched || first == index || second == index
+                val solved = index in matched
+                Surface(
+                    onClick = {
+                        if (first < 0) first = index
+                        else {
+                            second = index
+                            if (deck[first] == deck[second]) {
+                                matched = matched + first + second
+                                first = -1
+                                second = -1
+                            }
+                        }
+                    },
+                    enabled = !visible && second < 0,
+                    modifier = Modifier.weight(1f).height(56.dp).testTag("memory_tile_$index")
+                        .semantics { contentDescription = if (visible) names[deck[index]] + if (solved) ", pareja encontrada" else "" else "Ficha oculta ${index + 1}" },
+                    color = if (solved) MaterialTheme.colorScheme.tertiaryContainer else if (visible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(if (visible) symbols[deck[index]] else "?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+    if (second >= 0) OutlinedButton(onClick = { first = -1; second = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Ocultar fichas") }
+    if (matched.size == 12) {
+        Text("¡Encontraste todas las parejas!", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Nueva partida") }
+    }
+}
+
+@Composable
+private fun ReasoningArcade(game: MochiArcade.Game) {
+    val challenges = remember(game) { MochiArcade.challenges(game) }
+    var index by remember(game) { mutableIntStateOf(0) }
+    var selected by remember(game, index) { mutableIntStateOf(-1) }
+    var checked by remember(game, index) { mutableStateOf(false) }
+    var correct by remember(game) { mutableIntStateOf(0) }
+    if (index >= challenges.size) {
+        Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
+        Text("$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo.")
+        Button(onClick = { correct = 0; index = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
+        return
+    }
+    val q = challenges[index]
+    Text("Reto ${index + 1} de ${challenges.size}", style = MaterialTheme.typography.labelLarge)
+    Text(q.prompt, style = MaterialTheme.typography.titleMedium)
+    q.options.forEachIndexed { i, choice ->
+        Surface(onClick = { selected = i }, enabled = !checked,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = when {
+                checked && i == q.answer -> MaterialTheme.colorScheme.tertiaryContainer
+                checked && selected == i -> MaterialTheme.colorScheme.errorContainer
+                selected == i -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            }, modifier = Modifier.fillMaxWidth().testTag("arcade_choice_$i")) {
+            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected == i, onClick = null)
+                Text(choice, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+    if (checked) Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
+    Button(onClick = {
+        if (checked) index++
+        else if (selected >= 0) {
+            checked = true
+            if (selected == q.answer) correct++
+        }
+    }, enabled = selected >= 0, modifier = Modifier.fillMaxWidth().testTag("arcade_check")) {
+        Text(if (checked) "Continuar" else "Comprobar")
+    }
+}
