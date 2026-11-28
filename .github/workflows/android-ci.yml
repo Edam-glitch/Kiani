@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - chatgpt/diseno-kiani
+      - chatgpt/correcciones-fase-1
       - 'integracion/**'
   pull_request:
     branches:
@@ -149,5 +150,52 @@ jobs:
         with:
           name: kiani-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build and verify signed production APK
+        if: github.ref == 'refs/heads/chatgpt/correcciones-fase-1' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SHA256: 2b76d9a706e43dde73729741a047fc94cc3584717312117a1323065cdd28dd71
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${RELEASE_KEYSTORE_B64:?Missing release keystore secret}"
+          : "${STORE_PASSWORD:?Missing store password secret}"
+          : "${KEY_PASSWORD:?Missing key password secret}"
+          test -s app/google-services.json || { echo "::error::Firebase configuration required for release"; exit 1; }
+          test -s app/src/main/res/values/firebase_applet_config.xml
+          export KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/kiani-release.XXXXXX")"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+          unset RELEASE_KEYSTORE_B64
+          actual="$(keytool -exportcert -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias upload | sha256sum | cut -d' ' -f1)"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Release certificate does not match the new Firebase certificate."
+            exit 1
+          fi
+          echo "Release certificate matches registered SHA-256."
+          gradle :app:assembleRelease --no-daemon --no-configuration-cache
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK not configured}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$signer"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          verified="$("$signer" verify --print-certs "${apks[0]}")"
+          printf '%s\n' "$verified"
+          grep -Fqi "certificate SHA-256 digest: $EXPECTED_SHA256" <<< "$verified"
+          echo "Signed release APK verified."
+
+      - name: Upload signed production APK for private testing
+        if: github.ref == 'refs/heads/chatgpt/correcciones-fase-1' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
