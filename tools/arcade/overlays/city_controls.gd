@@ -1,13 +1,13 @@
 extends CanvasLayer
 # Uses Kenney's actual builder, GridMap, selector and camera.
 # Explicit buttons avoid accidental building while manipulating camera.
-var builder: Node
-var view: Node3D
+var builder
+var view
 var hud: Control
 var status: Label
 var selection: Label
-var stick: Control
 const Stick = preload("res://addons/virtual_joystick_plus/virtual_joystick_plus.gd")
+var stick: Stick
 const NAMES = ["Vía recta", "Vía iluminada", "Curva", "Cruce en T", "Intersección", "Pavimento", "Fuente", "Casa A", "Casa B", "Casa C", "Casa D", "Garaje", "Césped", "Árboles", "Árboles altos"]
 
 func _ready() -> void:
