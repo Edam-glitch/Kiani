@@ -39,7 +39,7 @@ internal fun MochiArtStudioSection(lastTopic: String?) {
         Text("Estudio de arte", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Convierte lo que aprendiste en una ilustración. Dibuja gratis con el dedo o un lápiz.")
         Button(onClick = { mode = "free" }, modifier = Modifier.fillMaxWidth()) { Text("Dibujo libre") }
-        OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Reto artístico individual") }
+        OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Competir contra mi tiempo") }
     }
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -54,6 +54,8 @@ internal fun MochiArtStudioSection(lastTopic: String?) {
 private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     var completed by remember { mutableIntStateOf(0) }
+    var bestTimeByStage by remember { mutableStateOf(emptyMap<Int, Int>()) }
+    var submittedTime by remember(round) { mutableIntStateOf(-1) }
     var strokes by remember(round) { mutableStateOf(emptyList<Stroke>()) }
     var colorIndex by remember { mutableIntStateOf(0) }
     var thick by remember { mutableStateOf(false) }
@@ -61,10 +63,10 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
     var paused by remember(round) { mutableStateOf(false) }
     var started by remember(round) { mutableStateOf(!challenge) }
     var checklist by remember(round) { mutableStateOf(emptySet<Int>()) }
-    val stage = (completed / 2).coerceAtMost(2)
-    val secondsAllowed = listOf(120, 105, 90)[stage]
+    val stage = completed.coerceAtMost(3)
+    val secondsAllowed = listOf(120, 105, 90, 75)[stage]
     var remaining by remember(round) { mutableIntStateOf(secondsAllowed) }
-    val prompts = listOf("Representa el concepto principal", "Incluye un ejemplo de la vida cotidiana", "Representa dos ideas y su relación")
+    val prompts = listOf("Representa el concepto principal", "Dibuja un ejemplo de la vida cotidiana con un detalle explicativo", "Representa dos ideas y señala su relación", "Crea una escena o esquema con tres elementos y explica cómo se relacionan")
     val prompt = prompts[stage] + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
     val palette = listOf(0xFF30283E, 0xFF8062CA, 0xFF277BD0, 0xFF278D72, 0xFFDA593D, 0xFFE3A82D, 0xFFDC5793, 0xFFFFFFFF)
     val density = LocalDensity.current
@@ -88,6 +90,7 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
                 delay(1000)
                 remaining--
             }
+            submittedTime = secondsAllowed
             finished = true
         }
     }
@@ -100,7 +103,9 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         }
         Text(prompt, style = MaterialTheme.typography.bodyMedium)
         if(challenge) {
-            Text("Dificultad ${stage+1} · Retos completados $completed · $remaining s", style = MaterialTheme.typography.labelLarge)
+            Text("Nivel ${stage+1} · Retos superados $completed · $remaining s", style = MaterialTheme.typography.labelLarge)
+            LinearProgressIndicator(progress = { remaining.toFloat() / secondsAllowed }, modifier = Modifier.fillMaxWidth())
+            bestTimeByStage[stage]?.let { Text("Tu mejor tiempo en este nivel: $it s", style = MaterialTheme.typography.bodySmall) }
             if(!started) Button(onClick = { started = true }) { Text("Comenzar") }
             else if(!finished) TextButton(onClick = { paused = !paused }) { Text(if(paused) "Reanudar" else "Pausar") }
         }
@@ -141,7 +146,7 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         }
         if(!finished) {
             if(strokes.size >= 120) Text("Lienzo lleno. Deshaz un trazo o finaliza.")
-            Button(enabled = started && strokes.isNotEmpty(), onClick = { finished = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(enabled = started && strokes.isNotEmpty(), onClick = { submittedTime = secondsAllowed - remaining; finished = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Finalizar dibujo")
             }
         } else {
@@ -158,10 +163,18 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
                 }
                 Text("Revisión personal: ${checklist.size}/3 criterios. No es una calificación de talento ni reconocimiento automático.", style = MaterialTheme.typography.bodySmall)
             }
+            val passed = challenge && strokes.isNotEmpty() && checklist.size == 3 && submittedTime in 0 until secondsAllowed
+            if(challenge && submittedTime >= 0) {
+                Text("Tiempo utilizado: $submittedTime s", style = MaterialTheme.typography.bodyMedium)
+                Text(if(passed) "Reto auto-revisado completado. Puedes avanzar." else "Puedes repetir el nivel sin perder tu progreso.", style = MaterialTheme.typography.bodySmall)
+            }
             Button(onClick = {
-                if(challenge && strokes.isNotEmpty() && checklist.size == 3) completed++
+                if(passed) {
+                    bestTimeByStage = bestTimeByStage + (stage to minOf(bestTimeByStage[stage] ?: submittedTime, submittedTime))
+                    completed = (completed + 1).coerceAtMost(999)
+                }
                 round++
-            }, modifier = Modifier.fillMaxWidth()) { Text("Nueva creación") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if(passed && stage < 3) "Siguiente nivel" else if(challenge) "Nueva partida" else "Nueva creación") }
         }
     }
 }
