@@ -235,8 +235,8 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("La conexión de cuentas Google no está disponible en esta versión.", textAlign = TextAlign.Center)
-                                Button(onClick = ::enterGuest, modifier = Modifier.testTag("guest_enter")) {
-                                    Text("Entrar como invitado")
+                                Button(onClick = ::enterGuest, modifier = Modifier.widthIn(min = 260.dp).height(68.dp).testTag("guest_enter")) {
+                                    Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
