@@ -1,5 +1,6 @@
 package com.example.data.ai
 
+import com.example.ui.components.OfflineLearningLibrary
 import java.text.Normalizer
 import java.util.Locale
 
@@ -19,23 +20,39 @@ internal object LocalTutorConversation {
     private val followups = examples + explanations + practice + answers
     private val explicit = listOf("dame un ejemplo de ","ejemplo de ","dame un ejercicio de ","quiero practicar ","ejercicio de ")
 
+    private data class Exercise(val prompt: String,val options: List<String>,val correct: Int,val feedback: String)
+    private data class Topic(val title: String,val explanation: String,val example: String,val source: String,val exercise: Exercise?)
+
+    private fun resolve(question: String): Topic? {
+        // Exact concept matches take precedence; the short lesson catalog is also usable in follow-ups.
+        KianiKnowledgeBase.exact(question)?.let { c ->
+            val exercise = KnowledgePractice.exercise(c.id)?.let { Exercise(it.prompt,it.options,it.correct,it.feedback) }
+            return Topic(c.title,c.explanation,c.example,c.source,exercise)
+        }
+        val lesson = LocalCurriculumTutor.resolve(question) ?: return null
+        val questionItem = lesson.questions.first()
+        return Topic(lesson.card.title,lesson.intro,lesson.example,
+            "Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}",
+            Exercise(questionItem.prompt,questionItem.choices,questionItem.correctIndex,questionItem.explanation))
+    }
+
     fun answer(question: String, previousQuestions: List<String>, preferredApproach: String? = null): String? {
         if (question.length !in 1..220) return null
         val clean = normalize(question)
         val prefix = explicit.firstOrNull { clean.startsWith(it) }
-        val direct = prefix?.let { KianiKnowledgeBase.exact(clean.removePrefix(it)) }
+        val direct = prefix?.let { resolve(clean.removePrefix(it)) }
         val previous = if (clean in followups) previousQuestions.takeLast(5).asReversed()
             .firstOrNull { normalize(it) !in followups } else null
         val context = direct ?: previous?.let { prior ->
             val normalized = normalize(prior)
             val priorPrefix = explicit.firstOrNull { normalized.startsWith(it) }
-            KianiKnowledgeBase.exact(if (priorPrefix == null) prior else normalized.removePrefix(priorPrefix))
+            resolve(if (priorPrefix == null) prior else normalized.removePrefix(priorPrefix))
         }
         if (context == null) {
             return if (clean in followups) "¿De qué concepto quieres hablar? Escribe el tema para consultar la biblioteca local." else null
         }
         val source = "\n\nFuente: ${context.source}."
-        val exercise = KnowledgePractice.exercise(context.id)
+        val exercise = context.exercise
         return when {
             clean in examples || prefix?.contains("ejemplo") == true ->
                 "**${context.title}: ejemplo**\n\n${context.example}$source"
