@@ -151,12 +151,41 @@ class MainActivity : ComponentActivity() {
             val guestStore = remember { GuestProgressStore(applicationContext) }
             val initialGuest = remember { guestStore.load() }
             var guest by remember { mutableStateOf(initialGuest.getOrElse { GuestProgress() }) }
-            var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local. Puedes restablecerlo desde el espacio de invitado." else null) }
+            var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local." else null) }
+            var guestReadFailed by remember { mutableStateOf(initialGuest.isFailure) }
+            var confirmGuestRecovery by remember { mutableStateOf(false) }
             fun saveGuest(next: GuestProgress) {
                 if (guestStore.save(next).isSuccess) {
                     guest = next
                     guestError = null
                 } else guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
+            }
+            fun enterGuest() {
+                if (guestReadFailed) confirmGuestRecovery = true
+                else saveGuest(guest.copy(active = true))
+            }
+            if (confirmGuestRecovery) {
+                MentiTheme(accessibility = accessibility) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { confirmGuestRecovery = false },
+                        title = { Text("No pudimos leer tu progreso") },
+                        text = { Text("Puedes conservar los datos actuales y volver a intentar más tarde, o iniciar de nuevo. Iniciar de nuevo eliminará el avance local anterior.") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                val fresh = GuestProgress(active = true)
+                                if (guestStore.save(fresh).isSuccess) {
+                                    guestReadFailed = false
+                                    guest = fresh
+                                    guestError = null
+                                    confirmGuestRecovery = false
+                                } else guestError = "No se pudo restablecer el progreso."
+                            }) { Text("Iniciar de nuevo") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { confirmGuestRecovery = false }) { Text("Cancelar") }
+                        }
+                    )
+                }
             }
             if (guest.active) {
                 MentiTheme(accessibility = accessibility) {
@@ -179,7 +208,7 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("La conexión de cuentas Google no está disponible en esta versión.", textAlign = TextAlign.Center)
-                                Button(onClick = { saveGuest(guest.copy(active = true)) }, modifier = Modifier.testTag("guest_enter")) {
+                                Button(onClick = ::enterGuest, modifier = Modifier.testTag("guest_enter")) {
                                     Text("Entrar como invitado")
                                 }
                                 Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
@@ -205,7 +234,7 @@ class MainActivity : ComponentActivity() {
                     if (user == null) {
                         Column(Modifier.fillMaxSize()) {
                             guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            AuthScreen(onAuthSuccess = {}, onGuest = { saveGuest(guest.copy(active = true)) })
+                            AuthScreen(onAuthSuccess = {}, onGuest = ::enterGuest)
                         }
                     } else {
                         key(user.uid) {
