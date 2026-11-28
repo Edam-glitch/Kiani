@@ -61,6 +61,7 @@ import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.MentiCard
+import com.example.ui.components.TopicDiscoveryCard
 import com.example.ui.components.PetAvatarView
 import com.example.ui.components.TopGamificationStrip
 import com.example.ui.viewmodel.DashboardData
@@ -285,6 +286,12 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        item {
+            TopicDiscoveryCard(userId = profile.userId, age = profile.age,
+                existingTitles = data.topics.map { it.title }, generating = generatingTopics,
+                onChoose = onGenerateTopics)
         }
 
         // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)
