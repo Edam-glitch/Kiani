@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.app.ActivityManager
 import android.content.ComponentName
+import java.security.MessageDigest
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,26 +30,30 @@ internal object Arcade3DLauncher {
         }.getOrDefault(false)
     }
 
-    fun launch(context: Context, game: Arcade3DGame): Boolean {
-        if (!available(context, game)) return false
+    fun launch(context: Context, game: Arcade3DGame, profileId: String): Boolean {
+        if (profileId.isBlank() || !available(context, game)) return false
+        // Local namespace only; never pass raw account IDs or credentials to Godot.
+        val scope = MessageDigest.getInstance("SHA-256")
+            .digest(("kiani-arcade-profile-v1:" + profileId).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
         return runCatching {
             context.startActivity(Intent().setComponent(component(context))
-                .putExtra("game", game.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                .putExtra("game", game.id).putExtra("save_scope", scope).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         }.getOrDefault(false)
     }
 }
 
 @Composable
-internal fun Arcade3DSection() {
+internal fun Arcade3DSection(profileId: String) {
     val context = LocalContext.current
     val games = remember(context) { Arcade3DGame.entries.filter { Arcade3DLauncher.available(context, it) } }
     var error by remember { mutableStateOf(false) }
-    if (games.isEmpty()) return
+    if (games.isEmpty() || profileId.isBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Aventuras 3D · experimental", style = MaterialTheme.typography.titleLarge)
         games.forEach { game ->
-            OutlinedButton(onClick = { error = !Arcade3DLauncher.launch(context, game) },
+            OutlinedButton(onClick = { error = !Arcade3DLauncher.launch(context, game, profileId) },
                 modifier = Modifier.fillMaxWidth()) { Text(game.title) }
         }
         if (error) Text("No pudimos abrir el juego. Puedes usar el arcade ligero.", color = MaterialTheme.colorScheme.error)

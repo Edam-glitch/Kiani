@@ -188,7 +188,11 @@ func _render_plots() -> void:
 				root.add_child(plant)
 
 func _save() -> void:
-	var file = FileAccess.open("user://kiani-farm-v1.tmp", FileAccess.WRITE)
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("farm")
+	if save_base.is_empty():
+		status.text = "Perfil no disponible; guardado deshabilitado."
+		return
+	var file = FileAccess.open(save_base + ".tmp", FileAccess.WRITE)
 	if file == null:
 		status.text = "No se pudo guardar."
 		return
@@ -196,13 +200,17 @@ func _save() -> void:
 	file.flush()
 	var result = file.get_error()
 	file.close()
-	if result != OK or DirAccess.rename_absolute("user://kiani-farm-v1.tmp", "user://kiani-farm-v1.json") != OK:
+	if result != OK or DirAccess.rename_absolute(save_base + ".tmp", save_base + ".json") != OK:
 		status.text = "No se pudo actualizar el guardado."
 	else:
 		status.text = "Granja guardada en este dispositivo."
 
 func _load() -> void:
-	var file = FileAccess.open("user://kiani-farm-v1.json", FileAccess.READ)
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("farm")
+	if save_base.is_empty():
+		status.text = "Perfil no disponible; guardado deshabilitado."
+		return
+	var file = FileAccess.open(save_base + ".json", FileAccess.READ)
 	if file == null or file.get_length() > 16384:
 		status.text = "No hay un guardado válido."
 		return

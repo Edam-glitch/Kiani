@@ -90,8 +90,11 @@ func kiani_next_turn() -> String:
 	return "Turno %d · Ingresos %d · Gastos %d · Cambio %d" % [kiani_turn, report.revenue, report.expenses, report.change]
 
 func kiani_save() -> String:
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("city")
+	if save_base.is_empty():
+		return "Perfil no disponible; guardado deshabilitado."
 	# Write a complete temp file before replacing the last valid save.
-	var file = FileAccess.open("user://kiani-city-v1.tmp", FileAccess.WRITE)
+	var file = FileAccess.open(save_base + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return "No se pudo guardar."
 	file.store_string(JSON.stringify({"version": 1, "cash": map.cash, "turn": kiani_turn, "cells": kiani_cells()}))
@@ -100,12 +103,15 @@ func kiani_save() -> String:
 	file.close()
 	if result != OK:
 		return "No se pudo escribir el mapa."
-	if DirAccess.rename_absolute("user://kiani-city-v1.tmp", "user://kiani-city-v1.json") != OK:
+	if DirAccess.rename_absolute(save_base + ".tmp", save_base + ".json") != OK:
 		return "No se pudo actualizar el guardado."
 	return "Ciudad guardada en este dispositivo."
 
 func kiani_load() -> String:
-	var file = FileAccess.open("user://kiani-city-v1.json", FileAccess.READ)
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("city")
+	if save_base.is_empty():
+		return "Perfil no disponible; guardado deshabilitado."
+	var file = FileAccess.open(save_base + ".json", FileAccess.READ)
 	if file == null or file.get_length() > 32768:
 		return "No hay un guardado válido."
 	var data = JSON.parse_string(file.get_as_text())
