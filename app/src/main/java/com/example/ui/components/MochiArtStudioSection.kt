@@ -117,17 +117,45 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, challenge, round) {
         val observer = LifecycleEventObserver { _, event ->
-            if(challenge && event == Lifecycle.Event.ON_PAUSE && started && !finished) pauseClock()
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                if (challenge && started && !finished) pauseClock()
+                // Cancel a pending recognition without discarding the drawing.
+                recognizeRequest = 0
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val objectSession = remember(context, objects) { if (objects) QuickDrawRecognizer.Session(context) else null }
-    DisposableEffect(objectSession) { onDispose { objectSession?.close() } }
+    // Release native memory as soon as the app loses the foreground, not only
+    // when the student closes the workshop. A fresh session loads lazily on resume.
+    var objectSession by remember(context, objects, lifecycle) { mutableStateOf<QuickDrawRecognizer.Session?>(null) }
+    DisposableEffect(context, objects, lifecycle) {
+        var owned: QuickDrawRecognizer.Session? = null
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (objects && owned == null) {
+                    owned = QuickDrawRecognizer.Session(context)
+                    objectSession = owned
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    owned?.close()
+                    owned = null
+                    objectSession = null
+                }
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            owned?.close()
+        }
+    }
     val renderer = remember { CanvasStrokeRenderer.create() }
     val identity = remember { Matrix() }
-    LaunchedEffect(round, recognizeRequest) {
-        if ((!geometry && !objects) || recognizeRequest == 0) return@LaunchedEffect
+    LaunchedEffect(round, recognizeRequest, objectSession) {
+        if ((!geometry && !objects) || recognizeRequest == 0 || (objects && objectSession == null)) return@LaunchedEffect
+        val session = objectSession
         recognizing = true
         try {
             val size = canvasSize
@@ -151,7 +179,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 minOf(android.graphics.Color.red(p), android.graphics.Color.green(p), android.graphics.Color.blue(p)) < 220
             }
             if (objects) {
-                val guess = withContext(Dispatchers.Default) { objectSession?.guess(mask, 96, 96) }
+                val guess = withContext(Dispatchers.Default) { session?.guess(mask, 96, 96) }
                 shapeFeedback = guess?.let { "Tu dibujo me recuerda a: $it. ¿Era lo que querías representar?" } ?: "No reconozco el objeto con suficiente seguridad. Puedes añadir detalles o intentar otro dibujo."
                 return@LaunchedEffect
             }
@@ -229,7 +257,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             if(paused && !finished) Text("En pausa", Modifier.align(Alignment.Center), color = Color.Black)
         }
         if(geometry || objects) {
-            Button(enabled = strokes.isNotEmpty() && !recognizing, onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else if(objects) "Adivinar dibujo" else "Reconocer forma") }
+            Button(enabled = strokes.isNotEmpty() && !recognizing && (!objects || objectSession != null), onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else if(objects) "Adivinar dibujo" else "Reconocer forma") }
             shapeFeedback?.let { Text(it) }
             Text(if(objects) "Modelo local de bocetos; puede equivocarse y no interpreta escenas completas. No califica tu talento." else "Reconocimiento local de cuatro figuras. No califica tu talento ni tu aprendizaje.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = !recognizing, onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text(if(objects) "Nuevo dibujo" else "Siguiente figura") }
