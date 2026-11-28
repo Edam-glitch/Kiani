@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onCompleted: ((String) -> Unit)? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -31,6 +31,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var usedHelp by rememberSaveable(id) { mutableStateOf(false) }
     var eliminated by rememberSaveable(id, stage, reviewing) { mutableIntStateOf(-1) }
     var hintError by rememberSaveable(id, stage, reviewing) { mutableStateOf(false) }
+    var resultError by rememberSaveable(id) { mutableStateOf(false) }
     val questionIndices = if (reviewing) lesson.questions.indices.filter { retryMask and (1 shl it) != 0 } else lesson.questions.indices.toList()
     val total = questionIndices.size
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -43,6 +44,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
+                    if (preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")) {
+                        Text("Empieza por este ejemplo", style = MaterialTheme.typography.titleMedium)
+                        Text(lesson.example)
+                    }
                     NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase")
                     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -134,6 +139,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 }
             }
         }
+        if (resultError) Text("No se pudo guardar el resultado. Reintenta para conservar tu avance y tus recompensas.", color = MaterialTheme.colorScheme.error)
         Button(
             onClick = {
                 when {
@@ -146,10 +152,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         else missedMask = missedMask or (1 shl originalIndex)
                     }
                     checked -> {
-                        stage++
-                        if (stage == total) {
-                            if (correct == total && !usedHelp) onIndependentSuccess?.invoke(id, reviewing)
-                            if (!reviewing) onCompleted?.invoke(id)
+                        if (stage + 1 == total && onPracticeResult != null) {
+                            if (onPracticeResult(id,correct,total,usedHelp,reviewing)) {
+                                stage++
+                                resultError = false
+                            } else resultError = true
+                        } else {
+                            stage++
+                            if (stage == total) {
+                                if (correct == total && !usedHelp) onIndependentSuccess?.invoke(id, reviewing)
+                                if (!reviewing) onCompleted?.invoke(id)
+                            }
                         }
                     }
                 }
