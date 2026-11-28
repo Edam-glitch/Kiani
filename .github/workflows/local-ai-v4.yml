@@ -60,6 +60,11 @@ jobs:
           git -C kiani-local-ai/src/main/cpp/third_party/llama.cpp describe --tags --exact-match HEAD | grep -Fx b4855
       - name: Compile and test real native module
         run: gradle -PkianiLocalAi=true :kiani-local-ai:assembleRelease :kiani-local-ai:testDebugUnitTest --stacktrace
+      - name: Prepare verified manifest for optional installation
+        run: |
+          python3 kiani-local-ai/scripts/fetch_hf_manifest.py
+          mkdir -p app/build/generated/local-ai/assets/local-ai
+          cp kiani_models_manifest.json app/build/generated/local-ai/assets/local-ai/
       - name: Compile experimental host with the V4 dependency
         shell: bash
         run: |
@@ -68,9 +73,6 @@ jobs:
             printf '%s\n' '<resources><string name="firestore_database_id" translatable="false">(default)</string></resources>' > app/src/main/res/values/firebase_applet_config.xml
           fi
           gradle -PkianiLocalAi=true :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ExperimentalTutorRoutingTest' --stacktrace
-      - name: Check real Hugging Face catalog metadata
-        if: success() || failure()
-        run: python3 kiani-local-ai/scripts/fetch_hf_manifest.py
       - name: Retain validation evidence (not a production APK)
         if: always()
         uses: actions/upload-artifact@v4
