@@ -87,6 +87,7 @@ import com.example.data.preferences.GuestProgressStore
 import com.example.data.preferences.GuestGameStorage
 import com.example.data.preferences.KnowledgeProgressStore
 import com.example.ui.screens.GuestHomeScreen
+import com.example.ui.screens.LocalAccountPilot
 import com.example.ui.screens.ProfileAccessibilityCard
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
@@ -321,11 +322,14 @@ class MainActivity : ComponentActivity() {
                         }
                     } else {
                         key(user.uid) {
-                            AuthenticatedMentiApp(
-                                currentUserId = user.uid,
-                                accessibility = accessibility,
-                                a11yPrefs = a11yPrefs
-                            )
+                            if (BuildConfig.DEBUG && BuildConfig.KIANI_LOCAL_ACCOUNT_PILOT) {
+                                val credentialManager = remember { CredentialManager.create(this@MainActivity) }
+                                val db = remember { FirebaseFirestore.getInstance(getString(R.string.firestore_database_id)) }
+                                LocalAccountPilot(user.uid,Firebase.auth,db,accessibility,a11yPrefs,
+                                    onExit = { signOutUser(credentialManager,settingsScope) }) {
+                                    AuthenticatedMentiApp(user.uid,accessibility,a11yPrefs)
+                                }
+                            } else AuthenticatedMentiApp(user.uid,accessibility,a11yPrefs)
                         }
                     }
                 }
