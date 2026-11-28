@@ -206,4 +206,21 @@ class GuestProgressStoreTest {
             assertEquals(old, store.load().getOrThrow())
         } finally { store.reset().getOrThrow() }
     }
+
+    @Test fun guestDiagnosticSurvivesReopenAndRejectsTampering() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            val p = GuestProgress(active = true, student = GuestStudentProfile.fromInput("Alumno", 17, "decimo"))
+            val q = requireNotNull(com.example.domain.pedagogy.GuestDiagnostic.next(p.student, p.diagnosticAnswers))
+            val answered = p.submitDiagnostic(q.stepIndex, q.options.first().id)
+            store.save(answered).getOrThrow()
+            val reopened = GuestProgressStore(context).load().getOrThrow()
+            assertEquals(answered, reopened)
+            val invalid = reopened.copy(diagnosticAnswers = listOf(reopened.diagnosticAnswers.single().copy(stepIndex = 5)))
+            assertTrue(store.save(invalid).isFailure)
+            assertEquals(answered, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
 }
