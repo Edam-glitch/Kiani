@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onCompleted: ((String) -> Unit)? = null, onIndependentSuccess: ((String, Boolean) -> Unit)? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, onCompleted: ((String) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
