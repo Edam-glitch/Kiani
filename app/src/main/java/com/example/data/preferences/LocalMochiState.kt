@@ -107,6 +107,25 @@ internal object LocalMochiActions {
                 (itemId to ((p.petConsumed[itemId] ?: 0) + 1)) else p.petConsumed)
     }
 
+    fun welcome(p: GuestProgress, now: Long): GuestProgress {
+        if (now <= p.mochi.lastVisit) return p
+        val next = MochiPetEngine.applyGentleAbsenceRecovery(p.mochi.toPet(p), now).updatedPet
+        return p.copy(food = next.food.toInt(), happiness = next.happiness.toInt(),
+            mochi = LocalMochiState.fromPet(next))
+    }
+
+    /** Completion is not a passing grade; award only the base pet XP once per unique lesson. */
+    fun lessonCompleted(p: GuestProgress): GuestProgress {
+        val next = p.mochi.toPet(p).let { pet ->
+            val xp = (pet.petXp + 15L).coerceAtMost(1_000_000_000L)
+            pet.copy(petXp = xp, stage = PetStage.forXp(xp, true).key,
+                education = (pet.education + 5).coerceAtMost(100),
+                emotionalState = MochiEmotionalState.CELEBRANDO.key,
+                lastDialogue = "¡Completaste una práctica! Sigamos aprendiendo.")
+        }
+        return p.copy(mochi = LocalMochiState.fromPet(next))
+    }
+
     fun buy(p: GuestProgress, id: String): GuestProgress {
         val item = ShopCatalog.byId(id) ?: return p
         if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
