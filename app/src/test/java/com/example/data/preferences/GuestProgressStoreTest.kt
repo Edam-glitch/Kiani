@@ -223,4 +223,37 @@ class GuestProgressStoreTest {
             assertEquals(answered, store.load().getOrThrow())
         } finally { store.reset().getOrThrow() }
     }
+
+    @Test fun sharedCosmeticsUseLiveCatalogAndPreserveLegacyCosts() {
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val legacy = initial.purchaseAccessory("v2_accesorio_02")
+        assertTrue(GuestCosmetics.owns(legacy, "accesorio_gafas_estudio"))
+        assertEquals(legacy, legacy.purchaseSharedCosmetic("accesorio_gafas_estudio"))
+        assertEquals(legacy.koins, legacy.equipSharedCosmetic("accesorio_gafas_estudio").koins)
+        val item = requireNotNull(GuestCosmetics.byId("ropa_basica"))
+        val bought = legacy.purchaseSharedCosmetic(item.catalogId)
+        assertEquals(legacy.koins - item.price.toInt(), bought.koins)
+        assertEquals(item.catalogId, bought.equippedOutfit)
+        assertEquals(bought, bought.purchaseSharedCosmetic(item.catalogId))
+        assertEquals(bought, bought.purchaseSharedCosmetic("fruta_lulo"))
+        assertEquals(bought, bought.purchaseSharedCosmetic("skin_legendaria"))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(bought).getOrThrow()
+            assertEquals(bought, GuestProgressStore(context).load().getOrThrow())
+            assertTrue(store.save(GuestProgress(equippedOutfit = item.catalogId)).isFailure)
+            assertEquals(bought, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun sharedAccessoryCannotBePurchasedAgainThroughLegacyId() {
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val bought = initial.purchaseSharedCosmetic("accesorio_gafas_estudio")
+        assertEquals(70, bought.koins)
+        assertEquals(bought, bought.purchaseAccessory("v2_accesorio_02"))
+        assertTrue(GuestCosmetics.owns(bought, "accesorio_gafas_estudio"))
+        assertFalse(GuestCosmetics.owns(bought, "unknown"))
+    }
 }
