@@ -102,9 +102,15 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
             val concept = KianiKnowledgeBase.concepts.firstOrNull { it.id == id }
             val challenge = remember(store, session, step) { saved.challenge(id) }
             val exercise = challenge?.exercise
-            val isNew = remember(store, session, step) { id !in saved.concepts }
-            var showHelp by remember(store, session, step) { mutableStateOf(isNew) }
-            var assisted by remember(store, session, step) { mutableStateOf(isNew) }
+            val startWithSupport = remember(store, session, step) {
+                val evidence = saved.concepts[id]
+                val trials = evidence?.teachingTrials.orEmpty()
+                evidence == null || (trials.values.none { it.delayedCorrect == null } &&
+                    trials.size < TeachingComparison.Method.entries.size && concept != null &&
+                    TeachingComparison.preferred(concept.subject, saved.concepts) == null)
+            }
+            var showHelp by remember(store, session, step) { mutableStateOf(startWithSupport) }
+            var assisted by remember(store, session, step) { mutableStateOf(startWithSupport) }
             if (concept == null || exercise == null || challenge == null) Text("Este contenido no está disponible.")
             else {
                 val initialApproach = subjectApproaches[concept.subject]
