@@ -2,6 +2,7 @@ extends CanvasLayer
 # Farm prototype reuses the Kenney GridMap camera/reticle and existing joystick.
 # Crop meshes here are temporary original low-poly markers; asset pack integration is pending.
 const Rules = preload("res://scripts/kiani_farm_rules.gd")
+const Mochi = preload("res://scripts/kiani_mochi_avatar.gd")
 const Stick = preload("res://addons/virtual_joystick_plus/virtual_joystick_plus.gd")
 var farm = Rules.new()
 var builder
@@ -10,6 +11,10 @@ var stick: Stick
 var selection: Label
 var report: Label
 var status: Label
+var mission: Label
+var dance_button: Button
+var mascot: Node3D
+var dancing: Tween
 var plots_root: Node3D
 var crop_index: int = 0
 var soil_mesh: BoxMesh
@@ -33,6 +38,10 @@ func _ready() -> void:
 	field.material_override = _material(Color("#a4c78d"))
 	field.position = Vector3(0.5, -0.01, 0.5)
 	plots_root.add_child(field)
+	mascot = Mochi.new()
+	mascot.position = Vector3(0.5, 0.15, -2.0)
+	mascot.rotation.y = PI / 4.0
+	plots_root.add_child(mascot)
 	soil_mesh = BoxMesh.new()
 	soil_mesh.size = Vector3(0.94, 0.12, 0.94)
 	plant_mesh = CylinderMesh.new()
@@ -59,6 +68,8 @@ func _ready() -> void:
 	column.add_child(heading)
 	report = Label.new()
 	column.add_child(report)
+	mission = Label.new()
+	column.add_child(mission)
 	selection = Label.new()
 	column.add_child(selection)
 	status = Label.new()
@@ -74,6 +85,18 @@ func _ready() -> void:
 	_button(actions, "Regar", func(): _apply(farm.irrigate(_tile())))
 	_button(actions, "Cosechar", func(): _apply(farm.harvest(_tile())))
 	_button(column, "Avanzar un día", func(): _apply(farm.advance_day()))
+	dance_button = Button.new()
+	dance_button.text = "Baile de la cosecha · Bloqueado"
+	dance_button.pressed.connect(_dance)
+	column.add_child(dance_button)
+	var boost = Button.new()
+	boost.text = "Acelerador de crecimiento · %d Koins" % Rules.BOOST_COST_KOINS
+	boost.disabled = true # Enabled only after host transaction integration.
+	column.add_child(boost)
+	var note = Label.new()
+	note.text = "Acelerador opcional: +1 etapa en un cultivo regado. Compra aún no habilitada."
+	note.add_theme_font_size_override("font_size", 14)
+	column.add_child(note)
 	var files = HBoxContainer.new()
 	column.add_child(files)
 	_button(files, "Guardar", _save)
@@ -112,8 +135,21 @@ func _refresh() -> void:
 	var crop = Rules.CROPS[crop_index]
 	selection.text = "%s · Semilla %d · Riego %d · %d días de crecimiento" % [crop.name, crop.cost, crop.water, crop.days]
 	report.text = farm.report()
-	if farm.harvested >= 5:
-		report.text += " · ¡Primera misión lograda!"
+	mission.text = farm.mission_report()
+	dance_button.disabled = not farm.mission_complete()
+	dance_button.text = "Baile de la cosecha · Desbloqueado" if farm.mission_complete() else "Baile de la cosecha · Bloqueado"
+
+func _dance() -> void:
+	if not farm.mission_complete() or (dancing != null and dancing.is_running()):
+		return
+	var base = mascot.position
+	var angle = mascot.rotation.y
+	dancing = create_tween()
+	for step in range(3):
+		dancing.tween_property(mascot, "position:y", base.y + 0.45, 0.20)
+		dancing.parallel().tween_property(mascot, "rotation:y", angle + (step + 1) * TAU / 3.0, 0.40)
+		dancing.tween_property(mascot, "position:y", base.y, 0.20)
+	dancing.tween_callback(func(): mascot.rotation.y = angle)
 
 func _apply(message: String) -> void:
 	status.text = message
