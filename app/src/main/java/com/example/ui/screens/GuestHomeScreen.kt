@@ -221,7 +221,10 @@ private fun GuestDestination(
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
                     val today = LocalDailyKoins.today()
-                    val due = OfflineLearningLibrary.cards.filter { progress.lessonEvidence[it.id]?.needsReview(today) == true }
+                    val due = OfflineLearningLibrary.cards.filter { card ->
+                        val count = OfflineLearningLibrary.open(card.id)?.questions?.size ?: 0
+                        card.id in progress.completed && (progress.lessonEvidence[card.id]?.needsReview(today,count) ?: true)
+                    }
                     val recommended = due.firstOrNull() ?: pending.firstOrNull()
                     recommended?.let { card ->
                         ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
@@ -255,7 +258,7 @@ private fun GuestDestination(
                     GuestLocalTutorPanel(progress, onChange)
                 } else if (tab == "profile") {
                     profileSettings()
-                    GuestProfilePanel(progress, onChange)
+                    GuestProfilePanel(progress, onChange, onOpenLearning = { navigate(ROUTE_LEARN) })
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 }
                 if (route == ROUTE_PROFILE) Text(if (profileScope.mayUseCloudBackup) "El progreso se guarda en este dispositivo. Consulta y confirma las copias desde tu perfil." else "Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
