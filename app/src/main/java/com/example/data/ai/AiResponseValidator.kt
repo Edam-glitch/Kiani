@@ -41,10 +41,12 @@ object AiResponseValidator {
             "La pregunta generada no incluyó suficientes opciones válidas."
         }
 
-        // Guarantee at least one valid mini-task option
-        val finalOptions = if (cleanOptions.none { it.correctForMiniTask }) {
-            cleanOptions.mapIndexed { idx, opt -> if (idx == 0) opt.copy(correctForMiniTask = true) else opt }
-        } else cleanOptions
+        require(cleanOptions.any { it.correctForMiniTask }) {
+            "La pregunta generada no contiene una respuesta válida."
+        }
+        require(cleanOptions.map { it.id }.distinct().size == cleanOptions.size) {
+            "La pregunta generada contiene opciones duplicadas."
+        }
 
         return question.copy(
             categoryLabel = question.categoryLabel.trim().take(60).ifBlank { "Reto adaptativo" },
@@ -52,7 +54,7 @@ object AiResponseValidator {
             scenarioContext = question.scenarioContext.trim().take(500),
             liveInsightBanner = question.liveInsightBanner.trim().take(240)
                 .ifBlank { "¡Genial! Cada respuesta nos ayuda a conocer mejor cómo aprendes." },
-            options = finalOptions
+            options = cleanOptions
         )
     }
 
@@ -115,7 +117,7 @@ object AiResponseValidator {
     }
 
     fun validateLesson(lesson: GeneratedLesson): GeneratedLesson {
-        val validActivities = lesson.activities.mapNotNull { validateActivity(it) }
+        val validActivities = lesson.activities.map { validateActivity(it) ?: error("Una actividad contiene una clave o estructura inválida.") }
         require(validActivities.isNotEmpty()) {
             "La IA no devolvió actividades válidas para la lección."
         }
@@ -143,10 +145,10 @@ object AiResponseValidator {
 
         return when (activity.kind) {
             ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO -> {
-                val opts = activity.options.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(4)
-                if (opts.size < 2) return null
+                val opts = activity.options.map { it.trim() }
+                if (opts.size !in 2..4 || opts.any { it.isBlank() } || opts.distinctBy { it.lowercase() }.size != opts.size) return null
                 val exactMatch = opts.firstOrNull { it.equals(activity.correctAnswer.trim(), ignoreCase = true) }
-                    ?: opts.first()
+                    ?: return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
@@ -158,7 +160,11 @@ object AiResponseValidator {
                 )
             }
             ActivityKind.TRUE_FALSE -> {
-                val ans = if (activity.correctAnswer.trim().startsWith("f", ignoreCase = true)) "Falso" else "Verdadero"
+                val ans = when (activity.correctAnswer.trim().lowercase()) {
+                    "falso", "false" -> "Falso"
+                    "verdadero", "true" -> "Verdadero"
+                    else -> return null
+                }
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
@@ -175,9 +181,7 @@ object AiResponseValidator {
                 val expectedOrder = activity.correctAnswer.split("|").map { it.trim() }.filter { it.isNotBlank() }
                 val safeCorrect = if (expectedOrder.size == opts.size && expectedOrder.toSet() == opts.toSet()) {
                     expectedOrder.joinToString("|")
-                } else {
-                    opts.joinToString("|")
-                }
+                } else return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
@@ -220,11 +224,12 @@ object AiResponseValidator {
                 )
             }
             ActivityKind.OPEN_ENDED -> {
+                if (activity.correctAnswer.isBlank()) return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
                     options = emptyList(),
-                    correctAnswer = activity.correctAnswer.trim().ifBlank { "Comprensión clara y argumentada del concepto." },
+                    correctAnswer = activity.correctAnswer.trim(),
                     hint = cleanHint,
                     explanation = cleanExp,
                     alternativeExample = cleanAlt
@@ -234,7 +239,9 @@ object AiResponseValidator {
     }
 
     fun validateOpenAnswerGrade(grade: OpenAnswerGrade, passingGrade: Double): OpenAnswerGrade {
-        val rounded = ((grade.scoreOutOfFive.coerceIn(0.0, 5.0)) * 10.0).roundToInt() / 10.0
+        require(grade.scoreOutOfFive.isFinite() && grade.scoreOutOfFive in 0.0..5.0) { "Calificación inválida." }
+        require(passingGrade.isFinite() && passingGrade in 0.0..5.0) { "Umbral de aprobación inválido." }
+        val rounded = (grade.scoreOutOfFive * 10.0).roundToInt() / 10.0
         return grade.copy(
             scoreOutOfFive = rounded,
             understood = rounded >= passingGrade,
@@ -246,11 +253,11 @@ object AiResponseValidator {
     }
 
     fun validateMinigame(game: AdaptiveMinigame): AdaptiveMinigame {
-        val validRounds = game.rounds.mapNotNull { r ->
+        val validRounds = game.rounds.map { r ->
             val prompt = r.prompt.trim().take(360)
-            val opts = r.options.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(4)
-            if (prompt.isBlank() || opts.size < 2) return@mapNotNull null
-            val correct = opts.firstOrNull { it.equals(r.correctOption.trim(), ignoreCase = true) } ?: opts.first()
+            val opts = r.options.map { it.trim() }
+            require(prompt.isNotBlank() && opts.size in 2..4 && opts.none { it.isBlank() } && opts.distinctBy { it.lowercase() }.size == opts.size) { "Ronda inválida." }
+            val correct = opts.firstOrNull { it.equals(r.correctOption.trim(), ignoreCase = true) } ?: error("La ronda no contiene una clave válida.")
             MinigameRound(
                 prompt = prompt,
                 petActionCue = r.petActionCue.trim().take(180).ifBlank { "¡Tú puedes con esta ronda!" },
