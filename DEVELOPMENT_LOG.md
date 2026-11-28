@@ -333,3 +333,9 @@ Repositorio: `Edam-glitch/Kiani`
 
 ## Mochi visual refinement
 - Avatar plush gradient silhouette, smooth sleep/joy, palette 20 colors, distinct legacy jacket/glasses/sprout renderer. New mouth blend, iris gradient/reflections, eyelid closure and breathing deformation. No new ownership writes. CI 46074983141 passed initial plush revision 5423cc1; later wearable and facial changes not yet verified. Remaining catalog art, hair, multi-slot equipment, natural audio and device visual QA pending.
+
+
+## APK release firmado — prueba privada
+- android-ci.yml activa CI por push en chatgpt/correcciones-fase-1 y añade assembleRelease después de las pruebas y el APK debug. Firma solo en esa rama de confianza, nunca en eventos pull_request. Usa RELEASE_KEYSTORE_B64, STORE_PASSWORD y KEY_PASSWORD; restaura temporalmente la clave fuera del repositorio, verifica SHA-256 del certificado y verifica el APK con apksigner antes de subir kiani-release-apk (14 días).
+- Propietario confirma nuevos secretos y registro de la nueva firma en Firebase/App Check; no se han leído sus valores. La primera firma expuesta debe retirarse de Firebase y eliminar sus copias temporales; conservar respaldo seguro de kiani-release.jks.
+- Pruebas Android CI y compilación pendientes de resultado; emulador Firestore, compile_applet y prueba real de Google Sign-In/Firebase AI Logic no ejecutados en esta intervención. No se cambia main, no se publica en Google Play ni se declara listo para distribución general.
