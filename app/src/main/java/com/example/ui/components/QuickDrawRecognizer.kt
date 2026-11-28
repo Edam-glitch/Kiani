@@ -84,22 +84,45 @@ internal object QuickDrawRecognizer {
             override fun close() = interpreter.close()
         }
 
-        private fun open(): Engine {
-            val labels = assets.open("quickdraw/labels.txt").bufferedReader().use { reader ->
-                (0..345).mapNotNull { reader.readLine() }
+        // Uncompressed APK assets can be mapped directly instead of reserving a 5 MB buffer.
+        // Keep the bounded copy path for APKs that compress the model.
+        private fun loadModel(): ByteBuffer {
+            val path = "quickdraw/model.tflite"
+            try {
+                assets.openFd(path).use { asset ->
+                    require(asset.declaredLength in 1L..5_000_000L)
+                    asset.createInputStream().use { stream ->
+                        return stream.channel.map(
+                            java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                            asset.startOffset,
+                            asset.declaredLength
+                        ).order(ByteOrder.nativeOrder())
+                    }
+                }
+            } catch (_: java.io.IOException) {
+                // Compressed assets do not expose a file descriptor.
             }
-            require(labels.size == 345 && labels.distinct().size == 345 && labels.none { it.isBlank() })
             val model = ByteBuffer.allocateDirect(5_000_000).order(ByteOrder.nativeOrder())
-            assets.open("quickdraw/model.tflite").use { source ->
+            assets.open(path).use { source ->
                 val chunk = ByteArray(8192)
                 while (true) {
                     val count = source.read(chunk)
                     if (count < 0) break
                     require(count <= model.remaining())
-                    model.put(chunk,0,count)
+                    model.put(chunk, 0, count)
                 }
             }
+            require(model.position() > 0)
             model.flip()
+            return model
+        }
+
+        private fun open(): Engine {
+            val labels = assets.open("quickdraw/labels.txt").bufferedReader().use { reader ->
+                (0..345).mapNotNull { reader.readLine() }
+            }
+            require(labels.size == 345 && labels.distinct().size == 345 && labels.none { it.isBlank() })
+            val model = loadModel()
             val interpreter = Interpreter(model, Interpreter.Options().setNumThreads(1))
             try {
                 val inputTensor = interpreter.getInputTensor(0)
