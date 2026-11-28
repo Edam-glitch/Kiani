@@ -3,6 +3,7 @@ package com.example.data.preferences
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.ai.KnowledgeProgress
+import com.example.data.ai.TeachingComparison
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,21 @@ class KnowledgeProgressStoreTest {
             assertEquals(next, KnowledgeProgressStore(context, null).load().getOrThrow())
             assertTrue(store.record("math-place", 0, 2).isFailure)
             assertEquals(next, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun methodEvidencePersistsAndResetsWithProfile() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = KnowledgeProgressStore(context, "method-test-account")
+        store.reset().getOrThrow()
+        try {
+            val saved = store.record("math-place", 2, 0, true, TeachingComparison.Method.EXAMPLE_FIRST).getOrThrow()
+            val trial = saved.concepts.getValue("math-place").teachingTrials.getValue(TeachingComparison.Method.EXAMPLE_FIRST)
+            assertTrue(trial.immediateCorrect)
+            assertNull(trial.delayedCorrect)
+            assertEquals(saved, KnowledgeProgressStore(context, "method-test-account").load().getOrThrow())
+            store.reset().getOrThrow()
+            assertEquals(KnowledgeProgress(), store.load().getOrThrow())
         } finally { store.reset().getOrThrow() }
     }
 }
