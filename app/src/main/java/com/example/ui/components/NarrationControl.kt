@@ -70,6 +70,10 @@ private class NarrationSession(private val context: Context) {
     private var request = 0L
     private var pending: Pair<String, Float>? = null
     private var finalId = ""
+    private var queuedChunks: List<String> = emptyList()
+    private var currentChunk = 0
+    var paused by mutableStateOf(false)
+        private set
     var preparing by mutableStateOf(false)
         private set
     var playing by mutableStateOf(false)
@@ -107,9 +111,11 @@ private class NarrationSession(private val context: Context) {
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) = Unit
+            override fun onStart(utteranceId: String?) { main.post {
+                if (!closed && utteranceId?.startsWith("kiani-$request-") == true) currentChunk = utteranceId.substringAfterLast('-').toIntOrNull() ?: currentChunk
+            } }
             override fun onDone(utteranceId: String?) { main.post {
-                if (!closed && utteranceId == finalId) { playing = false; finalId = "" }
+                if (!closed && utteranceId == finalId) { playing = false; paused = false; queuedChunks = emptyList(); finalId = "" }
             } }
             @Deprecated("Required by Android TTS")
             override fun onError(utteranceId: String?) { main.post {
@@ -129,6 +135,8 @@ private class NarrationSession(private val context: Context) {
         val tts = engine ?: return
         val chunks = NarrationPolicy.chunks(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
         if (chunks.isEmpty()) return
+        queuedChunks = chunks
+        currentChunk = 0
         tts.setSpeechRate(speed)
         tts.setPitch(1f)
         val id = ++request
@@ -143,6 +151,22 @@ private class NarrationSession(private val context: Context) {
         }
     }
 
+    fun pause() {
+        if (!playing) return
+        request++
+        finalId = ""
+        engine?.stop()
+        playing = false
+        paused = true
+    }
+
+    fun resume(speed: Float) {
+        if (!paused) return
+        val remaining = queuedChunks.drop(currentChunk).joinToString(" ")
+        paused = false
+        play(remaining, speed)
+    }
+
     private fun unavailable() {
         engine?.shutdown()
         engine = null
@@ -155,6 +179,9 @@ private class NarrationSession(private val context: Context) {
     fun stop() {
         request++
         pending = null
+        paused = false
+        queuedChunks = emptyList()
+        currentChunk = 0
         finalId = ""
         playing = false
         if (preparing) {
@@ -193,14 +220,15 @@ internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed) },
+                onClick = { when { session.preparing -> session.stop(); session.playing -> session.pause(); session.paused -> session.resume(speed); else -> session.play(text, speed) } },
                 modifier = Modifier.testTag("narration_control")
             ) {
                 if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(if (session.playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp, contentDescription = null,
                     modifier = Modifier.size(20.dp))
-                Text(if (session.playing || session.preparing) "  Detener" else "  $label")
+                Text(when { session.preparing -> "  Cancelar"; session.playing -> "  Pausar"; session.paused -> "  Reanudar"; else -> "  $label" })
             }
+            if (session.paused || session.playing) OutlinedButton(onClick = { session.stop() }) { Text("Detener") }
             FilterChip(selected = false, enabled = !session.playing && !session.preparing, onClick = {
                 speed = when(speed) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
