@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AdaptiveBankReader
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.MangaDiagnosticReader
 import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
@@ -44,6 +46,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var selectedActivity by remember { mutableStateOf<JSONObject?>(null) }
     var answer by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var offlineLessonId by remember { mutableStateOf<String?>(null) }
     var comicOpen by remember { mutableStateOf(false) }
     var comicAnswer by remember { mutableStateOf<String?>(null) }
 
@@ -79,6 +82,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     val activity = selectedActivity
     val back: () -> Unit = {
         when {
+            offlineLessonId != null -> offlineLessonId = null
             comicOpen -> { comicOpen = false; comicAnswer = null }
             selectedActivity != null -> { selectedActivity = null; answer = null }
             selectedFormat != null -> selectedFormat = null
@@ -91,7 +95,10 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
             TextButton(onClick = back) { Text("Volver") }
             Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        if (comicOpen && comicAnswer == null) {
+        val localId = offlineLessonId
+        if (localId != null) {
+            OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
+        } else if (comicOpen && comicAnswer == null) {
             MangaDiagnosticReader(
                 content = WaterJourneyComic.content,
                 sessionId = "illustrated-comic-$attempt",
@@ -137,6 +144,24 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
                     if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
+                }
+                if (selectedFormat == null) {
+                    item {
+                        Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
+                        Surface(onClick = { offlineLessonId = card.id },
+                            shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth().testTag("offline_lesson_${card.id}")) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(card.area, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(card.summary, style = MaterialTheme.typography.bodyMedium)
+                                Text("3 retos · Escuchar o leer", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
                 if (selectedFormat == null) item {
                     Surface(onClick = { attempt++; comicAnswer = null; comicOpen = true },
