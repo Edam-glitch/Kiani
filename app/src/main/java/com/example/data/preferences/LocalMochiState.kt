@@ -105,15 +105,7 @@ internal object LocalMochiActions {
     fun care(p: GuestProgress, action: String, itemId: String?, now: Long): GuestProgress {
         if (!p.mochi.hatched) return p
         val item = inventory(p).firstOrNull { it.catalogId == itemId }
-        val allowed = when (action) {
-            "feed_item" -> item?.category == ShopCategory.COMIDA.key
-            "give_gift" -> item?.category == ShopCategory.REGALO.key
-            "play_toy" -> item?.category == ShopCategory.JUGUETE.key
-            "study_school" -> itemId == null || item?.catalogId == "material_escolar"
-            "train_gym" -> itemId == null || item?.catalogId == "accesorio_deportivo"
-            else -> action in freeActions && itemId == null
-        }
-        if (!allowed) return p
+        if (itemId != null && item == null || !MochiPetEngine.allowsCareItem(action,item)) return p
         val next = MochiPetEngine.applyCareAction(p.mochi.toPet(p),action,item,now).updatedPet
         return p.copy(food = next.food.toInt(), happiness = next.happiness.toInt(),
             mochi = LocalMochiState.fromPet(next),
