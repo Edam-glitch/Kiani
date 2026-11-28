@@ -56,12 +56,17 @@ class DynamicDiagnosticController(
         val count = answers.size
         val confidence = computeEvidenceConfidence(answers)
         val distinctApproachesObserved = answers.map { it.approachTag }.distinct().size
-        val practicalAccuracy = if (count == 0) 0.0 else answers.count { it.solvedCorrectly }.toDouble() / count.toDouble()
+        val practicalAnswers = answers.filterNot { it.categoryLabel == "Preferencia cotidiana" }
+        val practicalAccuracy = if (practicalAnswers.isEmpty()) 0.0 else practicalAnswers.count { it.solvedCorrectly }.toDouble() / practicalAnswers.size
 
         // Determine top vs runner-up margin to measure convergence
         val weightedTallies = mutableMapOf<String, Double>()
         answers.forEach { ans ->
-            val weight = if (ans.solvedCorrectly) 1.35 else 0.75
+            val weight = when {
+                ans.categoryLabel == "Preferencia cotidiana" -> 0.5
+                ans.solvedCorrectly -> 1.35
+                else -> 0.75
+            }
             weightedTallies[ans.approachTag] = (weightedTallies[ans.approachTag] ?: 0.0) + weight
         }
         val sortedCounts = weightedTallies.values.sortedDescending()
@@ -127,8 +132,9 @@ class DynamicDiagnosticController(
         // Healthy convergence is neither 100% noisy nor a single blind guess
         val convergenceFactor = (1.0 - abs(concentration - 0.55)).coerceIn(0.2, 1.0) * 32.0
 
-        val solvedRatio = answers.count { it.solvedCorrectly }.toDouble() / count.toDouble()
-        val taskEvidenceFactor = (0.35 + solvedRatio * 0.65) * 20.0
+        val practicalAnswers = answers.filterNot { it.categoryLabel == "Preferencia cotidiana" }
+        val solvedRatio = if (practicalAnswers.isEmpty()) 0.0 else practicalAnswers.count { it.solvedCorrectly }.toDouble() / practicalAnswers.size
+        val taskEvidenceFactor = if (practicalAnswers.isEmpty()) 0.0 else (0.35 + solvedRatio * 0.65) * 20.0
 
         return (coverageFactor + convergenceFactor + taskEvidenceFactor).toInt().coerceIn(35, 95)
     }
