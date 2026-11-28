@@ -241,7 +241,7 @@ fun PetWorldScreen(
 
         LazyColumn(
             state = roomListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("pet_room_scroll"),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -338,7 +338,7 @@ private fun PetStageHeroCard(
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
     var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
     var activeObject by remember(room) { mutableStateOf("") }
-    var fruitReady by remember(room) { mutableStateOf(false) }
+    var fruitReady by rememberSaveable(room) { mutableStateOf(false) }
     var dragOffset by remember(room) { mutableStateOf(Offset.Zero) }
     fun beginAction(action: String) {
         if (activeObject.isNotEmpty()) return
@@ -409,6 +409,22 @@ private fun PetStageHeroCard(
                 }
             }
 
+            if (room == PetRoom.CASA) {
+                // Keep the accessible action above the illustration so short viewports can reach it.
+                OutlinedButton(
+                    onClick = {
+                        if (fruitReady) beginAction("feed_free")
+                        else { fruitReady = true; MochiAudio.play(audioContext, "tap") }
+                    },
+                    enabled = activeObject.isEmpty(),
+                    modifier = Modifier.fillMaxWidth().testTag(if (fruitReady) "mochi_feed_accessible" else "pet_feed_free_button")
+                ) {
+                    Text(if (fruitReady) "Dar fruta" else "Preparar fruta gratis")
+                }
+                if (fruitReady && activeObject.isEmpty()) {
+                    Text("Arrastra la fruta en el escenario o usa Dar fruta.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             val lightweight = rememberLightweightGraphics()
             // Only the park uses wind; keep the swing moving during active play even in lightweight mode.
             val breeze = if (room == PetRoom.PARQUE && (!lightweight || activeObject == "play_park")) {
@@ -660,7 +676,7 @@ private fun PetStageHeroCard(
                             onClick = { fruitReady = true; MochiAudio.play(audioContext, "tap") },
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xFFFFF5DA),
-                            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).testTag("pet_feed_free_button")
+                            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).testTag("pet_feed_scene_tile")
                         ) {
                             Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("🍎", style = MaterialTheme.typography.headlineMedium)
@@ -696,10 +712,6 @@ private fun PetStageHeroCard(
                                 .testTag("mochi_draggable_fruit")
                         ) {
                             Box(contentAlignment = Alignment.Center) { Text("🍎", style = MaterialTheme.typography.headlineMedium) }
-                        }
-                        TextButton(onClick = { beginAction("feed_free") },
-                            modifier = Modifier.align(Alignment.BottomEnd).testTag("mochi_feed_accessible")) {
-                            Text("Dar fruta", color = Color(0xFF513C70))
                         }
                         Text("Arrastra la fruta a su boca", color = Color(0xFF513C70), style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
