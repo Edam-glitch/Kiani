@@ -196,7 +196,8 @@ fun PetAvatarView(
     previewEmoteId: String? = null,
     previewReplay: Int = 0,
     previewScrub: Float? = null,
-    previewSpeed: Float = 1f
+    previewSpeed: Float = 1f,
+    previewRigGuides: Boolean = false
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -526,6 +527,33 @@ fun PetAvatarView(
             drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,false)
+            if (previewRigGuides && previewEmoteId != null) {
+                // QA-only shoulder axes and foot contact guides, subject to the same
+                // torso shift, lean, spin and squash transforms as the character.
+                val guide = Color(0xFF19B6C9)
+                val feet = Color(0xFFFFB84D)
+                for (left in listOf(true, false)) {
+                    val shoulderX = if (left) 24f else 76f
+                    val shoulderY = 56f - lift
+                    val raise = if (left) leftArmRaise else rightArmRaise
+                    val armRotation = Math.toRadians(
+                        (if (left) 1f else -1f).toDouble() * raise * 56.0
+                    )
+                    val handDx = if (left) -7f else 7f
+                    val handDy = 14f
+                    val handX = shoulderX +
+                        (handDx*kotlin.math.cos(armRotation) - handDy*kotlin.math.sin(armRotation)).toFloat()
+                    val handY = shoulderY +
+                        (handDx*kotlin.math.sin(armRotation) + handDy*kotlin.math.cos(armRotation)).toFloat()
+                    drawLine(guide.copy(alpha=.8f), pt(shoulderX,shoulderY),pt(handX,handY),
+                        1.1f*u,StrokeCap.Round)
+                    drawCircle(guide,2.1f*u,pt(shoulderX,shoulderY))
+                    drawCircle(guide.copy(alpha=.85f),1.5f*u,pt(handX,handY))
+                    val footX = if(left) 24f else 76f
+                    val footY = 82f-lift-(if(left) emote.leftStep else emote.rightStep)
+                    drawCircle(feet,2.1f*u,pt(footX,footY))
+                }
+            }
             }
             // In world-space: sparks and confetti do not spin with the character's body.
             drawMochiEmoteParticles(previewEmoteId, previewScrub ?: emoteTime.value, u)
