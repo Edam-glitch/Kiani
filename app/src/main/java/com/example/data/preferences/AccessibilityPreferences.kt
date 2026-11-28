@@ -6,7 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.CancellationException
@@ -74,11 +75,13 @@ class AccessibilityPreferences(private val context: Context) {
         }
     }
 
-    val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.catch { error ->
-        if (error is IOException) {
-            failures.tryEmit("No se pudieron leer los ajustes. Se muestra el diseño predeterminado.")
+    val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.retryWhen { error, attempt ->
+        if (error !is IOException) false else {
+            if (attempt == 0L) failures.tryEmit("No se pudieron leer los ajustes. Se muestra el diseño predeterminado mientras se reintenta.")
             emit(emptyPreferences())
-        } else throw error
+            delay((1000L * (attempt + 1).coerceAtMost(30L)))
+            true
+        }
     }.map { prefs ->
         AccessibilitySettings(
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
