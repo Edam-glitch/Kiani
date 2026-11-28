@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.preferences.LocalArcadeAchievements
+import com.example.data.preferences.LocalArcadeCheckpoints
+import org.json.JSONObject
+import org.json.JSONArray
 import com.example.data.preferences.LocalProfileScope
 import com.example.data.model.VirtualPet
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +32,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
     val context = LocalContext.current
     val scope = remember(profileId,guest) { if (guest) LocalProfileScope.Guest else profileId?.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) } }
     val store = remember(context,scope) { scope?.let { LocalArcadeAchievements(context,it) } }
+    val checkpoints = remember(context,scope) { scope?.let { LocalArcadeCheckpoints(context,it) } }
     var earned by remember(store) { mutableStateOf(store?.load()?.getOrNull().orEmpty()) }
     var pending by remember(store) { mutableStateOf<String?>(null) }
     var replay by remember { mutableIntStateOf(0) }
@@ -74,6 +78,12 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.let { selected ->
+        val id = selected.name.lowercase(java.util.Locale.ROOT)
+        val loaded = remember(checkpoints,selected) { checkpoints?.load(id) }
+        var saveMessage by remember(selected) { mutableStateOf(if (loaded?.isFailure == true) "No pudimos leer tu partida. Puedes guardar una nueva manualmente." else null) }
+        val save: ((JSONObject) -> Unit)? = checkpoints?.let { store -> { state ->
+            saveMessage = if (store.save(id,state).isSuccess) "Partida guardada en este dispositivo." else "No se pudo guardar. Intenta de nuevo."
+        } }
         Dialog(onDismissRequest = { game = null }) {
             Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
@@ -84,11 +94,12 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
                     }
                     val onVictory = { record(selected.name.lowercase(java.util.Locale.ROOT)) }
                     when (selected) {
-                        MochiArcade.Game.MEMORY -> MemoryArcade(onVictory)
-                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade(onVictory)
-                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(onVictory)
-                        else -> ReasoningArcade(selected,onVictory)
+                        MochiArcade.Game.MEMORY -> MemoryArcade(onVictory,loaded?.getOrNull(),save)
+                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade(onVictory,loaded?.getOrNull(),save)
+                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(onVictory,loaded?.getOrNull(),save)
+                        else -> ReasoningArcade(selected,onVictory,loaded?.getOrNull(),save)
                     }
+                    saveMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -97,12 +108,24 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
 }
 
 @Composable
-private fun MemoryArcade(onVictory: () -> Unit) {
+private fun MemoryArcade(onVictory: () -> Unit, initial: JSONObject?, save: ((JSONObject) -> Unit)?) {
+    val restoredDeck = remember(initial) { runCatching {
+        val a = requireNotNull(initial).getJSONArray("deck")
+        require(a.length() == 12)
+        IntArray(12) { a.getInt(it) }.also { require(it.sorted() == (0..5).flatMap { n -> listOf(n,n) }) }
+    }.getOrNull() }
+    val restoredMask = remember(initial,restoredDeck) { runCatching {
+        val deck = requireNotNull(restoredDeck)
+        val mask = requireNotNull(initial).getInt("matched")
+        require(mask in 0..4095)
+        require((0..5).all { n -> deck.indices.count { deck[it] == n && mask and (1 shl it) != 0 } in setOf(0,2) })
+        mask
+    }.getOrDefault(0) }
     var round by rememberSaveable { mutableIntStateOf(0) }
-    val deck = rememberSaveable(round) { MochiArcade.deck().toIntArray() }
+    val deck = rememberSaveable(round) { if (round == 0) restoredDeck ?: MochiArcade.deck().toIntArray() else MochiArcade.deck().toIntArray() }
     var first by rememberSaveable(round) { mutableIntStateOf(-1) }
     var second by rememberSaveable(round) { mutableIntStateOf(-1) }
-    var matchedMask by rememberSaveable(round) { mutableIntStateOf(0) }
+    var matchedMask by rememberSaveable(round) { mutableIntStateOf(if (round == 0) restoredMask else 0) }
     val matched = deck.indices.filter { matchedMask and (1 shl it) != 0 }.toSet()
     val symbols = listOf("🍎", "🌙", "⭐", "🌻", "🐾", "🎈")
     val names = listOf("Manzana", "Luna", "Estrella", "Girasol", "Huella", "Globo")
@@ -139,6 +162,7 @@ private fun MemoryArcade(onVictory: () -> Unit) {
             }
         }
     }
+    if (save != null) TextButton(onClick = { save(JSONObject().put("deck",JSONArray(deck.toList())).put("matched",matchedMask)) }, modifier = Modifier.fillMaxWidth()) { Text("Guardar partida") }
     if (second >= 0) OutlinedButton(onClick = { first = -1; second = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Ocultar fichas") }
     if (matched.size == 12) {
         LaunchedEffect(round) { onVictory() }
@@ -148,12 +172,16 @@ private fun MemoryArcade(onVictory: () -> Unit) {
 }
 
 @Composable
-private fun ReasoningArcade(game: MochiArcade.Game, onVictory: () -> Unit) {
+private fun ReasoningArcade(game: MochiArcade.Game, onVictory: () -> Unit, initial: JSONObject?, save: ((JSONObject) -> Unit)?) {
     val challenges = remember(game) { MochiArcade.challenges(game) }
-    var index by rememberSaveable(game) { mutableIntStateOf(0) }
+    val restoredIndex = initial?.optInt("index",0)?.takeIf { it in 0..challenges.size } ?: 0
+    var index by rememberSaveable(game) { mutableIntStateOf(restoredIndex) }
     var selected by rememberSaveable(game, index) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(game, index) { mutableStateOf(false) }
-    var correct by rememberSaveable(game) { mutableIntStateOf(0) }
+    var correct by rememberSaveable(game) { mutableIntStateOf(initial?.optInt("correct",0)?.takeIf { it in 0..restoredIndex } ?: 0) }
+    if (save != null) TextButton(onClick = {
+        save(JSONObject().put("index",index + if (checked && index < challenges.size) 1 else 0).put("correct",correct))
+    }, modifier = Modifier.fillMaxWidth()) { Text("Guardar partida") }
     if (index >= challenges.size) {
         if (correct == challenges.size) LaunchedEffect(game, index) { onVictory() }
         Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
