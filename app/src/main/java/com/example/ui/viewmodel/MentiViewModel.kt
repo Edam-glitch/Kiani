@@ -292,10 +292,13 @@ class MentiViewModel(
 
     // --- DYNAMIC ADAPTIVE DIAGNOSTIC TEST (NO RIGID 6-QUESTION LIMIT) ---
 
+    private val rejectedDiagnosticQuestions = mutableListOf<String>()
+
     fun startOrResumeDiagnosticTest(forceRestart: Boolean = false) {
         val current = _diagnosticState.value
         if (!forceRestart && (current.loading || current.currentQuestion != null)) return
         val profile = currentData()?.profile ?: return
+        rejectedDiagnosticQuestions.clear()
 
         viewModelScope.launch {
             val restored = if (!forceRestart) {
@@ -348,7 +351,8 @@ class MentiViewModel(
                         age = age,
                         grade = grade,
                         stepDecision = stepDecision,
-                        previousAnswers = answers
+                        previousAnswers = answers,
+                        excludedQuestions = rejectedDiagnosticQuestions.toList()
                     )
                     _diagnosticState.update {
                         it.copy(
@@ -387,6 +391,14 @@ class MentiViewModel(
     fun retryDiagnosticStep() {
         val profile = currentData()?.profile ?: return
         val state = _diagnosticState.value
+        if (state.loading || state.analyzing || state.completedAnalysis != null) return
+        // A misunderstood question is replaced, not submitted as evidence.
+        if (state.error == null) {
+            val question = state.currentQuestion ?: return
+            rejectedDiagnosticQuestions.add(question.questionText)
+            if (rejectedDiagnosticQuestions.size > 6) rejectedDiagnosticQuestions.removeAt(0)
+        }
+        _diagnosticState.update { it.copy(currentQuestion = null, loading = true, error = null) }
         val decision = diagnosticController.evaluateNextStep(state.answers)
         if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, state.answers)
@@ -418,6 +430,7 @@ class MentiViewModel(
             solvedCorrectly = option.correctForMiniTask
         )
         val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
+        rejectedDiagnosticQuestions.clear()
         val decision = diagnosticController.evaluateNextStep(updatedAnswers)
 
         _diagnosticState.update {
