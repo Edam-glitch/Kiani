@@ -30,6 +30,7 @@ import com.example.data.model.ShopItem
 import kotlinx.coroutines.launch
 import com.example.data.preferences.LocalMochiActions
 import com.example.data.preferences.LocalDailyKoins
+import com.example.data.preferences.LocalStudyPlan
 import com.example.domain.pet.MochiLocalDialogue
 import com.example.data.preferences.GuestProgress
 import com.example.data.ai.KnowledgeProgress
@@ -54,6 +55,7 @@ internal fun GuestHomeScreen(
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
     onUseHint: (() -> Boolean)? = null,
     onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null,
+    onTutorResult: ((String,String) -> Boolean)? = null,
     onPurchase: ((ShopItem) -> String)? = null,
     profileScope: LocalProfileScope = LocalProfileScope.Guest,
     allowReset: Boolean = true,
@@ -73,6 +75,7 @@ internal fun GuestHomeScreen(
     val currentReset by rememberUpdatedState(onReset)
     val currentError by rememberUpdatedState(error)
     val currentEvidence by rememberUpdatedState(onGuestEvidence)
+    val currentTutorResult by rememberUpdatedState(onTutorResult)
     val currentSettings by rememberUpdatedState(profileSettings)
     var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigate(destination: String) {
@@ -86,7 +89,7 @@ internal fun GuestHomeScreen(
     KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
         KianiRouteHost(nav) { destination ->
             GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope, allowReset = allowReset,
-                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) },
+                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) }, onTutorResult = currentTutorResult,
                 onBuy = { item ->
                     val handler = currentPurchase
                     if (handler == null) currentChange { LocalMochiActions.buy(it,item.catalogId) }
@@ -132,6 +135,7 @@ private fun GuestDestination(
     onOpenLesson: (String) -> Unit,
     onPetBack: () -> Unit,
     onBuy: (ShopItem) -> Unit,
+    onTutorResult: ((String,String) -> Boolean)?,
     profileScope: LocalProfileScope,
     allowReset: Boolean
 ) {
@@ -225,7 +229,7 @@ private fun GuestDestination(
                         val count = OfflineLearningLibrary.open(card.id)?.questions?.size ?: 0
                         card.id in progress.completed && (progress.lessonEvidence[card.id]?.needsReview(today,count) ?: true)
                     }
-                    val recommended = due.firstOrNull() ?: pending.firstOrNull()
+                    val recommended = LocalStudyPlan.next(progress,today)
                     recommended?.let { card ->
                         ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
@@ -255,7 +259,7 @@ private fun GuestDestination(
                 } else if (tab == "knowledge") {
                     KnowledgeLibraryPanel(ownerId = profileScope.ownerId, preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
-                    GuestLocalTutorPanel(progress, onChange)
+                    GuestLocalTutorPanel(progress, onChange, onTutorResult)
                 } else if (tab == "profile") {
                     profileSettings()
                     GuestProfilePanel(progress, onChange, onOpenLearning = { navigate(ROUTE_LEARN) })
