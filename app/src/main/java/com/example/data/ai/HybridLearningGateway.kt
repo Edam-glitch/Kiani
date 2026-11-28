@@ -56,8 +56,8 @@ internal class HybridLearningGateway(
     private val delegate: LearningTextGateway,
     private val local: LearningTextGateway? = null,
     private val certifiedLocalTasks: Set<String> = emptySet(),
-    private val localReady: () -> Boolean = { false },
-    private val experimentalTutor: ExperimentalLocalTutor? = null
+    private val experimentalTutor: ExperimentalLocalTutor? = null,
+    private val localReady: () -> Boolean = { false }
 ) : LearningTextGateway {
     // Certification is per operation, never inferred from parameter count or RAM.
     // Do not repeat a failed generation on a remote transport: explicit retry is required.
@@ -71,7 +71,8 @@ internal class HybridLearningGateway(
         tutorForStudent(system, history, question, null, null)
 
     internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
-        val localAnswer = LocalArithmeticTutor.answer(question)
+        val localAnswer = LocalMathTutor.answer(question)
+            ?: LocalArithmeticTutor.answer(question)
             ?: LocalCurriculumTutor.answer(question)
             ?: KianiKnowledgeBase.answer(question)
             ?: LocalConceptTutor.answer(question)
