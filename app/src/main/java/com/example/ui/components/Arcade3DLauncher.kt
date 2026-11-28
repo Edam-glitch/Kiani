@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 /** No engine initialization on home. Only internal packaged game IDs are accepted. */
 internal enum class Arcade3DGame(val id: String, val title: String) {
-    OBBY("obby", "Mochi Obby"), CITY("city", "Ciudad Kiani"), FARM("farm", "Granja Mochi")
+    OBBY("obby", "Mochi Obby"), CITY("city", "Ciudad Kiani"), FARM("farm", "Granja Mochi"), TYCOON("tycoon", "Mochi Tycoon")
 }
 
 internal object Arcade3DLauncher {
