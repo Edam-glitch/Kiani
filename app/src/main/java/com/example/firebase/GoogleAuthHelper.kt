@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 private const val TAG = "Auth"
 
 // The Google Services plugin supplies this resource only when OAuth is configured.
-private fun Context.googleWebClientId(): String? {
+internal fun Context.googleWebClientId(): String? {
     val id = resources.getIdentifier("default_web_client_id", "string", packageName)
     return if (id == 0) null else getString(id).trim().takeIf { it.isNotEmpty() }
 }
@@ -65,17 +65,14 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(true)
-        .setServerClientId(clientId)
-        .setAutoSelectEnabled(true)
-        .build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(googleIdOption)
-        .build()
-
     scope.launch {
         try {
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(true)
+                .setServerClientId(clientId)
+                .setAutoSelectEnabled(true)
+                .build()
+            val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
             val activity = context.findActivity() ?: run {
                 onUnauthenticated()
                 return@launch
@@ -108,13 +105,10 @@ fun onGoogleSignInClicked(
         onAuthError("Configuración de Google Sign-In no encontrada.")
         return
     }
-    val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(signInOption)
-        .build()
-
     scope.launch {
         try {
+            val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+            val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
             val activity = context.findActivity()
                 ?: throw IllegalStateException("No se encontró la actividad para iniciar sesión.")
             val cred = credentialManager.getCredential(activity, request).credential
