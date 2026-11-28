@@ -255,8 +255,9 @@ fun AuthScreen(
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("guest_enter")) {
                     Text("Entrar como invitado")
                 }
-                Text("Sin registro · avance solo en este dispositivo", style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("guest_storage_warning"))
             }
 
             Spacer(modifier = Modifier.height(18.dp))
