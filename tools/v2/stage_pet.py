@@ -30,6 +30,15 @@ def main():
         ("interface WorldProps {", "interface WorldProps {\n  roomDecor?: ReactNode"),
         ("roomItemId, onPlay }: WorldProps)", "roomItemId, onPlay, roomDecor }: WorldProps)"),
         ("<ThemeDecor theme={theme} />", "{roomDecor ?? <ThemeDecor theme={theme} />}"),
+        ("interface PetProps {", "interface PetProps {\n  foodDecor?: ReactNode"),
+        ("interface WorldProps {\n  roomDecor?: ReactNode", "interface WorldProps {\n  roomDecor?: ReactNode\n  foodDecor?: ReactNode"),
+        ("roomItemId, onPlay, roomDecor }: WorldProps)", "roomItemId, onPlay, roomDecor, foodDecor }: WorldProps)"),
+        ("wearableId, onPlay }: PetProps)", "wearableId, onPlay, foodDecor }: PetProps)"),
+        ("function ActionEffects({ action, color, reducedMotion }: { action: CareAction; color: string; reducedMotion: boolean })", "function ActionEffects({ action, color, reducedMotion, foodDecor }: { action: CareAction; color: string; reducedMotion: boolean; foodDecor?: ReactNode })"),
+        ('<mesh position={[0.52, 0.14, 0.7]}><sphereGeometry args={[0.18, 14, 10]} /><meshStandardMaterial color="#e68a45" /></mesh>', '{foodDecor ?? <mesh position={[0.52, 0.14, 0.7]}><sphereGeometry args={[0.18, 14, 10]} /><meshStandardMaterial color="#e68a45" /></mesh>}'),
+        ("action={activeAction} color={effectColor} reducedMotion={reducedMotion} />", "action={activeAction} color={effectColor} reducedMotion={reducedMotion} foodDecor={foodDecor} />"),
+        ("wearableId={wearableId}", "wearableId={wearableId}\n        foodDecor={foodDecor}"),
+
     ]
     for old,new in patches:
         if source.count(old)!=1: raise SystemExit("Upstream scene structure changed: "+old)
