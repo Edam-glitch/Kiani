@@ -12,6 +12,7 @@ import com.example.data.model.GeneratedLesson
 import com.example.data.model.LessonActivity
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
+import com.example.data.model.ShopCatalog
 import com.example.data.resilience.EduCoinLedgerGuard
 import com.example.data.resilience.PendingCoinReward
 import com.example.data.resilience.RequestDeduplicator
@@ -45,7 +46,7 @@ class ResilienceAndValidationTest {
     }
 
     @Test
-    fun `ai validator repairs malformed multiple-choice answer alignment and rejects empty lessons`() {
+    fun `ai validator rejects incorrect answer keys and normalizes valid lessons`() {
         val rawLesson = GeneratedLesson(
             topicId = "t1",
             topicTitle = "Derecho Constitucional",
@@ -73,7 +74,13 @@ class ResilienceAndValidationTest {
             )
         )
 
-        val validated = AiResponseValidator.validateLesson(rawLesson)
+        // Never guess the correct answer from the first option when the AI supplied an invalid key.
+        assertTrue(runCatching { AiResponseValidator.validateLesson(rawLesson) }.isFailure)
+        assertTrue(runCatching { AiResponseValidator.validateLesson(rawLesson.copy(activities = emptyList())) }.isFailure)
+        val validLesson = rawLesson.copy(activities = listOf(rawLesson.activities.single().copy(
+            correctAnswer = " derechos fundamentales "
+        )))
+        val validated = AiResponseValidator.validateLesson(validLesson)
         assertEquals(7, validated.estimatedMinutes)
         assertEquals("Derechos fundamentales", validated.activities.first().correctAnswer)
         assertTrue(validated.activities.first().hint.isNotBlank())
@@ -323,31 +330,15 @@ class ResilienceAndValidationTest {
 
     @Test
     fun `educoin ledger guard validates shop purchases against live balance and non-consumable ownership`() {
-        val consumable = ShopItem(
-            catalogId = "fruta_lulo",
-            name = "Lulo fresco",
-            category = ShopCategory.COMIDA,
-            price = 15L,
-            description = "Snack saludable",
-            effectSummary = "+15 comida",
-            consumable = true
-        )
-        val uniqueHouse = ShopItem(
-            catalogId = "ampliacion_vivienda",
-            name = "Observatorio Estelar",
-            category = ShopCategory.VIVIENDA,
-            price = 2000L,
-            description = "Expande el hogar",
-            effectSummary = "Hogar ampliado",
-            consumable = false
-        )
+        val consumable = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+        val uniqueHouse = requireNotNull(ShopCatalog.byId("ampliacion_vivienda"))
 
         // Insufficient live balance rejected
-        assertNotNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = 10L, item = consumable, liveOwnedQuantity = 0L))
+        assertNotNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = consumable.price - 1L, item = consumable, liveOwnedQuantity = 0L))
         // Consumable restock allowed even when already owned
         assertNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = 50L, item = consumable, liveOwnedQuantity = 3L))
-        // Non-consumable high-tier item (2000 coins) allowed when not yet owned
-        assertNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = 2000L, item = uniqueHouse, liveOwnedQuantity = 0L))
+        // Non-consumable high-tier catalog item allowed when not yet owned
+        assertNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = uniqueHouse.price, item = uniqueHouse, liveOwnedQuantity = 0L))
         // Duplicate non-consumable rejected
         assertNotNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = 5000L, item = uniqueHouse, liveOwnedQuantity = 1L))
     }
