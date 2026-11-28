@@ -31,6 +31,7 @@ import com.example.domain.pet.MochiPetEngine
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -205,6 +206,8 @@ class MentiViewModel(
     val lessonState: StateFlow<LessonSessionUiState> = _lessonState.asStateFlow()
 
     private val _minigameState = MutableStateFlow(MinigameUiState())
+    private var minigameGeneration: Job? = null
+    private var minigameSessionId = 0L
     val minigameState: StateFlow<MinigameUiState> = _minigameState.asStateFlow()
 
     private val _tutorState = MutableStateFlow(TutorUiState())
@@ -904,27 +907,29 @@ class MentiViewModel(
     fun startAdaptiveMinigame(topic: LearningTopic) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
+        if (_minigameState.value.loading) return
+        minigameGeneration?.cancel()
+        val session = ++minigameSessionId
         _minigameState.value = MinigameUiState(loading = true)
 
-        viewModelScope.launch {
-            deduplicator.runExclusive("minigame_${topic.id}") {
-                try {
-                    val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
-                    _minigameState.value = MinigameUiState(loading = false, game = game)
-                } catch (e: TimeoutCancellationException) {
-                    _minigameState.value = MinigameUiState(
-                        loading = false,
-                        error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Minigame generation failed", e)
-                    _minigameState.value = MinigameUiState(
-                        loading = false,
-                        error = e.localizedMessage ?: "No pudimos crear el minijuego."
-                    )
-                }
+        minigameGeneration = viewModelScope.launch {
+            try {
+                val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
+                if (session != minigameSessionId) return@launch
+                _minigameState.value = if (game.rounds.isEmpty()) {
+                    MinigameUiState(error = "El minijuego no contiene rondas. Intenta de nuevo.")
+                } else MinigameUiState(loading = false, game = game)
+            } catch (e: TimeoutCancellationException) {
+                if (session == minigameSessionId) _minigameState.value = MinigameUiState(
+                    loading = false, error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Minigame generation failed", e)
+                if (session == minigameSessionId) _minigameState.value = MinigameUiState(
+                    loading = false, error = "No pudimos crear el minijuego. Intenta de nuevo."
+                )
             }
         }
     }
@@ -932,22 +937,24 @@ class MentiViewModel(
     fun advanceMinigameRound(wonRound: Boolean) {
         val state = _minigameState.value
         val game = state.game ?: return
+        if (state.loading || state.outcome != null || state.currentRoundIndex !in game.rounds.indices) return
         val nextCorrect = state.correctRounds + if (wonRound) 1 else 0
         val nextIdx = state.currentRoundIndex + 1
 
         if (nextIdx < game.rounds.size) {
-            _minigameState.update {
-                it.copy(currentRoundIndex = nextIdx, correctRounds = nextCorrect)
-            }
+            _minigameState.value = state.copy(currentRoundIndex = nextIdx, correctRounds = nextCorrect)
         } else {
             val data = currentData() ?: return
             val profile = data.profile ?: return
             val topic = data.topics.firstOrNull { it.id == game.topicId }
-            val total = game.rounds.size.coerceAtLeast(1)
+            val total = game.rounds.size
             val grade = ((nextCorrect.toDouble() / total.toDouble()) * 5.0).coerceIn(0.0, 5.0)
+            val session = minigameSessionId
+            // Mark the final round synchronously, before launching persistence.
+            // Repeated taps cannot submit the same assessment twice.
+            _minigameState.value = state.copy(loading = true, currentRoundIndex = nextIdx, correctRounds = nextCorrect)
             viewModelScope.launch {
-                deduplicator.runExclusive("minigame_finish_${game.topicId}") {
-                    _minigameState.update { it.copy(loading = true) }
+                try {
                     val res = repository.recordAssessmentOutcome(
                         profile = profile,
                         pet = data.pet,
@@ -963,16 +970,19 @@ class MentiViewModel(
                         weakConcepts = emptyList(),
                         strategyUsed = PedagogicalStrategy.GAMIFICACION.key
                     )
+                    if (session != minigameSessionId) return@launch
                     if (res.isSuccess) {
                         mochiAnimationController.dispatch(MochiAnimationEvent.AcademicMilestoneCelebration)
                     }
                     _minigameState.update {
-                        it.copy(
-                            loading = false,
-                            correctRounds = nextCorrect,
-                            outcome = res.getOrNull(),
-                            error = res.exceptionOrNull()?.localizedMessage
-                        )
+                        it.copy(loading = false, outcome = res.getOrNull(), error = res.exceptionOrNull()?.localizedMessage)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Minigame persistence failed", e)
+                    if (session == minigameSessionId) _minigameState.update {
+                        it.copy(loading = false, error = "No se pudo confirmar el resultado del minijuego.")
                     }
                 }
             }
@@ -980,6 +990,9 @@ class MentiViewModel(
     }
 
     fun clearMinigame() {
+        ++minigameSessionId
+        minigameGeneration?.cancel()
+        minigameGeneration = null
         _minigameState.value = MinigameUiState()
     }
 
