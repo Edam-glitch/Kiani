@@ -18,7 +18,7 @@ REVIEW = ROOT / "build/v2-review"
 MODEL_DIR = ROOT / "build/v2-resource-packs"
 PET_MODELS = ROOT / "app/build/generated/v2-pet/assets/mochi-pet/models"
 MODEL_SELECTION = {
-    'furniture': {'bed':'bedSingle','desk':'desk','chair':'chairDesk','bath':'bathtub','sink':'sink','table':'table','bench':'bench','sofa':'sofa'},
+    'furniture': {'bed':'bedSingle','desk':'desk','chair':'chairDesk','bath':'bathtub','sink':'bathroomSink','table':'table','bench':'bench','sofa':'loungeSofa'},
     'food': {'apple':'apple','strawberry':'strawberry','banana':'banana'},
     'nature': {'tree':'tree_default','bush':'plant_bush','flower':'flower_redA'},
 }
