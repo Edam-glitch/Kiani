@@ -15,6 +15,7 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
 }
 
 android {
+  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets"))
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
@@ -112,6 +113,7 @@ dependencies {
   implementation("androidx.ink:ink-brush:1.0.0")
   implementation("androidx.ink:ink-rendering:1.0.0")
   implementation("androidx.ink:ink-strokes:1.0.0")
+  implementation("com.google.ai.edge.litert:litert:1.4.2")
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
