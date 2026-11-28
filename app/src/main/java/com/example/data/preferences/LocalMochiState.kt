@@ -8,6 +8,7 @@ import com.example.data.model.VirtualPet
 import com.example.domain.pet.MochiPetEngine
 import com.example.domain.pet.MochiEmotionalState
 import com.example.data.security.PrivacySanitizer
+import com.example.data.resilience.EduCoinLedgerGuard
 import org.json.JSONObject
 
 /** Local persistence of the same VirtualPet used by the authenticated world.
@@ -85,7 +86,7 @@ internal object LocalMochiActions {
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
     fun inventory(progress: GuestProgress): List<InventoryItem> =
         ShopCatalog.items.mapNotNull { item ->
-            val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) progress.hintsRemaining
+            val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) { if (item.catalogId in progress.petPurchases) progress.hintsRemaining else 0 }
             else if (item.catalogId == LocalStudyBenefits.XP_PACK) progress.multiplierRemaining
             else if (item.catalogId in consumables)
                 (progress.petPurchases[item.catalogId] ?: 0) - (progress.petConsumed[item.catalogId] ?: 0)
@@ -135,13 +136,14 @@ internal object LocalMochiActions {
 
     fun buy(p: GuestProgress, id: String): GuestProgress {
         val item = ShopCatalog.byId(id) ?: return p
+        val owned = inventory(p).firstOrNull { it.catalogId == id }?.quantity ?: 0L
+        if (EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned) != null) return p
         if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
-        if (id !in consumables && id !in permanent || item.price > p.koins || item.price <= 0) return p
+        if (id !in consumables && id !in permanent) return p
         val count = p.petPurchases[id] ?: 0
-        if (id == STREAK_PROTECTOR && count - (p.petConsumed[id] ?: 0) >= 100) return p
-        if (id == LocalStudyBenefits.HINT_PACK && p.hintsRemaining + 3 > 500) return p
-        if (id == LocalStudyBenefits.XP_PACK && p.multiplierRemaining + 3 > 100) return p
-        if (id in permanent && count != 0 || count >= 10000) return p
+        val protectors = (p.petPurchases[STREAK_PROTECTOR] ?: 0) - (p.petConsumed[STREAK_PROTECTOR] ?: 0)
+        if (EduCoinLedgerGuard.validateBenefitCapacity(id,p.hintsRemaining.toLong(),p.multiplierRemaining.toLong(),protectors.toLong()) != null) return p
+        if (count >= 10000) return p
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
             petPurchaseCosts = p.petPurchaseCosts + (id to (p.purchaseCost(id) + item.price.toInt())),
             happiness = when(id) { "ampliacion_vivienda" -> 100; "ventaja_animacion_mascota" -> (p.happiness + 15).coerceAtMost(100); else -> p.happiness },
