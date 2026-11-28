@@ -1,7 +1,7 @@
 name: Kiani 3D prototype source
 on:
   push:
-    branches: [chatgpt/arcade-3d-prototipos, integracion/validacion-empaquetado-v1]
+    branches: [chatgpt/arcade-3d-prototipos, integracion/validacion-empaquetado-v1, integracion/optimizacion-memoria-v1]
     paths:
       - 'tools/arcade/**'
       - '.github/workflows/arcade-prototype.yml'
@@ -122,9 +122,11 @@ jobs:
               for game in ("obby", "city", "farm", "tycoon"):
                   path = f"assets/arcade/{game}.pck"
                   assert path in names, path
+              assert apk.getinfo(path).compress_type == zipfile.ZIP_STORED, path
                   data = apk.read(path)
                   assert data[:4] == b"GDPC", path
                   assert data == Path("app/build/generated/arcade3d/assets/arcade", f"{game}.pck").read_bytes(), path
+              assert apk.getinfo("assets/quickdraw/model.tflite").compress_type == zipfile.ZIP_STORED
               model = apk.read("assets/quickdraw/model.tflite")
               assert hashlib.sha256(model).hexdigest() == "aa58c3f7b710dee642db88ef7d30b7a4feea9c25bbed24e75c66fe4cd53fb701"
               assert len(apk.read("assets/quickdraw/labels.txt").decode().splitlines()) == 345
