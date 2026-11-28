@@ -1,11 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -44,7 +41,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.material3.TextButton
 import com.example.ui.components.PetAvatarView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +70,13 @@ fun LearningTestScreen(
     }
 
     val currentStep = state.answers.size
-    val total = state.currentQuestion?.totalSteps?.coerceAtLeast(currentStep + 1)
+    var lastKnownTotal by remember { mutableStateOf<Int?>(null) }
+    val questionTotal = state.currentQuestion?.totalSteps
+    LaunchedEffect(questionTotal, currentStep) {
+        if (questionTotal != null) lastKnownTotal = questionTotal
+        else if (currentStep == 0) lastKnownTotal = null
+    }
+    val total = (questionTotal ?: lastKnownTotal)?.coerceAtLeast(currentStep + 1)
     val targetProgress = if (total != null) (currentStep.toFloat() / total).coerceIn(0f, 0.99f) else 0f
     val progress by animateFloatAsState(targetProgress, tween(280), label = "diagnostic progress")
     var selectedOptionId by remember(state.currentQuestion) { mutableStateOf<String?>(null) }
@@ -125,12 +127,12 @@ fun LearningTestScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Diagnóstico inicial",
+                            text = "Descubre cómo aprendes",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (total != null) "Reto ${currentStep + 1} · aprox. $total" else "$currentStep respondidos",
+                            text = "$currentStep retos",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -150,41 +152,9 @@ fun LearningTestScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Text("Sin límite de tiempo. Responde a tu ritmo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("A tu ritmo. No es un examen de notas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            // Dynamic Real-Time AI Insight Banner
-            AnimatedVisibility(
-                visible = !state.analyzing && !state.loading && state.error == null && state.currentQuestion != null,
-                enter = fadeIn() + slideInVertically(),
-                exit = fadeOut()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = "Cada actividad aporta pistas para ajustar tu ruta. No hay una forma única de aprender.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Main Interactive Body
             when {
@@ -197,7 +167,7 @@ fun LearningTestScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "No pudimos continuar",
+                            text = "Hagamos otro intento",
                             style = MaterialTheme.typography.headlineMedium,
                             textAlign = TextAlign.Center
                         )
@@ -210,7 +180,7 @@ fun LearningTestScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Tus respuestas anteriores se mantienen en esta sesión. Si el error continúa, informa al equipo técnico; no es necesario borrar los datos de la aplicación.",
+                            text = "Tus respuestas anteriores siguen guardadas en esta sesión.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -223,7 +193,7 @@ fun LearningTestScreen(
                         ) {
                             Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text("Reintentar ahora")
+                            Text("Volver a intentar")
                         }
                     }
                 }
@@ -245,16 +215,15 @@ fun LearningTestScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(48.dp),
-                            strokeWidth = 4.dp
-                        )
+                        PetAvatarView(pet = null, size = 100.dp)
+                        Spacer(Modifier.height(12.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
                         Spacer(modifier = Modifier.height(18.dp))
                         Text(
                             text = if (state.analyzing) {
                                 "Preparando tus recomendaciones"
                             } else {
-                                "Preparando el siguiente reto…"
+                                "Un momento, viene otro reto…"
                             },
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center
@@ -264,7 +233,7 @@ fun LearningTestScreen(
                             text = if (state.analyzing) {
                                 "Revisamos las respuestas registradas para orientar tus próximas actividades."
                             } else {
-                                "La cantidad de retos puede variar según las evidencias disponibles."
+                                "Mochi te acompaña mientras preparamos la actividad."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -287,7 +256,7 @@ fun LearningTestScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Viral Card Prompt
                             Surface(
@@ -297,13 +266,13 @@ fun LearningTestScreen(
                                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(22.dp)) {
+                                Column(modifier = Modifier.padding(18.dp)) {
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
-                                            text = question.categoryLabel.uppercase(),
+                                            text = "RETO ${question.stepIndex + 1}",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -313,10 +282,10 @@ fun LearningTestScreen(
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = question.questionText,
-                                        style = MaterialTheme.typography.headlineMedium,
+                                        style = MaterialTheme.typography.headlineSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    if (question.scenarioContext.isNotBlank()) {
+                                    if (question.scenarioContext.isNotBlank() && question.scenarioContext.trim() != question.questionText.trim()) {
                                         Spacer(modifier = Modifier.height(10.dp))
                                         Surface(
                                             shape = RoundedCornerShape(16.dp),
@@ -360,7 +329,7 @@ fun LearningTestScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                                            .padding(horizontal = 14.dp, vertical = 13.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
