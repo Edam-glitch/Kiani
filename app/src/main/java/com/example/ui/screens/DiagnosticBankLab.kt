@@ -18,6 +18,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AdaptiveBankReader
+import com.example.ui.components.MangaDiagnosticReader
+import com.example.ui.components.WaterJourneyComic
+import com.example.ui.components.WaterJourneyArt
 import com.example.ui.components.DiagnosticBankArchive
 import com.example.ui.components.bankFormatLabels
 import kotlinx.coroutines.CancellationException
@@ -41,6 +44,8 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var selectedActivity by remember { mutableStateOf<JSONObject?>(null) }
     var answer by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var comicOpen by remember { mutableStateOf(false) }
+    var comicAnswer by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         try {
@@ -74,6 +79,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     val activity = selectedActivity
     val back: () -> Unit = {
         when {
+            comicOpen -> { comicOpen = false; comicAnswer = null }
             selectedActivity != null -> { selectedActivity = null; answer = null }
             selectedFormat != null -> selectedFormat = null
             else -> onClose()
@@ -85,7 +91,26 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
             TextButton(onClick = back) { Text("Volver") }
             Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        if (loading) {
+        if (comicOpen && comicAnswer == null) {
+            MangaDiagnosticReader(
+                content = WaterJourneyComic.content,
+                sessionId = "illustrated-comic-$attempt",
+                onSubmit = { id -> if (comicAnswer != null) false else { comicAnswer = id; true } },
+                modifier = Modifier.weight(1f),
+                customArt = { WaterJourneyArt(it) }
+            )
+        } else if (comicOpen) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val correct = comicAnswer == WaterJourneyComic.correctId
+                Text(if (correct) "¡Descubriste el ciclo!" else "Repasemos la aventura",
+                    style = MaterialTheme.typography.headlineSmall)
+                Text("La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas.")
+                Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { attempt++; comicAnswer = null }, modifier = Modifier.fillMaxWidth()) { Text("Leer de nuevo") }
+                OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("Volver al catálogo") }
+            }
+        } else if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (activity != null && answer == null) {
             AdaptiveBankReader(
@@ -103,7 +128,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                 val correct = !preferred && activity.optString("respuesta_correcta") == answer
                 Text(if (preferred) "Preferencia registrada en esta práctica" else if (correct) "¡Bien hecho!" else "Una oportunidad para aprender", style = MaterialTheme.typography.headlineSmall)
                 Text(activity.getString("explicacion"))
-                Text("Esta práctica no cambia tu diagnóstico, tus notas ni tus EduCoins.", style = MaterialTheme.typography.bodySmall)
+                Text("Esta práctica no cambia tu diagnóstico, tus notas ni tus Koins.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = { selectedActivity = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
             }
         } else {
@@ -112,6 +137,18 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
                     if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
+                }
+                if (selectedFormat == null) item {
+                    Surface(onClick = { attempt++; comicAnswer = null; comicOpen = true },
+                        shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth().testTag("local_comic_water_cycle")) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            WaterJourneyArt(WaterJourneyComic.content.panels.first())
+                            Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
+                            Text("Leer aventura", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error) }
                 if (activities.isEmpty()) item {
