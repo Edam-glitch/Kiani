@@ -50,6 +50,9 @@ private const val DIAGNOSTIC_QUESTION_TIMEOUT_MS = 20_000L
 
 class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : LearningAiProvider {
 
+    private val preparedLessons = PreparedLessonCache()
+    override fun clearPreparedLesson() = preparedLessons.clear()
+
     private val approachesLegend = LearningApproach.entries.joinToString(", ") { "${it.key} (${it.title})" }
     private val strategiesLegend = PedagogicalStrategy.entries.joinToString(", ") { "${it.key} (${it.displayName})" }
 
@@ -515,7 +518,14 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             - Incluye SIEMPRE hint (andamiaje sin regalar la respuesta), explanation y alternativeExample útiles.
         """.trimIndent()
 
-        return AiModelFallbackPolicy.executeWithFallback(
+        val cacheKey = if (evaluationType == EvaluationType.QUIZ_LECCION && profile.userId.isNotBlank()) {
+            PreparedLessonCache.key("lesson-preview-v1", profile.userId, topic.id, lessonIndex.toString(),
+                topic.completedLessons.toString(), prompt)
+        } else null
+        if (cacheKey != null) preparedLessons.get(cacheKey)?.let { return it }
+        else preparedLessons.clear()
+
+        val lesson = AiModelFallbackPolicy.executeWithFallback(
             operationName = "adaptive_lesson",
             primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
@@ -564,6 +574,8 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             )
             AiResponseValidator.validateLesson(rawLesson)
         }
+        if (cacheKey != null) preparedLessons.put(cacheKey, lesson)
+        return lesson
     }
 
     override suspend fun evaluateOpenAnswer(
