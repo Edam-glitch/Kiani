@@ -32,6 +32,7 @@ internal fun GuestHomeScreen(
     var tab by rememberSaveable { mutableStateOf("learn") }
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var onlyPending by rememberSaveable { mutableStateOf(false) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
         food = progress.food.toLong(), happiness = progress.happiness.toLong())
@@ -61,7 +62,14 @@ internal fun GuestHomeScreen(
                     Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
                         style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
-                    OfflineLearningLibrary.cards.forEach { card ->
+                    val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
+                    Button(onClick = { lesson = (pending.ifEmpty { OfflineLearningLibrary.cards }).random().id },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
+                    FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending },
+                        label = { Text("Solo pendientes") })
+                    val visibleCards = if (onlyPending) pending else OfflineLearningLibrary.cards
+                    if (visibleCards.isEmpty()) Text("¡Has completado todas las clases! Puedes repetirlas cuando quieras.")
+                    visibleCards.forEach { card ->
                         ElevatedCard(onClick = { lesson = card.id }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(card.area, style = MaterialTheme.typography.labelMedium)
