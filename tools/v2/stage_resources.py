@@ -8,11 +8,19 @@ import re
 import urllib.request
 import zipfile
 import shutil
+import struct
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/build/generated/v2-audio/assets/mochi/v2-audio"
 REVIEW = ROOT / "build/v2-review"
 MODEL_DIR = ROOT / "build/v2-resource-packs"
+PET_MODELS = ROOT / "app/build/generated/v2-pet/assets/mochi-pet/models"
+MODEL_SELECTION = {
+    'furniture': {'bed':'bedSingle','desk':'desk','chair':'chairDesk','bath':'bathtub','sink':'sink','table':'table','bench':'bench','sofa':'sofa'},
+    'food': {'apple':'apple','strawberry':'strawberry','banana':'banana'},
+    'nature': {'tree':'tree_default','bush':'plant_bush','flower':'flower_redA'},
+}
+
 MIRROR = "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/"
 PACKS = {
     "furniture": (MIRROR+"kenney_furniture-kit.zip","e67652d0932cee41683f74711c03d3e192a2af9979ef8e6b237711f5482d46b0","https://kenney.nl/assets/furniture-kit"),
@@ -86,11 +94,31 @@ def download(url):
         raise ValueError("Archive exceeds review budget")
     return data
 
+def stage_models(pack,z,files):
+    staged=[]
+    for key,stem in MODEL_SELECTION.get(pack,{}).items():
+        matches=sorted((f for f in files if pathlib.PurePosixPath(f.filename).name.lower()==stem.lower()+".glb"),key=lambda f:f.filename)
+        if not matches: continue
+        for f in matches:
+            if f.file_size>1500000: continue
+            data=z.read(f)
+            if data[:4]!=b"glTF" or len(data)<20: continue
+            size,kind=struct.unpack_from("<II",data,12)
+            if kind!=0x4E4F534A or size>len(data)-20: continue
+            gltf=json.loads(data[20:20+size])
+            if any(x.get("uri") and not x["uri"].startswith("data:") for x in gltf.get("buffers",[])+gltf.get("images",[])): continue
+            (PET_MODELS/(key+".glb")).write_bytes(data)
+            staged.append({"key":key,"original":f.filename,"sha256":hashlib.sha256(data).hexdigest()})
+            break
+    return staged
+
 def main():
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     REVIEW.mkdir(parents=True,exist_ok=True)
     MODEL_DIR.mkdir(parents=True,exist_ok=True)
+    PET_MODELS.mkdir(parents=True,exist_ok=True)
+    for previous in PET_MODELS.glob('*.glb'): previous.unlink()
     report = {}
     credits = []
     for pack,(url,expected,page) in PACKS.items():
@@ -127,6 +155,7 @@ def main():
                     credits.append(page+"\n"+"\n".join(texts))
                 else:
                     (MODEL_DIR/(pack+".zip")).write_bytes(data)
+                    entry["stagedModels"]=stage_models(pack,z,files)
                 entry["status"]="reviewed"
         except Exception as exc:
             entry["status"]="failed"
@@ -145,9 +174,11 @@ def main():
             credits.append(entry["source"]+" — Kenney CC0 1.0; "+url)
         except Exception as exc:
             entry.update(status="failed",error=str(exc)[:500])
+    (PET_MODELS/"catalog.json").write_text(json.dumps(sorted(p.stem for p in PET_MODELS.glob("*.glb"))))
+    (PET_MODELS/"CREDITS.txt").write_text("Models by Kenney (CC0 1.0) — furniture, food, nature kits; https://kenney.nl/assets")
     (OUT/"CREDITS.txt").write_text("\n\n".join(credits))
     (REVIEW/"resource-packs.json").write_text(json.dumps(report,indent=2)+"\n")
-    for name,info in report.items(): print(name,info["status"],"models",len(info.get("models",[])),"samples",len(info.get("staged",[])),info.get("error",""))
+    for name,info in report.items(): print(name,info["status"],"models",len(info.get("models",[])),"staged_models",len(info.get("stagedModels",[])),"samples",len(info.get("staged",[])),info.get("error",""))
     # A missing pack must remain visible in review, without preventing core Android builds.
     if not all(x["status"]=="reviewed" for x in report.values()):
         print("Some optional packs are unavailable; inspect resource-packs.json.")
