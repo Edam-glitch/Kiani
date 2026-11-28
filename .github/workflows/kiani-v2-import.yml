@@ -30,6 +30,8 @@ jobs:
           node-version: '22'
       - name: Import pinned upstream sources (review only)
         run: python3 tools/v2/import_upstreams.py
+      - name: Stage original Math Quest for internal test
+        run: python3 tools/v2/stage_heist.py
       - name: Retain import inventory
         if: always()
         uses: actions/upload-artifact@v4
