@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -146,7 +149,15 @@ fun PetWorldScreen(
     var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
-    fun requestActivity(action: String) { requestedActivity = action; activityRequestId++ }
+    val roomListState = rememberLazyListState()
+    val roomScope = rememberCoroutineScope()
+    fun requestActivity(action: String) {
+        roomScope.launch {
+            roomListState.scrollToItem(0)
+            requestedActivity = action
+            activityRequestId++
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -216,6 +227,7 @@ fun PetWorldScreen(
         }
 
         LazyColumn(
+            state = roomListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -318,7 +330,9 @@ private fun PetStageHeroCard(
             "feed_free" -> "eat"
             "sleep" -> "sleep"
             "bathe" -> "bath"
-            "play_park", "train_gym", "preview_play" -> "play"
+            "play_park" -> "swing"
+            "train_gym" -> "gym"
+            "preview_play" -> "play"
             else -> "pet"
         })
         if (action != "preview_play" && action != "touch") onActivity(action)
@@ -391,7 +405,7 @@ private fun PetStageHeroCard(
                 val targetX = when(activeObject) {
                     "hug" -> .205f
                     "sleep" -> .815f
-                    "play_park" -> .80f - breeze * .085f
+                    "play_park" -> .80f
                     "bathe" -> .50f
                     else -> .50f
                 }
@@ -404,9 +418,12 @@ private fun PetStageHeroCard(
                     "touch" -> .70f
                     else -> idleY
                 }
-                val petX = idleX + (targetX - idleX) * objectMotion
-                val petY = idleY + (targetY - idleY) * objectMotion
-                val petSize = avatarSize * (1f - (if (activeObject in listOf("hug","sleep","play_park","bathe")) .28f else 0f) * objectMotion)
+                val baseX by animateFloatAsState(targetX, tween(420), label = "pet position x")
+                val petY by animateFloatAsState(targetY, tween(420), label = "pet position y")
+                val scale by animateFloatAsState(if (activeObject in listOf("hug","sleep","play_park","bathe")) .72f else 1f, tween(420), label = "pet scale")
+                val tilt by animateFloatAsState(if (activeObject == "sleep") 75f else 0f, tween(420), label = "pet tilt")
+                val petX = baseX + if (activeObject == "play_park") -breeze * .085f * objectMotion else 0f
+                val petSize = avatarSize * scale
                 Canvas(Modifier.fillMaxSize()) {
                     val w = size.width
                     val h = size.height
@@ -554,11 +571,7 @@ private fun PetStageHeroCard(
                     modifier = Modifier
                         .offset(x = sceneW * petX - petSize / 2, y = sceneH * petY - petSize / 2)
                         .size(petSize)
-                        .rotate(when(activeObject) {
-                            "sleep" -> 75f * objectMotion
-                            "play_park" -> breeze * 12f * objectMotion
-                            else -> 0f
-                        })
+                        .rotate(tilt + if (activeObject == "play_park") breeze * 12f * objectMotion else 0f)
                         .clickable(enabled = activeObject.isEmpty()) { beginAction("touch") }
                         .testTag("mochi_interactive_avatar")
                 ) {
