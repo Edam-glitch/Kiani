@@ -36,6 +36,7 @@ internal fun GuestHomeScreen(
     var onlyPending by rememberSaveable { mutableStateOf(false) }
     var confirmColor by remember { mutableStateOf<String?>(null) }
     var rewardReplay by remember { mutableIntStateOf(0) }
+    var selectedEmote by remember { mutableStateOf<String?>(null) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor)
@@ -84,10 +85,25 @@ internal fun GuestHomeScreen(
                     }
                 } else {
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = false,
-                        previewEmoteId = if (progress.farm.missionComplete && rewardReplay > 0) "farm_harvest_dance_v1" else null,
+                        previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
                         previewReplay = rewardReplay, modifier = Modifier.align(Alignment.CenterHorizontally))
-                    if (progress.farm.missionComplete) {
-                        OutlinedButton(onClick = { rewardReplay++ }, modifier = Modifier.fillMaxWidth()) { Text("Mis emotes · Baile de la cosecha") }
+                    Text("Mis emotes · ${progress.unlockedEmotes().size}/${GuestProgress.EMOTES.size}",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Colección local. Desbloquea animaciones aprendiendo o jugando, sin gastar Koins.",
+                        style = MaterialTheme.typography.bodySmall)
+                    GuestProgress.EMOTES.forEach { reward ->
+                        val unlocked = progress.canPlayEmote(reward.id)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(reward.title, fontWeight = FontWeight.Medium)
+                                Text(reward.requirement, style = MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton(
+                                onClick = { selectedEmote = reward.id; rewardReplay++ },
+                                enabled = unlocked,
+                                modifier = Modifier.testTag("guest_emote_${reward.id}")
+                            ) { Text(if (unlocked) "Reproducir" else "Bloqueado") }
+                        }
                     }
                     Text("Felicidad ${progress.happiness}% · Comida ${progress.food}%")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -132,6 +148,6 @@ internal fun GuestHomeScreen(
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
         text = { Text("Se borrarán las clases, Koins, colores desbloqueados, granja y el estado de Mochi. No afecta ninguna cuenta Google.") },
-        confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; onReset() }) { Text("Borrar") } },
+        confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
