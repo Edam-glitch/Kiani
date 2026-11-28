@@ -5,6 +5,7 @@ import com.example.data.ai.AiModelFallbackPolicy
 import com.example.data.ai.AiResponseValidator
 import com.example.data.ai.GeminiModelRegistry
 import com.example.data.ai.LearningTextGateway
+import com.example.data.ai.HybridLearningGateway
 import com.example.data.model.ActivityKind
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.DiagnosticAnswerRecord
@@ -810,6 +811,10 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                     role = if (msg.sender == "model") "assistant" else "user",
                     text = PrivacySanitizer.redactPersonalData(msg.text)
                 )
+            }
+            if (alternate is HybridLearningGateway) {
+                return alternate.tutorForStudent(systemInstruction, messages, safeQuestion, profile.age,
+                    topics.firstOrNull { it.title == topicContext }?.subject)
             }
             return alternate.tutor(systemInstruction, messages, safeQuestion)
         }
