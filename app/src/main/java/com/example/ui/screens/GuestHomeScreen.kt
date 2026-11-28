@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.PetStage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.GuestProgress
+import com.example.data.ai.KnowledgeProgress
+import com.example.data.preferences.GuestAcademicRewards
 import com.example.data.preferences.GuestCosmetics
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
@@ -32,7 +34,8 @@ internal fun GuestHomeScreen(
     onChange: ((GuestProgress) -> GuestProgress) -> Unit,
     onExit: () -> Unit,
     onReset: () -> Unit,
-    error: String?
+    error: String?,
+    onGuestEvidence: (KnowledgeProgress) -> Boolean = { false }
 ) {
     var tab by rememberSaveable { mutableStateOf("learn") }
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
@@ -94,7 +97,7 @@ internal fun GuestHomeScreen(
                         }
                     }
                 } else if (tab == "knowledge") {
-                    KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach)
+                    KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
                 } else if (tab == "shop") {
@@ -129,7 +132,7 @@ internal fun GuestHomeScreen(
                         Button(onClick = { onChange { it.play() } }, modifier = Modifier.weight(1f)) { Text("Jugar juntos") }
                     }
                     Text("Personaliza a Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
+                    Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. También ganas ${GuestAcademicRewards.CONCEPT_REWARD} por concepto sin ayuda y ${GuestAcademicRewards.ROUTE_REWARD} por ruta completada, una sola vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = { onChange { it.equipColor("skin_default") } },
                         enabled = progress.equippedColor != "skin_default", modifier = Modifier.fillMaxWidth()) { Text("Color original") }
                     GuestProgress.COLORS.forEach { (id, item) ->
