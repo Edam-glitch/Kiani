@@ -12,6 +12,7 @@ class ArcadeActivity : GodotActivity() {
             "obby" -> "arcade/obby.pck"
             "city" -> "arcade/city.pck"
             "farm" -> "arcade/farm.pck"
+            "tycoon" -> "arcade/tycoon.pck"
             else -> null
         }
         val available = pack?.let { path -> runCatching { assets.open(path).use { true } }.getOrDefault(false) } == true
