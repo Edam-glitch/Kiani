@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -61,18 +62,19 @@ fun AuthScreen(onAuthSuccess: () -> Unit) = AuthScreen(onAuthSuccess, null)
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
-    onGuest: (() -> Unit)?
+    onGuest: (() -> Unit)?,
+    googleAvailable: Boolean = true
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context, googleAvailable) { if (googleAvailable) CredentialManager.create(context) else null }
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingAutoSignIn by remember { mutableStateOf(onGuest == null) }
+    var checkingAutoSignIn by remember { mutableStateOf(onGuest == null && googleAvailable) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        if (onGuest == null) attemptAutoSignIn(
+    LaunchedEffect(credentialManager, onGuest == null) {
+        if (onGuest == null && credentialManager != null) attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = {
@@ -195,7 +197,7 @@ fun AuthScreen(
             if (onGuest != null) {
                 Button(onClick = onGuest, enabled = !isLoading,
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().height(68.dp).testTag("guest_enter")) {
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
                     Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -203,6 +205,7 @@ fun AuthScreen(
 
             Button(
                 onClick = {
+                    if (isLoading || checkingAutoSignIn || credentialManager == null) return@Button
                     errorMessage = null
                     isLoading = true
                     onGoogleSignInClicked(
@@ -222,7 +225,7 @@ fun AuthScreen(
                         }
                     )
                 },
-                enabled = !isLoading && !checkingAutoSignIn,
+                enabled = googleAvailable && !isLoading && !checkingAutoSignIn,
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (onGuest != null) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
@@ -230,7 +233,7 @@ fun AuthScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (onGuest != null) 54.dp else 58.dp)
+                    .heightIn(min = if (onGuest != null) 54.dp else 58.dp)
                     .testTag("google_sign_in_button")
             ) {
                 if (isLoading || checkingAutoSignIn) {
@@ -259,6 +262,11 @@ fun AuthScreen(
                 }
             }
 
+            if (!googleAvailable) {
+                Text("Google no está disponible en esta versión. Puedes iniciar sin registrarte.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("google_unavailable"))
+            }
             if (onGuest != null) {
                 Text("Sin registro, tu progreso permanece en este celular. Si desinstalas Kiani, borras sus datos o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
