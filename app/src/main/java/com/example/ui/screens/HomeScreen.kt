@@ -60,6 +60,7 @@ import com.example.data.model.DailyMissionsCatalog
 import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
+import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.MentiCard
 import com.example.ui.components.TopicDiscoveryCard
 import com.example.ui.components.PetAvatarView
@@ -91,6 +92,7 @@ fun HomeScreen(
     var topicsInput by rememberSaveable { mutableStateOf("") }
     var queuedTopics by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
 
+    var showKnowledge by rememberSaveable(profile.userId) { mutableStateOf(false) }
     var showAllSubjects by rememberSaveable { mutableStateOf(false) }
     val quickSuggestions = listOf(
         "Derecho constitucional", "Literatura", "Lengua castellana",
@@ -149,6 +151,17 @@ fun HomeScreen(
                             Text("Reforzar este tema")
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            MentiCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Biblioteca y prácticas adaptativas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { showKnowledge = !showKnowledge },
+                        modifier = Modifier.testTag("home_knowledge")) { Text(if (showKnowledge) "Cerrar biblioteca" else "Abrir biblioteca") }
+                    if (showKnowledge) KnowledgeLibraryPanel(ownerId = profile.userId)
                 }
             }
         }
