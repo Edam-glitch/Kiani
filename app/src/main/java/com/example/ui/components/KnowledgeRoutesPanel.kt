@@ -4,65 +4,104 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.ai.KianiKnowledgeBase
 import com.example.data.ai.KnowledgePractice
+import com.example.data.ai.KnowledgeProgress
+import com.example.data.preferences.KnowledgeProgressStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Formative practice only: no official grades, reward writes, timers or political profiling. */
 @Composable
-internal fun KnowledgeRoutesPanel() {
-    var active by remember { mutableStateOf<KnowledgePractice.Route?>(null) }
-    var step by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableIntStateOf(-1) }
-    var checked by remember { mutableStateOf(false) }
-    var answers by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
+    val context = LocalContext.current.applicationContext
+    val store = remember(context, ownerId) { KnowledgeProgressStore(context, ownerId) }
+    val scope = rememberCoroutineScope()
+    var progress by remember(store) { mutableStateOf<KnowledgeProgress?>(null) }
+    var busy by remember(store) { mutableStateOf(false) }
+    var error by remember(store) { mutableStateOf<String?>(null) }
+    var reload by remember(store) { mutableIntStateOf(0) }
+    var confirmReset by remember(store) { mutableStateOf(false) }
+    var active by remember(store) { mutableStateOf<KnowledgePractice.Route?>(null) }
+    var plan by remember(store) { mutableStateOf<List<String>>(emptyList()) }
+    var step by remember(store) { mutableIntStateOf(0) }
+    var selected by remember(store) { mutableIntStateOf(-1) }
+    var checked by remember(store) { mutableStateOf(false) }
+    var answers by remember(store) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    fun start(route: KnowledgePractice.Route, saved: KnowledgeProgress) {
+        active = route; plan = saved.plan(route)
+        step = 0; selected = -1; checked = false; answers = emptyMap()
+    }
+    LaunchedEffect(store, reload) {
+        val result = withContext(Dispatchers.IO) { store.load() }
+        progress = result.getOrNull()
+        error = if (result.isFailure) "No se pudo leer el progreso. Conservamos tus datos." else null
+    }
+    val saved = progress
     val route = active
-    fun reset() { step = 0; selected = -1; checked = false; answers = emptyMap() }
-    if (route == null) {
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (saved == null) {
+        if (error == null) CircularProgressIndicator()
+        else {
+            TextButton(enabled = !busy, onClick = { reload++ }) { Text("Reintentar lectura") }
+            TextButton(enabled = !busy, onClick = { confirmReset = true }) { Text("Restablecer progreso de prácticas") }
+        }
+    } else if (route == null) {
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Lee, practica y repasa. Las actividades son formativas y no afectan tus notas ni Koins.")
-        KnowledgePractice.routes.forEach { item ->
-            OutlinedButton(onClick = { reset(); active = item },
-                modifier = Modifier.fillMaxWidth().testTag("route_${item.id}")) {
-                Text("${item.title} · ${item.steps.size} retos")
+        Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.values.count { !it.lastCorrect }}")
+        Text("Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
+        saved.recommendedRoute()?.let { item ->
+            Button(onClick = { start(item, saved) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
+                Text("Recomendado: ${item.title}")
             }
         }
+        KnowledgePractice.routes.forEach { item ->
+            OutlinedButton(onClick = { start(item, saved) }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("route_${item.id}")) {
+                Text("${item.title} · ${saved.plan(item).size} retos")
+            }
+        }
+        TextButton(enabled = !busy, onClick = { confirmReset = true }) { Text("Borrar progreso de prácticas") }
     } else {
-        TextButton(onClick = { active = null; reset() }) { Text("Volver a rutas") }
+        TextButton(enabled = !busy, onClick = { active = null }) { Text("Volver a rutas") }
         Text(route.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        if (step >= route.steps.size) {
-            val result = KnowledgePractice.evaluate(route, answers)
-            if (result == null) {
-                Text("No se pudo completar la práctica. Inténtalo nuevamente.")
-            } else {
-                Text("${result.correct} de ${result.total} respuestas correctas", style = MaterialTheme.typography.headlineSmall)
-                Text(if (result.reviewIds.isEmpty()) "¡Completaste todos los retos!" else "Estos conceptos merecen otro repaso:")
-                result.reviewIds.forEach { id ->
-                    KianiKnowledgeBase.concepts.firstOrNull { it.id == id }?.let { concept ->
-                        Text(concept.title, fontWeight = FontWeight.Bold)
-                        Text(concept.explanation)
-                    }
+        if (step >= plan.size) {
+            val missed = plan.filter { id -> KnowledgePractice.exercise(id)?.isCorrect(answers[id] ?: -1) != true }
+            Text("${plan.size - missed.size} de ${plan.size} respuestas correctas", style = MaterialTheme.typography.headlineSmall)
+            Text(if (missed.isEmpty()) "¡Completaste los retos!" else "Estos conceptos merecen otro repaso:")
+            missed.forEach { id ->
+                KianiKnowledgeBase.concepts.firstOrNull { it.id == id }?.let { concept ->
+                    Text(concept.title, fontWeight = FontWeight.Bold)
+                    Text(concept.explanation)
                 }
             }
-            Button(onClick = { reset() }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
+            Button(onClick = { start(route, saved) }, modifier = Modifier.fillMaxWidth()) { Text("Continuar con práctica adaptada") }
+            saved.recommendedRoute()?.takeIf { it != route }?.let { next ->
+                OutlinedButton(onClick = { start(next, saved) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Siguiente ruta: ${next.title}")
+                }
+            }
         } else {
-            val id = route.steps[step]
+            val id = plan[step]
             val concept = KianiKnowledgeBase.concepts.firstOrNull { it.id == id }
             val exercise = KnowledgePractice.exercise(id)
-            if (concept == null || exercise == null) {
-                Text("Este contenido no está disponible.")
-            } else {
-                LinearProgressIndicator(progress = { step.toFloat() / route.steps.size }, modifier = Modifier.fillMaxWidth())
-                Text("Reto ${step + 1} de ${route.steps.size}")
+            if (concept == null || exercise == null) Text("Este contenido no está disponible.")
+            else {
+                LinearProgressIndicator(progress = { step.toFloat() / plan.size }, modifier = Modifier.fillMaxWidth())
+                Text("Reto ${step + 1} de ${plan.size}")
+                if (saved.needsReview(id) && !checked) Text("Repaso recomendado", color = MaterialTheme.colorScheme.primary)
                 Text(concept.title, fontWeight = FontWeight.Bold)
                 Text(concept.explanation)
                 Text("Ejemplo: ${concept.example}")
                 Text(concept.source, style = MaterialTheme.typography.bodySmall)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
                 exercise.options.forEachIndexed { i, option ->
-                    OutlinedButton(onClick = { selected = i }, enabled = !checked,
+                    OutlinedButton(onClick = { selected = i }, enabled = !checked && !busy,
                         modifier = Modifier.fillMaxWidth().testTag("route_option_$i")) {
                         RadioButton(selected = selected == i, onClick = null)
                         Text(option, modifier = Modifier.weight(1f))
@@ -74,12 +113,37 @@ internal fun KnowledgeRoutesPanel() {
                 }
                 Button(onClick = {
                     if (checked) { step++; selected = -1; checked = false }
-                    else { answers = answers + (id to selected); checked = true }
-                }, enabled = checked || selected in exercise.options.indices,
+                    else if (!busy && selected in exercise.options.indices) {
+                        val choice = selected
+                        busy = true; error = null
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { store.record(id, choice) }
+                            busy = false
+                            result.onSuccess { next ->
+                                progress = next; answers = answers + (id to choice); checked = true
+                            }.onFailure { error = "No pudimos guardar la respuesta. Intenta de nuevo." }
+                        }
+                    }
+                }, enabled = !busy && (checked || selected in exercise.options.indices),
                     modifier = Modifier.fillMaxWidth().testTag("route_next")) {
-                    Text(if (checked) "Continuar" else "Comprobar")
+                    Text(if (busy) "Guardando..." else if (checked) "Continuar" else "Comprobar")
                 }
             }
         }
     }
+    if (confirmReset) AlertDialog(
+        onDismissRequest = { if (!busy) confirmReset = false },
+        title = { Text("¿Borrar el progreso de prácticas?") },
+        text = { Text("Se perderán los aciertos y repasos guardados en este perfil local.") },
+        confirmButton = { TextButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { store.reset() }
+                busy = false; confirmReset = false
+                result.onSuccess { progress = it; active = null; error = null }
+                    .onFailure { error = "No se pudo restablecer el progreso." }
+            }
+        }) { Text("Borrar") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirmReset = false }) { Text("Cancelar") } }
+    )
 }
