@@ -20,9 +20,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.draw.clip
 import kotlin.math.roundToInt
-import android.speech.tts.TextToSpeech
-import androidx.compose.ui.platform.LocalContext
-import java.util.Locale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,6 +104,11 @@ fun AdaptiveBankReader(
                 if (deferred) Text("Recuerda lo aprendido sin consultar el material anterior.")
                 Text(prompt.getString("enunciado"), style = MaterialTheme.typography.titleLarge)
                 Text(prompt.getString("contexto_pregunta"), style = MaterialTheme.typography.bodyMedium)
+                NarrationControl(
+                    text = listOf(prompt.getString("enunciado"), prompt.getString("contexto_pregunta"))
+                        .plus(activity.rows("opciones").map { it.getString("texto") }).joinToString(". "),
+                    label = "Escuchar reto"
+                )
                 activity.rows("opciones").forEach { option ->
                     val optionId = option.getString("id")
                     Surface(
@@ -480,50 +482,13 @@ private fun CaseStudy(body: JSONObject, key: String) {
 private fun AudiovisualStudy(body: JSONObject, key: String) {
     val scenes = body.rows("escenas")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
-    val context = LocalContext.current.applicationContext
-    var voice by remember { mutableStateOf<TextToSpeech?>(null) }
-    var voiceReady by remember { mutableStateOf(false) }
-    var voiceStatus by remember { mutableStateOf<Int?>(null) }
-    var speechRate by rememberSaveable(key) { mutableFloatStateOf(1f) }
-    DisposableEffect(context) {
-        val engine = TextToSpeech(context) { status -> voiceStatus = status }
-        voice = engine
-        onDispose {
-            engine.stop()
-            engine.shutdown()
-            voice = null
-            voiceReady = false
-            voiceStatus = null
-        }
-    }
-    LaunchedEffect(voice, voiceStatus) {
-        if (voiceStatus == TextToSpeech.SUCCESS) {
-            val engine = voice
-            if (engine != null) {
-                var language = engine.setLanguage(Locale("es", "CO"))
-                if (language < TextToSpeech.LANG_AVAILABLE) language = engine.setLanguage(Locale("es"))
-                voiceReady = language >= TextToSpeech.LANG_AVAILABLE
-            }
-        }
-    }
-    LaunchedEffect(index) { voice?.stop() }
     Text("Guion con transcripción · video e ilustraciones pendientes de producción", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     scenes.getOrNull(index)?.let { scene ->
         StudyCard("Escena ${index + 1} · ${scene.getInt("inicio_segundos")}–${scene.getInt("fin_segundos")} s") {
             Text(scene.getString("descripcion_visual"), style = MaterialTheme.typography.bodyMedium)
             Text(scene.getString("narracion"), style = MaterialTheme.typography.bodyLarge)
         }
-        Text("Escuchar con la voz del dispositivo (opcional)", style = MaterialTheme.typography.labelMedium)
-        Text("Velocidad: ${(speechRate*100).roundToInt()} %", style = MaterialTheme.typography.bodySmall)
-        Slider(value = speechRate, onValueChange = { speechRate = it }, valueRange = 0.75f..1.5f, steps = 2)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                voice?.setSpeechRate(speechRate)
-                voice?.speak(scene.getString("narracion"), TextToSpeech.QUEUE_FLUSH, null, "kiani-$key-$index")
-            }, enabled = voiceReady) { Text("Escuchar escena") }
-            OutlinedButton(onClick = { voice?.stop() }, enabled = voiceReady) { Text("Detener") }
-        }
-        if (!voiceReady) Text("La voz en español no está disponible; puedes usar la transcripción.", style = MaterialTheme.typography.bodySmall)
+        NarrationControl(text = scene.getString("narracion"), label = "Escuchar escena")
         PageControls(index, scenes.size) { index = it }
     }
 }
