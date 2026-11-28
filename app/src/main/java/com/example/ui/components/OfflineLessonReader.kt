@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, onCompleted: ((String) -> Unit)? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onCompleted: ((String) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -29,6 +29,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var reviewing by rememberSaveable(id) { mutableStateOf(false) }
     var showHelp by rememberSaveable(id, stage) { mutableStateOf(false) }
     var usedHelp by rememberSaveable(id) { mutableStateOf(false) }
+    var eliminated by rememberSaveable(id, stage, reviewing) { mutableIntStateOf(-1) }
+    var hintError by rememberSaveable(id, stage, reviewing) { mutableStateOf(false) }
     val questionIndices = if (reviewing) lesson.questions.indices.filter { retryMask and (1 shl it) != 0 } else lesson.questions.indices.toList()
     val total = questionIndices.size
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,11 +69,22 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             Text(lesson.intro)
                             Text(lesson.example, style = MaterialTheme.typography.bodyMedium)
                         }
+                        if (onUseHint != null && q.choices.size >= 3 && eliminated < 0) {
+                            OutlinedButton(enabled = hintsRemaining > 0, onClick = {
+                                if (onUseHint()) {
+                                    eliminated = q.choices.indices.first { it != q.correctIndex }
+                                    if (selected == eliminated) selected = -1
+                                    usedHelp = true
+                                    hintError = false
+                                } else hintError = true
+                            }, modifier = Modifier.fillMaxWidth().testTag("offline_extra_hint")) { Text("Descartar una opción · $hintsRemaining pistas") }
+                            if (hintError) Text("No se pudo utilizar la pista. Intenta de nuevo.", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
-                        Surface(onClick = { selected = index }, enabled = !checked,
+                        Surface(onClick = { selected = index }, enabled = !checked && index != eliminated,
                             shape = RoundedCornerShape(18.dp),
                             border = BorderStroke(if(selected == index) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = when {
@@ -83,7 +96,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (right) Icon(Icons.Rounded.CheckCircle, contentDescription = "Respuesta correcta")
                                 else RadioButton(selected = selected == index, onClick = null)
-                                Text(option, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Text(if (index == eliminated) "$option · descartada" else option, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             }
                         }
                     }
