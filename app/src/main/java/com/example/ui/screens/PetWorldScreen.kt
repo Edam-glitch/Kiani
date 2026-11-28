@@ -89,6 +89,7 @@ import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
 import com.example.ui.components.MochiArcadeSection
+import com.example.ui.components.MochiArtStudioSection
 import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -298,6 +299,11 @@ fun PetWorldScreen(
                         MochiArcadeSection(
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
+                        )
+                        MochiArtStudioSection(
+                            lastTopic = data.evaluations.filter {
+                                it.evaluationType == com.example.data.model.EvaluationType.QUIZ_LECCION.key && it.createdAt != null
+                            }.maxByOrNull { it.createdAt?.seconds ?: Long.MIN_VALUE }?.topicTitle
                         )
                         SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
                     }
