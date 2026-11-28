@@ -36,8 +36,8 @@ internal data class LocalMochiState(
     val expanded: Boolean = false,
     val hatched: Boolean = true
 ) {
-    fun toPet(progress: GuestProgress) = VirtualPet(
-        userId = GuestGameStorage.PROFILE_ID, name = name, hatched = hatched,
+    fun toPet(progress: GuestProgress, scope: LocalProfileScope = LocalProfileScope.Guest) = VirtualPet(
+        userId = scope.profileId, name = name, hatched = hatched,
         stage = PetStage.forXp(xp, hatched).key, petXp = xp, emotionalState = emotion,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(),
         energy = energy, hygiene = hygiene, fitness = fitness, education = education, rest = rest,
@@ -84,7 +84,7 @@ internal object LocalMochiActions {
     val permanent = setOf("juguete_basico","material_escolar","accesorio_deportivo",
         "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
-    fun inventory(progress: GuestProgress): List<InventoryItem> =
+    fun inventory(progress: GuestProgress, scope: LocalProfileScope = LocalProfileScope.Guest): List<InventoryItem> =
         ShopCatalog.items.mapNotNull { item ->
             val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) { if (item.catalogId in progress.petPurchases) progress.hintsRemaining else 0 }
             else if (item.catalogId == LocalStudyBenefits.XP_PACK) progress.multiplierRemaining
@@ -92,7 +92,7 @@ internal object LocalMochiActions {
                 (progress.petPurchases[item.catalogId] ?: 0) - (progress.petConsumed[item.catalogId] ?: 0)
             else if (item.catalogId in permanent && item.catalogId in progress.petPurchases ||
                 GuestCosmetics.owns(progress,item.catalogId)) 1 else 0
-            if (count <= 0) null else InventoryItem(id = item.catalogId, userId = GuestGameStorage.PROFILE_ID,
+            if (count <= 0) null else InventoryItem(id = item.catalogId, userId = scope.profileId,
                 catalogId = item.catalogId,name = item.name,category = item.category.key,quantity = count.toLong())
         }
 
