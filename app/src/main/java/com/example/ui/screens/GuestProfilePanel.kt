@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.EducationLevels
 import com.example.data.preferences.GuestProgress
 import com.example.data.preferences.GuestStudentProfile
+import com.example.domain.pedagogy.GuestDiagnostic
+import com.example.data.model.LearningApproach
 
 @Composable
 internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
@@ -39,11 +41,57 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
         }
         Button(onClick = {
             val next = GuestStudentProfile.fromInput(nickname, age, level)
-            onChange { it.copy(student = next) }
+            onChange { it.updateStudent(next) }
         }, enabled = validAge, modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
         Text("Perfil guardado: " + profile.nickname.ifBlank { "Estudiante" } + " · " +
             EducationLevels.label(profile.educationLevel.orEmpty()), style = MaterialTheme.typography.bodySmall)
         Text("Clases completadas: ${progress.completed.size} · Koins: ${progress.koins}")
-        Text("El diagnóstico y las recomendaciones personalizadas se incorporarán en una fase posterior.", style = MaterialTheme.typography.bodySmall)
+        if (profile.age != age || profile.educationLevel != level) {
+            Text("Cambiar la edad o el nivel al guardar reinicia el diagnóstico.", style = MaterialTheme.typography.bodySmall)
+        }
+        HorizontalDivider()
+        GuestDiagnosticPanel(progress, onChange)
     }
+}
+
+@Composable
+private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+    var confirmRestart by remember { mutableStateOf(false) }
+    val answers = progress.diagnosticAnswers
+    val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
+    val question = remember(progress.student, answers) { GuestDiagnostic.next(progress.student, answers) }
+    var started by remember { mutableStateOf(false) }
+    Text("Orientación de aprendizaje", style = MaterialTheme.typography.titleLarge)
+    Text("Explora actividades que podrían ayudarte a aprender. No mide tu inteligencia, no te asigna un estilo fijo y no modifica tus Koins.")
+    if (recommendation != null) {
+        Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
+            style = MaterialTheme.typography.titleMedium)
+        recommendation.strategies.forEach { Text("• " + it) }
+        Text(recommendation.explanation, style = MaterialTheme.typography.bodySmall)
+    } else if (question != null && (started || answers.isNotEmpty())) {
+        Text("Pregunta ${question.stepIndex + 1} · hasta 12", style = MaterialTheme.typography.labelLarge)
+        Text(question.questionText, style = MaterialTheme.typography.titleMedium)
+        question.options.forEach { option ->
+            OutlinedButton(onClick = {
+                onChange { it.submitDiagnostic(question.stepIndex, option.id) }
+            }, modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_${option.id}")) {
+                Text(option.text)
+            }
+        }
+        Text("Tu avance se guarda después de cada respuesta.", style = MaterialTheme.typography.bodySmall)
+    } else if (question != null) {
+        Button(onClick = { started = true }, modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_start")) {
+            Text("Comenzar diagnóstico")
+        }
+    }
+    if (answers.isNotEmpty()) TextButton(onClick = { confirmRestart = true }) { Text("Reiniciar diagnóstico") }
+    if (confirmRestart) AlertDialog(onDismissRequest = { confirmRestart = false },
+        title = { Text("¿Reiniciar diagnóstico?") },
+        text = { Text("Se borrarán las respuestas de orientación. No se perderán tus clases, Koins ni accesorios.") },
+        confirmButton = { TextButton(onClick = {
+            confirmRestart = false
+            started = false
+            onChange { it.copy(diagnosticAnswers = emptyList()) }
+        }) { Text("Reiniciar") } },
+        dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Cancelar") } })
 }
