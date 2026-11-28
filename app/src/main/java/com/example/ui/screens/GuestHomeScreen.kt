@@ -53,6 +53,7 @@ internal fun GuestHomeScreen(
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
     onUseHint: (() -> Boolean)? = null,
+    onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null,
     onPurchase: ((ShopItem) -> String)? = null,
     profileScope: LocalProfileScope = LocalProfileScope.Guest,
     allowReset: Boolean = true,
@@ -104,6 +105,7 @@ internal fun GuestHomeScreen(
                 TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
                 OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
                     modifier = Modifier.weight(1f), hintsRemaining = currentProgress.hintsRemaining, onUseHint = onUseHint,
+                    onPracticeResult = onPracticeResult, preferredApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.primaryApproach,
                     onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
@@ -138,7 +140,7 @@ private fun GuestDestination(
             pet = progress.mochi.toPet(progress, profileScope), balance = progress.koins.toLong(),
             level = progress.studentLevel, profileId = profileScope.profileId,
             inventory = LocalMochiActions.inventory(progress,profileScope), transactions = LocalKoinsPresentation.transactions(progress), topics = emptyList(),
-            completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
+            completedLessons = progress.completed.size.toLong(), lastTopic = progress.lessonEvidence.maxByOrNull { it.value.lastDay }?.key?.let { OfflineLearningLibrary.open(it)?.card?.title }, petDialogueLoading = false,
             onCareAction = { action, item -> onChange { state ->
                 val now = System.currentTimeMillis()
                 val cared = LocalMochiActions.care(state, action, item?.catalogId, now)
@@ -203,6 +205,7 @@ private fun GuestDestination(
                     Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Clases completadas: ${progress.completed.size} de ${OfflineLearningLibrary.cards.size}")
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
+                    Text("Clases con todas las preguntas acertadas sin ayuda: " + progress.lessonEvidence.count { (id,e) -> e.bestIndependent == OfflineLearningLibrary.open(id)?.questions?.size })
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
                     Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
@@ -217,6 +220,18 @@ private fun GuestDestination(
                         style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
+                    val today = LocalDailyKoins.today()
+                    val due = OfflineLearningLibrary.cards.filter { progress.lessonEvidence[it.id]?.needsReview(today) == true }
+                    val recommended = due.firstOrNull() ?: pending.firstOrNull()
+                    recommended?.let { card ->
+                        ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(if (card in due) "Repaso recomendado" else "Siguiente clase recomendada", style = MaterialTheme.typography.labelLarge)
+                                Text(card.title, style = MaterialTheme.typography.titleMedium)
+                                Text(if (card in due) "Refuerza lo practicado antes de avanzar." else card.summary)
+                            }
+                        }
+                    }
                     Button(onClick = { onOpenLesson((pending.ifEmpty { OfflineLearningLibrary.cards }).random().id) },
                         modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
                     FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending },
@@ -229,6 +244,7 @@ private fun GuestDestination(
                                 Text(card.area, style = MaterialTheme.typography.labelMedium)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
                                 Text(card.summary)
+                                progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
                                 Text(if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
                             }
                         }
