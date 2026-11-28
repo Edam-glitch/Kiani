@@ -74,7 +74,7 @@ class MentiFirestoreRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth,
     private val expectedUserId: String? = null
-) {
+) : KianiProgressRepository {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
@@ -107,7 +107,7 @@ class MentiFirestoreRepository(
 
     // --- REALTIME OBSERVATION FLOWS ---
 
-    fun observeProfile(userId: String): Flow<StudentProfile?> = flow {
+    override fun observeProfile(userId: String): Flow<StudentProfile?> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId"
         emitAll(
@@ -126,7 +126,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observePet(userId: String): Flow<VirtualPet?> = flow {
+    override fun observePet(userId: String): Flow<VirtualPet?> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/pets/companion"
         emitAll(
@@ -146,7 +146,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observeTopics(userId: String): Flow<List<LearningTopic>> = flow {
+    override fun observeTopics(userId: String): Flow<List<LearningTopic>> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/topics"
         emitAll(
@@ -164,7 +164,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observeEvaluations(userId: String): Flow<List<EvaluationRecord>> = flow {
+    override fun observeEvaluations(userId: String): Flow<List<EvaluationRecord>> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/evaluations"
         emitAll(
@@ -183,7 +183,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observeTransactions(userId: String): Flow<List<CoinTransaction>> = flow {
+    override fun observeTransactions(userId: String): Flow<List<CoinTransaction>> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/transactions"
         emitAll(
@@ -202,7 +202,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observeInventory(userId: String): Flow<List<InventoryItem>> = flow {
+    override fun observeInventory(userId: String): Flow<List<InventoryItem>> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/inventory"
         emitAll(
@@ -219,7 +219,7 @@ class MentiFirestoreRepository(
         )
     }
 
-    fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = flow {
+    override fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = flow {
         require(userId.isNotBlank()) { "userId requerido" }
         val path = "users/$userId/tutor_messages"
         emitAll(
@@ -256,7 +256,7 @@ class MentiFirestoreRepository(
 
     // --- ONBOARDING & LEARNING PROFILE ---
 
-    suspend fun saveOnboardingProfile(
+    override suspend fun saveOnboardingProfile(
         nickname: String,
         age: Int,
         gender: String,
@@ -372,7 +372,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun saveLearningTestResultsAndCreateEgg(
+    override suspend fun saveLearningTestResultsAndCreateEgg(
         analysis: LearningProfileAnalysis,
         existingProfile: StudentProfile?
     ): Result<Unit> {
@@ -470,7 +470,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun hatchPet(petName: String, studentNickname: String): Result<String> {
+    override suspend fun hatchPet(petName: String, studentNickname: String): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/pets/companion"
         return try {
@@ -500,7 +500,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun renamePet(newName: String): Result<String> {
+    override suspend fun renamePet(newName: String): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/pets/companion"
         return try {
@@ -523,7 +523,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun persistGentlePetReturn(transition: MochiStateTransition): Result<Unit> {
+    override suspend fun persistGentlePetReturn(transition: MochiStateTransition): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/pets/companion"
         val pet = transition.updatedPet
@@ -551,7 +551,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun updateProfileSettings(
+    override suspend fun updateProfileSettings(
         nickname: String,
         grade: String,
         dailyGoalLessons: Int,
@@ -582,7 +582,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun dismissEvolutionNotice(): Result<Unit> {
+    override suspend fun dismissEvolutionNotice(): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
@@ -603,7 +603,7 @@ class MentiFirestoreRepository(
 
     // --- TOPICS & PERSONALIZED LEARNING PATHS ---
 
-    suspend fun createTopicsFromDrafts(drafts: List<OrganizedTopicDraft>): Result<List<String>> {
+    override suspend fun createTopicsFromDrafts(drafts: List<OrganizedTopicDraft>): Result<List<String>> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val basePath = "users/$uid/topics"
         return try {
@@ -650,7 +650,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun deleteTopic(topicId: String): Result<Unit> {
+    override suspend fun deleteTopic(topicId: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/topics/$topicId"
         return try {
@@ -667,7 +667,7 @@ class MentiFirestoreRepository(
 
     // --- ACADEMIC EVALUATIONS, SPACED REPETITION, ADAPTIVE PROFILE & ECONOMY LEDGER ---
 
-    suspend fun recordAssessmentOutcome(
+    override suspend fun recordAssessmentOutcome(
         profile: StudentProfile,
         pet: VirtualPet?,
         topic: LearningTopic?,
@@ -680,14 +680,14 @@ class MentiFirestoreRepository(
         totalCount: Int,
         aiFeedback: String,
         weakConcepts: List<String>,
-        strategyUsed: String = "",
-        hintsUsed: Int = 0,
-        evolvedNotice: String? = null,
-        evolvedPrimaryApproach: String? = null,
-        updatedApproachScores: Map<String, Long>? = null,
-        updatedStrategyEvidenceScores: Map<String, Long>? = null,
-        updatedSubjectStrategyMap: Map<String, String>? = null,
-        stagnationAlertTopicId: String? = null
+        strategyUsed: String,
+        hintsUsed: Int,
+        evolvedNotice: String?,
+        evolvedPrimaryApproach: String?,
+        updatedApproachScores: Map<String, Long>?,
+        updatedStrategyEvidenceScores: Map<String, Long>?,
+        updatedSubjectStrategyMap: Map<String, String>?,
+        stagnationAlertTopicId: String?
     ): Result<AssessmentOutcome> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val safeGrade = ((gradeRaw.coerceIn(0.0, 5.0)) * 10.0).roundToInt() / 10.0
@@ -1143,12 +1143,12 @@ class MentiFirestoreRepository(
 
     // --- VIRTUAL PET CARE, WORLD ROOMS, SHOP & ADVANTAGES ---
 
-    suspend fun performPetCareAction(
+    override suspend fun performPetCareAction(
         profile: StudentProfile,
         pet: VirtualPet,
         action: String,
-        customDialogue: String? = null,
-        consumeInventoryItem: InventoryItem? = null
+        customDialogue: String?,
+        consumeInventoryItem: InventoryItem?
     ): Result<MochiStateTransition> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
@@ -1214,7 +1214,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun updatePetDialogue(dialogue: String): Result<Unit> {
+    override suspend fun updatePetDialogue(dialogue: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/pets/companion"
         return try {
@@ -1235,7 +1235,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun purchaseShopItem(
+    override suspend fun purchaseShopItem(
         profile: StudentProfile,
         pet: VirtualPet?,
         item: ShopItem,
@@ -1391,7 +1391,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun equipInventoryItem(pet: VirtualPet, item: InventoryItem): Result<String> {
+    override suspend fun equipInventoryItem(pet: VirtualPet, item: InventoryItem): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
         return try {
@@ -1444,7 +1444,7 @@ class MentiFirestoreRepository(
         }
     }
 
-    suspend fun consumeExtraHint(profile: StudentProfile): Result<Unit> {
+    override suspend fun consumeExtraHint(profile: StudentProfile): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (profile.extraHints <= 0L) {
             return Result.failure(IllegalStateException("No tienes pistas extra disponibles."))
@@ -1473,11 +1473,11 @@ class MentiFirestoreRepository(
 
     // --- AI TUTOR MESSAGES ---
 
-    suspend fun saveTutorMessage(
+    override suspend fun saveTutorMessage(
         sender: String,
         text: String,
         topicContext: String,
-        profileForMission: StudentProfile? = null
+        profileForMission: StudentProfile?
     ): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid/tutor_messages"
