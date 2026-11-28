@@ -13,6 +13,14 @@ object EduCoinRewards {
     const val STREAK_7_DAYS = 150L
     const val STREAK_30_DAYS = 600L
     const val STREAK_100_DAYS = 2500L
+
+    /** Total for a passed lesson, including the existing completion credit. */
+    fun passedLessonReward(grade: Double): Long {
+        if (!grade.isFinite()) return 0L
+        return kotlin.math.round(10.0 + 14.0 * grade.coerceIn(0.0, 5.0)).toLong().coerceAtLeast(COMPLETE_LESSON)
+    }
+
+    fun lessonQuizReward(grade: Double): Long = (passedLessonReward(grade) - COMPLETE_LESSON).coerceAtLeast(0L)
 }
 
 enum class ShopCategory(val key: String, val label: String) {
