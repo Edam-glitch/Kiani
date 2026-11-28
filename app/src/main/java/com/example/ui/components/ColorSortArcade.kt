@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,12 +18,27 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun ColorSortArcade() {
-    var level by remember { mutableIntStateOf(0) }
-    var board by remember(level) { mutableStateOf(ColorSortRules.board(level)) }
-    var selected by remember(level) { mutableIntStateOf(-1) }
-    var moves by remember(level) { mutableIntStateOf(0) }
-    var history by remember(level) { mutableStateOf(emptyList<List<List<Int>>>()) }
-    var notice by remember(level) { mutableStateOf("") }
+    var level by rememberSaveable { mutableIntStateOf(0) }
+    val boardSaver = remember(level) {
+        Saver<List<List<Int>>, String>(
+            save = { ColorSortRules.encode(it) },
+            restore = { ColorSortRules.decode(level, it) }
+        )
+    }
+    var board by rememberSaveable(level, stateSaver = boardSaver) { mutableStateOf(ColorSortRules.board(level)) }
+    var selected by rememberSaveable(level) { mutableIntStateOf(-1) }
+    var moves by rememberSaveable(level) { mutableIntStateOf(0) }
+    val historySaver = remember(level) {
+        Saver<List<List<List<Int>>>, String>(
+            save = { boards -> boards.joinToString("!") { ColorSortRules.encode(it) } },
+            restore = { encoded ->
+                if (encoded.isEmpty()) emptyList()
+                else encoded.split("!").takeLast(30).mapNotNull { ColorSortRules.decode(level,it) }
+            }
+        )
+    }
+    var history by rememberSaveable(level, stateSaver = historySaver) { mutableStateOf(emptyList<List<List<Int>>>()) }
+    var notice by rememberSaveable(level) { mutableStateOf("") }
     val colors = listOf(Color(0xFFB8A4FF), Color(0xFFFFB260), Color(0xFF73DFCD), Color(0xFFF88FB3))
     val symbols = listOf("★", "●", "◆", "♥")
     val names = listOf("Violeta", "Naranja", "Turquesa", "Rosa")
