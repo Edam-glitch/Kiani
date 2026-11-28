@@ -64,6 +64,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,6 +193,13 @@ fun StatPill(
 // The base navigation stays mounted behind lessons; decorative motion need not run there.
 internal val LocalKianiMotionVisible = compositionLocalOf { true }
 
+/** Stop ambient animation work when an overlay hides the screen or the app is backgrounded. */
+@Composable
+internal fun kianiAmbientMotionVisible(): Boolean {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    return LocalKianiMotionVisible.current && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+}
+
 @Composable
 fun PetAvatarView(
     pet: VirtualPet?,
@@ -213,7 +223,8 @@ fun PetAvatarView(
     val body = MochiPalette.body(pet?.equippedSkin)
     val studioPreview = previewEmoteId != null
     val lightweight = rememberLightweightGraphics()
-    val ambientMotion = animateFloat && !lightweight && LocalKianiMotionVisible.current
+    val motionVisible = kianiAmbientMotionVisible()
+    val ambientMotion = animateFloat && !lightweight && motionVisible
     val sceneControlled = sceneAction != null
     val sceneTime = remember { Animatable(0f) }
     LaunchedEffect(sceneAction, animateFloat) {
