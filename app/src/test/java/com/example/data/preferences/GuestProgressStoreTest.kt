@@ -24,6 +24,20 @@ class GuestProgressStoreTest {
         } finally { store.reset().getOrThrow() }
     }
 
+    @Test fun corruptFileIsNotSilentlyReplacedByLoad() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = java.io.File(context.noBackupFilesDir, "kiani-guest-v1.json")
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            file.writeText("invalid-progress")
+            assertTrue(store.load().isFailure)
+            assertEquals("invalid-progress", file.readText())
+            store.reset().getOrThrow()
+            assertEquals(GuestProgress(), store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
     @Test fun repeatingOrInventingLessonDoesNotGrantMoreProgress() {
         val p = GuestProgress().complete("fractions")
         assertEquals(p, p.complete("fractions"))
