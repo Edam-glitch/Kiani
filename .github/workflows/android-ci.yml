@@ -8,9 +8,12 @@ on:
       - chatgpt/correcciones-fase-1
       - chatgpt/invitado-local
       - 'integracion/**'
+      # PR #18 is tested on its actual base, not on two duplicate push/PR jobs.
+      - '!integracion/kiani-invitado-paridad-v1'
   pull_request:
     branches:
       - main
+      - integracion/kiani-local-ai-v4
   workflow_dispatch:
 
 permissions:
@@ -131,6 +134,9 @@ jobs:
           else
             echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
           fi
+
+      - name: Compile Android sources before model downloads
+        run: gradle :app:compileDebugKotlin --stacktrace --console=plain
 
       - name: Collect resolved release dependency inventory for license review
         shell: bash
