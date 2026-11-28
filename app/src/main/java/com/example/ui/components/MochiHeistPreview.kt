@@ -17,6 +17,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.example.BuildConfig
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
@@ -44,11 +45,21 @@ fun MochiHeistPreview(profileId: String) {
     }
     if (!available) return
     var playing by remember(profileId) { mutableStateOf(false) }
+    val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var refresh by remember { mutableIntStateOf(0) }
+    val status = remember(context, lifecycleState, refresh) { MochiGameCompatibility.status(context, "mochi-heist") }
+    val reason = MochiGameCompatibility.message(status)
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Mochi Heist", style = MaterialTheme.typography.titleLarge)
             Text("Captura criaturas y escapa de los guardianes. Vista de prueba.")
-            Button(onClick = { playing = true }) { Text("Probar juego original") }
+            Button(enabled = reason == null, onClick = {
+                playing = MochiGameCompatibility.message(MochiGameCompatibility.status(context, "mochi-heist")) == null
+                refresh++
+            }) { Text("Probar juego original") }
+            if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall)
+            if (status == com.example.data.model.MochiGameDevicePolicy.Status.TEMPORARILY_UNAVAILABLE)
+                TextButton(onClick = { refresh++ }) { Text("Volver a comprobar") }
         }
     }
     if (playing) Dialog(
