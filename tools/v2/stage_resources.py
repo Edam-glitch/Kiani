@@ -174,6 +174,27 @@ def main():
             credits.append(entry["source"]+" — Kenney CC0 1.0; "+url)
         except Exception as exc:
             entry.update(status="failed",error=str(exc)[:500])
+    # Original CC0 field recordings: a quiet park and flowing water.
+    ambient_rev = "3960a820764dee0910b4e3e44ed92ea7445b0d05"
+    ambient_dir = OUT.parent/"v2-ambient"
+    ambient_dir.mkdir(parents=True,exist_ok=True)
+    for old in ambient_dir.glob("*.ogg"): old.unlink()
+    for name,event,blob,source in [
+        ("amb-birds-01.ogg","park","807bc65ca0175d2afaa7ebe96a0729c00482bb6c","https://opengameart.org/content/ambient-bird-sounds"),
+        ("loop-water-01.ogg","bath","bf46f9ba8b4c6f3b7dd330b625a68aaedfa43618","https://opengameart.org/content/30-cc0-sfx-loops"),
+    ]:
+        url="https://raw.githubusercontent.com/newrare/gamedustry/"+ambient_rev+"/assets/audio/sfx/"+name
+        entry={"source":source,"mirror":url,"license":"CC0","status":"pending"}
+        report["ambient_"+event]=entry
+        try:
+            data=download(url)
+            actual=hashlib.sha1(("blob "+str(len(data))+"\\0").encode()+data).hexdigest()
+            if actual!=blob or not data.startswith(b"OggS") or len(data)>2000000: raise ValueError("Invalid ambient sample")
+            (ambient_dir/(event+".ogg")).write_bytes(data)
+            entry.update(status="reviewed",sha256=hashlib.sha256(data).hexdigest(),staged=[event])
+            credits.append(source+" — CC0 1.0; "+url)
+        except Exception as exc:
+            entry.update(status="failed",error=str(exc)[:500])
     (PET_MODELS/"catalog.json").write_text(json.dumps(sorted(p.stem for p in PET_MODELS.glob("*.glb"))))
     (PET_MODELS/"CREDITS.txt").write_text("Models by Kenney (CC0 1.0) — furniture, food, nature kits; https://kenney.nl/assets")
     (OUT/"CREDITS.txt").write_text("\n\n".join(credits))
