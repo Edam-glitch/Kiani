@@ -37,13 +37,13 @@ import com.example.data.preferences.GuestAcademicRewards
 import com.example.data.preferences.GuestCosmetics
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
-import com.example.data.preferences.GuestGameStorage
+import com.example.data.preferences.LocalProfileScope
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
 
-/** Separate guest space; does not instantiate authenticated repository or sync. */
+/** Local learning shell. Identity selects a private storage namespace, not a different UI. */
 @Composable
 internal fun GuestHomeScreen(
     progress: GuestProgress,
@@ -54,8 +54,10 @@ internal fun GuestHomeScreen(
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
     onUseHint: (() -> Boolean)? = null,
     onPurchase: ((ShopItem) -> String)? = null,
+    profileScope: LocalProfileScope = LocalProfileScope.Guest,
     profileSettings: @Composable () -> Unit = {}
 ) {
+    key(profileScope) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: ROUTE_HOME
@@ -81,7 +83,7 @@ internal fun GuestHomeScreen(
     CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null)) {
     KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
         KianiRouteHost(nav) { destination ->
-            GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings,
+            GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope,
                 onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) },
                 onBuy = { item ->
                     val handler = currentPurchase
@@ -110,6 +112,7 @@ internal fun GuestHomeScreen(
         }
     }
     }
+    }
 }
 
 @Composable
@@ -125,13 +128,14 @@ private fun GuestDestination(
     profileSettings: @Composable () -> Unit,
     onOpenLesson: (String) -> Unit,
     onPetBack: () -> Unit,
-    onBuy: (ShopItem) -> Unit
+    onBuy: (ShopItem) -> Unit,
+    profileScope: LocalProfileScope
 ) {
     if (route == ROUTE_PET) {
         SharedMochiWorld(
-            pet = progress.mochi.toPet(progress), balance = progress.koins.toLong(),
-            level = progress.studentLevel, profileId = GuestGameStorage.PROFILE_ID,
-            inventory = LocalMochiActions.inventory(progress), transactions = LocalKoinsPresentation.transactions(progress), topics = emptyList(),
+            pet = progress.mochi.toPet(progress, profileScope), balance = progress.koins.toLong(),
+            level = progress.studentLevel, profileId = profileScope.profileId,
+            inventory = LocalMochiActions.inventory(progress,profileScope), transactions = LocalKoinsPresentation.transactions(progress), topics = emptyList(),
             completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
             onCareAction = { action, item -> onChange { state ->
                 val now = System.currentTimeMillis()
@@ -146,11 +150,11 @@ private fun GuestDestination(
                 else state.equipSharedCosmetic(item.catalogId)
             } },
             onLaunchMinigame = {}, onBack = onPetBack,
-            guestStorage = true,
+            guestStorage = profileScope is LocalProfileScope.Guest,
             onRename = { name -> onChange { it.copy(mochi = it.mochi.copy(name = name)) } },
             availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
             extraRoomContent = {
-                GuestFarmSection(progress, progress.mochi.toPet(progress), onChange)
+                GuestFarmSection(progress, progress.mochi.toPet(progress,profileScope), onChange)
                 Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
             },
             extraWardrobeContent = { LegacyMochiCollection(progress, onChange) },
@@ -161,7 +165,7 @@ private fun GuestDestination(
     var tab by rememberSaveable(route) { mutableStateOf(route) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
-    val pet = progress.mochi.toPet(progress)
+    val pet = progress.mochi.toPet(progress,profileScope)
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -227,7 +231,7 @@ private fun GuestDestination(
                         }
                     }
                 } else if (tab == "knowledge") {
-                    KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
+                    KnowledgeLibraryPanel(ownerId = profileScope.ownerId, preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
                 } else if (tab == "profile") {
@@ -235,14 +239,14 @@ private fun GuestDestination(
                     GuestProfilePanel(progress, onChange)
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 }
-                if (route == ROUTE_PROFILE) Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
-                if (route == ROUTE_PROFILE) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
+                if (route == ROUTE_PROFILE) Text(if (profileScope.mayUseCloudBackup) "El progreso se guarda en este dispositivo. La copia de seguridad de la cuenta todavía no está activa." else "Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
+                if (route == ROUTE_PROFILE) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso local") }
             }
         }
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta los datos de otros perfiles.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
