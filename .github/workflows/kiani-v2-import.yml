@@ -36,6 +36,8 @@ jobs:
         run: python3 tools/v2/stage_pet.py
       - name: Acquire CC0 audio and room resources
         run: python3 tools/v2/stage_resources.py
+      - name: Inspect original Unity and Godot 4.7 dependencies
+        run: python3 tools/v2/audit_external_games.py
       - name: Retain import inventory
         if: always()
         uses: actions/upload-artifact@v4
