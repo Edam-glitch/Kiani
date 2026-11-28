@@ -34,6 +34,8 @@ jobs:
         run: python3 tools/v2/stage_heist.py
       - name: Compile original Tamagochi and Kiani 3D scene
         run: python3 tools/v2/stage_pet.py
+      - name: Acquire CC0 audio and room resources
+        run: python3 tools/v2/stage_resources.py
       - name: Retain import inventory
         if: always()
         uses: actions/upload-artifact@v4
