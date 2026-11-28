@@ -197,7 +197,9 @@ fun PetAvatarView(
     previewReplay: Int = 0,
     previewScrub: Float? = null,
     previewSpeed: Float = 1f,
-    previewRigGuides: Boolean = false
+    previewRigGuides: Boolean = false,
+    sceneAction: String? = null,
+    onSceneTap: (() -> Unit)? = null
 ) {
     val audioContext = LocalContext.current
     val stage = pet?.petStage ?: PetStage.HUEVO
@@ -206,6 +208,15 @@ fun PetAvatarView(
     val happy = (pet?.happiness ?: 80L) >= 65L
     val body = MochiPalette.body(pet?.equippedSkin)
     val studioPreview = previewEmoteId != null
+    val sceneControlled = sceneAction != null
+    val sceneTime = remember { Animatable(0f) }
+    LaunchedEffect(sceneAction, animateFloat) {
+        sceneTime.snapTo(0f)
+        val duration = MochiCareMotion.duration(sceneAction)
+        if (animateFloat && duration > 0) {
+            sceneTime.animateTo(1f, tween(duration, easing = androidx.compose.animation.core.LinearEasing))
+        }
+    }
     // Emote frames must be repeatable: no breathing offset while scrubbing or replaying.
     val phase = if (animateFloat && !studioPreview) {
         val transition = rememberInfiniteTransition(label = "mochi")
@@ -250,13 +261,13 @@ fun PetAvatarView(
     var careActivity by remember { mutableStateOf("idle") }
     var idleActivity by remember { mutableStateOf("idle") }
     val previewActive = emotePlaying || (previewEmoteId != null && previewScrub != null)
-    val activity = if (studioPreview) "idle" else if (careActivity != "idle") careActivity else if (previewActive) "idle" else idleActivity
+    val activity = if (studioPreview || sceneControlled) "idle" else if (careActivity != "idle") careActivity else if (previewActive) "idle" else idleActivity
     val expression = if (studioPreview) idleExpression else if (careActivity != "idle") careExpression else idleExpression
     var previousPet by remember { mutableStateOf(pet) }
-    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness, animateFloat, previewEmoteId) {
+    LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness, animateFloat, previewEmoteId, sceneControlled) {
         val old = previousPet
         previousPet = pet
-        if (old != null && pet != null && animateFloat && previewEmoteId == null) {
+        if (old != null && pet != null && animateFloat && previewEmoteId == null && !sceneControlled) {
             val next = when {
                 pet.giftCount > old.giftCount -> "gift"
                 pet.food > old.food -> "eat"
@@ -276,10 +287,10 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, previewEmoteId) {
+    LaunchedEffect(animateFloat, sleepy, delighted, previewEmoteId, sceneAction) {
         blink.snapTo(0f)
         // Playback and scrubbing must use only keyed expression tracks, not random blinks.
-        if (!animateFloat || sleepy || delighted || previewEmoteId != null) return@LaunchedEffect
+        if (!animateFloat || sleepy || delighted || previewEmoteId != null || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(2400, 5200))
             blink.animateTo(1f, tween(100))
@@ -291,7 +302,7 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive, previewEmoteId) {
+    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive, previewEmoteId, sceneAction) {
         glance.snapTo(0f)
         wiggle.snapTo(0f)
         pout.snapTo(0f)
@@ -300,7 +311,7 @@ fun PetAvatarView(
         compression.snapTo(0f)
         idleActivity = "idle"
         idleExpression.snapTo(0f)
-        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewEmoteId != null || previewActive) return@LaunchedEffect
+        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewEmoteId != null || previewActive || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
             when (Random.nextInt(10)) {
@@ -353,7 +364,7 @@ fun PetAvatarView(
     val sleepBlend by animateFloatAsState(if (sleepy && !studioPreview) 1f else 0f, tween(650), label = "sleepBlend")
     val mouthOpen by animateFloatAsState(
         targetValue = when {
-            studioPreview -> 0f
+            studioPreview || !sceneAction.isNullOrEmpty() -> 0f
             activity == "eat" -> .8f
             activity == "surprise" || activity == "gift" -> 1f
             activity == "sleep" -> .25f
@@ -369,13 +380,18 @@ fun PetAvatarView(
         happy -> "feliz"
         else -> "tranquilo"
     }
-    Canvas(modifier = modifier.size(size).then(if (animateFloat && previewEmoteId == null) Modifier.clickable(onClickLabel = "Acariciar mochi") { reaction++ } else Modifier).semantics { contentDescription = description }) {
+    val tapModifier = when {
+        sceneControlled && onSceneTap != null -> Modifier.clickable(onClickLabel = "Acariciar mochi") { onSceneTap.invoke() }
+        !sceneControlled && animateFloat && previewEmoteId == null -> Modifier.clickable(onClickLabel = "Acariciar mochi") { reaction++ }
+        else -> Modifier
+    }
+    Canvas(modifier = modifier.size(size).then(tapModifier).semantics { contentDescription = description }) {
         val u = this.size.minDimension / 100f
         fun pt(x: Float, y: Float) = Offset(x*u, y*u)
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
-        val emote = MochiEmoteMotion.pose(previewEmoteId, previewScrub ?: emoteTime.value)
+        val emote = if (sceneControlled && !studioPreview) MochiCareMotion.pose(sceneAction, sceneTime.value) else MochiEmoteMotion.pose(previewEmoteId, previewScrub ?: emoteTime.value)
         // Contact shadow shrinks in opacity and diffuses as the feet leave the ground.
         val shadowLift = (emote.lift + hop.value*10f).coerceIn(0f,18f)
         val shadowOpacity = (1f - shadowLift/30f).coerceIn(.32f,1f)
@@ -415,15 +431,24 @@ fun PetAvatarView(
             withTransform({ rotate(emote.lean*.13f, pivot=pt(72f,75f)) }) {
                 plush(64f, 74f-lift-emote.rightStep, 24f, 13f)
             }
+            fun dumbbell(x: Float, y: Float) {
+                drawLine(Color(0xFF55536D), pt(x-9f,y),pt(x+9f,y), 3f*u, StrokeCap.Round)
+                for (dx in listOf(-9f,9f)) {
+                    oval(Color(0xFF55536D), x+dx-3f,y-5f,6f,10f)
+                    oval(Color(0xFF9384CE), x+dx-2f,y-3f,4f,6f)
+                }
+            }
             val leftArmRaise = emote.leftArm.coerceIn(0f,1f)
             val rightArmRaise = maxOf(wave.value,emote.arm).coerceIn(0f,1f)
             withTransform({ rotate(leftArmRaise*56f, pivot=pt(24f,56f-lift)) }) {
                 plush(7f, 55f-lift, 20f, 24f)
                 oval(Color.White.copy(alpha=.16f),10f,58f-lift,7f,12f)
+                if (sceneAction == "train_gym") dumbbell(12f, 70f-lift)
             }
             withTransform({ rotate(-rightArmRaise*56f, pivot=pt(76f,56f-lift)) }) {
                 plush(73f, 55f-lift, 20f, 24f)
                 oval(Color.White.copy(alpha=.16f),77f,58f-lift,7f,12f)
+                if (sceneAction == "train_gym") dumbbell(88f, 70f-lift)
             }
             // Match cloth sleeves to the independently rotating arm pivots.
             drawMochiSleeves(pet?.equippedOutfit, u, lift, leftArmRaise, rightArmRaise)
@@ -557,6 +582,15 @@ fun PetAvatarView(
             }
             // In world-space: sparks and confetti do not spin with the character's body.
             drawMochiEmoteParticles(previewEmoteId, previewScrub ?: emoteTime.value, u)
+            if (sceneControlled && !studioPreview) {
+                val effect = when(sceneAction) {
+                    "touch", "hug" -> "v2_emote_04"
+                    "feed_free", "bathe" -> "v2_emote_23"
+                    "preview_play" -> "v2_emote_22"
+                    else -> null
+                }
+                drawMochiEmoteParticles(effect, sceneTime.value, u)
+            }
         }
     }
 }
