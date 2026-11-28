@@ -56,9 +56,12 @@ import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
 
 @Composable
+fun AuthScreen(onAuthSuccess: () -> Unit) = AuthScreen(onAuthSuccess, null)
+
+@Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
-    onGuest: (() -> Unit)? = null
+    onGuest: (() -> Unit)?
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
