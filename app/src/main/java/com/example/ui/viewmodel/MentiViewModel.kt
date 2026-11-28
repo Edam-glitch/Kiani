@@ -16,7 +16,7 @@ import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
-import com.example.data.repository.GeminiAiRepository
+import com.example.data.repository.LearningAiProvider
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
@@ -56,7 +56,7 @@ private data class StreamSnapshot<T>(
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
     private val repository: MentiFirestoreRepository,
-    private val aiRepository: GeminiAiRepository,
+    private val aiRepository: LearningAiProvider,
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
 ) : ViewModel() {
@@ -264,23 +264,41 @@ class MentiViewModel(
 
     // --- ONBOARDING ---
 
-    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String) {
+    private val _onboardingSaving = MutableStateFlow(false)
+    val onboardingSaving = _onboardingSaving.asStateFlow()
+    private val _onboardingError = MutableStateFlow<String?>(null)
+    val onboardingError = _onboardingError.asStateFlow()
+
+    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
+        if (!_onboardingSaving.compareAndSet(false, true)) return
+        _onboardingError.value = null
         viewModelScope.launch {
-            deduplicator.runExclusive("onboarding_save") {
+            try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tus datos."
+                    _onboardingError.value = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
                 }
+                onSaved(res.isSuccess)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _onboardingError.value = "No pudimos guardar tu perfil. Vuelve a intentarlo."
+                onSaved(false)
+            } finally {
+                _onboardingSaving.value = false
             }
         }
     }
 
     // --- DYNAMIC ADAPTIVE DIAGNOSTIC TEST (NO RIGID 6-QUESTION LIMIT) ---
 
+    private val rejectedDiagnosticQuestions = mutableListOf<String>()
+
     fun startOrResumeDiagnosticTest(forceRestart: Boolean = false) {
         val current = _diagnosticState.value
         if (!forceRestart && (current.loading || current.currentQuestion != null)) return
         val profile = currentData()?.profile ?: return
+        rejectedDiagnosticQuestions.clear()
 
         viewModelScope.launch {
             val restored = if (!forceRestart) {
@@ -333,7 +351,8 @@ class MentiViewModel(
                         age = age,
                         grade = grade,
                         stepDecision = stepDecision,
-                        previousAnswers = answers
+                        previousAnswers = answers,
+                        excludedQuestions = rejectedDiagnosticQuestions.toList()
                     )
                     _diagnosticState.update {
                         it.copy(
@@ -355,14 +374,14 @@ class MentiViewModel(
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "Diagnostic question timed out", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = "La IA tardó demasiado en responder. Toca reintentar.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic question failed", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = e.localizedMessage ?: "No pudimos generar la pregunta.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
@@ -372,6 +391,14 @@ class MentiViewModel(
     fun retryDiagnosticStep() {
         val profile = currentData()?.profile ?: return
         val state = _diagnosticState.value
+        if (state.loading || state.analyzing || state.completedAnalysis != null) return
+        // A misunderstood question is replaced, not submitted as evidence.
+        if (state.error == null) {
+            val question = state.currentQuestion ?: return
+            rejectedDiagnosticQuestions.add(question.questionText)
+            if (rejectedDiagnosticQuestions.size > 6) rejectedDiagnosticQuestions.removeAt(0)
+        }
+        _diagnosticState.update { it.copy(currentQuestion = null, loading = true, error = null) }
         val decision = diagnosticController.evaluateNextStep(state.answers)
         if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, state.answers)
@@ -403,6 +430,7 @@ class MentiViewModel(
             solvedCorrectly = option.correctForMiniTask
         )
         val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
+        rejectedDiagnosticQuestions.clear()
         val decision = diagnosticController.evaluateNextStep(updatedAnswers)
 
         _diagnosticState.update {
@@ -474,14 +502,14 @@ class MentiViewModel(
                     }
                 } catch (e: TimeoutCancellationException) {
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = "El análisis tardó demasiado. Intenta nuevamente.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic finalize failed", e)
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = e.localizedMessage ?: "No pudimos analizar el test.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
@@ -655,6 +683,7 @@ class MentiViewModel(
     }
 
     fun beginLessonActivities() {
+        aiRepository.clearPreparedLesson()
         _lessonState.update { it.copy(showingIntro = false) }
     }
 
