@@ -1,6 +1,6 @@
 # AI migration: first-party Kiani gateway
 
-Status: Android transport integrated behind an explicit build configuration; no gateway deployed, no model weights downloaded, no provider account purchased. The current private testing build still uses Gemini if the environment variable is absent. Not authorized for public/minor release.
+Status: Android transport integrated behind an explicit build configuration; no gateway deployed, no model weights downloaded, no provider account purchased. The application disables remote AI when no endpoint is configured. Legacy Gemini requires an explicit KIANI_PRIVATE_LEGACY_AI=true debug build for private adult-owner testing; release builds cannot enable that flag. Not authorized for public/minor release.
 
 ## Proposed runtime
 
@@ -17,5 +17,5 @@ Qwen3-4B-Instruct-2507 (Apache-2.0) via llama.cpp (MIT), evaluated first with sy
 ## Activation and acceptance
 1. Select lawful hosting with capacity for model (cost, data residency, security); confirm model/engine and all deployment licenses. No hosting selected or paid for yet.
 2. Implement server gateway, auth, policy, age/consent, schema validation, moderation, rate limiting and monitoring. Test with synthetic content only before handling students. Run Spanish quality benchmark for each of nine operations, time to response, load and failure handling.
-3. Build with environment KIANI_AI_GATEWAY_URL=https://<approved-host>/v1/learning/generate. This is a public endpoint, not a secret. GitHub Actions still builds with empty URL unless explicitly configured. Server unavailable must result in clear error rather than reversion to Gemini. Current default remains private legacy testing.
+3. Build with environment KIANI_AI_GATEWAY_URL=https://<approved-host>/v1/learning/generate. This is a public endpoint, not a secret. GitHub Actions still builds with empty URL unless explicitly configured. Server unavailable must result in clear error rather than reversion to Gemini. The default is now unavailable remote AI, not legacy testing; local content is independent.
 4. Validate signed APK, user isolation, retention/deletion, no direct model keys, no unauthorized audience, and legal review. Only then remove Gemini fallback implementation and Firebase AI SDK if no longer needed. Auth and Firestore independent.
