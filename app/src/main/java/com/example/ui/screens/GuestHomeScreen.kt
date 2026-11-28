@@ -24,7 +24,7 @@ import com.example.ui.components.PetAvatarView
 @Composable
 internal fun GuestHomeScreen(
     progress: GuestProgress,
-    onChange: (GuestProgress) -> Unit,
+    onChange: ((GuestProgress) -> GuestProgress) -> Unit,
     onExit: () -> Unit,
     onReset: () -> Unit,
     error: String?
@@ -33,15 +33,16 @@ internal fun GuestHomeScreen(
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
+    var confirmColor by remember { mutableStateOf<String?>(null) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
-        food = progress.food.toLong(), happiness = progress.happiness.toLong())
+        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor)
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Kiani · Invitado", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Tu espacio sin conexión", style = MaterialTheme.typography.labelMedium)
+                Text("Tu espacio sin conexión · ${progress.koins} Koins", style = MaterialTheme.typography.labelMedium)
             }
             TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Salir") }
         }
@@ -50,7 +51,7 @@ internal fun GuestHomeScreen(
         if (activeLesson != null) {
             TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
             OfflineLessonReader(id = activeLesson, onExit = { lesson = null }, modifier = Modifier.weight(1f),
-                onCompleted = { onChange(progress.complete(it)) })
+                onCompleted = { id -> onChange { it.complete(id) } })
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Aprender") })
@@ -75,7 +76,7 @@ internal fun GuestHomeScreen(
                                 Text(card.area, style = MaterialTheme.typography.labelMedium)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
                                 Text(card.summary)
-                                Text(if (card.id in progress.completed) "Completada · repetir" else "Aprender sin conexión", color = MaterialTheme.colorScheme.primary)
+                                Text(if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -83,8 +84,24 @@ internal fun GuestHomeScreen(
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = false, modifier = Modifier.align(Alignment.CenterHorizontally))
                     Text("Felicidad ${progress.happiness}% · Comida ${progress.food}%")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { onChange(progress.feed()) }, modifier = Modifier.weight(1f)) { Text("Dar fruta") }
-                        Button(onClick = { onChange(progress.play()) }, modifier = Modifier.weight(1f)) { Text("Jugar juntos") }
+                        OutlinedButton(onClick = { onChange { it.feed() } }, modifier = Modifier.weight(1f)) { Text("Dar fruta") }
+                        Button(onClick = { onChange { it.play() } }, modifier = Modifier.weight(1f)) { Text("Jugar juntos") }
+                    }
+                    Text("Personaliza a Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { onChange { it.equipColor("skin_default") } },
+                        enabled = progress.equippedColor != "skin_default", modifier = Modifier.fillMaxWidth()) { Text("Color original") }
+                    GuestProgress.COLORS.forEach { (id, item) ->
+                        val owned = id in progress.ownedColors
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PetAvatarView(pet = pet.copy(equippedSkin = id), size = 48.dp, animateFloat = false)
+                            Text(item.title, modifier = Modifier.weight(1f))
+                            OutlinedButton(
+                                onClick = { if (owned) onChange { it.equipColor(id) } else confirmColor = id },
+                                enabled = if (owned) progress.equippedColor != id else progress.koins >= item.price,
+                                modifier = Modifier.testTag("guest_color_$id")
+                            ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
+                        }
                     }
                     MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
                 }
@@ -93,9 +110,20 @@ internal fun GuestHomeScreen(
             }
         }
     }
+    confirmColor?.let { id ->
+        val item = GuestProgress.COLORS.getValue(id)
+        AlertDialog(
+            onDismissRequest = { confirmColor = null },
+            title = { Text("¿Desbloquear ${item.title}?") },
+            text = { Text("Usarás ${item.price} Koins locales. El color será tuyo en este dispositivo. No es dinero real.") },
+            confirmButton = { TextButton(onClick = { confirmColor = null; onChange { it.purchaseColor(id) } },
+                enabled = progress.koins >= item.price && id !in progress.ownedColors) { Text("Desbloquear") } },
+            dismissButton = { TextButton(onClick = { confirmColor = null }) { Text("Cancelar") } }
+        )
+    }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán las clases completadas y el estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán las clases, Koins, colores desbloqueados y el estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
