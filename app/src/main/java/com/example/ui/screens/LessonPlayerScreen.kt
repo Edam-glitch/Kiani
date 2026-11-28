@@ -221,6 +221,7 @@ fun LessonPlayerScreen(
                     if (activity != null) {
                         LessonActivityView(
                             activity = activity,
+                            pet = pet,
                             stepNumber = state.currentActivityIndex + 1,
                             totalSteps = state.lesson.activities.size,
                             state = state,
@@ -353,6 +354,7 @@ private fun LessonMicroIntroView(
 @Composable
 private fun LessonActivityView(
     activity: LessonActivity,
+    pet: VirtualPet?,
     stepNumber: Int,
     totalSteps: Int,
     state: LessonSessionUiState,
@@ -688,7 +690,7 @@ private fun LessonActivityView(
         val feedbackContext = LocalContext.current
         val feedbackVisible = checked || openGrade != null
         val feedbackPositive = openGrade?.understood ?: isCorrect
-        LaunchedEffect(feedbackVisible, feedbackPositive) {
+        LaunchedEffect(activity.id, stepNumber, feedbackVisible, feedbackPositive) {
             if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
         }
         AnimatedVisibility(visible = feedbackVisible) {
@@ -699,6 +701,19 @@ private fun LessonActivityView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (pet != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.runtime.key(activity.id, stepNumber, positive) {
+                                PetAvatarView(pet = pet, size = 82.dp,
+                                    previewEmoteId = if (positive) "v2_emote_22" else "v2_emote_01")
+                            }
+                            Text(if (positive) "¡Lo lograste!" else "Vamos a probar de nuevo.",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
                     Text(
                         text = if (openGrade != null) {
                             "Evaluación IA: ${String.format(Locale.US, "%.1f", openGrade.scoreOutOfFive)} / 5.0"
