@@ -43,6 +43,7 @@ internal data class LocalMochiState(
         agility = agility, curiosity = curiosity, giftCount = gifts, lastVisitEpochMs = lastVisit,
         equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory,
         equippedOutfit = progress.equippedOutfit, equippedDecor = decor, houseExpanded = expanded,
+        unlockedAnimations = listOf("saludo") + if ("ventaja_animacion_mascota" in progress.petPurchases) listOf("baile_estelar") else emptyList(),
         lastDialogue = dialogue
     )
 
@@ -102,7 +103,7 @@ internal object LocalMochiActions {
         val next = MochiPetEngine.applyCareAction(p.mochi.toPet(p),action,item,now).updatedPet
         return p.copy(food = next.food.toInt(), happiness = next.happiness.toInt(),
             mochi = LocalMochiState.fromPet(next),
-            petConsumed = if (itemId in consumables && itemId != null) p.petConsumed +
+            petConsumed = if (itemId != null && itemId in consumables) p.petConsumed +
                 (itemId to ((p.petConsumed[itemId] ?: 0) + 1)) else p.petConsumed)
     }
 
@@ -112,7 +113,8 @@ internal object LocalMochiActions {
         if (id !in consumables && id !in permanent || item.price > p.koins || item.price <= 0) return p
         val count = p.petPurchases[id] ?: 0
         if (id in permanent && count != 0 || count >= 10000) return p
-        return p.copy(petPurchases = p.petPurchases + (id to count + 1),
+        return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
+            happiness = if (id == "ampliacion_vivienda") 100 else p.happiness,
             mochi = if (id == "ampliacion_vivienda") p.mochi.copy(expanded = true) else p.mochi)
     }
 }
