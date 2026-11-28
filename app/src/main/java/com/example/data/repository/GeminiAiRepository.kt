@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.data.ai.AiModelFallbackPolicy
 import com.example.data.ai.AiResponseValidator
 import com.example.data.ai.GeminiModelRegistry
+import com.example.data.ai.LearningTextGateway
 import com.example.data.model.ActivityKind
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.DiagnosticAnswerRecord
@@ -47,7 +48,7 @@ private const val TAG = "GeminiAiRepository"
 private const val AI_TIMEOUT_MS = 60_000L
 private const val DIAGNOSTIC_QUESTION_TIMEOUT_MS = 20_000L
 
-class GeminiAiRepository : LearningAiProvider {
+class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : LearningAiProvider {
 
     private val approachesLegend = LearningApproach.entries.joinToString(", ") { "${it.key} (${it.title})" }
     private val strategiesLegend = PedagogicalStrategy.entries.joinToString(", ") { "${it.key} (${it.displayName})" }
@@ -66,6 +67,18 @@ class GeminiAiRepository : LearningAiProvider {
             Firebase.ai.generativeModel(modelName = modelName)
         }
     }
+
+    private suspend fun generateText(task: String, model: String, prompt: String,
+        config: () -> GenerationConfig?): String? {
+        val alternate = gateway
+        if (alternate != null) return alternate.complete(task, prompt, task != "pet_dialogue")
+        return getOrCreateModel(task, model, config()).generateContent(prompt).text
+    }
+
+    // For the first-party gateway the server owns model selection and retries.
+    // Never fall back to Gemini when an alternative transport is configured.
+    private fun primaryModel(legacy: String) = if (gateway == null) legacy else "kiani-gateway"
+    private fun fallbackModel(legacy: String) = if (gateway == null) legacy else "kiani-gateway"
 
     // --- SCHEMAS (constructed lazily, shared cleanly across primary & fallback models) ---
 
@@ -290,13 +303,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "diagnostic_question",
-            primaryModel = GeminiModelRegistry.FAST_LITE,
-            fallbackModel = GeminiModelRegistry.PRIMARY_FLASH,
+            primaryModel = primaryModel(GeminiModelRegistry.FAST_LITE),
+            fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
             timeoutMs = DIAGNOSTIC_QUESTION_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("diagnostic_question", modelName, diagnosticQuestionConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("diagnostic_question", modelName, prompt) { diagnosticQuestionConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val optionsArr = json.getJSONArray("options")
             val options = (0 until optionsArr.length()).map { i ->
                 val o = optionsArr.getJSONObject(i)
@@ -354,13 +366,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "profile_analysis",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("profile_analysis", modelName, profileAnalysisConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("profile_analysis", modelName, prompt) { profileAnalysisConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val scoresMap = mutableMapOf<String, Long>()
             val scoresArr = json.optJSONArray("scores") ?: JSONArray()
             for (i in 0 until scoresArr.length()) {
@@ -414,13 +425,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "topic_organizer",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("topic_organizer", modelName, topicOrganizerConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("topic_organizer", modelName, prompt) { topicOrganizerConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val arr = json.getJSONArray("topics")
             val drafts = (0 until arr.length()).map { i ->
                 val obj = arr.getJSONObject(i)
@@ -507,13 +517,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "adaptive_lesson",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("adaptive_lesson", modelName, lessonConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("adaptive_lesson", modelName, prompt) { lessonConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val activitiesArr = json.getJSONArray("activities")
             val activities = (0 until activitiesArr.length()).map { i ->
                 val a = activitiesArr.getJSONObject(i)
@@ -579,13 +588,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "open_answer",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("open_answer", modelName, openAnswerConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("open_answer", modelName, prompt) { openAnswerConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
             val rawGrade = OpenAnswerGrade(
                 understood = json.optBoolean("understood", score >= profile.passingGrade),
@@ -623,13 +631,12 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "adaptive_minigame",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("adaptive_minigame", modelName, minigameConfig)
-            val response = model.generateContent(prompt)
-            val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+            val response = generateText("adaptive_minigame", modelName, prompt) { minigameConfig }
+            val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val roundsArr = json.getJSONArray("rounds")
             val rounds = (0 until roundsArr.length()).map { i ->
                 val r = roundsArr.getJSONObject(i)
@@ -683,13 +690,12 @@ class GeminiAiRepository : LearningAiProvider {
         return try {
             AiModelFallbackPolicy.executeWithFallback(
                 operationName = "profile_evolution",
-                primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-                fallbackModel = GeminiModelRegistry.FAST_LITE,
+                primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+                fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
                 timeoutMs = AI_TIMEOUT_MS
             ) { modelName ->
-                val model = getOrCreateModel("profile_evolution", modelName, evolutionConfig)
-                val response = model.generateContent(prompt)
-                val json = JSONObject(response.text ?: error("Respuesta vacía de Gemini"))
+                val response = generateText("profile_evolution", modelName, prompt) { evolutionConfig }
+                val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
                 val scoresMap = mutableMapOf<String, Long>()
                 val arr = json.optJSONArray("scores") ?: JSONArray()
                 for (i in 0 until arr.length()) {
@@ -736,13 +742,12 @@ class GeminiAiRepository : LearningAiProvider {
         // Pet dialogue starts on fast/low-cost gemini-3.5-flash-lite and falls back to gemini-3.8-flash if needed
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "pet_dialogue",
-            primaryModel = GeminiModelRegistry.FAST_LITE,
-            fallbackModel = GeminiModelRegistry.PRIMARY_FLASH,
+            primaryModel = primaryModel(GeminiModelRegistry.FAST_LITE),
+            fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val model = getOrCreateModel("pet_dialogue", modelName, null)
-            val response = model.generateContent(prompt)
-            response.text?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
+            val response = generateText("pet_dialogue", modelName, prompt) { null }
+            response?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
                 ?: "¡Hoy es un gran día para aprender juntos!"
         }
     }
@@ -783,6 +788,16 @@ class GeminiAiRepository : LearningAiProvider {
             4. Jamás pidas datos personales, nunca penalices la lentitud ni juzgues errores.
         """.trimIndent()
 
+        gateway?.let { alternate ->
+            val messages = history.takeLast(8).map { msg ->
+                LearningTextGateway.Message(
+                    role = if (msg.sender == "model") "assistant" else "user",
+                    text = PrivacySanitizer.redactPersonalData(msg.text)
+                )
+            }
+            return alternate.tutor(systemInstruction, messages, safeQuestion)
+        }
+
         val recentHistory = history.takeLast(8).map { msg ->
             content(role = if (msg.sender == "model") "model" else "user") {
                 text(PrivacySanitizer.redactPersonalData(msg.text))
@@ -791,8 +806,8 @@ class GeminiAiRepository : LearningAiProvider {
 
         return AiModelFallbackPolicy.streamWithFallback(
             operationName = "tutor_stream",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
+            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
+            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
             val model = getOrCreateModel("tutor_chat", modelName, null)
