@@ -160,11 +160,15 @@ class MainActivity : ComponentActivity() {
             var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local." else null) }
             var guestReadFailed by remember { mutableStateOf(initialGuest.isFailure) }
             var confirmGuestRecovery by remember { mutableStateOf(false) }
-            fun saveGuest(next: GuestProgress) {
+            fun saveGuest(next: GuestProgress): Boolean {
+                if (next == guest && !guestReadFailed) return true
                 if (guestStore.save(next).isSuccess) {
                     guest = next
                     guestError = null
-                } else guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
+                    return true
+                }
+                guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
+                return false
             }
             fun enterGuest() {
                 if (guestReadFailed) confirmGuestRecovery = true
@@ -202,7 +206,8 @@ class MainActivity : ComponentActivity() {
                                 if (guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
                                 else guestError = "No se pudo borrar el progreso de prácticas. Intenta de nuevo."
                             },
-                            error = guestError)
+                            error = guestError,
+                            onGuestEvidence = { evidence -> saveGuest(guest.reconcileAcademicRewards(evidence)) })
                     }
                 }
                 return@setContent
