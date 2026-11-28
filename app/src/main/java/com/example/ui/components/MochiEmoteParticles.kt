@@ -8,6 +8,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val mochiParticleColors = listOf(
+    Color(0xFFE9A5CB), Color(0xFFBAA4E9), Color(0xFFF6CB75),
+    Color(0xFF80CDB8), Color(0xFF94C5EB)
+)
+
 /**
  * Deterministic, camera-space particle passes for specific celebratory emotes.
  * No random allocations or timers: paused frames always render identically.
@@ -16,16 +21,18 @@ internal fun DrawScope.drawMochiEmoteParticles(emoteId: String?, progress: Float
     if (!progress.isFinite() || progress <= 0f || progress >= 1f) return
     val id = emoteId?.removePrefix("v2_emote_")?.toIntOrNull() ?: return
     if (emoteId?.startsWith("v2_emote_") != true) return
-    if (id !in setOf(4, 9, 22, 23, 30)) return
+    if (id != 4 && id != 9 && id != 22 && id != 23 && id != 30) return
 
     val t = progress.coerceIn(0f,1f)
     val envelope = (sin(PI*t).toFloat()*2.2f).coerceIn(0f,1f)
-    val warm = listOf(
-        Color(0xFFE9A5CB), Color(0xFFBAA4E9), Color(0xFFF6CB75),
-        Color(0xFF80CDB8), Color(0xFF94C5EB)
-    )
+    val warm = mochiParticleColors
+    // Reuse one scratch path for all particles in this draw pass.
+    val p = Path()
+    val outline = Stroke(.35f*u)
+    val outlineColor = Color.White.copy(alpha=.5f*envelope)
     fun diamond(x:Float,y:Float,r:Float,c:Color) {
-        val p=Path().apply {
+        p.reset()
+        p.apply {
             moveTo((x)*u,(y-r)*u)
             lineTo((x+r*.65f)*u,y*u)
             lineTo(x*u,(y+r)*u)
@@ -33,10 +40,11 @@ internal fun DrawScope.drawMochiEmoteParticles(emoteId: String?, progress: Float
             close()
         }
         drawPath(p,c)
-        drawPath(p,Color.White.copy(alpha=.5f*envelope),style=Stroke(.35f*u))
+        drawPath(p,outlineColor,style=outline)
     }
     fun heart(x:Float,y:Float,r:Float,c:Color) {
-        val p=Path().apply {
+        p.reset()
+        p.apply {
             moveTo(x*u,(y+r)*u)
             cubicTo((x-r*2)*u,(y-.1f*r)*u,(x-r)*u,(y-r)*u,x*u,(y-.38f*r)*u)
             cubicTo((x+r)*u,(y-r)*u,(x+r*2)*u,(y-.1f*r)*u,x*u,(y+r)*u)
