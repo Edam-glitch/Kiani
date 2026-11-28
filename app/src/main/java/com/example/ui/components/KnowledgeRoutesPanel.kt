@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** Formative practice only: no official grades, reward writes, timers or political profiling. */
 @Composable
-internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
+internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: String? = null) {
     val context = LocalContext.current.applicationContext
     val store = remember(context, ownerId) { KnowledgeProgressStore(context, ownerId) }
     val scope = rememberCoroutineScope()
@@ -32,10 +32,11 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
     var step by remember(store) { mutableIntStateOf(0) }
     var selected by remember(store) { mutableIntStateOf(-1) }
     var checked by remember(store) { mutableStateOf(false) }
-    var answers by remember(store) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var answers by remember(store) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var session by remember(store) { mutableIntStateOf(0) }
     fun start(route: KnowledgePractice.Route, saved: KnowledgeProgress) {
         active = route; plan = saved.plan(route)
-        step = 0; selected = -1; checked = false; answers = emptyMap()
+        step = 0; selected = -1; checked = false; answers = emptyMap(); session++
     }
     LaunchedEffect(store, reload) {
         val result = withContext(Dispatchers.IO) { store.load() }
@@ -53,7 +54,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
         }
     } else if (route == null) {
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.values.count { !it.lastCorrect }}")
+        Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
         Text("Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
         saved.recommendedRoute()?.let { item ->
             Button(onClick = { start(item, saved) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
@@ -71,7 +72,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
         TextButton(enabled = !busy, onClick = { active = null }) { Text("Volver a rutas") }
         Text(route.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (step >= plan.size) {
-            val missed = plan.filter { id -> KnowledgePractice.exercise(id)?.isCorrect(answers[id] ?: -1) != true }
+            val missed = plan.filter { id -> answers[id] != true }
             Text("${plan.size - missed.size} de ${plan.size} respuestas correctas", style = MaterialTheme.typography.headlineSmall)
             Text(if (missed.isEmpty()) "¡Completaste los retos!" else "Estos conceptos merecen otro repaso:")
             missed.forEach { id ->
@@ -89,16 +90,31 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
         } else {
             val id = plan[step]
             val concept = KianiKnowledgeBase.concepts.firstOrNull { it.id == id }
-            val exercise = KnowledgePractice.exercise(id)
-            if (concept == null || exercise == null) Text("Este contenido no está disponible.")
+            val challenge = remember(store, session, step) { saved.challenge(id) }
+            val exercise = challenge?.exercise
+            val isNew = remember(store, session, step) { id !in saved.concepts }
+            var showHelp by remember(store, session, step) { mutableStateOf(isNew) }
+            var assisted by remember(store, session, step) { mutableStateOf(isNew) }
+            if (concept == null || exercise == null || challenge == null) Text("Este contenido no está disponible.")
             else {
                 LinearProgressIndicator(progress = { step.toFloat() / plan.size }, modifier = Modifier.fillMaxWidth())
                 Text("Reto ${step + 1} de ${plan.size}")
                 if (saved.needsReview(id) && !checked) Text("Repaso recomendado", color = MaterialTheme.colorScheme.primary)
                 Text(concept.title, fontWeight = FontWeight.Bold)
-                Text(concept.explanation)
-                Text("Ejemplo: ${concept.example}")
-                Text(concept.source, style = MaterialTheme.typography.bodySmall)
+                Text("Nivel del reto: ${challenge.difficulty}", style = MaterialTheme.typography.labelMedium)
+                TextButton(enabled = !busy, onClick = { showHelp = !showHelp; if (showHelp && !checked) assisted = true }) {
+                    Text(if (showHelp) "Ocultar apoyo" else "Consultar explicación")
+                }
+                if (showHelp) {
+                    if (preferredApproach in setOf("experiencial", "significativo", "activo", "problemas", "descubrimiento")) {
+                        Text("Ejemplo: ${concept.example}")
+                        Text(concept.explanation)
+                    } else {
+                        Text(concept.explanation)
+                        Text("Ejemplo: ${concept.example}")
+                    }
+                    Text(concept.source, style = MaterialTheme.typography.bodySmall)
+                }
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
                 exercise.options.forEachIndexed { i, option ->
                     OutlinedButton(onClick = { selected = i }, enabled = !checked && !busy,
@@ -117,10 +133,10 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null) {
                         val choice = selected
                         busy = true; error = null
                         scope.launch {
-                            val result = withContext(Dispatchers.IO) { store.record(id, choice) }
+                            val result = withContext(Dispatchers.IO) { store.record(id, choice, challenge.variant, assisted) }
                             busy = false
                             result.onSuccess { next ->
-                                progress = next; answers = answers + (id to choice); checked = true
+                                progress = next; answers = answers + (id to exercise.isCorrect(choice)); checked = true
                             }.onFailure { error = "No pudimos guardar la respuesta. Intenta de nuevo." }
                         }
                     }
