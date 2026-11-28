@@ -188,7 +188,8 @@ internal fun SharedMochiWorld(
     onRename: ((String) -> Unit)? = null,
     availableShopIds: Set<String>? = null,
     extraRoomContent: @Composable () -> Unit = {},
-    extraWardrobeContent: @Composable () -> Unit = {}
+    extraWardrobeContent: @Composable () -> Unit = {},
+    storageError: String? = null
 ) {
     BackHandler { onBack() }
     val gameAudioContext = LocalContext.current
@@ -262,7 +263,9 @@ internal fun SharedMochiWorld(
             })
         }
 
-        // 7 Unlockable Rooms Strip
+        storageError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+
+        // Shared room strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
