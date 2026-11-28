@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.domain.pedagogy.DiagnosticSelections
 import com.example.data.model.DiagnosticOption
 import com.example.ui.components.triggerOptionalHaptic
 import com.example.ui.viewmodel.DiagnosticUiState
@@ -81,6 +82,7 @@ fun LearningTestScreen(
     val targetProgress = if (total != null) (currentStep.toFloat() / total).coerceIn(0f, 0.99f) else 0f
     val progress by animateFloatAsState(targetProgress, tween(280), label = "diagnostic progress")
     var selectedOptionId by remember(state.currentQuestion) { mutableStateOf<String?>(null) }
+    var selectedPreferences by remember(state.currentQuestion) { mutableStateOf<Set<String>>(emptySet()) }
 
     Box(
         modifier = Modifier
@@ -304,20 +306,28 @@ fun LearningTestScreen(
                                 }
                             }
 
-                            // 4 Tactile Option Buttons
+                            val multiple = DiagnosticSelections.allowsMultiple(question)
+                            if (multiple) Text("Elige hasta tres opciones que realmente utilizarías.", style = MaterialTheme.typography.bodyMedium)
+                            // Options
                             val optionLetters = listOf("A", "B", "C", "D")
                             question.options.forEachIndexed { idx, opt ->
                                 Surface(
                                     onClick = {
                                         if (selectedOptionId == null && question == state.currentQuestion) {
-                                            selectedOptionId = opt.id
                                             triggerOptionalHaptic(context, hapticsEnabled, 24L)
-                                            onSelectOption(opt)
+                                            if (multiple) {
+                                                selectedPreferences = if (opt.id in selectedPreferences) selectedPreferences - opt.id
+                                                else if (selectedPreferences.size < DiagnosticSelections.MAX) selectedPreferences + opt.id
+                                                else selectedPreferences
+                                            } else {
+                                                selectedOptionId = opt.id
+                                                onSelectOption(opt)
+                                            }
                                         }
                                     },
                                     enabled = selectedOptionId == null && question == state.currentQuestion,
                                     shape = RoundedCornerShape(20.dp),
-                                    color = if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                    color = if (selectedOptionId == opt.id || opt.id in selectedPreferences) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                     tonalElevation = 2.dp,
                                     border = BorderStroke(
                                         1.dp,
@@ -341,7 +351,7 @@ fun LearningTestScreen(
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Text(
-                                                    text = optionLetters.getOrElse(idx) { "${idx + 1}" },
+                                                    text = if (opt.id in selectedPreferences) "✓" else optionLetters.getOrElse(idx) { "${idx + 1}" },
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -357,6 +367,19 @@ fun LearningTestScreen(
                                     }
                                 }
                             }
+
+                            if (multiple) Button(
+                                onClick = {
+                                    if (selectedOptionId == null && question == state.currentQuestion) {
+                                        DiagnosticSelections.combine(question, selectedPreferences)?.let {
+                                            selectedOptionId = it.id
+                                            onSelectOption(it)
+                                        }
+                                    }
+                                },
+                                enabled = selectedPreferences.isNotEmpty() && selectedOptionId == null && question == state.currentQuestion,
+                                modifier = Modifier.fillMaxWidth().testTag("diagnostic_confirm_preferences")
+                            ) { Text("Continuar") }
 
                             TextButton(
                                 onClick = {
