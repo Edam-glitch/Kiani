@@ -78,6 +78,7 @@ import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.GuestProgress
 import com.example.data.preferences.GuestProgressStore
+import com.example.data.preferences.GuestGameStorage
 import com.example.data.preferences.KnowledgeProgressStore
 import com.example.ui.screens.GuestHomeScreen
 import com.example.data.preferences.AccessibilitySettings
@@ -183,7 +184,7 @@ class MainActivity : ComponentActivity() {
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = {
                                 val fresh = GuestProgress(active = true)
-                                if (guestKnowledgeStore.reset().isSuccess && guestStore.save(fresh).isSuccess) {
+                                if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess && guestStore.save(fresh).isSuccess) {
                                     guestReadFailed = false
                                     guest = fresh
                                     guestError = null
@@ -203,8 +204,8 @@ class MainActivity : ComponentActivity() {
                         GuestHomeScreen(progress = guest, onChange = { change -> saveGuest(change(guest)) },
                             onExit = { saveGuest(guest.copy(active = false)) },
                             onReset = {
-                                if (guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
-                                else guestError = "No se pudo borrar el progreso de prácticas. Intenta de nuevo."
+                                if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
+                                else guestError = "No se pudo borrar todo el progreso local. Intenta de nuevo."
                             },
                             error = guestError,
                             onGuestEvidence = { evidence -> saveGuest(guest.reconcileAcademicRewards(evidence)) })
