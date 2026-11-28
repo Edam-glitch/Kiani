@@ -6,6 +6,7 @@ on:
       - main
       - chatgpt/diseno-kiani
       - chatgpt/correcciones-fase-1
+      - chatgpt/voz-y-aprendizaje-local
       - 'integracion/**'
   pull_request:
     branches:
