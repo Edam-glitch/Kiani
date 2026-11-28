@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.PetStage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.GuestProgress
+import com.example.ui.components.GuestFarmSection
 import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
@@ -103,6 +104,7 @@ internal fun GuestHomeScreen(
                             ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
                         }
                     }
+                    GuestFarmSection(progress, pet, onChange)
                     MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
                 }
                 Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
@@ -123,7 +125,7 @@ internal fun GuestHomeScreen(
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán las clases, Koins, colores desbloqueados y el estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán las clases, Koins, colores desbloqueados, granja y el estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
