@@ -170,6 +170,19 @@ object MochiPetEngine {
      * Processes feeding, resting, bathing, gifting, playing with toys, studying, or training.
      * Guarantees permanent non-regressing evolution and safe bounded stats.
      */
+    fun allowsCareItem(action: String, item: InventoryItem?): Boolean {
+        if (item != null && item.quantity <= 0) return false
+        return when (action) {
+            "feed_item" -> item?.category == ShopCategory.COMIDA.key
+            "give_gift" -> item?.category == ShopCategory.REGALO.key
+            "play_toy" -> item?.category == ShopCategory.JUGUETE.key
+            "study_school" -> item == null || item.catalogId == "material_escolar"
+            "train_gym" -> item == null || item.catalogId == "accesorio_deportivo"
+            "feed_free","bathe","sleep","play_park","hug" -> item == null
+            else -> false
+        }
+    }
+
     fun applyCareAction(
         pet: VirtualPet,
         action: String,
