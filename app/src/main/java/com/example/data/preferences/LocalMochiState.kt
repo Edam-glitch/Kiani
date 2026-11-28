@@ -1,0 +1,118 @@
+package com.example.data.preferences
+
+import com.example.data.model.InventoryItem
+import com.example.data.model.PetStage
+import com.example.data.model.ShopCatalog
+import com.example.data.model.ShopCategory
+import com.example.data.model.VirtualPet
+import com.example.domain.pet.MochiPetEngine
+import com.example.domain.pet.MochiEmotionalState
+import com.example.data.security.PrivacySanitizer
+import org.json.JSONObject
+
+/** Local persistence of the same VirtualPet used by the authenticated world.
+ * Food, happiness and equipped cosmetic slots remain in legacy fields for migration.
+ */
+internal data class LocalMochiState(
+    val name: String = "Mochi",
+    val xp: Long = 1,
+    val energy: Long = 85,
+    val hygiene: Long = 85,
+    val fitness: Long = 70,
+    val education: Long = 70,
+    val rest: Long = 85,
+    val affection: Long = 90,
+    val intelligence: Long = 10,
+    val strength: Long = 10,
+    val creativity: Long = 10,
+    val agility: Long = 10,
+    val curiosity: Long = 15,
+    val gifts: Long = 0,
+    val lastVisit: Long = 0,
+    val emotion: String = "curioso",
+    val dialogue: String = "¡Aprendamos juntos!",
+    val decor: String = "",
+    val expanded: Boolean = false
+) {
+    fun toPet(progress: GuestProgress) = VirtualPet(
+        userId = GuestGameStorage.PROFILE_ID, name = name, hatched = true,
+        stage = PetStage.forXp(xp, true).key, petXp = xp, emotionalState = emotion,
+        food = progress.food.toLong(), happiness = progress.happiness.toLong(),
+        energy = energy, hygiene = hygiene, fitness = fitness, education = education, rest = rest,
+        affection = affection, intelligence = intelligence, strength = strength, creativity = creativity,
+        agility = agility, curiosity = curiosity, giftCount = gifts, lastVisitEpochMs = lastVisit,
+        equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory,
+        equippedOutfit = progress.equippedOutfit, equippedDecor = decor, houseExpanded = expanded,
+        lastDialogue = dialogue
+    )
+
+    fun valid() = name.isNotBlank() && name.length <= 30 && name == PrivacySanitizer.redactPersonalData(name) &&
+        xp in 1..1_000_000_000 && gifts in 0..1_000_000_000 && lastVisit >= 0 &&
+        listOf(energy,hygiene,fitness,education,rest,affection).all { it in 0..100 } &&
+        listOf(intelligence,strength,creativity,agility,curiosity).all { it in 0..1000 } &&
+        MochiEmotionalState.entries.any { it.key == emotion } && dialogue.length <= 580 &&
+        dialogue == PrivacySanitizer.redactPersonalData(dialogue) &&
+        (decor.isEmpty() || decor == "decoracion_habitacion")
+
+    fun json() = JSONObject().put("name",name).put("xp",xp).put("energy",energy)
+        .put("hygiene",hygiene).put("fitness",fitness).put("education",education).put("rest",rest)
+        .put("affection",affection).put("intelligence",intelligence).put("strength",strength)
+        .put("creativity",creativity).put("agility",agility).put("curiosity",curiosity)
+        .put("gifts",gifts).put("lastVisit",lastVisit).put("emotion",emotion).put("dialogue",dialogue)
+        .put("decor",decor).put("expanded",expanded)
+
+    companion object {
+        fun fromPet(p: VirtualPet) = LocalMochiState(p.name,p.petXp.coerceIn(1,1_000_000_000),p.energy,
+            p.hygiene,p.fitness,p.education,p.rest,p.affection,p.intelligence,p.strength,p.creativity,
+            p.agility,p.curiosity,p.giftCount.coerceIn(0,1_000_000_000),p.lastVisitEpochMs,p.emotionalState,
+            PrivacySanitizer.redactPersonalData(p.lastDialogue).take(580),p.equippedDecor,p.houseExpanded)
+        fun read(j: JSONObject) = LocalMochiState(j.getString("name"),j.getLong("xp"),j.getLong("energy"),
+            j.getLong("hygiene"),j.getLong("fitness"),j.getLong("education"),j.getLong("rest"),j.getLong("affection"),
+            j.getLong("intelligence"),j.getLong("strength"),j.getLong("creativity"),j.getLong("agility"),
+            j.getLong("curiosity"),j.getLong("gifts"),j.getLong("lastVisit"),j.getString("emotion"),
+            j.getString("dialogue"),j.getString("decor"),j.getBoolean("expanded")).also { require(it.valid()) }
+    }
+}
+
+/** All purchases and care use validated catalog IDs; no remote ledger or official grades. */
+internal object LocalMochiActions {
+    val consumables = setOf("fruta_lulo","comida_completa","regalo_cajita_sorpresa")
+    val permanent = setOf("juguete_basico","material_escolar","accesorio_deportivo",
+        "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota")
+    val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
+    fun inventory(progress: GuestProgress): List<InventoryItem> =
+        ShopCatalog.items.mapNotNull { item ->
+            val count = if (item.catalogId in consumables)
+                (progress.petPurchases[item.catalogId] ?: 0) - (progress.petConsumed[item.catalogId] ?: 0)
+            else if (item.catalogId in permanent && item.catalogId in progress.petPurchases ||
+                GuestCosmetics.owns(progress,item.catalogId)) 1 else 0
+            if (count <= 0) null else InventoryItem(id = item.catalogId, userId = GuestGameStorage.PROFILE_ID,
+                catalogId = item.catalogId,name = item.name,category = item.category.key,quantity = count.toLong())
+        }
+
+    fun care(p: GuestProgress, action: String, itemId: String?, now: Long): GuestProgress {
+        val item = inventory(p).firstOrNull { it.catalogId == itemId }
+        val allowed = when (action) {
+            "feed_item" -> item?.category == ShopCategory.COMIDA.key
+            "give_gift" -> item?.category == ShopCategory.REGALO.key
+            "play_toy" -> item?.category == ShopCategory.JUGUETE.key
+            else -> action in freeActions && itemId == null
+        }
+        if (!allowed) return p
+        val next = MochiPetEngine.applyCareAction(p.mochi.toPet(p),action,item,now).updatedPet
+        return p.copy(food = next.food.toInt(), happiness = next.happiness.toInt(),
+            mochi = LocalMochiState.fromPet(next),
+            petConsumed = if (itemId in consumables && itemId != null) p.petConsumed +
+                (itemId to ((p.petConsumed[itemId] ?: 0) + 1)) else p.petConsumed)
+    }
+
+    fun buy(p: GuestProgress, id: String): GuestProgress {
+        val item = ShopCatalog.byId(id) ?: return p
+        if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
+        if (id !in consumables && id !in permanent || item.price > p.koins || item.price <= 0) return p
+        val count = p.petPurchases[id] ?: 0
+        if (id in permanent && count != 0 || count >= 10000) return p
+        return p.copy(petPurchases = p.petPurchases + (id to count + 1),
+            mochi = if (id == "ampliacion_vivienda") p.mochi.copy(expanded = true) else p.mochi)
+    }
+}
