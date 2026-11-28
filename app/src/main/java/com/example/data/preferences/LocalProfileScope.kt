@@ -13,6 +13,11 @@ internal sealed class LocalProfileScope {
     }
 
     val mayUseCloudBackup: Boolean get() = this is Google
+    val profileId: String get() = when (this) {
+        Guest -> GuestGameStorage.PROFILE_ID
+        is Google -> uid
+    }
+    val ownerId: String? get() = (this as? Google)?.uid
 
     val knowledgeNamespace: String get() = when (this) {
         Guest -> "guest"
