@@ -351,6 +351,14 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         LocalAccountSnapshot.create(scope.knowledgeNamespace, payload, maxBytes)
     } }
 
+    /** Capture exactly the reviewed local revision under the same lock as progress updates. */
+    fun accountSnapshotForToken(expected: String?): Result<LocalAccountSnapshot> = synchronized(lock) { runCatching {
+        require(expected != null && accountRestoreToken().getOrThrow() == expected) {
+            "El progreso local cambió. Revísalo antes de guardar la copia."
+        }
+        accountSnapshot().getOrThrow()
+    } }
+
     /** New account only, after the caller verifies no legacy profile or backup exists. */
     fun initializeAccount(): Result<GuestProgress> = synchronized(lock) { runCatching {
         require(scope is LocalProfileScope.Google)
