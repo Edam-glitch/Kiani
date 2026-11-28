@@ -1,5 +1,7 @@
 package com.example.data.ai
 
+import com.example.ui.components.OfflineLearningLibrary
+import java.text.Normalizer
 import java.math.BigDecimal
 import java.math.MathContext
 import java.util.Locale
@@ -21,6 +23,9 @@ internal object LocalArithmeticTutor {
     fun answer(question: String): String? {
         if (question.length > 100) return null
         val clean = question.trim().lowercase(Locale.ROOT).removePrefix("¿").trimEnd('?', '.', ' ')
+        // A dot followed by three digits may be a Colombian thousands separator.
+        // Abstain instead of silently reading 1.000 as one.
+        if (Regex("""\d\.\d{3}(?!\d)""").containsMatchIn(clean)) return null
         percent.matchEntire(clean)?.let { match ->
             val a = number(match.groupValues[1])
             val b = number(match.groupValues[2])
@@ -52,8 +57,35 @@ internal class HybridLearningGateway(private val delegate: LearningTextGateway) 
         delegate.complete(task, prompt, json)
 
     override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
-        val localAnswer = LocalArithmeticTutor.answer(question)
+        val localAnswer = LocalArithmeticTutor.answer(question) ?: LocalCurriculumTutor.answer(question)
         if (localAnswer != null) emit(localAnswer)
         else emitAll(delegate.tutor(system, history, question))
+    }
+}
+
+/** Reuse original packaged educational material; answer only unambiguous topic lookups. */
+internal object LocalCurriculumTutor {
+    private val aliases = mapOf(
+        "fracciones equivalentes" to "fractions",
+        "idea principal" to "main-idea",
+        "la idea principal" to "main-idea",
+        "energia en un ecosistema" to "ecosystem",
+        "presupuesto" to "budget",
+        "organiza tu presupuesto" to "budget",
+        "porcentajes" to "percent",
+        "descuentos y porcentajes" to "percent",
+        "prueba una idea de negocio" to "business",
+        "cuida el agua" to "water",
+        "proporciones en una receta" to "recipe",
+        "comprueba antes de compartir" to "sources"
+    )
+    fun answer(question: String): String? {
+        if (question.length > 120) return null
+        val normalized = Normalizer.normalize(question.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("""\p{M}+"""), "").trim().removePrefix("¿").trimEnd('?', '.', ' ')
+            .replace(Regex("""\s+"""), " ")
+        val topic = normalized.replaceFirst(Regex("""^(?:que (?:es|son) |explicame |explica |hablame de )"""), "")
+        val lesson = aliases[topic]?.let(OfflineLearningLibrary::open) ?: return null
+        return "**${lesson.card.title}**\n\n${lesson.intro}\n\nEjemplo: ${lesson.example}\n\nFuente: Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}."
     }
 }
