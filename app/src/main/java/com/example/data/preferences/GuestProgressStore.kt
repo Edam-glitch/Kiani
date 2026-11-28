@@ -6,6 +6,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
 import com.example.data.model.EducationLevels
+import com.example.data.ai.KnowledgeProgress
 import com.example.data.model.ShopCategory
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.domain.pedagogy.GuestDiagnostic
@@ -56,7 +57,8 @@ internal data class GuestProgress(
     val tutorHistory: List<GuestTutorTurn> = emptyList(),
     val diagnosticAnswers: List<DiagnosticAnswerRecord> = emptyList(),
     val sharedCosmeticCosts: Map<String, Int> = emptyMap(),
-    val equippedOutfit: String = ""
+    val equippedOutfit: String = "",
+    val academicRewardIds: Set<String> = emptySet()
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -77,8 +79,11 @@ internal data class GuestProgress(
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
-    // Balance is derived from unique completed lessons and permanent purchase IDs.
-    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum()
+    fun reconcileAcademicRewards(evidence: KnowledgeProgress): GuestProgress =
+        copy(academicRewardIds = academicRewardIds + GuestAcademicRewards.eligible(evidence))
+
+    // Balance is derived from unique completed lessons, academic reward IDs and permanent purchase IDs.
+    val koins: Int get() = completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it) } - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum()
 
     fun purchaseSharedCosmetic(id: String): GuestProgress {
         val item = GuestCosmetics.byId(id) ?: return this
@@ -190,7 +195,7 @@ internal class GuestProgressStore(context: Context) {
         require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..7)
+        require(version in 1..8)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -213,12 +218,13 @@ internal class GuestProgressStore(context: Context) {
             if (version >= 5) readTutor(json.getJSONArray("tutorHistory")) else emptyList(),
             if (version >= 6) readDiagnostic(json.getJSONArray("diagnosticAnswers")) else emptyList(),
             if (version >= 7) readCosmetics(json.getJSONObject("sharedCosmeticCosts")) else emptyMap(),
-            if (version >= 7) json.getString("equippedOutfit") else "").also(::validate)
+            if (version >= 7) json.getString("equippedOutfit") else "",
+            if (version >= 8) readRewards(json.getJSONArray("academicRewardIds")) else emptySet()).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 7).put("active", progress.active)
+        val bytes = JSONObject().put("version", 8).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -239,6 +245,7 @@ internal class GuestProgressStore(context: Context) {
             }))
             .put("sharedCosmeticCosts", JSONObject(progress.sharedCosmeticCosts))
             .put("equippedOutfit", progress.equippedOutfit)
+            .put("academicRewardIds", JSONArray(progress.academicRewardIds.sorted()))
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= maxBytes)
         val stream = file.startWrite()
@@ -261,17 +268,25 @@ internal class GuestProgressStore(context: Context) {
         require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
         require(progress.sharedCosmeticCosts.size <= GuestCosmetics.items.size)
         require(progress.sharedCosmeticCosts.all { (id, cost) ->
-            GuestCosmetics.byId(id) != null && cost in 1..180 &&
+            GuestCosmetics.byId(id) != null && cost in 1..100000 &&
                 GuestCosmetics.legacyAliases[id]?.let { it !in progress.ownedAccessories } != false
         })
         require(progress.equippedOutfit.isEmpty() ||
             (GuestCosmetics.byId(progress.equippedOutfit)?.category == ShopCategory.ROPA && GuestCosmetics.owns(progress, progress.equippedOutfit)))
         require(progress.farm.valid())
+        require(progress.academicRewardIds.all { it in GuestAcademicRewards.values })
         require(progress.koins >= 0)
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
         require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
+    }
+
+    private fun readRewards(json: JSONArray): Set<String> {
+        require(json.length() <= GuestAcademicRewards.values.size)
+        return (0 until json.length()).map { json.getString(it) }.toSet().also {
+            require(it.size == json.length())
+        }
     }
 
     private fun readCosmetics(json: JSONObject): Map<String, Int> {
