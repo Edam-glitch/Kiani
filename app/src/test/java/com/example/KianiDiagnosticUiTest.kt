@@ -41,7 +41,8 @@ class KianiDiagnosticUiTest {
                 LearningTestScreen(state.value, false, {}, { count++ }, {})
             }
         }
-        composeRule.onNodeWithText("Reto 1 · aprox. 9").assertIsDisplayed()
+        composeRule.onNodeWithText("RETO 1").assertIsDisplayed()
+        composeRule.onNodeWithText("0 retos").assertIsDisplayed()
         composeRule.onNodeWithTag("diagnostic_option_0").performClick()
         composeRule.onNodeWithTag("diagnostic_option_1").assertIsNotEnabled()
         composeRule.runOnIdle { assertEquals(1, count); state.value = state.value.copy(currentQuestion = question(1)) }
@@ -57,7 +58,8 @@ class KianiDiagnosticUiTest {
                 LearningTestScreen(DiagnosticUiState(error = "network"), false, {}, {}, { retried = true })
             }
         }
-        composeRule.onNodeWithText("No pudimos continuar").assertIsDisplayed()
+        composeRule.onNodeWithText("Hagamos otro intento").assertIsDisplayed()
+        composeRule.onNodeWithText("network").assertIsDisplayed()
         composeRule.onNodeWithTag("diagnostic_retry_button").performClick()
         composeRule.runOnIdle { assertEquals(true, retried) }
     }
