@@ -6,6 +6,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
 import com.example.data.model.EducationLevels
+import com.example.data.model.ShopCategory
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.security.PrivacySanitizer
@@ -53,7 +54,9 @@ internal data class GuestProgress(
     val equippedAccessory: String = "",
     val student: GuestStudentProfile = GuestStudentProfile(),
     val tutorHistory: List<GuestTutorTurn> = emptyList(),
-    val diagnosticAnswers: List<DiagnosticAnswerRecord> = emptyList()
+    val diagnosticAnswers: List<DiagnosticAnswerRecord> = emptyList(),
+    val sharedCosmeticCosts: Map<String, Int> = emptyMap(),
+    val equippedOutfit: String = ""
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -75,7 +78,24 @@ internal data class GuestProgress(
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
     // Balance is derived from unique completed lessons and permanent purchase IDs.
-    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price }
+    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum()
+
+    fun purchaseSharedCosmetic(id: String): GuestProgress {
+        val item = GuestCosmetics.byId(id) ?: return this
+        if (GuestCosmetics.owns(this, id) || item.price <= 0 || item.price > koins.toLong()) return this
+        return copy(sharedCosmeticCosts = sharedCosmeticCosts + (id to item.price.toInt()))
+            .equipSharedCosmetic(id)
+    }
+
+    fun equipSharedCosmetic(id: String): GuestProgress {
+        if (!GuestCosmetics.owns(this, id)) return this
+        return when (GuestCosmetics.byId(id)?.category) {
+            ShopCategory.SKIN -> copy(equippedColor = id)
+            ShopCategory.ROPA -> copy(equippedOutfit = id)
+            ShopCategory.ACCESORIO -> copy(equippedAccessory = id)
+            else -> this
+        }
+    }
 
     fun purchaseColor(id: String): GuestProgress {
         val item = COLORS[id] ?: return this
@@ -85,11 +105,11 @@ internal data class GuestProgress(
     fun equipColor(id: String): GuestProgress =
         if (id == "skin_default" || id in ownedColors) copy(equippedColor = id) else this
 
-    fun ownsAccessory(id: String): Boolean = ACCESSORIES[id]?.let { it.price == 0 || id in ownedAccessories } ?: false
+    fun ownsAccessory(id: String): Boolean = ACCESSORIES[id]?.let { it.price == 0 || id in ownedAccessories } ?: (GuestCosmetics.byId(id)?.category == ShopCategory.ACCESORIO && GuestCosmetics.owns(this, id))
 
     fun purchaseAccessory(id: String): GuestProgress {
         val item = ACCESSORIES[id] ?: return this
-        if (ownsAccessory(id) || koins < item.price) return this
+        if (ownsAccessory(id) || koins < item.price || GuestCosmetics.legacyAliases.any { (canonical, legacy) -> legacy == id && canonical in sharedCosmeticCosts }) return this
         return copy(ownedAccessories = ownedAccessories + id, equippedAccessory = id)
     }
 
@@ -170,7 +190,7 @@ internal class GuestProgressStore(context: Context) {
         require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..6)
+        require(version in 1..7)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -191,12 +211,14 @@ internal class GuestProgressStore(context: Context) {
             json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory,
             if (version >= 5) readStudent(json.getJSONObject("student")) else GuestStudentProfile(),
             if (version >= 5) readTutor(json.getJSONArray("tutorHistory")) else emptyList(),
-            if (version >= 6) readDiagnostic(json.getJSONArray("diagnosticAnswers")) else emptyList()).also(::validate)
+            if (version >= 6) readDiagnostic(json.getJSONArray("diagnosticAnswers")) else emptyList(),
+            if (version >= 7) readCosmetics(json.getJSONObject("sharedCosmeticCosts")) else emptyMap(),
+            if (version >= 7) json.getString("equippedOutfit") else "").also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 6).put("active", progress.active)
+        val bytes = JSONObject().put("version", 7).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -215,6 +237,8 @@ internal class GuestProgressStore(context: Context) {
                     .put("question", it.questionText).put("selected", it.selectedOptionText)
                     .put("approach", it.approachTag).put("correct", it.solvedCorrectly)
             }))
+            .put("sharedCosmeticCosts", JSONObject(progress.sharedCosmeticCosts))
+            .put("equippedOutfit", progress.equippedOutfit)
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= maxBytes)
         val stream = file.startWrite()
@@ -231,15 +255,28 @@ internal class GuestProgressStore(context: Context) {
         require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
         require(progress.happiness in 0..100 && progress.food in 0..100)
         require(progress.ownedColors.all { it in GuestProgress.COLORS })
-        require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors)
+        require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors ||
+            (GuestCosmetics.byId(progress.equippedColor)?.category == ShopCategory.SKIN && GuestCosmetics.owns(progress, progress.equippedColor)))
         require(progress.ownedAccessories.all { (GuestProgress.ACCESSORIES[it]?.price ?: 0) > 0 })
         require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
+        require(progress.sharedCosmeticCosts.size <= GuestCosmetics.items.size)
+        require(progress.sharedCosmeticCosts.all { (id, cost) ->
+            GuestCosmetics.byId(id) != null && cost in 1..180 &&
+                GuestCosmetics.legacyAliases[id]?.let { it !in progress.ownedAccessories } != false
+        })
+        require(progress.equippedOutfit.isEmpty() ||
+            (GuestCosmetics.byId(progress.equippedOutfit)?.category == ShopCategory.ROPA && GuestCosmetics.owns(progress, progress.equippedOutfit)))
         require(progress.farm.valid())
         require(progress.koins >= 0)
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
         require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
+    }
+
+    private fun readCosmetics(json: JSONObject): Map<String, Int> {
+        require(json.length() <= GuestCosmetics.items.size)
+        return json.keys().asSequence().associateWith { json.getInt(it) }
     }
 
     private fun readDiagnostic(json: JSONArray): List<DiagnosticAnswerRecord> {
