@@ -24,6 +24,7 @@ android {
       assets.srcDir(layout.buildDirectory.dir("generated/arcade3d/assets").get().asFile)
     }
   }
+  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
@@ -98,6 +99,15 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  testLogging {
+    events("failed")
+    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    showCauses = true
+    showStackTraces = true
+  }
+}
+
 dependencies {
   if (arcade3d) debugImplementation("org.godotengine:godot:4.6.0.stable")
   implementation(platform(libs.androidx.compose.bom))
@@ -117,6 +127,11 @@ dependencies {
   implementation("com.airbnb.android:lottie-compose:6.6.7")
   // BSD-2-Clause offline Markdown parser for native learning content.
   implementation("org.commonmark:commonmark:0.24.0")
+  implementation("androidx.ink:ink-authoring-compose:1.0.0")
+  implementation("androidx.ink:ink-brush:1.0.0")
+  implementation("androidx.ink:ink-rendering:1.0.0")
+  implementation("androidx.ink:ink-strokes:1.0.0")
+  implementation("com.google.ai.edge.litert:litert:1.4.2")
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
