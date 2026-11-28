@@ -161,6 +161,13 @@ class MainActivity : ComponentActivity() {
                 initialValue = AccessibilitySettings()
             )
             val settingsScope = rememberCoroutineScope()
+            var settingsError by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(a11yPrefs) { a11yPrefs.errors.collect { settingsError = it } }
+            if (settingsError != null) MentiTheme(accessibility = accessibility) {
+                androidx.compose.material3.AlertDialog(onDismissRequest = { settingsError = null },
+                    title = { Text("Ajustes del dispositivo") }, text = { Text(settingsError.orEmpty()) },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { settingsError = null }) { Text("Aceptar") } })
+            }
             val guestStore = remember { GuestProgressStore(applicationContext) }
             val guestKnowledgeStore = remember { KnowledgeProgressStore(applicationContext, null) }
             val initialGuest = remember { guestStore.load() }
@@ -191,15 +198,22 @@ class MainActivity : ComponentActivity() {
                 return true
             }
             fun enterGuest() {
-                if (guestReadFailed) confirmGuestRecovery = true
-                else updateGuest { it.copy(active = true) }
+                if (guestReadFailed) {
+                    val recovered = guestStore.load().getOrNull()
+                    if (recovered == null) confirmGuestRecovery = true
+                    else {
+                        guest = recovered
+                        guestReadFailed = false
+                        updateGuest { it.copy(active = true) }
+                    }
+                } else updateGuest { it.copy(active = true) }
             }
             if (confirmGuestRecovery) {
                 MentiTheme(accessibility = accessibility) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { confirmGuestRecovery = false },
                         title = { Text("No pudimos leer tu progreso") },
-                        text = { Text("Puedes conservar los datos actuales y volver a intentar más tarde, o iniciar de nuevo. Iniciar de nuevo eliminará el avance local anterior.") },
+                        text = { Text("Puedes conservar los datos actuales y volver a intentar más tarde, o iniciar de nuevo. Iniciar de nuevo eliminará el avance local anterior.\n" + guestError.orEmpty()) },
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = {
                                 val fresh = GuestProgress(active = true)
