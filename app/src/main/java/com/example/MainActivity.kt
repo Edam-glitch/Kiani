@@ -171,9 +171,21 @@ class MainActivity : ComponentActivity() {
                 guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
                 return false
             }
+            fun updateGuest(change: (GuestProgress) -> GuestProgress): Boolean {
+                if (guestReadFailed) return false
+                val result = guestStore.update(change)
+                val next = result.getOrNull()
+                if (next == null) {
+                    guestError = "No se pudo actualizar el progreso local. Conservamos tus datos."
+                    return false
+                }
+                guest = next
+                guestError = null
+                return true
+            }
             fun enterGuest() {
                 if (guestReadFailed) confirmGuestRecovery = true
-                else saveGuest(guest.copy(active = true))
+                else updateGuest { it.copy(active = true) }
             }
             if (confirmGuestRecovery) {
                 MentiTheme(accessibility = accessibility) {
@@ -201,14 +213,14 @@ class MainActivity : ComponentActivity() {
             if (guest.active) {
                 MentiTheme(accessibility = accessibility) {
                     Surface(Modifier.fillMaxSize()) {
-                        GuestHomeScreen(progress = guest, onChange = { change -> saveGuest(change(guest)) },
-                            onExit = { saveGuest(guest.copy(active = false)) },
+                        GuestHomeScreen(progress = guest, onChange = { change -> updateGuest(change) },
+                            onExit = { updateGuest { it.copy(active = false) } },
                             onReset = {
                                 if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
                                 else guestError = "No se pudo borrar todo el progreso local. Intenta de nuevo."
                             },
                             error = guestError,
-                            onGuestEvidence = { evidence -> saveGuest(guest.reconcileAcademicRewards(evidence)) })
+                            onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } })
                     }
                 }
                 return@setContent
