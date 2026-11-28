@@ -32,11 +32,12 @@ internal data class LocalMochiState(
     val emotion: String = "curioso",
     val dialogue: String = "¡Aprendamos juntos!",
     val decor: String = "",
-    val expanded: Boolean = false
+    val expanded: Boolean = false,
+    val hatched: Boolean = true
 ) {
     fun toPet(progress: GuestProgress) = VirtualPet(
-        userId = GuestGameStorage.PROFILE_ID, name = name, hatched = true,
-        stage = PetStage.forXp(xp, true).key, petXp = xp, emotionalState = emotion,
+        userId = GuestGameStorage.PROFILE_ID, name = name, hatched = hatched,
+        stage = PetStage.forXp(xp, hatched).key, petXp = xp, emotionalState = emotion,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(),
         energy = energy, hygiene = hygiene, fitness = fitness, education = education, rest = rest,
         affection = affection, intelligence = intelligence, strength = strength, creativity = creativity,
@@ -60,18 +61,18 @@ internal data class LocalMochiState(
         .put("affection",affection).put("intelligence",intelligence).put("strength",strength)
         .put("creativity",creativity).put("agility",agility).put("curiosity",curiosity)
         .put("gifts",gifts).put("lastVisit",lastVisit).put("emotion",emotion).put("dialogue",dialogue)
-        .put("decor",decor).put("expanded",expanded)
+        .put("decor",decor).put("expanded",expanded).put("hatched",hatched)
 
     companion object {
         fun fromPet(p: VirtualPet) = LocalMochiState(p.name,p.petXp.coerceIn(1,1_000_000_000),p.energy,
             p.hygiene,p.fitness,p.education,p.rest,p.affection,p.intelligence,p.strength,p.creativity,
             p.agility,p.curiosity,p.giftCount.coerceIn(0,1_000_000_000),p.lastVisitEpochMs,p.emotionalState,
-            PrivacySanitizer.redactPersonalData(p.lastDialogue).take(580),p.equippedDecor,p.houseExpanded)
+            PrivacySanitizer.redactPersonalData(p.lastDialogue).take(580),p.equippedDecor,p.houseExpanded,p.hatched)
         fun read(j: JSONObject) = LocalMochiState(j.getString("name"),j.getLong("xp"),j.getLong("energy"),
             j.getLong("hygiene"),j.getLong("fitness"),j.getLong("education"),j.getLong("rest"),j.getLong("affection"),
             j.getLong("intelligence"),j.getLong("strength"),j.getLong("creativity"),j.getLong("agility"),
             j.getLong("curiosity"),j.getLong("gifts"),j.getLong("lastVisit"),j.getString("emotion"),
-            j.getString("dialogue"),j.getString("decor"),j.getBoolean("expanded")).also { require(it.valid()) }
+            j.getString("dialogue"),j.getString("decor"),j.getBoolean("expanded"),j.optBoolean("hatched",true)).also { require(it.valid()) }
     }
 }
 
@@ -91,7 +92,15 @@ internal object LocalMochiActions {
                 catalogId = item.catalogId,name = item.name,category = item.category.key,quantity = count.toLong())
         }
 
+    fun hatch(p: GuestProgress, rawName: String, now: Long): GuestProgress {
+        if (p.mochi.hatched) return p
+        val name = MochiPetEngine.normalizePetName(PrivacySanitizer.redactPersonalData(rawName))
+        return p.copy(mochi = p.mochi.copy(hatched = true, name = name, lastVisit = now.coerceAtLeast(0L),
+            dialogue = "¡Hola! Soy tu nuevo compañero de aprendizaje."))
+    }
+
     fun care(p: GuestProgress, action: String, itemId: String?, now: Long): GuestProgress {
+        if (!p.mochi.hatched) return p
         val item = inventory(p).firstOrNull { it.catalogId == itemId }
         val allowed = when (action) {
             "feed_item" -> item?.category == ShopCategory.COMIDA.key
@@ -108,7 +117,7 @@ internal object LocalMochiActions {
     }
 
     fun welcome(p: GuestProgress, now: Long): GuestProgress {
-        if (now <= p.mochi.lastVisit) return p
+        if (!p.mochi.hatched || now <= p.mochi.lastVisit) return p
         val next = MochiPetEngine.applyGentleAbsenceRecovery(p.mochi.toPet(p), now).updatedPet
         return p.copy(food = next.food.toInt(), happiness = next.happiness.toInt(),
             mochi = LocalMochiState.fromPet(next))
@@ -116,6 +125,7 @@ internal object LocalMochiActions {
 
     /** Completion is not a passing grade; award only the base pet XP once per unique lesson. */
     fun lessonCompleted(p: GuestProgress): GuestProgress {
+        if (!p.mochi.hatched) return p
         val next = p.mochi.toPet(p).let { pet ->
             val xp = (pet.petXp + 15L).coerceAtMost(1_000_000_000L)
             pet.copy(petXp = xp, stage = PetStage.forXp(xp, true).key,
