@@ -55,6 +55,7 @@ internal fun GuestHomeScreen(
     onUseHint: (() -> Boolean)? = null,
     onPurchase: ((ShopItem) -> String)? = null,
     profileScope: LocalProfileScope = LocalProfileScope.Guest,
+    allowReset: Boolean = true,
     profileSettings: @Composable () -> Unit = {}
 ) {
     key(profileScope) {
@@ -83,7 +84,7 @@ internal fun GuestHomeScreen(
     CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null)) {
     KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
         KianiRouteHost(nav) { destination ->
-            GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope,
+            GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope, allowReset = allowReset,
                 onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) },
                 onBuy = { item ->
                     val handler = currentPurchase
@@ -129,7 +130,8 @@ private fun GuestDestination(
     onOpenLesson: (String) -> Unit,
     onPetBack: () -> Unit,
     onBuy: (ShopItem) -> Unit,
-    profileScope: LocalProfileScope
+    profileScope: LocalProfileScope,
+    allowReset: Boolean
 ) {
     if (route == ROUTE_PET) {
         SharedMochiWorld(
@@ -240,8 +242,8 @@ private fun GuestDestination(
                     GuestProfilePanel(progress, onChange)
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 }
-                if (route == ROUTE_PROFILE) Text(if (profileScope.mayUseCloudBackup) "El progreso se guarda en este dispositivo. La copia de seguridad de la cuenta todavía no está activa." else "Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
-                if (route == ROUTE_PROFILE) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso local") }
+                if (route == ROUTE_PROFILE) Text(if (profileScope.mayUseCloudBackup) "El progreso se guarda en este dispositivo. Consulta y confirma las copias desde tu perfil." else "Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
+                if (route == ROUTE_PROFILE && allowReset) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso local") }
             }
         }
     }
