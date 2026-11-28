@@ -14,14 +14,14 @@ internal data class GuestStudentProfile(
     val educationLevel: String? = null
 ) {
     fun valid(): Boolean =
-        (nickname.isEmpty() || nickname == PrivacySanitizer.sanitizeNickname(nickname)) &&
+        (nickname.isEmpty() || nickname == PrivacySanitizer.sanitizeNickname(nickname).trim()) &&
             (age == null || age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE) &&
             (educationLevel == null || educationLevel in EducationLevels.labels)
 
     companion object {
         fun fromInput(nickname: String, age: Int?, educationLevel: String?) =
             GuestStudentProfile(
-                if (nickname.isBlank()) "" else PrivacySanitizer.sanitizeNickname(nickname),
+                if (nickname.isBlank()) "" else PrivacySanitizer.sanitizeNickname(nickname).trim(),
                 age, educationLevel
             ).also { require(it.valid()) }
     }
