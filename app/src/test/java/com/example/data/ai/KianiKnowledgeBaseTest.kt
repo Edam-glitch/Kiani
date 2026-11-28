@@ -6,7 +6,7 @@ import org.junit.Test
 class KianiKnowledgeBaseTest {
     @Test fun stableIdsAndAllLearningLevels() {
         val concepts = KianiKnowledgeBase.concepts
-        assertEquals(126, concepts.size)
+        assertEquals(150, concepts.size)
         assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
         assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
         assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
@@ -41,7 +41,7 @@ class KianiKnowledgeBaseTest {
         val university = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.UNIVERSITY)
         val life = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.LIFE)
         assertEquals(29, university.size)
-        assertEquals(17, life.size)
+        assertEquals(41, life.size)
         assertTrue(university.all { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
         assertEquals("uni-integral", KianiKnowledgeBase.exact("¿Qué es una integral definida?")?.id)
         assertEquals("life-interest", KianiKnowledgeBase.exact("¿Qué es el interés compuesto?")?.id)
@@ -86,5 +86,15 @@ class KianiKnowledgeBaseTest {
         assertEquals(12, cards.count { it.level == KianiKnowledgeBase.Level.HIGHER })
         assertEquals(12, cards.count { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
         assertTrue(cards.map { it.subject }.distinct().size >= 10)
+    }
+
+    @Test fun practicalKnowledgeCoversTradesBusinessAndDailyLife() {
+        assertEquals(24, PracticalKnowledge.concepts.size)
+        assertTrue(PracticalKnowledge.concepts.all { it.level == KianiKnowledgeBase.Level.LIFE })
+        assertEquals("practical-inventory", KianiKnowledgeBase.exact("¿Qué es el control de inventario?")?.id)
+        assertEquals("practical-sewing", KianiKnowledgeBase.exact("Explica margen de costura")?.id)
+        assertTrue(KianiKnowledgeBase.answer("Margen bruto")!!.contains("40 %"))
+        assertTrue(KianiKnowledgeBase.answer("Año bisiesto")!!.contains("1900"))
+        assertNull(KianiKnowledgeBase.answer("¿Cuánto dinero debo invertir en mi negocio?"))
     }
 }
