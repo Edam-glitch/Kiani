@@ -139,7 +139,11 @@ func _dance() -> void:
 	dancing.tween_callback(func(): mascot.rotation.y = start_angle)
 
 func _save() -> void:
-	var file = FileAccess.open("user://kiani-tycoon-v1.tmp",FileAccess.WRITE)
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("tycoon")
+	if save_base.is_empty():
+		status.text = "Perfil no disponible; guardado deshabilitado."
+		return
+	var file = FileAccess.open(save_base + ".tmp",FileAccess.WRITE)
 	if file == null:
 		status.text = "No se pudo guardar."
 		return
@@ -147,10 +151,14 @@ func _save() -> void:
 	file.flush()
 	var result = file.get_error()
 	file.close()
-	status.text = "Negocio guardado." if result == OK and DirAccess.rename_absolute("user://kiani-tycoon-v1.tmp","user://kiani-tycoon-v1.json") == OK else "No se pudo actualizar el guardado."
+	status.text = "Negocio guardado." if result == OK and DirAccess.rename_absolute(save_base + ".tmp",save_base + ".json") == OK else "No se pudo actualizar el guardado."
 
 func _load() -> void:
-	var file = FileAccess.open("user://kiani-tycoon-v1.json",FileAccess.READ)
+	var save_base = preload("res://scripts/kiani_save_scope.gd").save_base("tycoon")
+	if save_base.is_empty():
+		status.text = "Perfil no disponible; guardado deshabilitado."
+		return
+	var file = FileAccess.open(save_base + ".json",FileAccess.READ)
 	if file == null or file.get_length() > 4096:
 		status.text = "No hay guardado válido."
 		return
