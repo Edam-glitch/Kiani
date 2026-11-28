@@ -261,6 +261,137 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isValidId(petId);
       }
 
+      // Device-local profile backups. Not an authoritative Koin or academic record.
+      // One document per Google owner; no list access and no blind overwrite.
+      match /local_backups/{backupId} {
+        function googleOwner() {
+          return isOwner(userId) && request.auth.token.firebase.sign_in_provider == 'google.com';
+        }
+        function validBackup(data) {
+          return backupId == 'progress' &&
+                 data.keys().hasAll(['owner','format','revision','payload','checksum','updatedAt']) &&
+                 data.keys().hasOnly(['owner','format','revision','payload','checksum','updatedAt']) &&
+                 data.owner == userId && data.format is int && data.format == 1 &&
+                 data.revision is int && data.revision >= 1 && data.revision <= 1000000000 &&
+                 data.payload is bytes && data.payload.size() >= 1 && data.payload.size() <= 524288 &&
+                 data.checksum is string && data.checksum.matches('^[0-9a-f]{64}
+      match /topics/{topicId} {
+        allow get: if isOwner(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'masteryStatus', 'totalLessons', 'completedLessons', 'difficultyLevel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'summary', 'masteryStatus', 'recommendedApproach', 'totalLessons', 'completedLessons', 'lessonTitles', 'bestGrade', 'averageGrade', 'attemptsCount', 'difficultyLevel', 'reviewIntervalDays', 'nextReviewEpochMs', 'firstLessonBonusClaimed', 'topicCompletionBonusClaimed', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidLearningTopic(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         isValidLearningTopic(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           // Action 1: Progress lessons, mastery, spaced repetition & bonus flags
+                           incoming().diff(existing()).affectedKeys().hasOnly(['masteryStatus', 'recommendedApproach', 'completedLessons', 'bestGrade', 'averageGrade', 'attemptsCount', 'difficultyLevel', 'reviewIntervalDays', 'nextReviewEpochMs', 'firstLessonBonusClaimed', 'topicCompletionBonusClaimed', 'updatedAt']) ||
+                           // Action 2: Refresh AI syllabus details
+                           incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'lessonTitles', 'totalLessons', 'recommendedApproach', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(topicId);
+      }
+
+      // Immutable Academic Evaluations subcollection
+      match /evaluations/{evalId} {
+        allow get: if isOwner(userId) && isValidId(evalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(evalId) &&
+                         incoming().keys().hasAll(['userId', 'topicId', 'topicTitle', 'evaluationType', 'grade', 'passed', 'correctCount', 'totalCount', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topicId', 'topicTitle', 'subject', 'evaluationType', 'approachUsed', 'strategyUsed', 'grade', 'passed', 'correctCount', 'totalCount', 'hintsUsed', 'miniTestReevaluation', 'aiFeedback', 'weakConcepts', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidEvaluationRecord(incoming(), userId);
+
+        // Academic evaluations are immutable once recorded
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(evalId);
+      }
+
+      // Append-only EduCoins Transactions subcollection
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidCoinTransaction(incoming(), userId, txId);
+
+        // Ledger records are immutable to prevent duplicate or tampered coin entries
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Virtual Shop Inventory subcollection
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidInventoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidInventoryItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().catalogId == existing().catalogId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           // Action: Consume/restock or toggle equipped state
+                           incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'equipped', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // AI Tutor Chat History subcollection
+      match /tutor_messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sender', 'text', 'topicContext', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTutorMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}
+) &&
+                 data.updatedAt == request.time;
+        }
+        allow get: if googleOwner() && backupId == 'progress';
+        allow list: if false;
+        allow create: if googleOwner() && validBackup(incoming()) && incoming().revision == 1;
+        allow update: if googleOwner() && validBackup(incoming()) &&
+                         incoming().revision == existing().revision + 1;
+        allow delete: if googleOwner() && backupId == 'progress';
+      }
+
       // Learning Topics subcollection
       match /topics/{topicId} {
         allow get: if isOwner(userId) && isValidId(topicId);
