@@ -273,6 +273,24 @@ class MentiFirestoreRepository(
             } else "prefiero_no_responder"
             val safeGrade = EducationLevels.requireValid(grade)
             val docRef = db.collection("users").document(uid)
+            // A temporary, server-controlled grant. Production rules deny access
+            // to this document and release builds never attempt to read it.
+            val grantRef = db.collection("internalTesting").document("initialCoins")
+            val eligibleForTestGrant = if (com.example.BuildConfig.DEBUG &&
+                auth.currentUser?.isEmailVerified == true &&
+                auth.currentUser?.providerData?.any { it.providerId == "google.com" } == true) {
+                try {
+                    val grant = grantRef.get(com.google.firebase.firestore.Source.SERVER).await()
+                    grant.getBoolean("enabled") == true &&
+                        grant.getString("email") == auth.currentUser?.email &&
+                        grant.getLong("amount") == 5000L &&
+                        grant.getString("claimedUid") == ""
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: FirebaseFirestoreException) {
+                    false
+                }
+            } else false
             db.runTransaction { transaction ->
             val snap = transaction.get(docRef)
             if (snap.exists()) {
@@ -288,6 +306,11 @@ class MentiFirestoreRepository(
                     )
                 )
             } else {
+                val grant = if (eligibleForTestGrant) transaction.get(grantRef) else null
+                val initialCoins = if (grant?.getBoolean("enabled") == true &&
+                    grant.getString("email") == auth.currentUser?.email &&
+                    grant.getLong("amount") == 5000L &&
+                    grant.getString("claimedUid") == "") 5000L else 0L
                 val today = todayDateString()
                 val initialScores = LearningApproach.entries.associate { it.key to 50L }
                 transaction.set(docRef,
@@ -309,7 +332,7 @@ class MentiFirestoreRepository(
                         "evolutionNotice" to "",
                         "xp" to 0L,
                         "level" to 1L,
-                        "eduCoins" to 0L,
+                        "eduCoins" to initialCoins,
                         "streakDays" to 0L,
                         "longestStreak" to 0L,
                         "streakProtectors" to 0L,
@@ -331,6 +354,12 @@ class MentiFirestoreRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
+                if (initialCoins == 5000L) {
+                    transaction.update(grantRef, mapOf(
+                        "claimedUid" to uid,
+                        "claimedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
             }
             Unit
             }.await()
