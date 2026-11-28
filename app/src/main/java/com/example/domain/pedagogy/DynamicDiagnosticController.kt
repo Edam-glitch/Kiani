@@ -56,20 +56,32 @@ class DynamicDiagnosticController(
         val count = answers.size
         val confidence = computeEvidenceConfidence(answers)
         val distinctApproachesObserved = answers.map { it.approachTag }.distinct().size
-        val practicalAccuracy = if (count == 0) 0.0 else answers.count { it.solvedCorrectly }.toDouble() / count.toDouble()
+        val practicalAnswers = answers.filterNot { it.categoryLabel == "Preferencia cotidiana" }
+        val practicalAccuracy = if (practicalAnswers.isEmpty()) 0.0 else practicalAnswers.count { it.solvedCorrectly }.toDouble() / practicalAnswers.size
 
         // Determine top vs runner-up margin to measure convergence
         val weightedTallies = mutableMapOf<String, Double>()
         answers.forEach { ans ->
-            val weight = if (ans.solvedCorrectly) 1.35 else 0.75
+            val weight = when {
+                ans.categoryLabel == "Preferencia cotidiana" -> 0.5
+                ans.solvedCorrectly -> 1.35
+                else -> 0.75
+            }
             weightedTallies[ans.approachTag] = (weightedTallies[ans.approachTag] ?: 0.0) + weight
         }
         val sortedCounts = weightedTallies.values.sortedDescending()
         val topMargin = if (sortedCounts.size >= 2) sortedCounts[0] - sortedCounts[1] else (sortedCounts.firstOrNull() ?: 0.0)
 
+        // The bundled quiz has preference probes at steps 0, 6 and 10.
+        // Do not finish a local session before those probes and practical coverage.
+        val localCategoriesOnly = answers.isNotEmpty() && answers.all {
+            it.categoryLabel == "Preferencia cotidiana" || it.categoryLabel == "Reto práctico"
+        }
+        val preferenceCount = answers.count { it.categoryLabel == "Preferencia cotidiana" }
         val shouldStop = when {
             count < minQuestions -> false
             count >= maxQuestions -> true
+            localCategoriesOnly -> preferenceCount >= 3 && practicalAnswers.size >= 4
             count >= 5 && confidence >= 82 && topMargin >= 1.25 && distinctApproachesObserved >= 2 -> true
             count >= 8 && confidence >= 76 && topMargin >= 0.85 -> true
             count >= 10 && confidence >= 72 -> true
@@ -79,6 +91,7 @@ class DynamicDiagnosticController(
         // Dynamic estimated total shown cleanly in the existing UI progress bar without hardcoding 6
         val estimatedTotal = when {
             shouldStop -> count
+            localCategoriesOnly -> 11.coerceAtMost(maxQuestions)
             count < minQuestions -> softTargetQuestions
             confidence >= 76 -> (count + 1).coerceAtMost(maxQuestions)
             confidence >= 66 -> (count + 2).coerceAtMost(maxQuestions)
@@ -127,8 +140,9 @@ class DynamicDiagnosticController(
         // Healthy convergence is neither 100% noisy nor a single blind guess
         val convergenceFactor = (1.0 - abs(concentration - 0.55)).coerceIn(0.2, 1.0) * 32.0
 
-        val solvedRatio = answers.count { it.solvedCorrectly }.toDouble() / count.toDouble()
-        val taskEvidenceFactor = (0.35 + solvedRatio * 0.65) * 20.0
+        val practicalAnswers = answers.filterNot { it.categoryLabel == "Preferencia cotidiana" }
+        val solvedRatio = if (practicalAnswers.isEmpty()) 0.0 else practicalAnswers.count { it.solvedCorrectly }.toDouble() / practicalAnswers.size
+        val taskEvidenceFactor = if (practicalAnswers.isEmpty()) 0.0 else (0.35 + solvedRatio * 0.65) * 20.0
 
         return (coverageFactor + convergenceFactor + taskEvidenceFactor).toInt().coerceIn(35, 95)
     }

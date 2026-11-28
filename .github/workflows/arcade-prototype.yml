@@ -1,0 +1,109 @@
+name: Kiani 3D prototype source
+on:
+  push:
+    branches: [chatgpt/arcade-3d-prototipos]
+    paths:
+      - 'tools/arcade/**'
+      - '.github/workflows/arcade-prototype.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/arcade/**'
+      - '.github/workflows/arcade-prototype.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arcade-prototype-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned public game and joystick sources
+        run: bash tools/arcade/fetch-prototypes.sh "$RUNNER_TEMP/kiani-prototypes"
+      - name: Ensure PCM audio conversion tool is available
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+      - name: Assemble four mobile prototypes
+        run: |
+          python3 tools/arcade/assemble-obby.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/assemble-city.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/assemble-farm.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/assemble-tycoon.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/prepare-audio.py "$RUNNER_TEMP/kiani-prototypes"
+      - name: Verify official Godot editor release and run headless smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor_dir="$RUNNER_TEMP/godot-editor"
+          mkdir -p "$editor_dir"
+          asset="Godot_v4.6-stable_linux.x86_64.zip"
+          curl --fail --silent --show-error --location --retry 2 \
+            https://api.github.com/repos/godotengine/godot-builds/releases/tags/4.6-stable > "$editor_dir/release.json"
+          digest="$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' "$editor_dir/release.json")"
+          curl --fail --silent --show-error --location --retry 2 \
+            "https://github.com/godotengine/godot-builds/releases/download/4.6-stable/$asset" -o "$editor_dir/$asset"
+          printf '%s  %s\n' "${digest#sha256:}" "$editor_dir/$asset" | sha256sum -c -
+          unzip -q "$editor_dir/$asset" -d "$editor_dir"
+          engine="$editor_dir/Godot_v4.6-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version
+          failed=0
+          for game in platformer city-builder farm tycoon; do
+            project="$RUNNER_TEMP/kiani-prototypes/$game"
+            timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "$RUNNER_TEMP/$game-import.log" || { failed=1; continue; }
+            cp tools/arcade/overlays/smoke_lifecycle.gd "$project/scripts/kiani_smoke_lifecycle.gd"
+            timeout 60 "$engine" --headless --verbose --path "$project" --script res://scripts/kiani_smoke_lifecycle.gd 2>&1 | tee "$RUNNER_TEMP/$game-run.log" || failed=1
+            grep -Fq "Kiani main scene lifecycle completed" "$RUNNER_TEMP/$game-run.log" || failed=1
+            if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/$game-import.log" "$RUNNER_TEMP/$game-run.log"; then
+              echo "::error::Godot reported an import or runtime error in $game"
+              failed=1
+            fi
+          done
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_city_economy_test.gd 2>&1 | tee "$RUNNER_TEMP/city-economy-test.log" || failed=1
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/farm" --script res://scripts/kiani_farm_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/farm-rules-test.log" || failed=1
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/tycoon" --script res://scripts/kiani_tycoon_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/tycoon-rules-test.log" || failed=1
+          test "$failed" -eq 0
+          bash tools/arcade/export-packs.sh "$engine" "$RUNNER_TEMP/kiani-prototypes" "$PWD/app/build/generated/arcade3d/assets/arcade"
+      - name: Retain smoke-test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-3d-smoke-logs
+          path: ${{ runner.temp }}/*-*.log
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Compile experimental Android host without production signing
+        run: |
+          gradle :app:compileDebugKotlin -PkianiArcade3d=true --stacktrace
+      - name: Retain game pack sizes and files for internal validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-3d-packs-experimental
+          path: app/build/generated/arcade3d/assets/arcade/*.pck
+          retention-days: 7
+      - name: Package source only
+        run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/kiani-3d-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer city-builder farm tycoon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiani-3d-source-experimental
+          path: ${{ runner.temp }}/kiani-3d-source.tar.gz
+          retention-days: 7

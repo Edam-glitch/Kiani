@@ -8,7 +8,26 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Optional first-party gateway URL only (never credentials). Empty disables remote AI by default.
+val kianiGatewayUrl = providers.environmentVariable("KIANI_AI_GATEWAY_URL").orElse("").get()
+require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/v1/learning/generate").matches(kianiGatewayUrl)) {
+  "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
+}
+
+// Explicitly restricted to owner-only private debug builds, never release builds.
+val privateLegacyAi = providers.environmentVariable("KIANI_PRIVATE_LEGACY_AI").orElse("false").get() == "true"
+
+val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() == "true"
+
 android {
+  if (arcade3d) {
+    sourceSets.getByName("debug").apply {
+      java.srcDir("src/arcade3d/java")
+      manifest.srcFile("src/arcade3d/AndroidManifest.xml")
+      assets.srcDir(layout.buildDirectory.dir("generated/arcade3d/assets").get().asFile)
+    }
+  }
+  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
@@ -18,6 +37,7 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("String", "KIANI_AI_GATEWAY_URL", "\"$kianiGatewayUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -42,6 +62,7 @@ android {
 
   buildTypes {
     release {
+      buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", "false")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -50,6 +71,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", privateLegacyAi.toString())
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -82,7 +104,17 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  testLogging {
+    events("failed")
+    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    showCauses = true
+    showStackTraces = true
+  }
+}
+
 dependencies {
+  if (arcade3d) debugImplementation("org.godotengine:godot:4.6.0.stable")
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
@@ -96,6 +128,15 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
+  // Apache-2.0 vector animation runtime; only bundled original JSON.
+  implementation("com.airbnb.android:lottie-compose:6.6.7")
+  // BSD-2-Clause offline Markdown parser for native learning content.
+  implementation("org.commonmark:commonmark:0.24.0")
+  implementation("androidx.ink:ink-authoring-compose:1.0.0")
+  implementation("androidx.ink:ink-brush:1.0.0")
+  implementation("androidx.ink:ink-rendering:1.0.0")
+  implementation("androidx.ink:ink-strokes:1.0.0")
+  implementation("com.google.ai.edge.litert:litert:1.4.2")
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
@@ -113,7 +154,9 @@ dependencies {
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
+  // Play Integrity attests public builds automatically, without user-generated tokens.
+  // Debug provider remains confined to builds marked DEBUG.
+  implementation("com.google.firebase:firebase-appcheck-playintegrity")
   implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)

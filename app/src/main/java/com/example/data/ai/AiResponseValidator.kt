@@ -193,7 +193,8 @@ object AiResponseValidator {
                     .map { it.copy(left = it.left.trim(), right = it.right.trim()) }
                     .filter { it.left.isNotBlank() && it.right.isNotBlank() }
                     .distinctBy { it.left.lowercase() }
-                if (pairs.size < 2) return null
+                if (pairs.size < 2 || pairs.size != activity.matchPairs.size ||
+                    pairs.map { it.right.lowercase() }.distinct().size != pairs.size) return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
