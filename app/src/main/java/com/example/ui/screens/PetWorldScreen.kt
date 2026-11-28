@@ -363,7 +363,7 @@ internal fun SharedMochiWorld(
                         inventory.firstOrNull { it.catalogId == "juguete_basico" && it.quantity > 0 }?.let { toy ->
                             OutlinedButton(onClick = { onCareAction("play_toy", toy) }, modifier = Modifier.fillMaxWidth()) { Text("Jugar con el cubo luminoso") }
                         }
-                        LocalTopicArcade()
+                        LocalTopicArcade(profileId = profileId, guest = guestStorage)
                         extraRoomContent()
                         if (topics.isNotEmpty()) SalaJuegosRoomSection(topics = topics, onLaunchMinigame = onLaunchMinigame)
                     }
