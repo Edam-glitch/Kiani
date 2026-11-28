@@ -348,7 +348,8 @@ internal fun SharedMochiWorld(
                         selectedCategory = selectedShopFilter,
                         onSelectCategory = { selectedShopFilter = it },
                         onBuy = onBuyItem,
-                        availableShopIds = availableShopIds
+                        availableShopIds = availableShopIds,
+                        localHistory = guestStorage
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Arcade3DSection(profileId = profileId, guest = guestStorage)
@@ -1030,7 +1031,8 @@ private fun TiendaRoomSection(
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
     onBuy: (ShopItem) -> Unit,
-    availableShopIds: Set<String>? = null
+    availableShopIds: Set<String>? = null,
+    localHistory: Boolean = false
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
@@ -1163,7 +1165,7 @@ private fun TiendaRoomSection(
             TextButton(enabled = visiblePage < pageCount - 1, onClick = { page = visiblePage + 1 }) { Text("Siguiente") }
         }
         MochiWardrobeGallery(pet)
-        PointsHistorySection(transactions)
+        PointsHistorySection(transactions, localHistory)
         MochiCollectionsPreview()
     }
 }
@@ -1495,7 +1497,7 @@ private fun AttributeChip(label: String, value: Long) {
 }
 
 @Composable
-private fun PointsHistorySection(transactions: List<CoinTransaction>) {
+private fun PointsHistorySection(transactions: List<CoinTransaction>, localHistory: Boolean = false) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf("all") }
     var limit by rememberSaveable { mutableStateOf(20) }
@@ -1509,20 +1511,21 @@ private fun PointsHistorySection(transactions: List<CoinTransaction>) {
                         FilterChip(selected = filter == key, onClick = { filter = key; limit = 20 }, label = { Text(label) })
                     }
                 }
-                val visible = transactions.filter { filter == "all" || it.txType == filter }.sortedByDescending { it.createdAt?.seconds ?: Long.MIN_VALUE }
+                val matching = transactions.filter { filter == "all" || it.txType == filter }
+                val visible = if (localHistory) matching else matching.sortedByDescending { it.createdAt?.seconds ?: Long.MIN_VALUE }
                 if (visible.isEmpty()) Text("No hay movimientos disponibles para este filtro.")
                 visible.take(limit).forEach { tx ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(tx.reason.ifBlank { "Movimiento de Koins" }, fontWeight = FontWeight.Medium)
-                            Text(tx.createdAt?.toDate()?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: "Fecha pendiente", style = MaterialTheme.typography.bodySmall)
+                            Text(tx.createdAt?.toDate()?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: if (tx.txType == "opening") "Fecha no disponible" else "Fecha pendiente", style = MaterialTheme.typography.bodySmall)
                             Text("Saldo posterior: ${tx.balanceAfter} Koins", style = MaterialTheme.typography.labelSmall)
                         }
                         Text(when (tx.txType) { "earn" -> "+${tx.amount} Koins"; "spend" -> "−${kotlin.math.abs(tx.amount)} Koins"; else -> "${tx.amount} Koins" }, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (visible.size > limit) TextButton(onClick = { limit += 20 }) { Text("Ver más") }
-                Text("Movimientos disponibles en la sincronización actual.", style = MaterialTheme.typography.labelSmall)
+                Text(if (localHistory) "Últimos 250 movimientos de este perfil; los anteriores se resumen en el saldo inicial." else "Movimientos disponibles en la sincronización actual.", style = MaterialTheme.typography.labelSmall)
             }
         }
     }
