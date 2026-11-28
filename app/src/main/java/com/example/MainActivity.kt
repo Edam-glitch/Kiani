@@ -261,6 +261,14 @@ class MainActivity : ComponentActivity() {
                             },
                             error = guestError,
                             onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
+                            onPurchase = { item ->
+                                var rejection: String? = null
+                                val saved = updateGuest { state ->
+                                    rejection = LocalMochiActions.purchaseFailure(state,item.catalogId)
+                                    if (rejection != null) state else LocalMochiActions.buy(state,item.catalogId)
+                                }
+                                if (!saved) "No se pudo guardar la compra. Intenta de nuevo." else rejection ?: "Compraste ${item.name} por ${item.price} Koins."
+                            },
                             onUseHint = {
                                 var consumed = false
                                 val saved = updateGuest { state -> state.useHint().also { consumed = it != state } }
