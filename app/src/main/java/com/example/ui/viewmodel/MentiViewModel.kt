@@ -16,7 +16,7 @@ import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
-import com.example.data.repository.GeminiAiRepository
+import com.example.data.repository.LearningAiProvider
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
@@ -56,7 +56,7 @@ private data class StreamSnapshot<T>(
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
     private val repository: MentiFirestoreRepository,
-    private val aiRepository: GeminiAiRepository,
+    private val aiRepository: LearningAiProvider,
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
 ) : ViewModel() {
