@@ -126,6 +126,7 @@ internal fun LocalAccountPilot(
     GuestHomeScreen(progress = current, onChange = { change -> update(change) }, onExit = onExit,
         onReset = {}, allowReset = false, error = error, profileScope = identity,
         onGuestEvidence = { evidence -> update { it.reconcileAcademicRewards(evidence) } },
+        onTutorResult = { question,answer -> update { it.recordTutor(question,answer) } },
         onPracticeResult = { id,correct,total,assisted,reviewing -> update { it.finishPractice(id,correct,total,assisted,reviewing) } },
         onUseHint = {
             var consumed = false
