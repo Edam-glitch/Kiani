@@ -1,7 +1,7 @@
 name: Kiani 3D prototype source
 on:
   push:
-    branches: [chatgpt/arcade-3d-prototipos]
+    branches: [chatgpt/arcade-3d-prototipos, integracion/validacion-empaquetado-v1]
     paths:
       - 'tools/arcade/**'
       - '.github/workflows/arcade-prototype.yml'
@@ -94,6 +94,51 @@ jobs:
       - name: Compile experimental Android host without production signing
         run: |
           gradle :app:compileDebugKotlin -PkianiArcade3d=true --stacktrace
+      - name: Prepare combined internal debug build without production credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kiani Internal CI"
+          fi
+          if [ ! -f app/src/main/res/values/firebase_applet_config.xml ]; then
+            mkdir -p app/src/main/res/values
+            printf '%s\n' '<resources><string name="firestore_database_id" translatable="false">(default)</string></resources>' > app/src/main/res/values/firebase_applet_config.xml
+          fi
+          python3 tools/art/fetch-quickdraw.py
+      - name: Build and test full experimental Android package
+        run: gradle :app:testDebugUnitTest :app:assembleDebug -PkianiArcade3d=true --stacktrace
+      - name: Check all bundled games and drawing model in APK
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import zipfile
+          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
+          assert len(apks) == 1, apks
+          with zipfile.ZipFile(apks[0]) as apk:
+              names = set(apk.namelist())
+              for game in ("obby", "city", "farm", "tycoon"):
+                  path = f"assets/arcade/{game}.pck"
+                  assert path in names, path
+                  data = apk.read(path)
+                  assert data[:4] == b"GDPC", path
+                  assert data == Path("app/build/generated/arcade3d/assets/arcade", f"{game}.pck").read_bytes(), path
+              model = apk.read("assets/quickdraw/model.tflite")
+              assert hashlib.sha256(model).hexdigest() == "aa58c3f7b710dee642db88ef7d30b7a4feea9c25bbed24e75c66fe4cd53fb701"
+              assert len(apk.read("assets/quickdraw/labels.txt").decode().splitlines()) == 345
+              assert any(n.startswith("lib/") and "godot" in n.lower() and n.endswith(".so") for n in names)
+              print("Combined debug APK contains all four original packs, verified model and native Godot library:", apks[0].stat().st_size, "bytes")
+          PY
+      - name: Retain combined test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-combined-debug-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Retain game pack sizes and files for internal validation
         uses: actions/upload-artifact@v4
         with:
