@@ -1,0 +1,33 @@
+package com.example.ui.components
+
+/** Local arcade access is based on milestones, never screen time or spending. */
+internal object MochiArcade {
+    enum class Game(val title: String, val description: String, val unlockText: String) {
+        MEMORY("Parejas de Mochi", "Encuentra las parejas y ejercita tu memoria.", "Disponible desde el inicio"),
+        PATTERN("Laboratorio de patrones", "Descubre la regla de cada secuencia.", "3 clases completadas o nivel 3"),
+        LOGIC("Misión ingenio", "Resuelve pequeñas situaciones con lógica.", "8 clases completadas o nivel 5")
+    }
+
+    fun unlocked(game: Game, lessons: Long, level: Long): Boolean = when (game) {
+        Game.MEMORY -> true
+        Game.PATTERN -> lessons >= 3 || level >= 3
+        Game.LOGIC -> lessons >= 8 || level >= 5
+    }
+
+    data class Challenge(val prompt: String, val options: List<String>, val answer: Int, val explanation: String)
+    fun challenges(game: Game): List<Challenge> = when (game) {
+        Game.PATTERN -> listOf(
+            Challenge("2, 4, 8, 16, …", listOf("20", "24", "32"), 2, "Cada número es el doble del anterior."),
+            Challenge("1, 4, 9, 16, …", listOf("25", "20", "32"), 0, "Son los cuadrados de 1, 2, 3, 4 y 5."),
+            Challenge("▲ ● ● ▲ ● ● ▲ …", listOf("▲", "●", "■"), 1, "Se repite un triángulo seguido de dos círculos.")
+        )
+        Game.LOGIC -> listOf(
+            Challenge("Mochi tiene tres cajas: roja, azul y verde. La fruta no está en la roja ni en la verde. ¿Dónde está?", listOf("Roja", "Azul", "Verde"), 1, "Al descartar dos cajas, queda la azul."),
+            Challenge("Hay cuatro mesas. En cada una caben tres personas. Llegan diez personas. ¿Cuántas sillas quedan libres?", listOf("2", "3", "4"), 0, "Hay doce lugares y se ocupan diez."),
+            Challenge("Ana llega antes que Luis. Luis llega antes que Sol. ¿Quién llega al final?", listOf("Ana", "Luis", "Sol"), 2, "El orden es Ana, Luis, Sol.")
+        )
+        Game.MEMORY -> emptyList()
+    }
+
+    fun deck(): List<Int> = (0..5).flatMap { listOf(it, it) }.shuffled()
+}
