@@ -21,7 +21,7 @@ android {
     sourceSets.getByName("debug").apply {
       java.srcDir("src/arcade3d/java")
       manifest.srcFile("src/arcade3d/AndroidManifest.xml")
-      assets.srcDir(layout.buildDirectory.dir("generated/arcade3d/assets"))
+      assets.srcDir(layout.buildDirectory.dir("generated/arcade3d/assets").get().asFile)
     }
   }
   namespace = "com.example"
