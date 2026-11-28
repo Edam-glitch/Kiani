@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -244,17 +245,9 @@ class MainActivity : ComponentActivity() {
             if (!firebaseConfigured) {
                 MentiTheme(accessibility = accessibility) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("La conexión de cuentas Google no está disponible en esta versión.", textAlign = TextAlign.Center)
-                                Button(onClick = ::enterGuest, modifier = Modifier.widthIn(min = 260.dp).height(68.dp).testTag("guest_enter")) {
-                                    Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge)
-                                }
-                                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                                    modifier = Modifier.testTag("guest_storage_warning"))
-                                guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            }
+                        Column(Modifier.fillMaxSize()) {
+                            guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            AuthScreen(onAuthSuccess = {}, onGuest = ::enterGuest, googleAvailable = false)
                         }
                     }
                 }
@@ -536,10 +529,10 @@ internal fun KianiNavigationFrame(
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
+                                        contentDescription = null
                                     )
                                 },
-                                label = { Text(stringResource(tab.labelRes)) },
+                                label = { Text(stringResource(tab.labelRes), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) },
                                 modifier = Modifier.testTag("nav_tab_${tab.route}")
                             )
                         }
@@ -565,10 +558,10 @@ internal fun KianiNavigationFrame(
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
+                                        contentDescription = null
                                     )
                                 },
-                                label = { Text(stringResource(tab.labelRes)) },
+                                label = { Text(stringResource(tab.labelRes), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) },
                                 modifier = Modifier.testTag("nav_rail_${tab.route}")
                             )
                         }
