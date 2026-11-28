@@ -1,0 +1,30 @@
+package com.example.data.ai
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class KianiKnowledgeBaseTest {
+    @Test fun stableIdsAndSixAcademicLevels() {
+        val concepts = KianiKnowledgeBase.concepts
+        assertEquals(30, concepts.size)
+        assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
+        assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
+        assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
+        assertTrue(concepts.all { KianiKnowledgeBase.exact(it.title)?.id == it.id })
+    }
+    @Test fun levelAndSubjectFiltersAndSpanishNormalization() {
+        val algebra = KianiKnowledgeBase.search("ecuacion", "Álgebra", KianiKnowledgeBase.Level.GRADES_8_9)
+        assertEquals(listOf("math-equation"), algebra.map { it.id })
+        assertEquals("science-photosynthesis", KianiKnowledgeBase.exact("¿Qué es la fotosíntesis?")?.id)
+        assertTrue(KianiKnowledgeBase.search("ecuacion", "Inglés").isEmpty())
+        assertTrue(KianiKnowledgeBase.search("x".repeat(201)).isEmpty())
+    }
+    @Test fun groundedTutorAbstainsForUncoveredRequests() {
+        val response = KianiKnowledgeBase.answer("Explícame derivadas")!!
+        assertTrue(response.contains("2x"))
+        assertTrue(response.contains("revisión docente pendiente"))
+        assertNull(KianiKnowledgeBase.answer("No me expliques derivadas"))
+        assertNull(KianiKnowledgeBase.answer("¿Qué norma jurídica aplica a mi caso?"))
+        assertNull(KianiKnowledgeBase.answer("Fotosíntesis en bacterias específicas"))
+    }
+}
