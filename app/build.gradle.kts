@@ -8,6 +8,12 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Optional first-party gateway URL only (never credentials). Empty keeps private legacy testing.
+val kianiGatewayUrl = providers.environmentVariable("KIANI_AI_GATEWAY_URL").orElse("").get()
+require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/v1/learning/generate").matches(kianiGatewayUrl)) {
+  "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
+}
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -18,6 +24,7 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("String", "KIANI_AI_GATEWAY_URL", "\"$kianiGatewayUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -96,6 +103,10 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
+  // Apache-2.0 vector animation runtime; only bundled original JSON.
+  implementation("com.airbnb.android:lottie-compose:6.6.7")
+  // BSD-2-Clause offline Markdown parser for native learning content.
+  implementation("org.commonmark:commonmark:0.24.0")
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
@@ -113,7 +124,9 @@ dependencies {
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
+  // Play Integrity attests public builds automatically, without user-generated tokens.
+  // Debug provider remains confined to builds marked DEBUG.
+  implementation("com.google.firebase:firebase-appcheck-playintegrity")
   implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
