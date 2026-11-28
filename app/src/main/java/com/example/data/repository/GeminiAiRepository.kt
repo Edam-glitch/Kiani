@@ -47,7 +47,7 @@ private const val TAG = "GeminiAiRepository"
 private const val AI_TIMEOUT_MS = 60_000L
 private const val DIAGNOSTIC_QUESTION_TIMEOUT_MS = 20_000L
 
-class GeminiAiRepository {
+class GeminiAiRepository : LearningAiProvider {
 
     private val approachesLegend = LearningApproach.entries.joinToString(", ") { "${it.key} (${it.title})" }
     private val strategiesLegend = PedagogicalStrategy.entries.joinToString(", ") { "${it.key} (${it.displayName})" }
@@ -240,13 +240,13 @@ class GeminiAiRepository {
 
     // --- METHODS (ALL PROTECTED BY AUTOMATIC MODEL FALLBACK & VALIDATION) ---
 
-    suspend fun generateNextDiagnosticQuestion(
+    override suspend fun generateNextDiagnosticQuestion(
         nickname: String,
         age: Long,
         grade: String,
         stepDecision: DiagnosticStepDecision,
         previousAnswers: List<DiagnosticAnswerRecord>,
-        excludedQuestions: List<String> = emptyList()
+        excludedQuestions: List<String>
     ): DiagnosticQuestion {
         // The bundled bank is available immediately; network is only needed
         // when the alternatives for this step have been exhausted.
@@ -321,7 +321,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun analyzeLearningProfile(
+    override suspend fun analyzeLearningProfile(
         nickname: String,
         age: Long,
         grade: String,
@@ -382,7 +382,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun organizeTopicsIntoPaths(
+    override suspend fun organizeTopicsIntoPaths(
         rawTopicsInput: String,
         profile: StudentProfile
     ): List<OrganizedTopicDraft> {
@@ -436,14 +436,14 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun generateAdaptiveLesson(
+    override suspend fun generateAdaptiveLesson(
         profile: StudentProfile,
         pet: VirtualPet?,
         topic: LearningTopic,
         lessonIndex: Int,
         evaluationType: EvaluationType,
         recentWeakConcepts: List<String>,
-        instructionalPlan: AdaptiveInstructionalPlan? = null
+        instructionalPlan: AdaptiveInstructionalPlan?
     ): GeneratedLesson {
         val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val primaryStrategy = instructionalPlan?.primaryStrategy
@@ -557,7 +557,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun evaluateOpenAnswer(
+    override suspend fun evaluateOpenAnswer(
         topicTitle: String,
         questionPrompt: String,
         expectedCriteria: String,
@@ -598,7 +598,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun generateAdaptiveMinigame(
+    override suspend fun generateAdaptiveMinigame(
         profile: StudentProfile,
         pet: VirtualPet?,
         topic: LearningTopic
@@ -657,7 +657,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun evaluateAdaptiveProfileEvolution(
+    override suspend fun evaluateAdaptiveProfileEvolution(
         profile: StudentProfile,
         recentEvaluations: List<EvaluationRecord>
     ): ProfileEvolutionResult? {
@@ -712,7 +712,7 @@ class GeminiAiRepository {
         }
     }
 
-    suspend fun generatePetDialogue(
+    override suspend fun generatePetDialogue(
         profile: StudentProfile,
         pet: VirtualPet,
         topics: List<LearningTopic>,
@@ -747,7 +747,7 @@ class GeminiAiRepository {
         }
     }
 
-    fun streamTutorResponse(
+    override fun streamTutorResponse(
         profile: StudentProfile,
         topics: List<LearningTopic>,
         evaluations: List<EvaluationRecord>,
