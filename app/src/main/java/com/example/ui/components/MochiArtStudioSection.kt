@@ -1,6 +1,9 @@
 package com.example.ui.components
 
 import android.graphics.Matrix
+import android.os.SystemClock
+import androidx.compose.ui.platform.LocalContext
+import java.security.MessageDigest
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -33,7 +36,7 @@ import kotlinx.coroutines.delay
 
 /** Local art practice, never an academic grade or estimate of artistic talent. */
 @Composable
-internal fun MochiArtStudioSection(lastTopic: String?) {
+internal fun MochiArtStudioSection(lastTopic: String?, userId: String) {
     var mode by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Estudio de arte", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -44,18 +47,33 @@ internal fun MochiArtStudioSection(lastTopic: String?) {
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
-                ArtStudio(lastTopic, selectedMode == "challenge", onExit = { mode = null })
+                ArtStudio(lastTopic, userId, selectedMode == "challenge", onExit = { mode = null })
             }
         }
     }
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
-    var completed by remember { mutableIntStateOf(0) }
-    var bestTimeByStage by remember { mutableStateOf(emptyMap<Int, Int>()) }
-    var submittedTime by remember(round) { mutableIntStateOf(-1) }
+    val context = LocalContext.current.applicationContext
+    val prefs = remember(context, userId) {
+        userId.takeIf { it.isNotBlank() }?.let { id ->
+            val scope = MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            context.getSharedPreferences("kiani_art_v1_$scope", android.content.Context.MODE_PRIVATE)
+        }
+    }
+    var completed by remember(userId) { mutableIntStateOf((prefs?.getInt("completed", 0) ?: 0).coerceIn(0, 999)) }
+    var bestTimeByStage by remember(userId) {
+        mutableStateOf((0..3).mapNotNull { level ->
+            val time = prefs?.getLong("best_$level", -1L) ?: -1L
+            if (time in 1 until ArtChallengeRules.limitMs(level)) level to time else null
+        }.toMap())
+    }
+    var submittedTime by remember(round) { mutableLongStateOf(-1L) }
+    var accumulatedMs by remember(round) { mutableLongStateOf(0L) }
+    var resumedAtMs by remember(round) { mutableStateOf<Long?>(null) }
     var strokes by remember(round) { mutableStateOf(emptyList<Stroke>()) }
     var colorIndex by remember { mutableIntStateOf(0) }
     var thick by remember { mutableStateOf(false) }
@@ -63,9 +81,17 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
     var paused by remember(round) { mutableStateOf(false) }
     var started by remember(round) { mutableStateOf(!challenge) }
     var checklist by remember(round) { mutableStateOf(emptySet<Int>()) }
-    val stage = completed.coerceAtMost(3)
-    val secondsAllowed = listOf(120, 105, 90, 75)[stage]
+    val stage = if (challenge) ArtChallengeRules.stage(completed) else 0
+    val limitMs = ArtChallengeRules.limitMs(stage)
+    val secondsAllowed = (limitMs / 1000L).toInt()
     var remaining by remember(round) { mutableIntStateOf(secondsAllowed) }
+    fun activeTime(): Long = ArtChallengeRules.elapsedMs(accumulatedMs, resumedAtMs, SystemClock.elapsedRealtime(), limitMs)
+    fun pauseClock() {
+        accumulatedMs = activeTime()
+        resumedAtMs = null
+        remaining = ArtChallengeRules.remainingSeconds(accumulatedMs, limitMs)
+        paused = true
+    }
     val prompts = listOf("Representa el concepto principal", "Dibuja un ejemplo de la vida cotidiana con un detalle explicativo", "Representa dos ideas y señala su relación", "Crea una escena o esquema con tres elementos y explica cómo se relacionan")
     val prompt = prompts[stage] + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
     val palette = listOf(0xFF30283E, 0xFF8062CA, 0xFF277BD0, 0xFF278D72, 0xFFDA593D, 0xFFE3A82D, 0xFFDC5793, 0xFFFFFFFF)
@@ -75,9 +101,9 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
             with(density) { (if(thick) 12.dp else 4.dp).toPx() }, 0.2f)
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, challenge) {
+    DisposableEffect(lifecycle, challenge, round) {
         val observer = LifecycleEventObserver { _, event ->
-            if(challenge && event == Lifecycle.Event.ON_PAUSE) paused = true
+            if(challenge && event == Lifecycle.Event.ON_PAUSE && started && !finished) pauseClock()
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -86,11 +112,15 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
     val identity = remember { Matrix() }
     LaunchedEffect(challenge, started, paused, finished, round) {
         if(challenge && started && !paused && !finished) {
-            while(remaining > 0) {
-                delay(1000)
-                remaining--
+            if (resumedAtMs == null) resumedAtMs = SystemClock.elapsedRealtime()
+            while (true) {
+                val elapsed = activeTime()
+                remaining = ArtChallengeRules.remainingSeconds(elapsed, limitMs)
+                if (elapsed >= limitMs) break
+                delay(200)
             }
-            submittedTime = secondsAllowed
+            submittedTime = limitMs
+            resumedAtMs = null
             finished = true
         }
     }
@@ -105,9 +135,9 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         if(challenge) {
             Text("Nivel ${stage+1} · Retos superados $completed · $remaining s", style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(progress = { remaining.toFloat() / secondsAllowed }, modifier = Modifier.fillMaxWidth())
-            bestTimeByStage[stage]?.let { Text("Tu mejor tiempo en este nivel: $it s", style = MaterialTheme.typography.bodySmall) }
-            if(!started) Button(onClick = { started = true }) { Text("Comenzar") }
-            else if(!finished) TextButton(onClick = { paused = !paused }) { Text(if(paused) "Reanudar" else "Pausar") }
+            bestTimeByStage[stage]?.let { Text("Tu mejor tiempo en este nivel: ${it / 1000}.${(it % 1000) / 100} s", style = MaterialTheme.typography.bodySmall) }
+            if(!started) Button(onClick = { resumedAtMs = SystemClock.elapsedRealtime(); started = true }) { Text("Comenzar") }
+            else if(!finished) TextButton(onClick = { if(paused) { resumedAtMs = SystemClock.elapsedRealtime(); paused = false } else pauseClock() }) { Text(if(paused) "Reanudar" else "Pausar") }
         }
         if(!finished) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -146,7 +176,7 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         }
         if(!finished) {
             if(strokes.size >= 120) Text("Lienzo lleno. Deshaz un trazo o finaliza.")
-            Button(enabled = started && strokes.isNotEmpty(), onClick = { submittedTime = secondsAllowed - remaining; finished = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(enabled = started && strokes.isNotEmpty(), onClick = { submittedTime = if(challenge) activeTime() else 0L; resumedAtMs = null; finished = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Finalizar dibujo")
             }
         } else {
@@ -163,15 +193,17 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
                 }
                 Text("Revisión personal: ${checklist.size}/3 criterios. No es una calificación de talento ni reconocimiento automático.", style = MaterialTheme.typography.bodySmall)
             }
-            val passed = challenge && strokes.isNotEmpty() && checklist.size == 3 && submittedTime in 0 until secondsAllowed
+            val passed = challenge && ArtChallengeRules.passed(strokes.isNotEmpty(), checklist.size, submittedTime, limitMs)
             if(challenge && submittedTime >= 0) {
-                Text("Tiempo utilizado: $submittedTime s", style = MaterialTheme.typography.bodyMedium)
+                Text("Tiempo utilizado: ${submittedTime / 1000}.${(submittedTime % 1000) / 100} s", style = MaterialTheme.typography.bodyMedium)
                 Text(if(passed) "Reto auto-revisado completado. Puedes avanzar." else "Puedes repetir el nivel sin perder tu progreso.", style = MaterialTheme.typography.bodySmall)
             }
             Button(onClick = {
                 if(passed) {
-                    bestTimeByStage = bestTimeByStage + (stage to minOf(bestTimeByStage[stage] ?: submittedTime, submittedTime))
+                    val record = ArtChallengeRules.best(bestTimeByStage[stage], submittedTime)
+                    bestTimeByStage = bestTimeByStage + (stage to record)
                     completed = (completed + 1).coerceAtMost(999)
+                    prefs?.edit()?.putInt("completed", completed)?.putLong("best_$stage", record)?.apply()
                 }
                 round++
             }, modifier = Modifier.fillMaxWidth()) { Text(if(passed && stage < 3) "Siguiente nivel" else if(challenge) "Nueva partida" else "Nueva creación") }
