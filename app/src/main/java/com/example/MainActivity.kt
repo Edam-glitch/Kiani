@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -486,6 +487,16 @@ private fun AuthenticatedMentiApp(
     }
 }
 
+/** Identical top-level tab behavior for both session types. */
+internal fun NavHostController.navigateKianiTab(route: String) {
+    if (currentDestination?.route == route) return
+    navigate(route) {
+        popUpTo(ROUTE_HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 /** Shared five-tab adaptive navigation chrome for every local or authenticated profile. */
 @Composable
 internal fun KianiNavigationFrame(
@@ -623,11 +634,7 @@ internal fun KianiMainShell(
         val from = navController.currentDestination?.route ?: ROUTE_HOME
         if (from == route) return
         if (route == ROUTE_PET) petReturnRoute = from
-        navController.navigate(route) {
-            popUpTo(ROUTE_HOME) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
+        navController.navigateKianiTab(route)
     }
 
     val showLessonOverlay = lessonState.loading || lessonState.lesson != null ||
