@@ -5,11 +5,12 @@ import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 
 /** Reuse the live authenticated catalog, not the unapproved V2 proposal.
- * Only permanent cosmetic items with working avatar slots are offered.
+ * Only permanent cosmetic items with working avatar slots or interface palette are offered.
  */
 internal object GuestCosmetics {
+    const val PALETTE_ID = "ventaja_tema_interfaz"
     val items: List<ShopItem> get() = ShopCatalog.items.filter {
-        !it.consumable && it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO)
+        !it.consumable && (it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO) || it.catalogId == PALETTE_ID)
     }
     fun byId(id: String): ShopItem? = items.firstOrNull { it.catalogId == id }
 
