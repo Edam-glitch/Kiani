@@ -46,7 +46,7 @@ import kotlinx.coroutines.delay
 
 /** Local art practice, never an academic grade or estimate of artistic talent. */
 @Composable
-internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false) {
+internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false, specialMission: Boolean = false) {
     var mode by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val profileScope = remember(userId, guest) { if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) } }
@@ -60,20 +60,21 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Bo
         else Text("Reconocimiento de objetos no disponible en este dispositivo o compilación. Puedes usar el laboratorio de formas sin internet.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { mode = "geometry" }, modifier = Modifier.fillMaxWidth()) { Text("Laboratorio de formas") }
         OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Competir contra mi tiempo") }
+        if (specialMission) OutlinedButton(onClick = { mode = "mission" }, modifier = Modifier.fillMaxWidth().testTag("art_special_mission")) { Text("Misión creativa especial") }
         if (gallery != null) OutlinedButton(onClick = { mode = "gallery" }, modifier = Modifier.fillMaxWidth()) { Text("Mi dibujo guardado") }
     }
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
                 if (selectedMode == "gallery" && gallery != null) SavedArtPanel(gallery, onExit = { mode = null })
-                else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, onExit = { mode = null })
+                else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, mission = selectedMode == "mission" && specialMission, onExit = { mode = null })
             }
         }
     }
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery?, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery?, mission: Boolean = false, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
     val prefs = remember(context, userId, guest) {
@@ -117,7 +118,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         paused = true
     }
     val prompts = listOf("Representa el concepto principal", "Dibuja un ejemplo de la vida cotidiana con un detalle explicativo", "Representa dos ideas y señala su relación", "Crea una escena o esquema con tres elementos y explica cómo se relacionan")
-    val prompt = prompts[stage] + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
+    val prompt = (if (mission) "Diseña una ciudad sostenible: representa una fuente de energía, una zona verde y un sistema de transporte; conecta los tres elementos con flechas y explica su relación" else prompts[stage]) + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
     val colorNames = listOf("Negro", "Violeta", "Azul", "Verde", "Rojo", "Amarillo", "Rosa", "Blanco")
     val palette = listOf(0xFF30283E, 0xFF8062CA, 0xFF277BD0, 0xFF278D72, 0xFFDA593D, 0xFFE3A82D, 0xFFDC5793, 0xFFFFFFFF)
     val density = LocalDensity.current
@@ -241,7 +242,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         dismissButton = { TextButton(onClick = { confirmSave = false }) { Text("Cancelar") } })
     Column(Modifier.heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if(challenge) "Reto creativo" else "Mi taller", style = MaterialTheme.typography.titleLarge,
+            Text(if(mission) "Misión creativa especial" else if(challenge) "Reto creativo" else "Mi taller", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onExit) { Text("Salir") }
         }
@@ -305,7 +306,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             if(strokes.isEmpty()) Text("No hay dibujo todavía. Puedes volver a intentar sin perder nada.")
             else {
                 Text("Revisa tu creación", fontWeight = FontWeight.Bold)
-                listOf("Representé la idea principal", "Incluí detalles que ayudan a entenderla", "Puedo explicar lo que dibujé").forEachIndexed { index, label ->
+                (if (mission) listOf("Representé energía, vegetación y transporte", "Conecté los elementos con flechas", "Puedo explicar cómo benefician a la ciudad") else listOf("Representé la idea principal", "Incluí detalles que ayudan a entenderla", "Puedo explicar lo que dibujé")).forEachIndexed { index, label ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = index in checklist, onCheckedChange = {
                             checklist = if(it) checklist + index else checklist - index
