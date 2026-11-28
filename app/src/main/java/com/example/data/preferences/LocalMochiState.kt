@@ -79,13 +79,15 @@ internal data class LocalMochiState(
 /** All purchases and care use validated catalog IDs; no remote ledger or official grades. */
 internal object LocalMochiActions {
     const val STREAK_PROTECTOR = "ventaja_protector_racha"
-    val consumables = setOf("fruta_lulo","comida_completa","regalo_cajita_sorpresa", STREAK_PROTECTOR)
+    val consumables = setOf("fruta_lulo","comida_completa","regalo_cajita_sorpresa", STREAK_PROTECTOR, LocalStudyBenefits.HINT_PACK, LocalStudyBenefits.XP_PACK)
     val permanent = setOf("juguete_basico","material_escolar","accesorio_deportivo",
         "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
     fun inventory(progress: GuestProgress): List<InventoryItem> =
         ShopCatalog.items.mapNotNull { item ->
-            val count = if (item.catalogId in consumables)
+            val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) progress.hintsRemaining
+            else if (item.catalogId == LocalStudyBenefits.XP_PACK) progress.multiplierRemaining
+            else if (item.catalogId in consumables)
                 (progress.petPurchases[item.catalogId] ?: 0) - (progress.petConsumed[item.catalogId] ?: 0)
             else if (item.catalogId in permanent && item.catalogId in progress.petPurchases ||
                 GuestCosmetics.owns(progress,item.catalogId)) 1 else 0
@@ -143,8 +145,11 @@ internal object LocalMochiActions {
         if (id !in consumables && id !in permanent || item.price > p.koins || item.price <= 0) return p
         val count = p.petPurchases[id] ?: 0
         if (id == STREAK_PROTECTOR && count - (p.petConsumed[id] ?: 0) >= 100) return p
+        if (id == LocalStudyBenefits.HINT_PACK && p.hintsRemaining + 3 > 500) return p
+        if (id == LocalStudyBenefits.XP_PACK && p.multiplierRemaining + 3 > 100) return p
         if (id in permanent && count != 0 || count >= 10000) return p
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
+            petPurchaseCosts = p.petPurchaseCosts + (id to (p.purchaseCost(id) + item.price.toInt())),
             happiness = if (id == "ampliacion_vivienda") 100 else p.happiness,
             mochi = if (id == "ampliacion_vivienda") p.mochi.copy(expanded = true) else p.mochi)
     }
