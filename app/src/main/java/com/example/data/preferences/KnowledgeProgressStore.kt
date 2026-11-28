@@ -7,15 +7,10 @@ import com.example.data.ai.KnowledgeProgress
 import com.example.data.ai.TeachingComparison
 import org.json.JSONObject
 import java.io.File
-import java.security.MessageDigest
 
 /** Private device-only progress. Distinct guest and account namespaces; no backup or cloud sync. */
 internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
-    private val namespace = ownerId?.let {
-        require(it.isNotBlank())
-        MessageDigest.getInstance("SHA-256").digest(it.toByteArray(Charsets.UTF_8))
-            .joinToString("") { b -> "%02x".format(b.toInt() and 255) }
-    } ?: "guest"
+    private val namespace = LocalProfileScope.fromOwnerId(ownerId).knowledgeNamespace
     private val file = AtomicFile(File(context.noBackupFilesDir, "kiani-knowledge-$namespace.json"))
 
     fun load(): Result<KnowledgeProgress> = synchronized(lock) { runCatching { read() } }
