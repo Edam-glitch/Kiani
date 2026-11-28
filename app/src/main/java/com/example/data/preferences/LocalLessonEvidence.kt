@@ -18,6 +18,11 @@ internal data class LocalLessonEvidence(
         lastAssisted || bestIndependent < questionCount || day >= lastDay + 3
 
     companion object {
+        /** Immediate corrective retries may follow displayed answers; they are formative, not independent missions. */
+        fun qualifiesForIndependentMission(questionCount: Int, correct: Int, total: Int,
+                                            assisted: Boolean, correctiveRetry: Boolean): Boolean =
+            questionCount in 2..5 && total == questionCount && correct == total && !assisted && !correctiveRetry
+
         fun record(previous: LocalLessonEvidence?, questionCount: Int, correct: Int,
                    total: Int, assisted: Boolean, day: Int): LocalLessonEvidence {
             require(questionCount in 2..5 && total in 1..questionCount && correct in 0..total && day in 0..100000)
