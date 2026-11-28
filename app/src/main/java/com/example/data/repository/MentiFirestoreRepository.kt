@@ -948,11 +948,11 @@ class MentiFirestoreRepository(
 
                 // XP & Level calculation (bounded <= 500 per update to match Firestore rules)
                 val baseXp = if (passed) (30L + (safeGrade * 10.0).toLong()) else 15L
-                val hasMultiplier = liveMultiplier > 0L
+                val hasMultiplier = liveMultiplier > 0L && evaluationType == EvaluationType.QUIZ_LECCION
                 val xpEarned = min(500L, if (hasMultiplier) baseXp * 2L else baseXp)
                 val newXp = liveXp + xpEarned
                 val newLevel = (newXp / 200L) + 1L
-                val newMultiplierRemaining = if (hasMultiplier) max(0L, liveMultiplier - 1L) else 0L
+                val newMultiplierRemaining = EduCoinLedgerGuard.multiplierAfterAssessment(liveMultiplier, evaluationType == EvaluationType.QUIZ_LECCION)
                 val newCoinBalance = liveCoins + totalCoinsToAdd
 
                 // PHASE B: Commit all ledger entries and profile update atomically
@@ -1251,6 +1251,22 @@ class MentiFirestoreRepository(
                 val liveExtraHints = liveUserSnap.getLong("extraHints") ?: profile.extraHints
                 val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
                 val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
+                val capacityError = EduCoinLedgerGuard.validateBenefitCapacity(
+                    item.catalogId, liveExtraHints, liveMultiplier, liveProtectors
+                )
+                if (capacityError != null) throw IllegalStateException(capacityError)
+                if (needsPetUpdate && livePetSnap?.exists() != true) {
+                    throw IllegalStateException("Necesitas una mascota activa para comprar esta mejora.")
+                }
+                if (item.catalogId == "ampliacion_vivienda" && livePetSnap?.getBoolean("houseExpanded") == true) {
+                    throw IllegalStateException("Tu vivienda ya está ampliada.")
+                }
+                if (item.catalogId == "ventaja_animacion_mascota") {
+                    val animations = (livePetSnap?.get("unlockedAnimations") as? List<*>).orEmpty()
+                    if ("baile_estelar" in animations || animations.size >= 30) {
+                        throw IllegalStateException("No puedes añadir esta animación a tu colección.")
+                    }
+                }
 
                 // PHASE B: Atomic ledger write + EduCoins deduction + inventory upsert + pet perk
                 tx.set(
@@ -1398,12 +1414,18 @@ class MentiFirestoreRepository(
             return Result.failure(IllegalStateException("No tienes pistas extra disponibles."))
         }
         return try {
-            db.collection("users").document(uid).update(
-                mapOf(
-                    "extraHints" to max(0L, profile.extraHints - 1L),
+            val userRef = db.collection("users").document(uid)
+            db.runTransaction { tx ->
+                val snapshot = tx.get(userRef)
+                val remaining = snapshot.getLong("extraHints") ?: 0L
+                if (!snapshot.exists() || remaining <= 0L) {
+                    throw IllegalStateException("No tienes pistas extra disponibles.")
+                }
+                tx.update(userRef, mapOf(
+                    "extraHints" to remaining - 1L,
                     "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+                ))
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
