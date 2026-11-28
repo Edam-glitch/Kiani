@@ -24,16 +24,16 @@ internal object LocalTutorConversation {
     private data class Topic(val title: String,val explanation: String,val example: String,val source: String,val exercise: Exercise?)
 
     private fun resolve(question: String): Topic? {
-        // Exact concept matches take precedence; the short lesson catalog is also usable in follow-ups.
-        KianiKnowledgeBase.exact(question)?.let { c ->
-            val exercise = KnowledgePractice.exercise(c.id)?.let { Exercise(it.prompt,it.options,it.correct,it.feedback) }
-            return Topic(c.title,c.explanation,c.example,c.source,exercise)
+        // Match the direct tutor's curriculum-before-concept precedence.
+        LocalCurriculumTutor.resolve(question)?.let { lesson ->
+            val q = lesson.questions.first()
+            return Topic(lesson.card.title,lesson.intro,lesson.example,
+                "Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}",
+                Exercise(q.prompt,q.choices,q.correctIndex,q.explanation))
         }
-        val lesson = LocalCurriculumTutor.resolve(question) ?: return null
-        val questionItem = lesson.questions.first()
-        return Topic(lesson.card.title,lesson.intro,lesson.example,
-            "Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}",
-            Exercise(questionItem.prompt,questionItem.choices,questionItem.correctIndex,questionItem.explanation))
+        val c = KianiKnowledgeBase.exact(question) ?: return null
+        val exercise = KnowledgePractice.exercise(c.id)?.let { Exercise(it.prompt,it.options,it.correct,it.feedback) }
+        return Topic(c.title,c.explanation,c.example,c.source,exercise)
     }
 
     fun answer(question: String, previousQuestions: List<String>, preferredApproach: String? = null): String? {
