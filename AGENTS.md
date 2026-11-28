@@ -65,3 +65,10 @@ Este documento define las responsabilidades, límites de edición y contratos t�
 2. Registrar todos los archivos creados/modificados y el estado de las pruebas en `DEVELOPMENT_LOG.md`.
 3. Ejecutar `gradle :app:testDebugUnitTest`, `FIRESTORE_EMULATOR_HOST="127.0.0.1:8085" node --test firestore.test.js` y `compile_applet` antes de dar por cerrada una iteración técnica.
 4. Distinguir explícitamente qué funcionalidades están verificadas por pruebas y cuáles quedan pendientes de integración visual o sincronización manual en GitHub.
+
+
+## 5. Licencias y publicación comercial (obligatorio)
+
+- Aplicar `docs/commercial-release-compliance.md` antes de incorporar dependencias, recursos, voces, modelos, datos o paquetes educativos. Preferir licencias permisivas comerciales y conservar los avisos exigidos. Revisar dependencias transitivas y derechos del recurso concreto; no aceptar licencia desconocida o no comercial. No agregar copyleft incompatible con el producto propietario sin autorización y revisión jurídica.
+- No publicar, distribuir a menores ni presentar como lista para lanzamiento la versión actual con Gemini/Firebase AI Logic. La restricción de edad de sus condiciones es un bloqueador de lanzamiento, no un fallo de firma. La arquitectura actual de IA solo se conserva para pruebas privadas del propietario adulto mientras se resuelve un motor permitido para el público educativo previsto. No eliminar autenticación/Firestore ni alterar firma por esta razón.
+- No confundir compilación, disponibilidad de un APK firmado para pruebas privadas ni documentación con autorización legal comercial. Resolver lista de verificación y revisión jurídica antes de publicación.
