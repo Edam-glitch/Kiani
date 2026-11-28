@@ -108,6 +108,46 @@ internal object MochiEmoteMotion {
                 smile=hold,blink=.94f*hold,mouth=.76f*hold,
                 squash=.15f*(1f-chuckle)*hold)
         }
+        // Remaining dance styles use their own rhythm and weight-transfer patterns.
+        if (i in listOf(4,7,9)) {
+            val gate=ease01(t/.18f)*(1f-ease01((t-.82f)/.18f))
+            val beat=t*c.beats*2f*PI.toFloat()
+            val side=sin(beat)
+            val up=kotlin.math.abs(sin(beat*.5f))
+            return when(i) {
+                4 -> {
+                    // Playful dance: bouncy double-step and uneven excited hands.
+                    EmotePose(lift=5.5f*up*gate,lean=13f*side*gate,
+                        shift=3f*side*gate,arm=(.28f+.54f*up)*gate,
+                        leftArm=(.20f+.42f*(1f-up))*gate,
+                        leftStep=2.5f*kotlin.math.max(0f,side)*gate,
+                        rightStep=2.5f*kotlin.math.max(0f,-side)*gate,
+                        smile=gate)
+                }
+                7 -> {
+                    // Futuristic glide: weightless sliding with mirrored upper-body gestures.
+                    val glide=sin(beat*.5f)
+                    EmotePose(shift=9f*glide*gate,lift=3f*up*gate,
+                        lean=-8f*glide*gate,stretch=.18f*gate,
+                        arm=(.40f+.26f*glide)*gate,
+                        leftArm=(.40f-.26f*glide)*gate,
+                        eyeWide=.22f*gate,smile=.7f*gate)
+                }
+                9 -> {
+                    // Persistence dance: repeat grounded step sequence with upbeat finish.
+                    val accent=kotlin.math.abs(sin(beat))
+                    val ending=ease01((t-.68f)/.16f)*(1f-ease01((t-.85f)/.15f))
+                    EmotePose(lift=2.8f*accent*gate+4f*ending,
+                        lean=7f*side*gate,
+                        leftStep=3f*kotlin.math.max(0f,side)*gate,
+                        rightStep=3f*kotlin.math.max(0f,-side)*gate,
+                        arm=(.2f+.55f*ending)*gate,
+                        leftArm=(.2f+.55f*ending)*gate,
+                        smile=gate,eyeWide=.18f*ending)
+                }
+                else -> EmotePose()
+            }
+        }
         // Individual emote acting, using eased anticipation and a neutral finish.
         if (i in listOf(1,2,3,8,10,12,13,14,15,17,19,20,21,22,23,24,25,29)) {
             val gate=ease01(t/.19f)*(1f-ease01((t-.78f)/.22f))
