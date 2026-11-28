@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -14,11 +16,17 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun MochiExpeditionArcade() {
-    var stage by remember { mutableIntStateOf(0) }
+    var stage by rememberSaveable { mutableIntStateOf(0) }
     val map = MochiExpeditionRules.maps[stage]
-    var run by remember(stage) { mutableStateOf(MochiExpeditionRules.Run()) }
-    var review by remember(stage) { mutableStateOf(false) }
-    var answer by remember(stage) { mutableIntStateOf(-1) }
+    val runSaver = remember(stage) {
+        Saver<MochiExpeditionRules.Run, IntArray>(
+            save = { MochiExpeditionRules.encode(it) },
+            restore = { MochiExpeditionRules.decode(map,it) }
+        )
+    }
+    var run by rememberSaveable(stage, stateSaver = runSaver) { mutableStateOf(MochiExpeditionRules.Run()) }
+    var review by rememberSaveable(stage) { mutableStateOf(false) }
+    var answer by rememberSaveable(stage) { mutableIntStateOf(-1) }
     val won = MochiExpeditionRules.won(map, run)
     Text("Exploración ${stage + 1} de 3", style = MaterialTheme.typography.titleMedium)
     Text("Vidas de partida: " + "♥ ".repeat(run.lives) + "♡ ".repeat(3-run.lives), modifier = Modifier.testTag("expedition_lives"))
@@ -58,7 +66,7 @@ internal fun MochiExpeditionArcade() {
         won -> {
             Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
             if(stage < 2) Button(onClick = { stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
-            else OutlinedButton(onClick = { stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
+            else OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1; stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
         }
         run.lives == 0 -> {
             Text("Pausa de exploración", style = MaterialTheme.typography.titleLarge)
