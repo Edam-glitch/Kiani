@@ -12,6 +12,7 @@ import com.example.data.ai.GuestTutorRouter
 import com.example.data.ai.LocalAiInstallSection
 import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.GuestProgress
+import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.security.PrivacySanitizer
 import com.example.ui.components.LearningRichText
 import kotlinx.coroutines.CancellationException
@@ -41,7 +42,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
-        Text("Consulta conceptos y operaciones sin conexión. Las últimas 12 consultas se guardan únicamente en este celular.",
+        Text("Consulta conceptos, operaciones y ejercicios sin conexión. Se conservan las últimas 12 consultas en tu perfil local.",
             style = MaterialTheme.typography.bodySmall)
         if (experimental != null) {
             if ((progress.student.age ?: 0) >= 18) {
@@ -62,9 +63,10 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                     error = null
                     val age = progress.student.age
                     val history = turns
+                    val approach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach
                     job = scope.launch {
                         try {
-                            val answer = withContext(Dispatchers.Default) { router.answer(age, history, question) }
+                            val answer = withContext(Dispatchers.Default) { router.answer(age, history, question, approach) }
                             currentChange { it.recordTutor(question, answer) }
                         } catch (e: CancellationException) {
                             throw e
@@ -78,6 +80,13 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
             }
         }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
             Text(if (busy) "Preparando respuesta…" else "Consultar")
+        }
+        if (!busy && turns.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(onClick = { input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
+                AssistChip(onClick = { input = "Dame un ejercicio" }, label = { Text("Practicar") })
+                AssistChip(onClick = { input = "Explícalo de nuevo" }, label = { Text("Repasar") })
+            }
         }
         if (busy) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
