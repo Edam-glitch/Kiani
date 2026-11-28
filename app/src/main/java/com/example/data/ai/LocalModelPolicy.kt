@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.StatFs
+import android.os.Process
 
 /**
  * Experimental candidate selection only; does not download or execute a model.
@@ -61,7 +62,7 @@ internal object LocalModelPolicy {
             systemReserveMiB = maxOf(256L, memory.threshold / mib),
             freeStorageMiB = StatFs(context.filesDir.absolutePath).availableBytes / mib,
             lowMemory = memory.lowMemory,
-            supported64BitAbi = Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it == "x86_64" }
+            supported64BitAbi = Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it == "x86_64" }
         )
     }.getOrNull()
 }
