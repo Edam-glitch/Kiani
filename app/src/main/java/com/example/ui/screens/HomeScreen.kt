@@ -60,6 +60,8 @@ import com.example.data.model.DailyMissionsCatalog
 import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
+import com.example.domain.pedagogy.SubjectCurriculumCatalog
+import java.text.Normalizer
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.MentiCard
 import com.example.ui.components.TopicDiscoveryCard
@@ -99,6 +101,23 @@ fun HomeScreen(
         "Matemáticas", "Álgebra", "Español", "Inglés", "Japonés",
         "Ciencias naturales", "Ciencias sociales", "Filosofía", "Saber 11"
     )
+
+    // Local suggestions update immediately, without network calls or a generation request.
+    fun searchKey(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+    val typedKey = searchKey(topicsInput)
+    val liveSuggestions = remember(typedKey, queuedTopics) {
+        if (typedKey.isBlank()) emptyList() else {
+            val candidates = quickSuggestions + SubjectCurriculumCatalog.supportedSubjects.flatMap {
+                listOf(it.canonicalName) + it.aliases
+            }
+            val queued = queuedTopics.map(::searchKey).toSet()
+            candidates.distinctBy(::searchKey)
+                .filter { searchKey(it).contains(typedKey) && searchKey(it) !in queued }
+                .sortedWith(compareBy<String> { !searchKey(it).startsWith(typedKey) }.thenBy { it.length })
+                .take(6)
+        }
+    }
 
     val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     val completedMissionsToday = if (profile.completedMissionsDate == today) {
@@ -414,6 +433,25 @@ fun HomeScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    if (liveSuggestions.isNotEmpty()) {
+                        Text("Sugerencias", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            liveSuggestions.forEach { suggestion ->
+                                AssistChip(
+                                    onClick = {
+                                        queuedTopics = ArrayList(queuedTopics + suggestion)
+                                        topicsInput = ""
+                                    },
+                                    enabled = !generatingTopics,
+                                    label = { Text(suggestion) }
+                                )
                             }
                         }
                     }
