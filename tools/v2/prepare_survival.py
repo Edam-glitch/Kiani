@@ -55,10 +55,55 @@ def main():
     end = text.index("\n\nfunc _set_status", start)
     text = text[:start] + 'func start() -> void:\n\tSession.mode = "single"\n\treturn\n' + text[end:]
     net.write_text(text)
+    # Use the same pinned MIT joystick as Obby and the robot arena.
+    joystick = ROOT / "build/v2-survival-joystick"
+    if joystick.exists():
+        shutil.rmtree(joystick)
+    subprocess.run(["git","init","-q",str(joystick)],check=True)
+    pin = "f573d464f89d8f48eb4569386708464d625791c2"
+    subprocess.run(["git","-C",str(joystick),"fetch","--depth","1","https://github.com/Saulo-de-Souza/VirtualJoystick.git",pin],check=True,timeout=180)
+    subprocess.run(["git","-C",str(joystick),"checkout","--detach","FETCH_HEAD"],check=True)
+    assert subprocess.check_output(["git","-C",str(joystick),"rev-parse","HEAD"],text=True).strip()==pin
+    shutil.copytree(joystick/"addons/virtual_joystick_plus",DEST/"addons/virtual_joystick_plus")
+    shutil.copy2(joystick/"LICENSE.md",DEST/"JOYSTICK_LICENSE.md")
+    shutil.copy2(ROOT/"tools/arcade/overlays/mobile_controls.gd",DEST/"scripts/kiani_mobile_controls.gd")
+    shutil.copy2(ROOT/"tools/v2/survival_controls.gd",DEST/"scripts/kiani_survival_controls.gd")
+    scene = DEST/"scenes/main.tscn"
+    patch(scene,'load_steps=2','load_steps=3')
+    patch(scene,'[node name="World" type="Node3D"]','[ext_resource type="Script" path="res://scripts/kiani_survival_controls.gd" id="2_touch"]\n\n[node name="World" type="Node3D"]')
+    with scene.open("a") as f:
+        f.write('\n[node name="KianiTouch" type="CanvasLayer" parent="."]\nlayer = 10\nscript = ExtResource("2_touch")\n')
+    # The original game polls physical keys; add an alternate input path.
+    player = DEST/"scripts/player_controller.gd"
+    text = player.read_text()
+    start = text.index("func _wish_dir() -> Vector3:")
+    text = text[:start] + text[start:].replace("var input := Vector3.ZERO",'''var controls = get_tree().get_first_node_in_group("kiani_mobile_controls")
+	if is_instance_valid(controls):
+		var touch: Vector2 = controls.move_vector()
+		if touch.length_squared() > 0.01:
+			return Vector3(touch.x, 0.0, touch.y).normalized()
+	var input := Vector3.ZERO''',1)
+    text = text.replace('var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED','var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--kiani-touch-test")')
+    for key,action in [("SHIFT","kiani_sprint"),("C","kiani_crouch"),("SPACE","jump")]:
+        text = text.replace("Input.is_physical_key_pressed(KEY_"+key+")","(Input.is_physical_key_pressed(KEY_"+key+") or (InputMap.has_action(\""+action+"\") and Input.is_action_pressed(\""+action+"\")))")
+    anchor = "	var wish := _wish_dir() if captured else Vector3.ZERO"
+    assert text.count(anchor)==1
+    text = text.replace(anchor,'''	var controls = get_tree().get_first_node_in_group("kiani_mobile_controls")
+	if is_instance_valid(controls):
+		var aim: Vector2 = controls.camera_vector()
+		rotate_y(-aim.x * delta * 2.4)
+		pitch = clampf(pitch - aim.y * delta * 2.4, -1.45, 1.45)
+		head.rotation.x = pitch
+''' + anchor)
+    player.write_text(text)
+    patch(DEST/"scripts/world.gd",'var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED','var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--kiani-touch-test")')
+    config = DEST/"project.godot"
+    with config.open("a") as f:
+        f.write('\n[input]\n\njump={\n"deadzone": 0.5,\n"events": []\n}\n')
     (DEST / "KIANI_PROVENANCE.txt").write_text(
         "ForestWorld — Marc Encar, MIT.\nOriginal revision: " + REVISION +
-        "\nOffline entry points adapted; original world and mechanics retained.\n"
-        "Desktop smoke test only. Android packaging, touch and Vulkan validation pending.\n")
+        "\nOffline entry points and MIT touch controls adapted; original world and mechanics retained.\n"
+        "Desktop smoke test only. Android packaging, physical-device touch and Vulkan validation pending.\n")
     print("ForestWorld prepared for single-player evaluation.")
 
 if __name__ == "__main__":
