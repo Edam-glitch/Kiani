@@ -31,8 +31,13 @@ function Model({model,at,size,turn=0}:Placement){
   },[scene,size])
   return <group position={at} rotation={[0,turn,0]} scale={fitted.scale}><primitive object={fitted.copy}/></group>
 }
-export function KianiRoomDecor({room,available,food}:{room:Room;available:string[];food:string|null}){
-  const placements=[...rooms[room],...(food?[{model:food,at:[.65,.05,.9] as [number,number,number],size:.38}]:[])]
+export function KianiRoomDecor({room,available}:{room:Room;available:string[]}){
+  const placements=rooms[room]
   return <>{placements.filter(p=>available.includes(p.model)).map((p,i)=>
     <ModelBoundary key={room+':'+p.model+':'+i}><Suspense fallback={null}><Model {...p}/></Suspense></ModelBoundary>)}</>
+}
+
+export function KianiFoodProp({food,available}:{food:string;available:string[]}) {
+  if (!available.includes(food)) return null
+  return <ModelBoundary key={food}><Suspense fallback={null}><Model model={food} at={[.52,.14,.7]} size={.36}/></Suspense></ModelBoundary>
 }
