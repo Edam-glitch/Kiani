@@ -3,6 +3,8 @@ package com.example.ui.components
 import android.content.Context
 import org.tensorflow.lite.Interpreter
 import org.tensorflow.lite.DataType
+import java.io.FileInputStream
+import java.nio.channels.FileChannel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
@@ -54,17 +56,15 @@ internal object QuickDrawRecognizer {
         val values = input(mask, width, height) ?: return null
         val labels = context.assets.open("quickdraw/labels.txt").bufferedReader().use { it.readLines() }
         require(labels.size == 345 && labels.distinct().size == 345)
-        val model = ByteBuffer.allocateDirect(5_000_000).order(ByteOrder.nativeOrder())
-        context.assets.open("quickdraw/model.tflite").use { source ->
-            val chunk = ByteArray(8192)
-            while (true) {
-                val count = source.read(chunk)
-                if (count < 0) break
-                require(count <= model.remaining())
-                model.put(chunk,0,count)
+        // Read-only mapping avoids copying 5 MB into a new direct buffer per request.
+        // Gradle stores the model uncompressed in the APK. No persistent interpreter.
+        val model = context.assets.openFd("quickdraw/model.tflite").use { asset ->
+            require(asset.length in 8L..5_000_000L)
+            FileInputStream(asset.fileDescriptor).use { stream ->
+                stream.channel.map(FileChannel.MapMode.READ_ONLY, asset.startOffset, asset.length)
+                    .order(ByteOrder.nativeOrder())
             }
         }
-        model.flip()
         Interpreter(model, Interpreter.Options().setNumThreads(1)).use { interpreter ->
             val inputTensor = interpreter.getInputTensor(0)
             val outputTensor = interpreter.getOutputTensor(0)
@@ -79,12 +79,22 @@ internal object QuickDrawRecognizer {
             input.rewind()
             val output = ByteBuffer.allocateDirect(345).order(ByteOrder.nativeOrder())
             interpreter.run(input, output)
-            val scores = (0 until 345).map { i -> i to (((output.get(i).toInt() and 255)-oq.zeroPoint)*oq.scale) }
-                .sortedByDescending { it.second }
-            val best = scores[0]
-            if (best.second < .65f || best.second-scores[1].second < .18f) return null
+            var bestIndex = -1
+            var best = Float.NEGATIVE_INFINITY
+            var second = Float.NEGATIVE_INFINITY
+            for (i in 0 until 345) {
+                val score = ((output.get(i).toInt() and 255) - oq.zeroPoint) * oq.scale
+                if (score > best) {
+                    second = best
+                    best = score
+                    bestIndex = i
+                } else if (score > second) {
+                    second = score
+                }
+            }
+            if (bestIndex < 0 || best < .65f || best-second < .18f) return null
             // All 345 classes participate in inference. Only reviewed Spanish labels are shown.
-            return spanish[labels[best.first]]
+            return spanish[labels[bestIndex]]
         }
     }
 }
