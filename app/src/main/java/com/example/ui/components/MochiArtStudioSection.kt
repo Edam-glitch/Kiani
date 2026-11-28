@@ -77,17 +77,13 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Bo
 private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery?, mission: Boolean = false, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
-    val prefs = remember(context, userId, guest) {
+    val records = remember(context, userId, guest) {
         val scope = if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) }
-        scope?.let { context.getSharedPreferences(it.artPreferences, android.content.Context.MODE_PRIVATE) }
+        scope?.let { com.example.data.preferences.LocalArtRecords(context,it) }
     }
-    var completed by remember(userId) { mutableIntStateOf((prefs?.getInt("completed", 0) ?: 0).coerceIn(0, 999)) }
-    var bestTimeByStage by remember(userId) {
-        mutableStateOf((0..3).mapNotNull { level ->
-            val time = prefs?.getLong("best_$level", -1L) ?: -1L
-            if (time in 1 until ArtChallengeRules.limitMs(level)) level to time else null
-        }.toMap())
-    }
+    val initialRecords = remember(records) { records?.load()?.getOrNull() }
+    var completed by remember(records) { mutableIntStateOf(initialRecords?.completed ?: 0) }
+    var bestTimeByStage by remember(records) { mutableStateOf(initialRecords?.best.orEmpty()) }
     var galleryMessage by remember(round) { mutableStateOf<String?>(null) }
     var confirmSave by remember(round) { mutableStateOf(false) }
     var saveError by remember(round) { mutableStateOf(false) }
@@ -324,14 +320,13 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             if (saveError) Text("No se pudo guardar el récord. Puedes reintentar sin perder este dibujo.", color = MaterialTheme.colorScheme.error)
             Button(onClick = {
                 if(passed) {
-                    val record = ArtChallengeRules.best(bestTimeByStage[stage], submittedTime)
-                    val nextCompleted = (completed + 1).coerceAtMost(999)
-                    if (prefs?.edit()?.putInt("completed", nextCompleted)?.putLong("best_$stage", record)?.commit() == false) {
+                    val next = records?.record(stage,submittedTime)?.getOrNull()
+                    if (next == null) {
                         saveError = true
                         return@Button
                     }
-                    bestTimeByStage = bestTimeByStage + (stage to record)
-                    completed = nextCompleted
+                    bestTimeByStage = next.best
+                    completed = next.completed
                     saveError = false
                 }
                 round++
