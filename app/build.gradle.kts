@@ -35,6 +35,8 @@ android {
     }
   }
   sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
+  // Original game is staged only for an internal debug evaluation.
+  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/v2-heist/assets").get().asFile)
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
