@@ -152,11 +152,16 @@ jobs:
       - name: Fetch and verify pretrained QuickDraw model for internal art tests
         run: python3 tools/art/fetch-quickdraw.py
 
+      - uses: actions/setup-node@v4
+        if: github.ref == 'refs/heads/reconstruccion/kiani-v2' || github.head_ref == 'reconstruccion/kiani-v2'
+        with:
+          node-version: '22'
       - name: Stage original Mochi Heist for internal V2 debug evaluation
         if: github.ref == 'refs/heads/reconstruccion/kiani-v2' || github.head_ref == 'reconstruccion/kiani-v2'
         run: |
-          python3 tools/v2/import_upstreams.py mochi-heist
+          python3 tools/v2/import_upstreams.py mochi-heist pet
           python3 tools/v2/stage_heist.py
+          python3 tools/v2/stage_pet.py
 
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
