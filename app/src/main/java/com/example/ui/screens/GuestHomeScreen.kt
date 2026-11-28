@@ -23,7 +23,7 @@ import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
 
-/** Separate guest space; does not instantiate authenticated repository, tutor or sync. */
+/** Separate guest space; does not instantiate authenticated repository or sync. */
 @Composable
 internal fun GuestHomeScreen(
     progress: GuestProgress,
@@ -48,6 +48,7 @@ internal fun GuestHomeScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Kiani · Invitado", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if (progress.student.nickname.isNotBlank()) Text("Hola, " + progress.student.nickname, style = MaterialTheme.typography.bodyMedium)
                 Text("Tu espacio sin conexión · ${progress.koins} Koins", style = MaterialTheme.typography.labelMedium)
             }
             TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Salir") }
@@ -64,6 +65,7 @@ internal fun GuestHomeScreen(
                 FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
                 FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 FilterChip(selected = tab == "tutor", onClick = { tab = "tutor" }, label = { Text("Tutor") }, modifier = Modifier.testTag("guest_tutor"))
+                FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Perfil") }, modifier = Modifier.testTag("guest_profile"))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -91,7 +93,9 @@ internal fun GuestHomeScreen(
                 } else if (tab == "knowledge") {
                     KnowledgeLibraryPanel()
                 } else if (tab == "tutor") {
-                    GuestLocalTutorPanel()
+                    GuestLocalTutorPanel(progress, onChange)
+                } else if (tab == "profile") {
+                    GuestProfilePanel(progress, onChange)
                 } else {
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
                         previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
@@ -180,7 +184,7 @@ internal fun GuestHomeScreen(
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán las clases, Koins, colores y accesorios desbloqueados, granja y el estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán el perfil, historial del tutor, clases, prácticas, Koins, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
