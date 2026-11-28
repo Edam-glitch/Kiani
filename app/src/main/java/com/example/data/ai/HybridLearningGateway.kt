@@ -71,7 +71,12 @@ internal class HybridLearningGateway(
             ?: LocalCurriculumTutor.answer(question)
             ?: KianiKnowledgeBase.answer(question)
         if (localAnswer != null) emit(localAnswer)
-        else emitAll(route("tutor_chat").tutor(system, history, question))
+        else {
+            val references = KianiKnowledgeBase.retrievalContext(question)
+            val groundedSystem = if (references.isBlank()) system else
+                system + "\nMaterial educativo original de Kiani en revisión. Úsalo solo si es pertinente; no inventes citas ni lo presentes como validación docente.\n" + references
+            emitAll(route("tutor_chat").tutor(groundedSystem, history, question))
+        }
     }
 }
 
