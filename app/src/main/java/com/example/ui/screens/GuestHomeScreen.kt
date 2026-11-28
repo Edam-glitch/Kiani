@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -18,6 +19,7 @@ import com.example.data.preferences.GuestProgress
 import com.example.ui.components.GuestFarmSection
 import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.OfflineLearningLibrary
+import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
 
@@ -57,9 +59,10 @@ internal fun GuestHomeScreen(
             OfflineLessonReader(id = activeLesson, onExit = { lesson = null }, modifier = Modifier.weight(1f),
                 onCompleted = { id -> onChange { it.complete(id) } })
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Aprender") })
                 FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
+                FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,6 +87,8 @@ internal fun GuestHomeScreen(
                             }
                         }
                     }
+                } else if (tab == "knowledge") {
+                    KnowledgeLibraryPanel()
                 } else {
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
                         previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
