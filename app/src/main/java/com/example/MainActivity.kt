@@ -278,7 +278,7 @@ private fun AuthenticatedMentiApp(
                 val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 MentiViewModel(
-                    repository = MentiFirestoreRepository(db),
+                    repository = MentiFirestoreRepository(db, expectedUserId = currentUserId),
                     aiRepository = GeminiAiRepository(
                         gateway = selectLearningGateway(
                             endpoint = BuildConfig.KIANI_AI_GATEWAY_URL,
@@ -326,6 +326,10 @@ private fun AuthenticatedMentiApp(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Si no tienes una copia local, necesitas conexión para recuperar tu perfil.", textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+                    Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
+                    Button(onClick = { signOutUser(credentialManager, scope) }) { Text("Cerrar sesión") }
                 }
             }
         }
