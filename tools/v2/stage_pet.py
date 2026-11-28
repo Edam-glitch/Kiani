@@ -22,6 +22,20 @@ def main():
     run("npm","ci","--ignore-scripts","--no-audit","--no-fund")
     run("npm","run","build")
     shutil.copyfile(ROOT/"tools/v2/pet/PetHost.tsx", SRC/"src/KianiPetHost.tsx")
+    shutil.copyfile(ROOT/"tools/v2/pet/KianiRoomDecor.tsx", SRC/"src/KianiRoomDecor.tsx")
+    scene=SRC/"src/scene/PetScene.tsx"
+    source=scene.read_text()
+    patches=[
+        ("import { useEffect, useRef, useState } from 'react'", "import { useEffect, useRef, useState, type ReactNode } from 'react'"),
+        ("interface WorldProps {", "interface WorldProps {\n  roomDecor?: ReactNode"),
+        ("roomItemId, onPlay }: WorldProps)", "roomItemId, onPlay, roomDecor }: WorldProps)"),
+        ("<ThemeDecor theme={theme} />", "{roomDecor ?? <ThemeDecor theme={theme} />}"),
+    ]
+    for old,new in patches:
+        if source.count(old)!=1: raise SystemExit("Upstream scene structure changed: "+old)
+        source=source.replace(old,new)
+    scene.write_text(source)
+
     (SRC/"kiani-pet.html").write_text("""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mochi 3D</title><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#f9e7bd}.webgl-fallback{padding:16px;color:#291c2b}</style></head><body><div id="root"></div><script type="module" src="/src/KianiPetHost.tsx"></script></body></html>""")
     (SRC/"vite.kiani.config.mjs").write_text("""import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
