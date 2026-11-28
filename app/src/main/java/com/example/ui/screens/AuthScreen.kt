@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +47,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,10 +71,11 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context, googleAvailable) { if (googleAvailable) CredentialManager.create(context) else null }
+    val credentialManager = remember(context, googleAvailable) { if (googleAvailable) runCatching { CredentialManager.create(context) }.getOrNull() else null }
+    val canUseGoogle = credentialManager != null
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingAutoSignIn by remember { mutableStateOf(onGuest == null && googleAvailable) }
+    var checkingAutoSignIn by remember { mutableStateOf(onGuest == null && canUseGoogle) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(credentialManager, onGuest == null) {
@@ -88,7 +93,7 @@ fun AuthScreen(
         )
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -103,6 +108,7 @@ fun AuthScreen(
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val compact = maxHeight < 650.dp || maxWidth < 360.dp
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,7 +147,7 @@ fun AuthScreen(
                 contentDescription = "Mochi feliz de Kiani",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(180.dp)
+                    .size(if (compact) 92.dp else 180.dp)
                     .clip(RoundedCornerShape(40.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
             )
@@ -166,7 +172,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
+            if (!compact) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -175,7 +181,7 @@ fun AuthScreen(
                 FeatureMiniPill("Tu mascota", Modifier.weight(1f))
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(if (compact) 12.dp else 28.dp))
 
             if (errorMessage != null) {
                 Surface(
@@ -183,7 +189,7 @@ fun AuthScreen(
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 14.dp)
+                        .padding(bottom = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("auth_error")
                 ) {
                     Text(
                         text = errorMessage.orEmpty(),
@@ -198,7 +204,7 @@ fun AuthScreen(
                 Button(onClick = onGuest, enabled = !isLoading,
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
-                    Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -225,7 +231,7 @@ fun AuthScreen(
                         }
                     )
                 },
-                enabled = googleAvailable && !isLoading && !checkingAutoSignIn,
+                enabled = canUseGoogle && !isLoading && !checkingAutoSignIn,
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (onGuest != null) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
@@ -262,7 +268,7 @@ fun AuthScreen(
                 }
             }
 
-            if (!googleAvailable) {
+            if (!canUseGoogle) {
                 Text("Google no está disponible en esta versión. Puedes iniciar sin registrarte.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("google_unavailable"))
@@ -292,7 +298,7 @@ fun AuthScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = stringResource(R.string.auth_privacy_note),
+                        text = if (canUseGoogle) stringResource(R.string.auth_privacy_note) else "No necesitas una cuenta para usar Kiani sin registro.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
