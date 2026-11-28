@@ -92,34 +92,24 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
             val engine = KianiAiEngine(context, KianiAiConfig(forceOfflineOnly = true, customModelCatalog = availableCatalog))
             try {
                 engine.initialize()
-                val group = when {
-                    age < 12 -> StudentAgeGroup.PRIMARIA
-                    age < 15 -> StudentAgeGroup.SECUNDARIA
-                    age < 18 -> StudentAgeGroup.BACHILLERATO
-                    else -> StudentAgeGroup.UNIVERSITARIO
-                }
-                var terminal: String? = null
-                var blocked = false
+                val terminal = LocalGenerationBoundary.Terminal()
+                val boundedHistory = LocalGenerationBoundary.history(history.map {
+                    LocalGenerationBoundary.Turn(it.role,it.text)
+                })
                 engine.chatStream(PedagogicalRequest(
-                    userMessage = question,
-                    ageGroup = group,
-                    subject = subject?.take(115),
-                    history = history.takeLast(8).map {
-                        ConversationTurn(it.role == "user", it.text.take(3950))
-                    }
+                    userMessage = LocalGenerationBoundary.question(question),
+                    ageGroup = StudentAgeGroup.UNIVERSITARIO,
+                    subject = LocalGenerationBoundary.subject(subject),
+                    history = boundedHistory.map { ConversationTurn(it.role == "user",it.text) }
                 )).collect { event ->
                     when (event) {
-                        is GenerationEvent.BlockedBySafety -> {
-                            blocked = true
-                            terminal = event.message
-                        }
-                        is GenerationEvent.Completed -> if (!blocked) terminal = event.fullText
-                        is GenerationEvent.Error -> if (!blocked) error("No se pudo completar la consulta local.")
+                        is GenerationEvent.BlockedBySafety -> terminal.block(event.message)
+                        is GenerationEvent.Completed -> terminal.complete(event.fullText)
+                        is GenerationEvent.Error -> terminal.fail()
                         else -> Unit
                     }
                 }
-                terminal?.trim()?.takeIf { it.isNotBlank() }
-                    ?: error("El tutor local no devolvió una respuesta completa.")
+                terminal.result()
             } finally {
                 try { engine.shutdown() } finally { engine.ragStore.close() }
             }
