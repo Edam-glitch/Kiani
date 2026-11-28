@@ -203,8 +203,15 @@ fun LearningTestScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Revisa tu conexión y reintenta. Conservaremos las respuestas de esta sesión.",
+                            text = state.error ?: "No pudimos generar la pregunta. Puedes intentar nuevamente.",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Tus respuestas anteriores se mantienen en esta sesión. Si el error continúa, informa al equipo técnico; no es necesario borrar los datos de la aplicación.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
