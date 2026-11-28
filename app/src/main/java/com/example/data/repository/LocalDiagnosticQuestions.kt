@@ -6,6 +6,7 @@ import com.example.data.model.DiagnosticQuestion
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningApproach.*
 import com.example.domain.pedagogy.DiagnosticStepDecision
+import com.example.domain.pedagogy.DiagnosticSelections
 
 /**
  * Small, bundled starter bank. Each step has two self-contained alternatives.
@@ -110,11 +111,14 @@ internal object LocalDiagnosticQuestions {
     /** Verify persisted local answers against the bundled key, not only the category text. */
     fun containsAnswer(answer: DiagnosticAnswerRecord): Boolean {
         val item = bank.getOrNull(answer.stepIndex)?.firstOrNull { it.question == answer.questionText } ?: return false
-        val index = item.options.indexOf(answer.selectedOptionText)
-        return index >= 0 &&
-            answer.categoryLabel == (if (item.correct == null) "Preferencia cotidiana" else "Reto práctico") &&
-            answer.approachTag == item.approaches[index].key &&
-            answer.solvedCorrectly == (item.correct == null || item.correct == index)
+        val texts = answer.selectedOptionText.split(DiagnosticSelections.SEPARATOR)
+        val indices = texts.map { item.options.indexOf(it) }
+        if (indices.any { it < 0 } || indices.distinct().size != indices.size ||
+            indices.size !in 1..DiagnosticSelections.MAX) return false
+        if (item.correct != null && indices.size != 1) return false
+        return answer.categoryLabel == (if (item.correct == null) "Preferencia cotidiana" else "Reto práctico") &&
+            answer.approachTag == indices.joinToString(DiagnosticSelections.SEPARATOR) { item.approaches[it].key } &&
+            answer.solvedCorrectly == (item.correct == null || item.correct == indices.single())
     }
 
     fun select(
@@ -134,7 +138,7 @@ internal object LocalDiagnosticQuestions {
         // Preference follow-ups explore options not selected in earlier situations.
         // Age-appropriate context remains the tie-breaker.
         val selectedPreferences = answers.filter { it.categoryLabel == "Preferencia cotidiana" }
-            .map { it.approachTag }.toSet()
+            .flatMap { DiagnosticSelections.tags(it.approachTag) }.toSet()
         val item = available.maxByOrNull { candidate ->
             if (candidate.correct == null) candidate.approaches.count { it.key !in selectedPreferences } else 0
         } ?: return null
