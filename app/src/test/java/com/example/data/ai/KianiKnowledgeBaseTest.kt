@@ -4,9 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class KianiKnowledgeBaseTest {
-    @Test fun stableIdsAndSixAcademicLevels() {
+    @Test fun stableIdsAndAllLearningLevels() {
         val concepts = KianiKnowledgeBase.concepts
-        assertEquals(30, concepts.size)
+        assertEquals(60, concepts.size)
         assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
         assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
         assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
@@ -35,5 +35,18 @@ class KianiKnowledgeBaseTest {
         assertTrue(KianiKnowledgeBase.retrievalContext(question).contains("Fuente:"))
         assertTrue(KianiKnowledgeBase.retrievalContext("Tema desconocido").isBlank())
         assertTrue(KianiKnowledgeBase.supportingConcepts("x".repeat(601)).isEmpty())
+    }
+
+    @Test fun universityAndDailyLifeAreSeparateDiscoverableLevels() {
+        val university = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.UNIVERSITY)
+        val life = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.LIFE)
+        assertEquals(15, university.size)
+        assertEquals(15, life.size)
+        assertTrue(university.all { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
+        assertEquals("uni-integral", KianiKnowledgeBase.exact("¿Qué es integral definida?")?.id)
+        assertEquals("life-interest", KianiKnowledgeBase.exact("¿Qué es interés compuesto?")?.id)
+        assertTrue(KianiKnowledgeBase.answer("Explica punto de equilibrio")!!.contains("20 ventas"))
+        assertTrue(KianiKnowledgeBase.search("contraseñas", level = KianiKnowledgeBase.Level.LIFE).any { it.id == "life-password" })
+        assertNull(KianiKnowledgeBase.answer("¿Debo firmar este contrato?"))
     }
 }
