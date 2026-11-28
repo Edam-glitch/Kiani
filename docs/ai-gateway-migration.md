@@ -6,6 +6,14 @@ Status: Android transport integrated behind an explicit build configuration; no 
 
 Qwen3-4B-Instruct-2507 (Apache-2.0) via llama.cpp (MIT), evaluated first with synthetic Colombian Spanish educational cases. The model server must bind privately, not be exposed directly to Android or the internet. A separately deployed first-party HTTPS gateway owns inference and security.
 
+## Mandatory zero-paid-service deployment policy
+
+Owner requirement: no paid subscriptions, per-token APIs, mandatory paid tiers or automatic billing upgrades for the new AI stack. Exclude Hugging Face Spaces hosting requiring a paid plan; downloading freely licensed model files is a separate matter. Default deployment target: self-hosted llama.cpp on existing compatible hardware, with the Kiani gateway on the same host and inference bound to loopback. No vendor account or model API key is required by the inference engine itself. Existing Firebase authentication and database are independent and their free quotas still apply.
+
+Optional external pilot only: Oracle Always Free (https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), currently documenting 2 Arm OCPUs and 12 GB RAM for free tenancies. Proprietary infrastructure, not a free/open-source software component; no signup, upgrade or provisioning authorized here. Capacity, acceptable-use terms, availability, privacy and latency must be verified before any use. Do not switch to paid hosting if unavailable. Preserve local educational activities and fail closed on unavailable generative AI.
+
+Self-hosting does not guarantee zero electricity, hardware or network costs, and neither option guarantees unlimited concurrent users. Test on existing hardware with synthetic content before selecting a host. No hosting dependency has been installed or purchased.
+
 ## API v1
 - POST /v1/learning/generate; JSON UTF-8 <= 96,000 bytes. HTTPS only, no redirects.
 - Authorization: Bearer Firebase ID token. X-Firebase-AppCheck: verified App Check token. Verify on server using Firebase Admin with correct audience/project and expiry. Never trust claims supplied by client. Revoke/deny abusive or unauthorized users. No API keys in APK.
@@ -15,7 +23,7 @@ Qwen3-4B-Instruct-2507 (Apache-2.0) via llama.cpp (MIT), evaluated first with sy
 - Android uses existing validation and curriculum contracts. Existing Gemini-specific prompt format remains and must be evaluated against Qwen; not all inputs are guaranteed safe or schemas valid. Connection uses bounded response size and timeouts; full response is emitted for tutor, not genuine live streaming.
 
 ## Activation and acceptance
-1. Select lawful hosting with capacity for model (cost, data residency, security); confirm model/engine and all deployment licenses. No hosting selected or paid for yet.
+1. Benchmark on existing hardware using free/open-source inference software; consider only no-charge hosting within confirmed quotas if needed. Confirm data residency, security and licenses. No hosting provisioned or paid for yet.
 2. Implement server gateway, auth, policy, age/consent, schema validation, moderation, rate limiting and monitoring. Test with synthetic content only before handling students. Run Spanish quality benchmark for each of nine operations, time to response, load and failure handling.
 3. Build with environment KIANI_AI_GATEWAY_URL=https://<approved-host>/v1/learning/generate. This is a public endpoint, not a secret. GitHub Actions still builds with empty URL unless explicitly configured. Server unavailable must result in clear error rather than reversion to Gemini. The default is now unavailable remote AI, not legacy testing; local content is independent.
 4. Validate signed APK, user isolation, retention/deletion, no direct model keys, no unauthorized audience, and legal review. Only then remove Gemini fallback implementation and Firebase AI SDK if no longer needed. Auth and Firestore independent.
