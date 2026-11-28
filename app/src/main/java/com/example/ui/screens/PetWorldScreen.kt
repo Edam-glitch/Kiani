@@ -247,6 +247,10 @@ fun PetWorldScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Preview the original animated 3D scene before replacing the native stage.
+            item {
+                com.example.ui.components.MochiPet3DPreview(pet, data.inventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L }, onCareAction)
+            }
             // Pet Interactive Stage Hero
             item {
                 PetStageHeroCard(
