@@ -371,8 +371,21 @@ fun PetAvatarView(
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
             drawOval(color, topLeft = pt(x,y), size = Size(w*u,h*u))
         val ink = Color(0xFF47374D)
-        drawOval(Brush.radialGradient(listOf(Color(0x5547374D), Color.Transparent), center = pt(50f,89f), radius = 36f*u), topLeft = pt(13f,84f), size = Size(74f*u,11f*u))
         val emote = MochiEmoteMotion.pose(previewEmoteId, previewScrub ?: emoteTime.value)
+        // Contact shadow shrinks in opacity and diffuses as the feet leave the ground.
+        val shadowLift = (emote.lift + hop.value*10f).coerceIn(0f,18f)
+        val shadowOpacity = (1f - shadowLift/30f).coerceIn(.32f,1f)
+        val shadowWidth = 74f + shadowLift*.8f
+        val shadowLeft = (100f-shadowWidth)/2f + emote.shift*.28f
+        drawOval(
+            Brush.radialGradient(
+                listOf(Color(0x5547374D).copy(alpha=.32f*shadowOpacity), Color.Transparent),
+                center=pt(50f+emote.shift*.28f,89f),
+                radius=(34f+shadowLift*.65f)*u
+            ),
+            topLeft=pt(shadowLeft,84f),
+            size=Size(shadowWidth*u,11f*u)
+        )
         val lift = emote.lift + hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
