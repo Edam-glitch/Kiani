@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import org.json.JSONObject
+import org.json.JSONArray
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,17 +19,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ColorSortArcade(onVictory: () -> Unit = {}) {
-    var level by rememberSaveable { mutableIntStateOf(0) }
+internal fun ColorSortArcade(onVictory: () -> Unit = {}, initial: JSONObject? = null, save: ((JSONObject) -> Unit)? = null) {
+    val restoredLevel = initial?.optInt("level",0)?.takeIf { it in 0..2 } ?: 0
+    val restoredBoard = remember(initial) { initial?.optString("board")?.let { ColorSortRules.decode(restoredLevel,it) } }
+    var level by rememberSaveable { mutableIntStateOf(restoredLevel) }
+    var useSaved by rememberSaveable { mutableStateOf(true) }
     val boardSaver = remember(level) {
         Saver<List<List<Int>>, String>(
             save = { ColorSortRules.encode(it) },
             restore = { ColorSortRules.decode(level, it) }
         )
     }
-    var board by rememberSaveable(level, stateSaver = boardSaver) { mutableStateOf(ColorSortRules.board(level)) }
+    var board by rememberSaveable(level, stateSaver = boardSaver) { mutableStateOf(if (useSaved && level == restoredLevel) restoredBoard ?: ColorSortRules.board(level) else ColorSortRules.board(level)) }
     var selected by rememberSaveable(level) { mutableIntStateOf(-1) }
-    var moves by rememberSaveable(level) { mutableIntStateOf(0) }
+    var moves by rememberSaveable(level) { mutableIntStateOf(if (useSaved && level == restoredLevel && restoredBoard != null) initial?.optInt("moves",0)?.coerceIn(0,100000) ?: 0 else 0) }
     val historySaver = remember(level) {
         Saver<List<List<List<Int>>>, String>(
             save = { boards -> boards.joinToString("!") { ColorSortRules.encode(it) } },
@@ -91,13 +96,14 @@ internal fun ColorSortArcade(onVictory: () -> Unit = {}) {
     if(solved) {
         if (level == 2) LaunchedEffect(level) { onVictory() }
         Text(if(level == 2) "¡Taller completado!" else "¡Pigmentos organizados!", style = MaterialTheme.typography.titleLarge)
-        if(level < 2) Button(onClick = { level++ }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente nivel") }
+        if(level < 2) Button(onClick = { useSaved = false; level++ }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente nivel") }
     }
+    if (save != null) TextButton(onClick = { save(JSONObject().put("level",level).put("board",ColorSortRules.encode(board)).put("moves",moves)) }, modifier = Modifier.fillMaxWidth()) { Text("Guardar partida") }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(enabled = history.isNotEmpty() && !solved, onClick = {
             board = history.last(); history = history.dropLast(1); selected = -1; moves = (moves-1).coerceAtLeast(0); notice = ""
         }, modifier = Modifier.weight(1f)) { Text("Deshacer") }
-        OutlinedButton(onClick = { board = ColorSortRules.board(level); history = emptyList(); selected = -1; moves = 0; notice = "" },
+        OutlinedButton(onClick = { useSaved = false; board = ColorSortRules.board(level); history = emptyList(); selected = -1; moves = 0; notice = "" },
             modifier = Modifier.weight(1f)) { Text("Reiniciar") }
     }
 }
