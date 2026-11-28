@@ -74,6 +74,7 @@ internal class HybridLearningGateway(
         val localAnswer = LocalArithmeticTutor.answer(question)
             ?: LocalCurriculumTutor.answer(question)
             ?: KianiKnowledgeBase.answer(question)
+            ?: LocalConceptTutor.answer(question)
         if (localAnswer != null) emit(localAnswer)
         else if (age != null && experimentalTutor?.shouldUseLocal() == true) {
             emitAll(experimentalTutor.answer(age, subject, history, question))
