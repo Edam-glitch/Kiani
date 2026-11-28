@@ -162,6 +162,10 @@ class MentiViewModel(
             SyncState.Error(p.error)
         } else if (p.loading && p.value == null) {
             SyncState.Loading
+        } else if (p.value?.testCompleted == true && pet.value == null && pet.error != null) {
+            SyncState.Error(pet.error)
+        } else if (p.value?.testCompleted == true && pet.value == null && pet.loading) {
+            SyncState.Loading
         } else {
             val secondaryWarnings = listOfNotNull(
                 pet.error,
