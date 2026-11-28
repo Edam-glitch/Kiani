@@ -204,7 +204,9 @@ fun PetAvatarView(
     val hungry = (pet?.food ?: 100L) < 35L
     val happy = (pet?.happiness ?: 80L) >= 65L
     val body = MochiPalette.body(pet?.equippedSkin)
-    val phase = if (animateFloat && previewScrub == null) {
+    val studioPreview = previewEmoteId != null
+    // Emote frames must be repeatable: no breathing offset while scrubbing or replaying.
+    val phase = if (animateFloat && !studioPreview) {
         val transition = rememberInfiniteTransition(label = "mochi")
         val value by transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
@@ -247,8 +249,8 @@ fun PetAvatarView(
     var careActivity by remember { mutableStateOf("idle") }
     var idleActivity by remember { mutableStateOf("idle") }
     val previewActive = emotePlaying || (previewEmoteId != null && previewScrub != null)
-    val activity = if (careActivity != "idle") careActivity else if (previewActive) "idle" else idleActivity
-    val expression = if (careActivity != "idle") careExpression else idleExpression
+    val activity = if (studioPreview) "idle" else if (careActivity != "idle") careActivity else if (previewActive) "idle" else idleActivity
+    val expression = if (studioPreview) idleExpression else if (careActivity != "idle") careExpression else idleExpression
     var previousPet by remember { mutableStateOf(pet) }
     LaunchedEffect(pet?.food, pet?.giftCount, pet?.energy, pet?.happiness, animateFloat, previewEmoteId) {
         val old = previousPet
@@ -347,9 +349,10 @@ fun PetAvatarView(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "affection"
     )
-    val sleepBlend by animateFloatAsState(if (sleepy) 1f else 0f, tween(650), label = "sleepBlend")
+    val sleepBlend by animateFloatAsState(if (sleepy && !studioPreview) 1f else 0f, tween(650), label = "sleepBlend")
     val mouthOpen by animateFloatAsState(
         targetValue = when {
+            studioPreview -> 0f
             activity == "eat" -> .8f
             activity == "surprise" || activity == "gift" -> 1f
             activity == "sleep" -> .25f
@@ -357,7 +360,7 @@ fun PetAvatarView(
             else -> 0f
         }, animationSpec = tween(280, easing = FastOutSlowInEasing), label = "mouthOpen"
     )
-    val joyBlend by animateFloatAsState(if (happy) 1f else 0f, tween(450), label = "joyBlend")
+    val joyBlend by animateFloatAsState(if (happy && !studioPreview) 1f else 0f, tween(450), label = "joyBlend")
     val description = "${pet?.name ?: "Mochi"}, " + when {
         stage == PetStage.HUEVO -> "en su huevo"
         sleepy -> "con sueño"
@@ -386,7 +389,7 @@ fun PetAvatarView(
             topLeft=pt(shadowLeft,84f),
             size=Size(shadowWidth*u,11f*u)
         )
-        val lift = emote.lift + hop.value * 10f + (if (sleepy) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
+        val lift = emote.lift + hop.value * 10f + (if (sleepy && !studioPreview) phase else phase * 4f) + affection.coerceIn(0f,1f) * (5f + phase * 3f) + wave.value * 2f + (if(activity == "gift" || activity == "play") expression.value * phase * 9f else 0f)
         if (stage == PetStage.HUEVO) {
             oval(Color(0xFFD9C8FF), 23f, 12f-lift, 54f, 72f)
             oval(Color(0xFFFFF4E8), 27f, 14f-lift, 46f, 65f)
