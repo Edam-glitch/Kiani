@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
+import com.example.ui.components.OfflineLearningLibrary
 import com.example.data.model.EducationLevels
 import com.example.data.ai.KnowledgeProgress
 import com.example.data.model.ShopCategory
@@ -66,7 +67,8 @@ internal data class GuestProgress(
     val dailyKoins: LocalDailyKoins = LocalDailyKoins(),
     val benefits: LocalStudyBenefits = LocalStudyBenefits(),
     val petPurchaseCosts: Map<String, Int> = emptyMap(),
-    val coinHistory: LocalCoinHistory? = null
+    val coinHistory: LocalCoinHistory? = null,
+    val lessonEvidence: Map<String, LocalLessonEvidence> = emptyMap()
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -95,6 +97,22 @@ internal data class GuestProgress(
         if (id !in ALLOWED_LESSONS || id in completed) this
         else LocalMochiActions.lessonCompleted(copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100),
             benefits = benefits.earnXp(petPurchases[LocalStudyBenefits.XP_PACK] ?: 0, LocalStudyBenefits.LESSON_XP, false)))
+    fun finishPractice(id: String, correct: Int, total: Int, assisted: Boolean, reviewing: Boolean,
+                       day: Int = LocalDailyKoins.today()): GuestProgress {
+        val lesson = OfflineLearningLibrary.open(id) ?: return this
+        if (reviewing && id !in completed) return this
+        if (day !in 0..100000 || total !in 1..lesson.questions.size || correct !in 0..total ||
+            (!reviewing && total != lesson.questions.size)) return this
+        val evidence = LocalLessonEvidence.record(lessonEvidence[id],lesson.questions.size,correct,total,assisted,day)
+        val first = id !in completed
+        var next = copy(lessonEvidence = lessonEvidence + (id to evidence))
+        if (!reviewing) next = next.complete(id)
+        if (!assisted && correct == total) {
+            next = next.earnDaily(if (first && !reviewing) LocalDailyKoins.LESSON else LocalDailyKoins.REVIEW,day)
+        }
+        return next
+    }
+
     fun reconcileAcademicRewards(evidence: KnowledgeProgress): GuestProgress =
         copy(academicRewardIds = academicRewardIds + GuestAcademicRewards.eligible(evidence))
 
@@ -234,7 +252,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(bytes.size in 1..maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..12)
+        require(version in 1..13)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -266,7 +284,8 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             if (version >= 11) readDaily(json.getJSONObject("dailyKoins")) else LocalDailyKoins(),
             if (version >= 12) readBenefits(json.getJSONObject("benefits")) else LocalStudyBenefits(),
             if (version >= 12) readPetItems(json.getJSONObject("petPurchaseCosts")) else emptyMap(),
-            if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null).let { progress ->
+            if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null,
+            if (version >= 13) readLessonEvidence(json.getJSONObject("lessonEvidence")) else emptyMap()).let { progress ->
             // Legacy files did not retain individual receipt prices; freeze the balance at migration.
             if (version < 12) progress.copy(petPurchaseCosts = progress.petPurchases.keys.associateWith { progress.purchaseCost(it) }) else progress
         }.also(::validate)
@@ -289,7 +308,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     private fun encode(progress: GuestProgress): ByteArray {
         validate(progress)
-        val bytes = JSONObject().put("version", 12).put("active", progress.active)
+        val bytes = JSONObject().put("version", 13).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -318,6 +337,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             .put("benefits", writeBenefits(progress.benefits))
             .put("petPurchaseCosts", JSONObject(progress.petPurchaseCosts))
             .put("coinHistory", progress.coinHistory?.let(::writeCoinHistory) ?: JSONObject.NULL)
+            .put("lessonEvidence", writeLessonEvidence(progress.lessonEvidence))
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size in 1..maxBytes)
         return bytes
@@ -390,6 +410,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     private fun validate(progress: GuestProgress) {
         require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
+        require(progress.lessonEvidence.all { (id,evidence) -> id in progress.completed && OfflineLearningLibrary.open(id)?.questions?.size?.let { evidence.valid(it) } == true })
         require(progress.happiness in 0..100 && progress.food in 0..100)
         require(progress.ownedColors.all { it in GuestProgress.COLORS })
         require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors ||
@@ -437,6 +458,22 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             after.academicRewardIds != before.academicRewardIds -> "Recompensa de aprendizaje"
             after.dailyKoins != before.dailyKoins -> "Misiones y racha"
             else -> "Recompensa local"
+        }
+    }
+
+    private fun writeLessonEvidence(values: Map<String,LocalLessonEvidence>) = JSONObject().apply {
+        values.toSortedMap().forEach { (id,e) ->
+            put(id,JSONObject().put("attempts",e.attempts).put("bestIndependent",e.bestIndependent)
+                .put("lastCorrect",e.lastCorrect).put("lastTotal",e.lastTotal)
+                .put("lastAssisted",e.lastAssisted).put("lastDay",e.lastDay))
+        }
+    }
+    private fun readLessonEvidence(json: JSONObject): Map<String,LocalLessonEvidence> {
+        require(json.length() <= GuestProgress.ALLOWED_LESSONS.size)
+        return json.keys().asSequence().associateWith { id ->
+            val e = json.getJSONObject(id)
+            LocalLessonEvidence(e.getInt("attempts"),e.getInt("bestIndependent"),e.getInt("lastCorrect"),
+                e.getInt("lastTotal"),e.getBoolean("lastAssisted"),e.getInt("lastDay"))
         }
     }
 
