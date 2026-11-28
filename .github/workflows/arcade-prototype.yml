@@ -32,6 +32,7 @@ jobs:
           python3 tools/arcade/assemble-city.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/assemble-farm.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/assemble-tycoon.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/prepare-audio.py "$RUNNER_TEMP/kiani-prototypes"
       - name: Verify official Godot editor release and run headless smoke test
         shell: bash
         run: |
