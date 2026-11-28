@@ -35,23 +35,25 @@ internal data class KnowledgeProgress(
         return Challenge(index, variants[index])
     }
 
-    fun record(id: String, choice: Int, variant: Int = 0, day: Long = today()): KnowledgeProgress {
+    fun record(id: String, choice: Int, variant: Int = 0, day: Long = today(), assisted: Boolean = false): KnowledgeProgress {
         val exercise = available(id).getOrNull(variant) ?: return this
         if (choice !in exercise.options.indices || day !in 0..MAX_DAY - 30) return this
         val previous = concepts[id]
         val right = exercise.isCorrect(choice)
         val attempts = (previous?.attempts ?: 0).coerceAtMost(9999)
         val correct = (previous?.correct ?: 0).coerceAtMost(attempts)
-        val successes = (previous?.successfulVariants.orEmpty() + if (right) setOf(variant) else emptySet())
+        val successes = (previous?.successfulVariants.orEmpty() + if (right && !assisted) setOf(variant) else emptySet())
         // Immediate retries can improve practice evidence but cannot accelerate spaced intervals.
         val spaced = previous == null || previous.dueDay == 0L || day >= previous.dueDay
         val stage = when {
             !right -> 0
+            assisted -> previous?.stage ?: 0
             spaced -> ((previous?.stage ?: 0) + 1).coerceAtMost(4)
             else -> previous?.stage ?: 1
         }
         val due = when {
             !right -> day
+            assisted -> minOf(previous?.dueDay?.takeIf { it > 0 } ?: day + 1, day + 1)
             !spaced -> previous!!.dueDay
             else -> day + INTERVALS[stage]
         }
