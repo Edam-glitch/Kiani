@@ -57,8 +57,11 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                         Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                         TextButton(onClick = { game = null }) { Text("Salir") }
                     }
-                    if (selected == MochiArcade.Game.MEMORY) MemoryArcade()
-                    else ReasoningArcade(selected)
+                    when (selected) {
+                        MochiArcade.Game.MEMORY -> MemoryArcade()
+                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
+                        else -> ReasoningArcade(selected)
+                    }
                     Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
                 }
             }
