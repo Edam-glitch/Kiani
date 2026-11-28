@@ -161,7 +161,10 @@ fun HomeScreen(
                     Text("Biblioteca y prácticas adaptativas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     TextButton(onClick = { showKnowledge = !showKnowledge },
                         modifier = Modifier.testTag("home_knowledge")) { Text(if (showKnowledge) "Cerrar biblioteca" else "Abrir biblioteca") }
-                    if (showKnowledge) KnowledgeLibraryPanel(ownerId = profile.userId, preferredApproach = profile.primaryApproach)
+                    if (showKnowledge) KnowledgeLibraryPanel(ownerId = profile.userId, preferredApproach = profile.primaryApproach,
+                        subjectApproaches = profile.subjectStrategyMap.mapValues { (_, strategy) ->
+                            com.example.domain.pedagogy.PedagogicalStrategy.fromKey(strategy).mappedApproach.key
+                        })
                 }
             }
         }
