@@ -71,7 +71,7 @@ internal data class KnowledgeProgress(
     fun plan(route: KnowledgePractice.Route, day: Long = today()): List<String> {
         val review = route.steps.filter { needsReview(it, day) }
         val unseen = route.steps.filter { it !in concepts }
-        return (review + unseen).ifEmpty { route.steps }
+        return (review + unseen).distinct().ifEmpty { route.steps.distinct() }
     }
 
     fun recommendedRoute(day: Long = today()): KnowledgePractice.Route? =
