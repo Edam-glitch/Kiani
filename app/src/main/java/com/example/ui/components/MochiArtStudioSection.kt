@@ -9,6 +9,9 @@ import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.preferences.LocalProfileScope
+import com.example.data.preferences.LocalArtGallery
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,6 +47,8 @@ import kotlinx.coroutines.delay
 internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false) {
     var mode by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val profileScope = remember(userId, guest) { if (guest) LocalProfileScope.Guest else LocalProfileScope.Google(userId) }
+    val gallery = remember(context, profileScope) { LocalArtGallery(context, profileScope) }
     val objectsAvailable = remember(context) { QuickDrawRecognizer.available(context) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Estudio de arte", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -52,18 +57,20 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Bo
         if (objectsAvailable) OutlinedButton(onClick = { mode = "objects" }, modifier = Modifier.fillMaxWidth()) { Text("Adivina mi dibujo") }
         OutlinedButton(onClick = { mode = "geometry" }, modifier = Modifier.fillMaxWidth()) { Text("Laboratorio de formas") }
         OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Competir contra mi tiempo") }
+        OutlinedButton(onClick = { mode = "gallery" }, modifier = Modifier.fillMaxWidth()) { Text("Mi dibujo guardado") }
     }
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
-                ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, onExit = { mode = null })
+                if (selectedMode == "gallery") SavedArtPanel(gallery, onExit = { mode = null })
+                else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, onExit = { mode = null })
             }
         }
     }
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
     val prefs = remember(context, userId, guest) {
@@ -77,6 +84,8 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             if (time in 1 until ArtChallengeRules.limitMs(level)) level to time else null
         }.toMap())
     }
+    var galleryMessage by remember(round) { mutableStateOf<String?>(null) }
+    var confirmSave by remember(round) { mutableStateOf(false) }
     var saveError by remember(round) { mutableStateOf(false) }
     var submittedTime by remember(round) { mutableLongStateOf(-1L) }
     var accumulatedMs by remember(round) { mutableLongStateOf(0L) }
@@ -206,6 +215,26 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         }
     }
 
+    if (confirmSave) AlertDialog(onDismissRequest = { confirmSave = false },
+        title = { Text("Guardar dibujo") }, text = { Text("Se conservará esta imagen en tu perfil y reemplazará el dibujo guardado anterior. No se guardan trazos editables.") },
+        confirmButton = { TextButton(onClick = {
+            confirmSave = false
+            galleryMessage = runCatching {
+                require(canvasSize.width > 0 && canvasSize.height > 0 && strokes.isNotEmpty())
+                val factor = minOf(1f, 512f / maxOf(canvasSize.width, canvasSize.height))
+                val bitmap = Bitmap.createBitmap((canvasSize.width * factor).toInt().coerceAtLeast(1),
+                    (canvasSize.height * factor).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                try {
+                    val targetCanvas = android.graphics.Canvas(bitmap)
+                    targetCanvas.drawColor(android.graphics.Color.WHITE)
+                    targetCanvas.scale(factor, factor)
+                    val transform = Matrix().apply { setScale(factor, factor) }
+                    strokes.forEach { renderer.draw(targetCanvas, it, transform) }
+                    gallery.save(bitmap).getOrThrow()
+                } finally { bitmap.recycle() }
+            }.fold({ "Dibujo guardado en este dispositivo." }, { "No se pudo guardar el dibujo. Puedes reintentar." })
+        }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = { confirmSave = false }) { Text("Cancelar") } })
     Column(Modifier.heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if(challenge) "Reto creativo" else "Mi taller", style = MaterialTheme.typography.titleLarge,
@@ -254,6 +283,10 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             if(paused && !finished) Text("En pausa", Modifier.align(Alignment.Center), color = Color.Black)
         }
+        if (!challenge || finished) {
+            OutlinedButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { confirmSave = true }, modifier = Modifier.fillMaxWidth().testTag("art_save_drawing")) { Text("Guardar dibujo") }
+            galleryMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
         if(geometry || objects) {
             Button(enabled = strokes.isNotEmpty() && !recognizing && (!objects || objectSession != null), onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else if(objects) "Adivinar dibujo" else "Reconocer forma") }
             shapeFeedback?.let { Text(it) }
@@ -300,4 +333,29 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }, modifier = Modifier.fillMaxWidth()) { Text(if(passed && stage < 3) "Siguiente nivel" else if(challenge) "Nueva partida" else "Nueva creación") }
         }
     }
+}
+
+@Composable
+private fun SavedArtPanel(gallery: LocalArtGallery, onExit: () -> Unit) {
+    var saved by remember(gallery) { mutableStateOf(gallery.load()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf(false) }
+    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Mi dibujo guardado", style = MaterialTheme.typography.titleLarge)
+        val bitmap = saved.getOrNull()
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), contentDescription = "Tu dibujo guardado", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp))
+            OutlinedButton(onClick = { confirmDelete = true }) { Text("Eliminar dibujo") }
+        } else Text(if (saved.isFailure) "No pudimos leer el dibujo guardado." else "Todavía no has guardado un dibujo.")
+        if (deleteError) Text("No se pudo eliminar. Intenta nuevamente.", color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = onExit) { Text("Cerrar") }
+    }
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("¿Eliminar dibujo?") },
+        text = { Text("Se eliminará la imagen guardada en este perfil.") },
+        confirmButton = { TextButton(onClick = {
+            confirmDelete = false
+            deleteError = gallery.delete().isFailure
+            if (!deleteError) saved = gallery.load()
+        }) { Text("Eliminar") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
 }
