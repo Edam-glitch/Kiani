@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,18 +57,19 @@ import com.example.firebase.onGoogleSignInClicked
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onGuest: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingAutoSignIn by remember { mutableStateOf(true) }
+    var checkingAutoSignIn by remember { mutableStateOf(onGuest == null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
+        if (onGuest == null) attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = {
@@ -242,6 +244,16 @@ fun AuthScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+
+            if (onGuest != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(onClick = onGuest, enabled = !isLoading,
+                    shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("guest_enter")) {
+                    Text("Entrar como invitado")
+                }
+                Text("Sin registro · avance solo en este dispositivo", style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
             }
 
             Spacer(modifier = Modifier.height(18.dp))
