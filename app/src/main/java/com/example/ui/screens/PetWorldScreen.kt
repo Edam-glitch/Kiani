@@ -89,7 +89,6 @@ import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
 import com.example.ui.components.Arcade3DSection
-import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.MochiArtStudioSection
 import com.example.ui.components.rememberLightweightGraphics
 import com.example.ui.components.kianiAmbientMotionVisible
@@ -315,10 +314,7 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         com.example.ui.components.MochiHeistPreview(profileId = profile.userId)
                         Arcade3DSection(profileId = profile.userId)
-                        MochiArcadeSection(
-                            lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
-                            level = profile.level
-                        )
+                        com.example.ui.components.MochiGameGoals(balance = profile.eduCoins)
                         MochiArtStudioSection(
                             userId = profile.userId,
                             lastTopic = data.evaluations.filter {
