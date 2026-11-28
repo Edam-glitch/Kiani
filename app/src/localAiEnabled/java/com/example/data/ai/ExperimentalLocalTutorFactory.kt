@@ -1,6 +1,9 @@
 package com.example.data.ai
 
 import android.content.Context
+import android.app.ActivityManager
+import android.os.Build
+import android.os.Process
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.kiani.ai.api.KianiAiConfig
@@ -40,6 +43,15 @@ internal fun bundledLocalAiManifest(context: Context): String =
         bytes.toString("UTF-8")
     }
 
+internal fun currentInferenceMemory(context: Context): LocalInferenceBudget.Memory? = runCatching {
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    val info = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+    val mib = 1024L * 1024L
+    LocalInferenceBudget.Memory(info.totalMem / mib, info.availMem / mib,
+        maxOf(256L,info.threshold / mib),info.lowMemory,
+        Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it == "x86_64" })
+}.getOrNull()
+
 private class V4LocalTutor(private val context: Context, private val remoteConfigured: Boolean) : ExperimentalLocalTutor {
     private val modelsDir get() = File(context.filesDir, "kiani_models")
     private val catalog by lazy {
@@ -53,8 +65,17 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
         return file.isFile && file.length() > 1024L
     }
 
+    private fun eligibleModel(): ModelSpec? {
+        val memory = currentInferenceMemory(context) ?: return null
+        return catalog.asSequence().filter { spec ->
+            spec.role == ModelRole.CHAT_TUTOR && hasLocalFile(spec) &&
+                File(modelsDir,spec.fileName).length() == spec.exactSizeBytes &&
+                LocalInferenceBudget.allows(memory,spec.exactSizeBytes ?: 0L,spec.minTotalRamMb.toLong())
+        }.minByOrNull { it.exactSizeBytes ?: Long.MAX_VALUE }
+    }
+
     override fun shouldUseLocal(): Boolean {
-        if (!catalog.any { it.role == ModelRole.CHAT_TUTOR && hasLocalFile(it) && File(modelsDir, it.fileName).length() == it.exactSizeBytes }) return false
+        if (eligibleModel() == null) return false
         if (!remoteConfigured) return true
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
@@ -63,11 +84,10 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
 
     override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
         val result = localAiOperationLock.withLock {
-            val availableCatalog = catalog.filter { spec ->
-                spec.expectedSha256 != null && spec.exactSizeBytes != null &&
-                    hasLocalFile(spec) && File(modelsDir, spec.fileName).length() == spec.exactSizeBytes
-            }
-            require(availableCatalog.any { it.role == ModelRole.CHAT_TUTOR }) { "No hay modelos locales completos y verificados en el manifiesto." }
+            require(age >= 18) { "La inferencia experimental es para pruebas privadas de adultos." }
+            // Recheck after acquiring the process-wide lock, not only when choosing the route.
+            val selected = requireNotNull(eligibleModel()) { "El modelo no está disponible o no hay memoria suficiente. Libera memoria y vuelve a intentar." }
+            val availableCatalog = listOf(selected)
             // The module still verifies SHA-256 before loading; size alone is not authentication.
             val engine = KianiAiEngine(context, KianiAiConfig(forceOfflineOnly = true, customModelCatalog = availableCatalog))
             try {
