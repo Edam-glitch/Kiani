@@ -20,6 +20,22 @@ class LocalTutorConversationTest {
         assertTrue(solution.contains(exercise.feedback))
     }
 
+    @Test fun allPackagedLessonsSupportExamplesAndPracticeFollowUps() {
+        com.example.ui.components.OfflineLearningLibrary.cards.forEach { card ->
+            val lesson = requireNotNull(com.example.ui.components.OfflineLearningLibrary.open(card.id))
+            assertEquals(card.id,LocalCurriculumTutor.resolve(card.title)?.card?.id)
+            val history = listOf(card.title)
+            val q = lesson.questions.first()
+            assertTrue(LocalTutorConversation.answer("Dame un ejemplo",history)!!.contains(lesson.example))
+            val exercise = LocalTutorConversation.answer("Dame un ejercicio",history)!!
+            assertTrue(exercise.contains(q.prompt))
+            assertTrue(q.choices.all { exercise.contains(it) })
+            val solution = LocalTutorConversation.answer("Dame la respuesta",history+"Dame un ejercicio")!!
+            assertTrue(solution.contains(q.choices[q.correctIndex]))
+            assertTrue(solution.contains(q.explanation))
+        }
+    }
+
     @Test fun unknownRecentQuestionDoesNotReuseAnUnrelatedEarlierTopic() {
         assertTrue(LocalTutorConversation.answer("Dame un ejemplo",listOf("área del rectángulo","tema inexistente zeta"))!!.contains("De qué concepto"))
         assertNull(LocalTutorConversation.answer("tema inexistente zeta",emptyList()))
