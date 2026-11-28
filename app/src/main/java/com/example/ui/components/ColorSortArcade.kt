@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ColorSortArcade() {
+internal fun ColorSortArcade(onVictory: () -> Unit = {}) {
     var level by rememberSaveable { mutableIntStateOf(0) }
     val boardSaver = remember(level) {
         Saver<List<List<Int>>, String>(
@@ -89,6 +89,7 @@ internal fun ColorSortArcade() {
     }
     if(notice.isNotEmpty()) Text(notice, style = MaterialTheme.typography.bodySmall)
     if(solved) {
+        if (level == 2) LaunchedEffect(level) { onVictory() }
         Text(if(level == 2) "¡Taller completado!" else "¡Pigmentos organizados!", style = MaterialTheme.typography.titleLarge)
         if(level < 2) Button(onClick = { level++ }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente nivel") }
     }
