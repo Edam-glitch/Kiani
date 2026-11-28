@@ -52,6 +52,7 @@ jobs:
               failed=1
             fi
           done
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_city_economy_test.gd 2>&1 | tee "$RUNNER_TEMP/city-economy-test.log" || failed=1
           test "$failed" -eq 0
       - name: Retain smoke-test logs
         if: always()
