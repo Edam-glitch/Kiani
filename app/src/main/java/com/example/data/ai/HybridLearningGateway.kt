@@ -83,9 +83,9 @@ internal class HybridLearningGateway(
         tutorForStudent(system, history, question, null, null)
 
     internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
-        val localAnswer = LocalTutorAnswers.answer(question)
+        val localAnswer = LocalTutorAnswers.answer(question) ?: LocalTutorConversation.answer(question,history.filter { it.role == "user" }.map { it.text })
         if (localAnswer != null) emit(localAnswer)
-        else if (age != null && experimentalTutor?.shouldUseLocal() == true) {
+        else if (age != null && age >= 18 && experimentalTutor?.shouldUseLocal() == true) {
             emitAll(experimentalTutor.answer(age, subject, history, question))
         } else {
             val references = KianiKnowledgeBase.retrievalContext(question)
