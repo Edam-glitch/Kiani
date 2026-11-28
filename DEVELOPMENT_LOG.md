@@ -502,3 +502,8 @@ Repositorio: `Edam-glitch/Kiani`
 
 ### Ajustes de acceso y estabilidad
 - CI #389: 103/104 pruebas; Firestore #202 aprobado. XML de artefacto 15249614814 confirma fallo al localizar mochi_feed_accessible mediante contenedor seleccionado por .onLast(), viewport 198px. PetWorldScreen.kt mueve el control accesible antes de ilustración de 320dp y asigna pet_room_scroll a LazyColumn; KianiNavigationAndStateTest.kt usa contenedor exacto, índice 0 y visibilidad del botón. Conserva flujo de dos pasos y comprobación de una sola alimentación; arrastre requiere prueba real. Nuevo CI pendiente; causa definitiva no demostrada. Sin dependencia ni coste adicional.
+
+
+### Siete frentes — primer ciclo de trabajo paralelo por ramas
+- NarrationControl.kt añade pausa/reanudación por bloque con voz española local existente, no neuronal nueva; OfflineLessonReader.kt añade apoyo de concepto/ejemplo opcional y recomendación por respuestas sin notas ni penalización. No es sustituto definitivo de IA generativa, voz avanzada ni autorización de lanzamiento a menores. Pendiente audio focus, pruebas de ciclo de vida/rotación, licencia de modelo neuronal y backend autorizado.
+- Invitado CI Android #452 success, Firestore #217 success; después se incorpora reproducción del emote de cosecha desde colección general local (nuevo CI pendiente). Arte #451 compila pero 4/108 tests de navegación fallan NoSuchMethodError; falta aislar incompatibilidad exacta. Godot #40 identifica Ogg playback retenido de walking.ogg/ambience.ogg; se prepara transcodificación PCM y se conserva gate; colormap brick.glb aún pendiente. Economía ciudad/granja/tycoon 0 failures. No se han fusionado módulos ni entregado APK parcial. Gastos adicionales no contratados.
