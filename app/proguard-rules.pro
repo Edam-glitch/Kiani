@@ -19,3 +19,13 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Preserve persisted model field names across signed APK upgrades.
+-keep class com.example.data.model.StudentProfile { *; }
+-keep class com.example.data.model.VirtualPet { *; }
+-keep class com.example.data.model.LearningTopic { *; }
+-keep class com.example.data.model.EvaluationRecord { *; }
+-keep class com.example.data.model.CoinTransaction { *; }
+-keep class com.example.data.model.InventoryItem { *; }
+-keep class com.example.data.model.TutorMessage { *; }
+-keep class com.example.data.preferences.LocalProgressSnapshot { *; }
