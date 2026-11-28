@@ -471,6 +471,7 @@ private fun AuthenticatedMentiApp(
                 onAdvanceMinigameRound = { won -> viewModel.advanceMinigameRound(won) },
                 onCloseMinigame = { viewModel.clearMinigame() },
                 onCareForPet = { action, item -> viewModel.careForPet(action, item) },
+                onRenamePet = { name -> viewModel.renamePet(name) },
                 onBuyShopItem = { item -> viewModel.buyShopItem(item) },
                 onEquipItem = { item -> viewModel.equipItem(item) },
                 onSetThemeMode = { mode -> scope.launch { a11yPrefs.setThemeMode(mode) } },
@@ -632,7 +633,8 @@ internal fun KianiMainShell(
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
     onRetrySync: () -> Unit = {},
-    onResetAccessibility: (() -> Unit)? = null
+    onResetAccessibility: (() -> Unit)? = null,
+    onRenamePet: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
@@ -705,7 +707,8 @@ internal fun KianiMainShell(
                         onBuyItem = onBuyShopItem,
                         onEquipItem = onEquipItem,
                         onLaunchMinigame = onStartMinigame,
-                        onBack = { navigateToTab(petReturnRoute) }
+                        onBack = { navigateToTab(petReturnRoute) },
+                        onRename = onRenamePet
                     )
                 }
 
