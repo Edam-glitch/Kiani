@@ -13,6 +13,7 @@ class ArcadeActivity : GodotActivity() {
         pack = when (intent.getStringExtra("game")) {
             "obby" -> "arcade/obby.pck"
             "racing" -> "arcade/racing.pck"
+            "robot-arena" -> "arcade/robot-arena.pck"
             "city" -> "arcade/city.pck"
             "farm" -> "arcade/farm.pck"
             "tycoon" -> "arcade/tycoon.pck"
