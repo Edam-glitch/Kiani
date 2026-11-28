@@ -83,6 +83,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.ui.platform.LocalContext
 import com.example.ui.components.MochiAudio
+import com.example.ui.components.MochiCareMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -345,7 +346,7 @@ private fun PetStageHeroCard(
     }
     LaunchedEffect(activeObject) {
         if (activeObject.isNotEmpty()) {
-            delay(if (activeObject == "bathe") 4200L else if (activeObject == "touch") 650L else 3000L)
+            delay(MochiCareMotion.duration(activeObject).coerceAtLeast(1).toLong())
             activeObject = ""
         }
     }
@@ -400,7 +401,6 @@ private fun PetStageHeroCard(
                 val sceneH = maxHeight
                 val density = LocalDensity.current
                 val avatarSize = minOf(124.dp, sceneW * .42f)
-                val idleX = .5f
                 val idleY = .76f
                 val targetX = when(activeObject) {
                     "hug" -> .205f
@@ -572,10 +572,10 @@ private fun PetStageHeroCard(
                         .offset(x = sceneW * petX - petSize / 2, y = sceneH * petY - petSize / 2)
                         .size(petSize)
                         .rotate(tilt + if (activeObject == "play_park") breeze * 12f * objectMotion else 0f)
-                        .clickable(enabled = activeObject.isEmpty()) { beginAction("touch") }
                         .testTag("mochi_interactive_avatar")
                 ) {
-                    PetAvatarView(pet = pet, size = petSize)
+                    PetAvatarView(pet = pet, size = petSize, sceneAction = activeObject,
+                        onSceneTap = if (activeObject.isEmpty()) ({ beginAction("touch") }) else null)
                 }
                 if (activeObject == "bathe" || room == PetRoom.BANO) {
                     Canvas(Modifier.fillMaxSize()) {
@@ -595,18 +595,6 @@ private fun PetStageHeroCard(
                         .size(width = sceneW*.60f, height = sceneH*.16f)
                         .clickable { beginAction("bathe") }.testTag("mochi_tub"))
                 }
-                if (activeObject == "train_gym") {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val w = size.width; val h = size.height
-                        val y = h*(.70f-breeze*.12f)
-                        val dark = Color(0xFF55536D)
-                        drawLine(dark, Offset(w*.25f,y), Offset(w*.75f,y), w*.024f)
-                        for(x in listOf(.25f,.75f)) {
-                            drawRoundRect(dark,Offset(w*x-w*.035f,y-h*.06f),Size(w*.07f,h*.12f),CornerRadius(w*.012f))
-                            drawRoundRect(Color(0xFF9384CE),Offset(w*x-w*.02f,y-h*.045f),Size(w*.04f,h*.09f),CornerRadius(w*.008f))
-                        }
-                    }
-                }
                 if (activeObject == "feed_free") {
                     Text("Ñam! ✨", color = Color(0xFF824C24), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.offset(x = sceneW*.38f, y = sceneH*.36f))
@@ -616,6 +604,16 @@ private fun PetStageHeroCard(
                         modifier = Modifier.offset(x = sceneW*.64f, y = sceneH*.30f))
                 }
 
+                if (room == PetRoom.CASA || room == PetRoom.HABITACION) {
+                    if (activeObject.isEmpty()) {
+                        Box(Modifier.offset(x = sceneW*.05f, y = sceneH*.43f)
+                            .size(width = sceneW*.31f, height = sceneH*.28f)
+                            .clickable(onClickLabel = "Sentarse en el sofá") { beginAction("hug") })
+                        Box(Modifier.offset(x = sceneW*.69f, y = sceneH*.43f)
+                            .size(width = sceneW*.25f, height = sceneH*.30f)
+                            .clickable(onClickLabel = "Acostarse en la cama") { beginAction("sleep") })
+                    }
+                }
                 val objects = when(room) {
                     PetRoom.CASA -> listOf("Sofá" to "hug", "Cama" to "sleep")
                     PetRoom.BANO -> listOf("Entrar a la tina" to "bathe")
@@ -650,8 +648,8 @@ private fun PetStageHeroCard(
                         val startX = sceneW*.14f
                         val startY = sceneH*.77f
                         val startPx = with(density) { Offset(startX.toPx(), startY.toPx()) }
-                        val mouthPx = with(density) { Offset((sceneW*.5f).toPx(), (sceneH*.79f).toPx()) }
-                        val radiusPx = with(density) { 48.dp.toPx() }
+                        val mouthPx = with(density) { Offset((sceneW*.5f).toPx(), (sceneH*.76f + avatarSize*.09f).toPx()) }
+                        val radiusPx = with(density) { (avatarSize*.28f).toPx() }
                         Surface(
                             shape = CircleShape,
                             color = Color(0xFFFFF5DA),
