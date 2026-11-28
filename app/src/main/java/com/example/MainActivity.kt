@@ -74,6 +74,9 @@ import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
+import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.GuestProgressStore
+import com.example.ui.screens.GuestHomeScreen
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.SessionRecoveryStore
@@ -145,6 +148,27 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
+            val guestStore = remember { GuestProgressStore(applicationContext) }
+            val initialGuest = remember { guestStore.load() }
+            var guest by remember { mutableStateOf(initialGuest.getOrElse { GuestProgress() }) }
+            var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local. Puedes restablecerlo desde el espacio de invitado." else null) }
+            fun saveGuest(next: GuestProgress) {
+                if (guestStore.save(next).isSuccess) {
+                    guest = next
+                    guestError = null
+                } else guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
+            }
+            if (guest.active) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(Modifier.fillMaxSize()) {
+                        GuestHomeScreen(progress = guest, onChange = ::saveGuest,
+                            onExit = { saveGuest(guest.copy(active = false)) },
+                            onReset = { saveGuest(GuestProgress(active = true)) },
+                            error = guestError)
+                    }
+                }
+                return@setContent
+            }
             // A CI APK may compile without google-services.json. Never crash or simulate login.
             val firebaseConfigured = remember {
                 FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
@@ -153,7 +177,13 @@ class MainActivity : ComponentActivity() {
                 MentiTheme(accessibility = accessibility) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text("Kiani necesita la configuración de Firebase para conectar tu cuenta. Esta versión todavía no permite iniciar sesión.", textAlign = TextAlign.Center)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("La conexión de cuentas Google no está disponible en esta versión.", textAlign = TextAlign.Center)
+                                Button(onClick = { saveGuest(guest.copy(active = true)) }, modifier = Modifier.testTag("guest_enter")) {
+                                    Text("Entrar como invitado")
+                                }
+                                guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            }
                         }
                     }
                 }
@@ -170,7 +200,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val user = currentUser
                     if (user == null) {
-                        AuthScreen(onAuthSuccess = {})
+                        Column(Modifier.fillMaxSize()) {
+                            guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            AuthScreen(onAuthSuccess = {}, onGuest = { saveGuest(guest.copy(active = true)) })
+                        }
                     } else {
                         key(user.uid) {
                             AuthenticatedMentiApp(
