@@ -6,10 +6,14 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import kotlin.math.*
 import kotlin.random.Random
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 object MochiAudio {
-    private val executor = Executors.newSingleThreadExecutor()
+    // Keep at most two waiting effects; stale taps should not play seconds later.
+    private val executor = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue<Runnable>(2), ThreadPoolExecutor.DiscardOldestPolicy())
     private fun prefs(context: Context) = context.getSharedPreferences("mochi_audio", Context.MODE_PRIVATE)
     fun volume(context: Context) = prefs(context).getFloat("volume", .55f)
     fun muted(context: Context) = prefs(context).getBoolean("muted", true)
@@ -18,10 +22,12 @@ object MochiAudio {
     fun preload(context: Context) = MochiSampleAudio.preload(context)
     fun play(context: Context, event: String) {
         val app = context.applicationContext
-        if (muted(app) || volume(app) <= 0f) return
-        if (MochiSampleAudio.play(app, event, volume(app))) return
+        val requestedVolume = volume(app)
+        if (muted(app) || requestedVolume <= 0f) return
+        if (MochiSampleAudio.play(app, event, requestedVolume)) return
         executor.execute {
-            if (muted(app)) return@execute
+            val gain = volume(app)
+            if (muted(app) || gain <= 0f) return@execute
             val notes = when(event) {
                 "pet" -> listOf(650f,920f,710f)
                 "gift" -> listOf(540f,850f,1100f)
@@ -46,7 +52,7 @@ object MochiAudio {
                     val envelope = sin(PI*t).pow(1.4)
                     phase += 2*PI*note*variation*(.82+.30*sin(PI*t))/rate
                     val sample = sin(phase)+.18*sin(phase*2)+.07*sin(phase*3)
-                    pcm[index*(length+350)+i]=(sample*envelope*volume(app)*8500).toInt().toShort()
+                    pcm[index*(length+350)+i]=(sample*envelope*gain*8500).toInt().toShort()
                 }
             }
             var track: AudioTrack? = null
@@ -57,7 +63,7 @@ object MochiAudio {
                 track.write(pcm,0,pcm.size)
                 track.play()
                 Thread.sleep(pcm.size*1000L/rate+40)
-            } catch (_: Exception) {} finally { track?.release() }
+            } catch (_: Exception) {} finally { runCatching { track?.release() } }
         }
     }
 }
