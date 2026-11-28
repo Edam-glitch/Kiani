@@ -17,8 +17,13 @@ import kotlinx.coroutines.tasks.await
 internal class LocalAccountBackupRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth,
-    private val scope: LocalProfileScope.Google
+    private val scope: LocalProfileScope.Google,
+    private val section: Section = Section.PROGRESS
 ) {
+    enum class Section(val documentId: String, val maxBytes: Int) {
+        PROGRESS("progress", 512 * 1024), KNOWLEDGE("knowledge", 64 * 1024)
+    }
+
     internal data class VersionedBackup(val revision: Long, val snapshot: LocalAccountSnapshot)
 
     private fun requireOwner() {
@@ -26,7 +31,7 @@ internal class LocalAccountBackupRepository(
     }
 
     private fun ref() = db.collection("users").document(scope.uid)
-        .collection("local_backups").document("progress")
+        .collection("local_backups").document(section.documentId)
 
     /** Server-only read: absence from a cache is not proof that no backup exists. */
     suspend fun read(): VersionedBackup? {
@@ -38,17 +43,17 @@ internal class LocalAccountBackupRepository(
         val revision = requireNotNull(doc.getLong("revision"))
         require(revision in 1L..MAX_REVISION)
         val bytes = requireNotNull(doc.getBlob("payload")).toBytes()
-        require(bytes.size in 1..MAX_BYTES)
+        require(bytes.size in 1..section.maxBytes)
         val snapshot = LocalAccountSnapshot(scope.knowledgeNamespace, bytes.toString(Charsets.UTF_8),
             requireNotNull(doc.getString("checksum")))
-        snapshot.verifiedBytes(scope.knowledgeNamespace,MAX_BYTES)
+        snapshot.verifiedBytes(scope.knowledgeNamespace,section.maxBytes)
         return VersionedBackup(revision,snapshot)
     }
 
     /** Null expected revision means create only; never silently overwrite an existing copy. */
     suspend fun upload(snapshot: LocalAccountSnapshot, expectedRevision: Long?): Long {
         requireOwner()
-        val bytes = snapshot.verifiedBytes(scope.knowledgeNamespace,MAX_BYTES)
+        val bytes = snapshot.verifiedBytes(scope.knowledgeNamespace,section.maxBytes)
         require(expectedRevision == null || expectedRevision in 1L until MAX_REVISION)
         val reference = ref()
         val revision = db.runTransaction { tx ->
