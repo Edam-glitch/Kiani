@@ -88,6 +88,7 @@ import com.example.ui.components.KoinsWalletDialog
 import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
+import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -293,10 +294,13 @@ fun PetWorldScreen(
                         onSelectCategory = { selectedShopFilter = it },
                         onBuy = onBuyItem
                     )
-                    PetRoom.SALA_JUEGOS -> SalaJuegosRoomSection(
-                        topics = data.topics,
-                        onLaunchMinigame = onLaunchMinigame
-                    )
+                    PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        MochiArcadeSection(
+                            lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
+                            level = profile.level
+                        )
+                        SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
+                    }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         HabitacionRoomSection(pet = pet, inventory = data.inventory, onEquip = onEquipItem)
                         MochiWardrobeGallery(pet = pet)
