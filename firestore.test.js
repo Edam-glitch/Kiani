@@ -673,6 +673,20 @@ test("Local backup is Google-owner only, bounded and revisioned; does not write 
   await assertFails(ref(alice).set(payload(3)));
   await assertFails(ref(alice).set({ ...payload(2), eduCoins: 5000 }));
   await assertSucceeds(ref(alice).set(payload(2)));
+  const section = (db, id) => db.collection("users").doc(ALICE_UID).collection("local_backups").doc(id);
+  for (const id of ["knowledge","art","goals","memory","pattern","logic","color_sort","expedition"]) {
+    await assertSucceeds(section(alice,id).set(payload()));
+    await assertFails(section(bob,id).get());
+    await assertFails(section(alice,id).set(payload(3)));
+    await assertSucceeds(section(alice,id).set(payload(2)));
+  }
+  for (const [id,limit] of [["knowledge",65536],["goals",1024],["logic",8192],["art",524288]]) {
+    await assertFails(section(alice,id).set({
+      ...payload(3), payload: firebase.firestore.Blob.fromUint8Array(new Uint8Array(limit+1)),
+    }));
+  }
+  await assertFails(section(alice,"unknown").set(payload()));
+
   const ledger = await assertSucceeds(alice.collection("users").doc(ALICE_UID).collection("transactions").get());
   if (!ledger.empty) throw new Error("Backup must not create ledger entries");
   await assertFails(ref(bob).delete());
