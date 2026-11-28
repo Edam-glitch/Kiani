@@ -208,6 +208,8 @@ fun PetAvatarView(
     val happy = (pet?.happiness ?: 80L) >= 65L
     val body = MochiPalette.body(pet?.equippedSkin)
     val studioPreview = previewEmoteId != null
+    val lightweight = rememberLightweightGraphics()
+    val ambientMotion = animateFloat && !lightweight
     val sceneControlled = sceneAction != null
     val sceneTime = remember { Animatable(0f) }
     LaunchedEffect(sceneAction, animateFloat) {
@@ -218,7 +220,7 @@ fun PetAvatarView(
         }
     }
     // Emote frames must be repeatable: no breathing offset while scrubbing or replaying.
-    val phase = if (animateFloat && !studioPreview) {
+    val phase = if (ambientMotion && !studioPreview) {
         val transition = rememberInfiniteTransition(label = "mochi")
         val value by transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
@@ -287,10 +289,10 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, previewEmoteId, sceneAction) {
+    LaunchedEffect(ambientMotion, sleepy, delighted, previewEmoteId, sceneAction) {
         blink.snapTo(0f)
         // Playback and scrubbing must use only keyed expression tracks, not random blinks.
-        if (!animateFloat || sleepy || delighted || previewEmoteId != null || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
+        if (!ambientMotion || sleepy || delighted || previewEmoteId != null || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(2400, 5200))
             blink.animateTo(1f, tween(100))
@@ -302,7 +304,7 @@ fun PetAvatarView(
             }
         }
     }
-    LaunchedEffect(animateFloat, sleepy, delighted, careActivity != "idle", previewActive, previewEmoteId, sceneAction) {
+    LaunchedEffect(ambientMotion, sleepy, delighted, careActivity != "idle", previewActive, previewEmoteId, sceneAction) {
         glance.snapTo(0f)
         wiggle.snapTo(0f)
         pout.snapTo(0f)
@@ -311,7 +313,7 @@ fun PetAvatarView(
         compression.snapTo(0f)
         idleActivity = "idle"
         idleExpression.snapTo(0f)
-        if (!animateFloat || sleepy || delighted || careActivity != "idle" || previewEmoteId != null || previewActive || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
+        if (!ambientMotion || sleepy || delighted || careActivity != "idle" || previewEmoteId != null || previewActive || !sceneAction.isNullOrEmpty()) return@LaunchedEffect
         while (true) {
             delay(Random.nextLong(3500, 8000))
             when (Random.nextInt(10)) {
