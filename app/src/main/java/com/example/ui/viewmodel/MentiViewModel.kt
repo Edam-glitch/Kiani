@@ -683,6 +683,7 @@ class MentiViewModel(
     }
 
     fun beginLessonActivities() {
+        aiRepository.clearPreparedLesson()
         _lessonState.update { it.copy(showingIntro = false) }
     }
 
