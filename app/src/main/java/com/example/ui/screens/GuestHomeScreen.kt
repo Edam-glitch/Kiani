@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.PetStage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.GuestProgress
+import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
 import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.OfflineLearningLibrary
@@ -91,7 +92,7 @@ internal fun GuestHomeScreen(
                         }
                     }
                 } else if (tab == "knowledge") {
-                    KnowledgeLibraryPanel()
+                    KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
                 } else if (tab == "profile") {
@@ -184,7 +185,7 @@ internal fun GuestHomeScreen(
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán el perfil, historial del tutor, clases, prácticas, Koins, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
