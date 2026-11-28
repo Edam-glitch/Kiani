@@ -134,16 +134,24 @@ internal object LocalMochiActions {
         return p.copy(mochi = LocalMochiState.fromPet(next))
     }
 
-    fun buy(p: GuestProgress, id: String): GuestProgress {
-        val item = ShopCatalog.byId(id) ?: return p
+    /** Same purchase validation used by the cloud shop; expose an explicit rejection to the UI. */
+    fun purchaseFailure(p: GuestProgress, id: String): String? {
+        val item = ShopCatalog.byId(id) ?: return "Artículo no disponible."
+        if (!p.mochi.hatched) return "Necesitas una mascota activa."
+        if (GuestCosmetics.byId(id) == null && id !in consumables && id !in permanent) return "Artículo no disponible."
         val owned = inventory(p).firstOrNull { it.catalogId == id }?.quantity ?: 0L
-        if (EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned) != null) return p
-        if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
-        if (id !in consumables && id !in permanent) return p
-        val count = p.petPurchases[id] ?: 0
+        EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned)?.let { return it }
         val protectors = (p.petPurchases[STREAK_PROTECTOR] ?: 0) - (p.petConsumed[STREAK_PROTECTOR] ?: 0)
-        if (EduCoinLedgerGuard.validateBenefitCapacity(id,p.hintsRemaining.toLong(),p.multiplierRemaining.toLong(),protectors.toLong()) != null) return p
-        if (count >= 10000) return p
+        EduCoinLedgerGuard.validateBenefitCapacity(id,p.hintsRemaining.toLong(),p.multiplierRemaining.toLong(),protectors.toLong())?.let { return it }
+        if ((p.petPurchases[id] ?: 0) >= 10000) return "Alcanzaste el límite de compras de este artículo."
+        return null
+    }
+
+    fun buy(p: GuestProgress, id: String): GuestProgress {
+        if (purchaseFailure(p,id) != null) return p
+        val item = requireNotNull(ShopCatalog.byId(id))
+        if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
+        val count = p.petPurchases[id] ?: 0
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
             petPurchaseCosts = p.petPurchaseCosts + (id to (p.purchaseCost(id) + item.price.toInt())),
             happiness = when(id) { "ampliacion_vivienda" -> 100; "ventaja_animacion_mascota" -> (p.happiness + 15).coerceAtMost(100); else -> p.happiness },
