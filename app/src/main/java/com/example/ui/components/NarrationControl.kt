@@ -1,0 +1,209 @@
+package com.example.ui.components
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.Locale
+
+internal object NarrationPolicy {
+    fun rank(voice: Voice): Int {
+        if (voice.locale.language != "es" || voice.isNetworkConnectionRequired ||
+            voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) return -1
+        val region = when (voice.locale.country) {
+            "CO" -> 30
+            "MX", "US", "AR", "CL", "PE", "419" -> 20
+            else -> 0
+        }
+        return voice.quality * 100 + region
+    }
+
+    fun chunks(text: String, limit: Int): List<String> {
+        require(limit >= 64)
+        val result = mutableListOf<String>()
+        var remaining = text.trim()
+        while (remaining.length > limit) {
+            var cut = remaining.lastIndexOfAny(charArrayOf('.', '!', '?', '\n'), limit - 1) + 1
+            if (cut < limit / 2) cut = remaining.lastIndexOf(' ', limit - 1)
+            if (cut <= 0) cut = limit
+            if (cut < remaining.length && Character.isHighSurrogate(remaining[cut-1])) cut--
+            result.add(remaining.substring(0, cut).trim())
+            remaining = remaining.substring(cut).trimStart()
+        }
+        if (remaining.isNotBlank()) result.add(remaining)
+        return result.filter { it.isNotBlank() }
+    }
+}
+
+private class NarrationSession(private val context: Context) {
+    private val main = Handler(Looper.getMainLooper())
+    private var engine: TextToSpeech? = null
+    private var ready = false
+    private var closed = false
+    private var request = 0L
+    private var pending: Pair<String, Float>? = null
+    private var finalId = ""
+    var preparing by mutableStateOf(false)
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    fun play(text: String, speed: Float) {
+        if (closed || text.isBlank()) return
+        stop()
+        message = null
+        pending = text to speed
+        if (ready) startPending()
+        else {
+            preparing = true
+            engine = TextToSpeech(context) { status -> main.post {
+                if (!closed && preparing) initialized(status)
+            } }
+        }
+    }
+
+    private fun initialized(status: Int) {
+        val tts = engine
+        if (status != TextToSpeech.SUCCESS || tts == null) {
+            unavailable(); return
+        }
+        val voice = runCatching {
+            tts.voices.orEmpty().filter { NarrationPolicy.rank(it) >= 0 }.maxByOrNull(NarrationPolicy::rank)
+        }.getOrNull()
+        if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
+            unavailable(); return
+        }
+        tts.setAudioAttributes(AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) { main.post {
+                if (!closed && utteranceId == finalId) { playing = false; finalId = "" }
+            } }
+            @Deprecated("Required by Android TTS")
+            override fun onError(utteranceId: String?) { main.post {
+                if (!closed && utteranceId?.startsWith("kiani-$request-") == true) {
+                    stop(); message = "No se pudo reproducir la narración."
+                }
+            } }
+        })
+        ready = true
+        preparing = false
+        startPending()
+    }
+
+    private fun startPending() {
+        val (text, speed) = pending ?: return
+        pending = null
+        val tts = engine ?: return
+        val chunks = NarrationPolicy.chunks(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
+        if (chunks.isEmpty()) return
+        tts.setSpeechRate(speed)
+        tts.setPitch(1f)
+        val id = ++request
+        finalId = "kiani-$id-${chunks.lastIndex}"
+        playing = true
+        for ((index, chunk) in chunks.withIndex()) {
+            val status = tts.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                Bundle(), "kiani-$id-$index")
+            if (status != TextToSpeech.SUCCESS) {
+                stop(); message = "No se pudo reproducir la narración."; break
+            }
+        }
+    }
+
+    private fun unavailable() {
+        engine?.shutdown()
+        engine = null
+        ready = false
+        preparing = false
+        pending = null
+        message = "No hay una voz española sin conexión instalada. Puedes descargar una en los ajustes de voz de Android."
+    }
+
+    fun stop() {
+        request++
+        pending = null
+        finalId = ""
+        playing = false
+        if (preparing) {
+            engine?.shutdown()
+            engine = null
+            ready = false
+        } else engine?.stop()
+        preparing = false
+    }
+
+    fun close() {
+        closed = true
+        stop()
+        engine?.shutdown()
+        engine = null
+        ready = false
+    }
+}
+
+/** On-demand local speech. Never sends hidden answer keys, and never autoplays. */
+@Composable
+internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label: String = "Escuchar") {
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val session = remember(context) { NarrationSession(context) }
+    var speed by rememberSaveable { mutableStateOf(.95f) }
+    DisposableEffect(session, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) session.stop()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); session.close() }
+    }
+    LaunchedEffect(text) { session.stop() }
+    if (text.isBlank()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(
+                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed) },
+                modifier = Modifier.testTag("narration_control")
+            ) {
+                if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(if (session.playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp, contentDescription = null,
+                    modifier = Modifier.size(20.dp))
+                Text(if (session.playing || session.preparing) "  Detener" else "  $label")
+            }
+            FilterChip(selected = false, enabled = !session.playing && !session.preparing, onClick = {
+                speed = when(speed) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
+            }, label = { Text(when(speed) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
+        }
+        session.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
