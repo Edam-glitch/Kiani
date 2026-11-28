@@ -5,11 +5,13 @@ internal object MochiArcade {
     enum class Game(val title: String, val description: String, val unlockText: String) {
         MEMORY("Parejas de Mochi", "Encuentra las parejas y ejercita tu memoria.", "Disponible desde el inicio"),
         PATTERN("Laboratorio de patrones", "Descubre la regla de cada secuencia.", "3 clases completadas o nivel 3"),
-        LOGIC("Misión ingenio", "Resuelve pequeñas situaciones con lógica.", "8 clases completadas o nivel 5")
+        LOGIC("Misión ingenio", "Resuelve pequeñas situaciones con lógica.", "8 clases completadas o nivel 5"),
+        COLOR_SORT("Taller cromático", "Clasifica pigmentos y completa los tubos de color.", "2 clases completadas o nivel 2")
     }
 
     fun unlocked(game: Game, lessons: Long, level: Long): Boolean = when (game) {
         Game.MEMORY -> true
+        Game.COLOR_SORT -> lessons >= 2 || level >= 2
         Game.PATTERN -> lessons >= 3 || level >= 3
         Game.LOGIC -> lessons >= 8 || level >= 5
     }
@@ -26,7 +28,7 @@ internal object MochiArcade {
             Challenge("Hay cuatro mesas. En cada una caben tres personas. Llegan diez personas. ¿Cuántas sillas quedan libres?", listOf("2", "3", "4"), 0, "Hay doce lugares y se ocupan diez."),
             Challenge("Ana llega antes que Luis. Luis llega antes que Sol. ¿Quién llega al final?", listOf("Ana", "Luis", "Sol"), 2, "El orden es Ana, Luis, Sol.")
         )
-        Game.MEMORY -> emptyList()
+        Game.MEMORY, Game.COLOR_SORT -> emptyList()
     }
 
     fun deck(): List<Int> = (0..5).flatMap { listOf(it, it) }.shuffled()
