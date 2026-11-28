@@ -121,6 +121,7 @@ private fun GuestDestination(
             } },
             onLaunchMinigame = {}, onBack = { navigate(ROUTE_HOME) },
             guestStorage = true,
+            onRename = { name -> onChange { it.copy(mochi = it.mochi.copy(name = name)) } },
             availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
             extraRoomContent = {
                 GuestFarmSection(progress, progress.mochi.toPet(progress), onChange)
