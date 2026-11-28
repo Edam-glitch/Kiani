@@ -17,6 +17,7 @@ var harvested_kinds: Array[int] = []
 var restored_soil: bool = false
 const REWARD_ID = "farm_harvest_dance_v1"
 const BOOST_COST_KOINS = 15
+const WATER_BOOST_COST_KOINS = 10
 var plots: Dictionary = {}
 
 func plant(tile: Vector2i, crop: int) -> String:
@@ -102,6 +103,16 @@ func apply_authorized_growth(tile: Vector2i) -> bool:
 	var p: Dictionary = plots[tile]
 	p.growth = mini(p.growth + 1, CROPS[p.crop].days)
 	p.wet = false
+	return true
+
+func can_refill_water() -> bool:
+	return water < WATER_PER_DAY
+
+# Only called by host after a committed purchase grant.
+func apply_authorized_water() -> bool:
+	if not can_refill_water():
+		return false
+	water = mini(WATER_PER_DAY, water + 8)
 	return true
 
 func report() -> String:
