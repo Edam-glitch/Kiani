@@ -43,24 +43,27 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun MochiArtStudioSection(lastTopic: String?, userId: String) {
     var mode by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val objectsAvailable = remember(context) { QuickDrawRecognizer.available(context) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Estudio de arte", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Convierte lo que aprendiste en una ilustración. Dibuja gratis con el dedo o un lápiz.")
         Button(onClick = { mode = "free" }, modifier = Modifier.fillMaxWidth()) { Text("Dibujo libre") }
+        if (objectsAvailable) OutlinedButton(onClick = { mode = "objects" }, modifier = Modifier.fillMaxWidth()) { Text("Adivina mi dibujo") }
         OutlinedButton(onClick = { mode = "geometry" }, modifier = Modifier.fillMaxWidth()) { Text("Laboratorio de formas") }
         OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Competir contra mi tiempo") }
     }
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
-                ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", onExit = { mode = null })
+                ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", onExit = { mode = null })
             }
         }
     }
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
     val prefs = remember(context, userId) {
@@ -122,7 +125,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     val renderer = remember { CanvasStrokeRenderer.create() }
     val identity = remember { Matrix() }
     LaunchedEffect(round, recognizeRequest) {
-        if (!geometry || recognizeRequest == 0) return@LaunchedEffect
+        if ((!geometry && !objects) || recognizeRequest == 0) return@LaunchedEffect
         recognizing = true
         try {
             val size = canvasSize
@@ -144,6 +147,11 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             val mask = BooleanArray(pixels.size) { i ->
                 val p = pixels[i]
                 minOf(android.graphics.Color.red(p), android.graphics.Color.green(p), android.graphics.Color.blue(p)) < 220
+            }
+            if (objects) {
+                val guess = withContext(Dispatchers.Default) { QuickDrawRecognizer.guess(context, mask, 96, 96) }
+                shapeFeedback = guess?.let { "Tu dibujo me recuerda a: $it. ¿Era lo que querías representar?" } ?: "No reconozco el objeto con suficiente seguridad. Puedes añadir detalles o intentar otro dibujo."
+                return@LaunchedEffect
             }
             val found = withContext(Dispatchers.Default) { ArtShapeRecognizer.recognize(mask, 96, 96) }
             shapeFeedback = when {
@@ -176,7 +184,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onExit) { Text("Salir") }
         }
-        Text(if(geometry) "Dibuja: ${target.title}. ${target.hint}" else prompt, style = MaterialTheme.typography.bodyMedium)
+        Text(if(objects) "Dibuja un objeto cotidiano y deja que Mochi intente reconocerlo." else if(geometry) "Dibuja: ${target.title}. ${target.hint}" else prompt, style = MaterialTheme.typography.bodyMedium)
         if(challenge) {
             Text("Nivel ${stage+1} · Retos superados $completed · $remaining s", style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(progress = { remaining.toFloat() / secondsAllowed }, modifier = Modifier.fillMaxWidth())
@@ -196,8 +204,8 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { thick = !thick }) { Text(if(thick) "Grueso" else "Fino") }
-                TextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = strokes.dropLast(1); shapeFeedback = null }) { Text("Deshacer") }
-                TextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = emptyList(); shapeFeedback = null }) { Text("Borrar") }
+                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { strokes = strokes.dropLast(1); shapeFeedback = null }) { Text("Deshacer") }
+                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { strokes = emptyList(); shapeFeedback = null }) { Text("Borrar") }
             }
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 260.dp).height(230.dp)
@@ -219,11 +227,11 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             if(paused && !finished) Text("En pausa", Modifier.align(Alignment.Center), color = Color.Black)
         }
-        if(geometry) {
-            Button(enabled = strokes.isNotEmpty() && !recognizing, onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else "Reconocer forma") }
+        if(geometry || objects) {
+            Button(enabled = strokes.isNotEmpty() && !recognizing, onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else if(objects) "Adivinar dibujo" else "Reconocer forma") }
             shapeFeedback?.let { Text(it) }
-            Text("Reconocimiento local de cuatro figuras. No califica tu talento ni tu aprendizaje.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !recognizing, onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente figura") }
+            Text(if(objects) "Modelo local de bocetos; puede equivocarse y no interpreta escenas completas. No califica tu talento." else "Reconocimiento local de cuatro figuras. No califica tu talento ni tu aprendizaje.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !recognizing, onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text(if(objects) "Nuevo dibujo" else "Siguiente figura") }
         } else if(!finished) {
             if(strokes.size >= 120) Text("Lienzo lleno. Deshaz un trazo o finaliza.")
             Button(enabled = started && strokes.isNotEmpty(), onClick = { submittedTime = if(challenge) activeTime() else 0L; resumedAtMs = null; finished = true }, modifier = Modifier.fillMaxWidth()) {
