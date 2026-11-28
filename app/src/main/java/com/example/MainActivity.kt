@@ -554,7 +554,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_TUTOR && tab.route == ROUTE_PROGRESS)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -583,7 +583,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_TUTOR && tab.route == ROUTE_PROGRESS)
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
