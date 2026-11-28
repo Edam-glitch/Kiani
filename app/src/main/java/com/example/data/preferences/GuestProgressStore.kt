@@ -103,11 +103,11 @@ internal data class GuestProgress(
         if (reviewing && id !in completed) return this
         if (day !in 0..100000 || total !in 1..lesson.questions.size || correct !in 0..total ||
             (!reviewing && total != lesson.questions.size)) return this
-        val evidence = LocalLessonEvidence.record(lessonEvidence[id],lesson.questions.size,correct,total,assisted,day)
+        val evidence = LocalLessonEvidence.record(lessonEvidence[id],lesson.questions.size,correct,total,assisted || reviewing,day)
         val first = id !in completed
         var next = copy(lessonEvidence = lessonEvidence + (id to evidence))
         if (!reviewing) next = next.complete(id)
-        if (!assisted && correct == total) {
+        if (LocalLessonEvidence.qualifiesForIndependentMission(lesson.questions.size,correct,total,assisted,reviewing)) {
             next = next.earnDaily(if (first && !reviewing) LocalDailyKoins.LESSON else LocalDailyKoins.REVIEW,day)
         }
         return next
