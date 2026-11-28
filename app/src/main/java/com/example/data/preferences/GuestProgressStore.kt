@@ -351,6 +351,15 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         LocalAccountSnapshot.create(scope.knowledgeNamespace, payload, maxBytes)
     } }
 
+    /** New account only, after the caller verifies no legacy profile or backup exists. */
+    fun initializeAccount(): Result<GuestProgress> = synchronized(lock) { runCatching {
+        require(scope is LocalProfileScope.Google)
+        require(!hasSavedFile()) { "La cuenta ya tiene progreso local." }
+        val fresh = GuestProgress(mochi = LocalMochiState(hatched = false))
+        write(fresh).getOrThrow()
+        fresh
+    } }
+
     /** Current content fingerprint for an explicit compare-and-replace operation. */
     fun accountRestoreToken(): Result<String?> = synchronized(lock) { runCatching {
         require(scope is LocalProfileScope.Google)
