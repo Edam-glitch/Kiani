@@ -145,6 +145,8 @@ fun PetWorldScreen(
     BackHandler { onBack() }
     val profile = data.profile ?: return
     val pet = data.pet ?: return
+    val gameAudioContext = LocalContext.current
+    LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
     var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
@@ -212,7 +214,10 @@ fun PetWorldScreen(
         ) {
             PetRoom.entries.forEach { room ->
                 Surface(
-                    onClick = { currentRoom = room },
+                    onClick = {
+                        if (currentRoom != room) MochiAudio.play(gameAudioContext, "room")
+                        currentRoom = room
+                    },
                     shape = RoundedCornerShape(20.dp),
                     color = if (currentRoom == room) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, if (currentRoom == room) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = .25f)),
@@ -634,7 +639,7 @@ private fun PetStageHeroCard(
                 if (room == PetRoom.CASA && activeObject.isEmpty()) {
                     if (!fruitReady) {
                         Surface(
-                            onClick = { fruitReady = true },
+                            onClick = { fruitReady = true; MochiAudio.play(audioContext, "tap") },
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xFFFFF5DA),
                             modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).testTag("pet_feed_free_button")
@@ -659,6 +664,7 @@ private fun PetStageHeroCard(
                                 .size(52.dp)
                                 .pointerInput(startPx, mouthPx, radiusPx) {
                                     detectDragGestures(
+                                        onDragStart = { MochiAudio.play(audioContext, "drag_start") },
                                         onDragEnd = {
                                             if ((startPx + dragOffset - mouthPx).getDistance() <= radiusPx) beginAction("feed_free")
                                             else dragOffset = Offset.Zero
