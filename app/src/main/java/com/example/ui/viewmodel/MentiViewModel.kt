@@ -492,6 +492,15 @@ class MentiViewModel(
                     )
                 }
                 try {
+                    // Persist the complete answer set before the final request. A failed
+                    // save or interrupted process can resume without losing the last response.
+                    runCatching {
+                        sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                            userId = currentUserId,
+                            answers = answers,
+                            latestInsight = _diagnosticState.value.latestInsight
+                        )
+                    }.onFailure { e -> if (e is CancellationException) throw e }
                     val analysis = aiRepository.analyzeLearningProfile(nickname, age, grade, answers)
                     val saveRes = repository.saveLearningTestResultsAndCreateEgg(analysis, currentData()?.profile)
                     if (saveRes.isFailure) {
