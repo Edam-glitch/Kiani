@@ -1,0 +1,140 @@
+v2_color_01	color	Crema
+v2_color_02	color	Menta
+v2_color_03	color	Lavanda
+v2_color_04	color	Rosa pastel
+v2_color_05	color	Azul cielo
+v2_color_06	color	Melocotón
+v2_color_07	color	Limón
+v2_color_08	color	Coral
+v2_color_09	color	Turquesa
+v2_color_10	color	Lila
+v2_color_11	color	Café
+v2_color_12	color	Gris nube
+v2_color_13	color	Verde bosque
+v2_color_14	color	Azul noche
+v2_color_15	color	Rojo cereza
+v2_color_16	color	Perla
+v2_color_17	color	Arena
+v2_color_18	color	Violeta
+v2_color_19	color	Cobre
+v2_color_20	color	Blanco nieve
+v2_skin_01	skin	Estudiante ejemplar
+v2_skin_02	skin	Estelar
+v2_skin_03	skin	Aniversario
+v2_skin_04	skin	Cristal
+v2_skin_05	skin	Fuego
+v2_skin_06	skin	Hielo
+v2_skin_07	skin	Fantasma
+v2_skin_08	skin	Dragón
+v2_skin_09	skin	Celestial
+v2_skin_10	skin	Galaxia
+v2_skin_11	skin	Esmeralda
+v2_skin_12	skin	Explorador dorado
+v2_skin_13	skin	Guardián cósmico
+v2_skin_14	skin	Aurora
+v2_skin_15	skin	Mochi lunar
+v2_ropa_01	ropa	Camiseta básica
+v2_ropa_02	ropa	Pijama nube
+v2_ropa_03	ropa	Sudadera menta
+v2_ropa_04	ropa	Chaqueta universitaria
+v2_ropa_05	ropa	Uniforme escolar
+v2_ropa_06	ropa	Kimono floral
+v2_ropa_07	ropa	Traje ninja
+v2_ropa_08	ropa	Capa aventurera
+v2_ropa_09	ropa	Abrigo invierno
+v2_ropa_10	ropa	Overol
+v2_ropa_11	ropa	Camiseta deportiva
+v2_ropa_12	ropa	Pantalón corto
+v2_ropa_13	ropa	Traje espacial
+v2_ropa_14	ropa	Traje elegante
+v2_ropa_15	ropa	Vestido floral
+v2_ropa_16	ropa	Poncho
+v2_ropa_17	ropa	Impermeable
+v2_ropa_18	ropa	Pijama estrellas
+v2_ropa_19	ropa	Chaleco explorador
+v2_ropa_20	ropa	Traje robot
+v2_ropa_21	ropa	Uniforme marinero
+v2_ropa_22	ropa	Ropa festival
+v2_ropa_23	ropa	Capa lunar
+v2_ropa_24	ropa	Traje detective
+v2_ropa_25	ropa	Bata científica
+v2_ropa_26	ropa	Delantal chef
+v2_ropa_27	ropa	Traje pirata
+v2_ropa_28	ropa	Capa mago
+v2_ropa_29	ropa	Traje samurái
+v2_ropa_30	ropa	Ropa urbana
+v2_ropa_31	ropa	Sudadera gato
+v2_ropa_32	ropa	Pijama dinosaurio
+v2_ropa_33	ropa	Chaqueta denim
+v2_ropa_34	ropa	Traje jardín
+v2_ropa_35	ropa	Traje astronauta dorado
+v2_ropa_36	ropa	Armadura cristal
+v2_ropa_37	ropa	Traje príncipe
+v2_ropa_38	ropa	Traje princesa
+v2_ropa_39	ropa	Capa galaxia
+v2_ropa_40	ropa	Traje celestial
+v2_cabello_01	cabello	Básico
+v2_cabello_02	cabello	Mechón
+v2_cabello_03	cabello	Rizos cortos
+v2_cabello_04	cabello	Rizos largos
+v2_cabello_05	cabello	Flequillo recto
+v2_cabello_06	cabello	Flequillo lateral
+v2_cabello_07	cabello	Coleta
+v2_cabello_08	cabello	Dos coletas
+v2_cabello_09	cabello	Puntas anime
+v2_cabello_10	cabello	Ondas
+v2_cabello_11	cabello	Trenza
+v2_cabello_12	cabello	Moño
+v2_cabello_13	cabello	Mohicano
+v2_cabello_14	cabello	Corte tazón
+v2_cabello_15	cabello	Cabello nube
+v2_cabello_16	cabello	Cabello fuego
+v2_cabello_17	cabello	Cabello hielo
+v2_cabello_18	cabello	Cabello estrella
+v2_cabello_19	cabello	Puntas doradas
+v2_cabello_20	cabello	Rizos arcoíris
+v2_cabello_21	cabello	Melena
+v2_cabello_22	cabello	Trenzas dobles
+v2_cabello_23	cabello	Cabello cristal
+v2_cabello_24	cabello	Cabello lunar
+v2_cabello_25	cabello	Cabello galaxia
+v2_accesorio_01	accesorio	Bufanda explorador
+v2_accesorio_02	accesorio	Gafas redondas
+v2_accesorio_03	accesorio	Gafas cuadradas
+v2_accesorio_04	accesorio	Gafas sol
+v2_accesorio_05	accesorio	Gorra
+v2_accesorio_06	accesorio	Sombrero pescador
+v2_accesorio_07	accesorio	Boina
+v2_accesorio_08	accesorio	Corona flores
+v2_accesorio_09	accesorio	Corona dorada
+v2_accesorio_10	accesorio	Diadema
+v2_accesorio_11	accesorio	Orejas gato
+v2_accesorio_12	accesorio	Orejas conejo
+v2_accesorio_13	accesorio	Cuernos dragón
+v2_accesorio_14	accesorio	Halo
+v2_accesorio_15	accesorio	Brote luminoso
+v2_accesorio_16	accesorio	Casco bicicleta
+v2_accesorio_17	accesorio	Casco moto
+v2_accesorio_18	accesorio	Casco espacial
+v2_accesorio_19	accesorio	Sombrero mago
+v2_accesorio_20	accesorio	Sombrero pirata
+v2_accesorio_21	accesorio	Lazo
+v2_accesorio_22	accesorio	Pañuelo
+v2_accesorio_23	accesorio	Mochila escolar
+v2_accesorio_24	accesorio	Mochila cohete
+v2_accesorio_25	accesorio	Alas hada
+v2_accesorio_26	accesorio	Alas dragón
+v2_accesorio_27	accesorio	Collar estrella
+v2_accesorio_28	accesorio	Pajarita
+v2_accesorio_29	accesorio	Corbata
+v2_accesorio_30	accesorio	Auriculares
+v2_accesorio_31	accesorio	Antifaz
+v2_accesorio_32	accesorio	Monóculo
+v2_accesorio_33	accesorio	Visera
+v2_accesorio_34	accesorio	Gorro lana
+v2_accesorio_35	accesorio	Gorro chef
+v2_accesorio_36	accesorio	Gorro fiesta
+v2_accesorio_37	accesorio	Tiara cristal
+v2_accesorio_38	accesorio	Corona lunar
+v2_accesorio_39	accesorio	Alas celestiales
+v2_accesorio_40	accesorio	Corona cósmica

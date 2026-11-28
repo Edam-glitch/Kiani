@@ -120,7 +120,7 @@ fun AuthScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "MENTI · 10.° y 11.° Colombia",
+                        text = "KIANI · APRENDE A TU RITMO",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -130,13 +130,13 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.img_hero_learning),
-                contentDescription = stringResource(R.string.a11y_hero_banner),
-                contentScale = ContentScale.Crop,
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                contentDescription = "Mochi feliz de Kiani",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .size(180.dp)
+                    .clip(RoundedCornerShape(40.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -163,8 +163,8 @@ fun AuthScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FeatureMiniPill("Test IA viral", Modifier.weight(1f))
-                FeatureMiniPill("Clases 3-7 min", Modifier.weight(1f))
+                FeatureMiniPill("Tu diagnóstico", Modifier.weight(1f))
+                FeatureMiniPill("Aprende a tu ritmo", Modifier.weight(1f))
                 FeatureMiniPill("Tu mascota", Modifier.weight(1f))
             }
 

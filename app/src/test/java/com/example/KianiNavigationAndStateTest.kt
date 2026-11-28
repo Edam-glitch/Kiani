@@ -189,9 +189,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -239,10 +237,10 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
 
-        // Navigate to Progress tab
-        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        // Navigate to the dedicated Mochi tab
+        composeRule.onNodeWithTag("nav_tab_pet").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
+        composeRule.onNodeWithText("Mundo de Kiani").assertIsDisplayed()
 
         // Navigate to Profile tab
         composeRule.onNodeWithTag("nav_tab_profile").performClick()
@@ -280,9 +278,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { t, _, _ ->
@@ -360,7 +356,6 @@ class KianiNavigationAndStateTest {
 
         composeRule.setContent {
             val snackbarHostState = remember { SnackbarHostState() }
-            var showPetWorld by remember { mutableStateOf(false) }
 
             MentiTheme(accessibility = AccessibilitySettings()) {
                 KianiMainShell(
@@ -373,9 +368,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = showPetWorld,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = { showPetWorld = it },
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -421,10 +414,15 @@ class KianiNavigationAndStateTest {
             .performScrollToNode(hasTestTag("pet_feed_free_button"))
         composeRule.onNodeWithTag("pet_feed_free_button").performClick()
         composeRule.waitForIdle()
-        assertTrue("Expected feed_free action to fire", "feed_free" in recordedCareActions)
+        assertTrue("Selecting the fruit must not feed Mochi yet", "feed_free" !in recordedCareActions)
+        // Selecting the fruit changes its position within the scrollable stage.
+        composeRule.onNodeWithTag("mochi_draggable_fruit").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("mochi_feed_accessible").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
         // Switch room inside Pet World (Tienda)
-        composeRule.onNodeWithTag("pet_room_tienda").performClick()
+        composeRule.onNodeWithTag("pet_room_tienda").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         // Close Pet World -> must return directly to Learn tab!
@@ -450,9 +448,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
@@ -486,8 +482,10 @@ class KianiNavigationAndStateTest {
             }
         }
 
-        // Open Academic Progress tab
-        composeRule.onNodeWithTag("nav_tab_progress").performClick()
+        // Open academic progress through Profile
+        composeRule.onNodeWithTag("nav_tab_profile").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("profile_open_progress").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
@@ -498,8 +496,8 @@ class KianiNavigationAndStateTest {
         composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
             .performScrollToNode(hasText("Historial de EduCoins"))
         composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()
-        composeRule.onNodeWithText("Lección completada").assertIsDisplayed()
-        composeRule.onNodeWithText("+15").assertIsDisplayed()
+        composeRule.onNodeWithText("Lección completada").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("+15").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -540,9 +538,7 @@ class KianiNavigationAndStateTest {
                     generatingTopics = false,
                     petDialogueLoading = false,
                     surpriseDismissed = true,
-                    showPetWorld = false,
                     snackbarHostState = snackbarHostState,
-                    onShowPetWorldChange = {},
                     onGenerateTopics = { _, _ -> },
                     onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
