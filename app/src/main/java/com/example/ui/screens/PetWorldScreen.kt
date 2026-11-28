@@ -1045,11 +1045,11 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.testTag("emote_motion_audit_summary")
             )
-            if (audit.worstFrameProgress != null) {
+            audit.worstFrameProgress?.let { warningProgress ->
                 OutlinedButton(
                     onClick = {
                         scrubMode = true
-                        scrubProgress = audit.worstFrameProgress
+                        scrubProgress = warningProgress
                     },
                     modifier = Modifier.testTag("emote_jump_to_warning")
                 ) {
