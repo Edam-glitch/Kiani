@@ -140,6 +140,27 @@ internal object KianiKnowledgeBase {
         return aliasIndex[normalized]?.distinctBy { it.id }?.singleOrNull()
     }
 
+    private val searchTokens by lazy {
+        concepts.associate { concept -> concept.id to
+            normalize((concept.aliases + concept.title + concept.subject).joinToString(" ")).split(" ").toSet() }
+    }
+
+    /** Limited lexical retrieval for model context, not an answer or proof of relevance. */
+    fun supportingConcepts(question: String): List<Concept> {
+        if (question.length > 600) return emptyList()
+        val words = " ${normalize(question)} "
+        return aliasIndex.entries.asSequence()
+            .filter { (alias, matches) ->
+                alias.length >= 5 && matches.distinctBy { it.id }.size == 1 && words.contains(" $alias ")
+            }
+            .sortedByDescending { it.key.length }
+            .map { it.value.first() }.distinctBy { it.id }.take(2).toList()
+    }
+
+    fun retrievalContext(question: String): String = supportingConcepts(question).joinToString("\n\n") {
+        "${it.title}: ${it.explanation}\nEjemplo: ${it.example}\nFuente: ${it.source}"
+    }
+
     /** Search for discovery only. No inference and no storage of queries. */
     fun search(query: String = "", subject: String? = null, level: Level? = null): List<Concept> {
         if (query.length > 200) return emptyList()
@@ -147,7 +168,7 @@ internal object KianiKnowledgeBase {
         return concepts.asSequence()
             .filter { (subject == null || it.subject == subject) && (level == null || it.level == level) }
             .filter { concept ->
-                val tokens = normalize((concept.aliases + concept.title + concept.subject).joinToString(" ")).split(" ").toSet()
+                val tokens = searchTokens.getValue(concept.id)
                 terms.all { it in tokens }
             }.toList()
     }
