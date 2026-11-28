@@ -13,12 +13,12 @@ import com.example.data.ai.KianiKnowledgeBase
 
 /** Discovery only: no grades, reward writes, account requirement or model loading. */
 @Composable
-internal fun KnowledgeLibraryPanel() {
-    var showRoutes by remember { mutableStateOf(false) }
+internal fun KnowledgeLibraryPanel(ownerId: String? = null) {
+    var showRoutes by remember(ownerId) { mutableStateOf(false) }
     if (showRoutes) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { showRoutes = false }) { Text("Volver a biblioteca") }
-            KnowledgeRoutesPanel()
+            KnowledgeRoutesPanel(ownerId = ownerId)
         }
         return
     }
