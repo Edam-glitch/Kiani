@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity() {
             if (guest.active) {
                 MentiTheme(accessibility = accessibility) {
                     Surface(Modifier.fillMaxSize()) {
-                        GuestHomeScreen(progress = guest, onChange = ::saveGuest,
+                        GuestHomeScreen(progress = guest, onChange = { change -> saveGuest(change(guest)) },
                             onExit = { saveGuest(guest.copy(active = false)) },
                             onReset = { saveGuest(GuestProgress(active = true)) },
                             error = guestError)
