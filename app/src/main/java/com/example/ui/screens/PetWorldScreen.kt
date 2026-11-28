@@ -92,7 +92,7 @@ import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.MochiArtStudioSection
 import com.example.ui.components.rememberLightweightGraphics
-import com.example.ui.components.LocalKianiMotionVisible
+import com.example.ui.components.kianiAmbientMotionVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -435,7 +435,8 @@ private fun PetStageHeroCard(
             }
             val lightweight = rememberLightweightGraphics()
             // Only the park uses wind; keep the swing moving during active play even in lightweight mode.
-            val breeze = if (LocalKianiMotionVisible.current && room == PetRoom.PARQUE && (!lightweight || activeObject == "play_park")) {
+            val motionVisible = kianiAmbientMotionVisible()
+            val breeze = if (motionVisible && room == PetRoom.PARQUE && (!lightweight || activeObject == "play_park")) {
                 val scenery = rememberInfiniteTransition(label = "scenery")
                 val wind by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
                 wind
