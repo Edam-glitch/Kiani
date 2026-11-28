@@ -12,7 +12,7 @@ import com.example.data.model.EduCoinRewards
 import com.example.data.preferences.LocalDailyKoins
 
 @Composable
-internal fun LocalDailyMissionsCard(daily: LocalDailyKoins) {
+internal fun LocalDailyMissionsCard(daily: LocalDailyKoins, protectors: Int = 0) {
     val today = LocalDailyKoins.today()
     val missions = listOf(LocalDailyKoins.LESSON, LocalDailyKoins.CARE, LocalDailyKoins.REVIEW)
     val completed = missions.count { daily.completed(it,today) }
@@ -31,6 +31,7 @@ internal fun LocalDailyMissionsCard(daily: LocalDailyKoins) {
                 Text(if (done) "✓ $title · +${mission.rewardCoins} cobrados" else "$title · +${mission.rewardCoins} Koins")
             }
             Text("Racha actual: $activeStreak días · récord: ${daily.longest}")
+            Text("Protectores disponibles: $protectors · cubren un día de descanso.", style = MaterialTheme.typography.bodySmall)
             Text("Primer estudio del día: +${EduCoinRewards.DAILY_STREAK_MAINTAINED} Koins.")
             Text("Metas de racha: 7, 30 y 100 días. Puedes descansar; tus Koins y tu mascota no se pierden.", style = MaterialTheme.typography.bodySmall)
             Text("Total ganado en misiones y rachas: ${daily.total} Koins", style = MaterialTheme.typography.labelLarge)
