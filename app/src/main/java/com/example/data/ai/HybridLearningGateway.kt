@@ -52,14 +52,24 @@ internal object LocalArithmeticTutor {
 }
 
 /** Route exact local tools before any generative transport, with no silent paid fallback. */
-internal class HybridLearningGateway(private val delegate: LearningTextGateway) : LearningTextGateway {
+internal class HybridLearningGateway(
+    private val delegate: LearningTextGateway,
+    private val local: LearningTextGateway? = null,
+    private val certifiedLocalTasks: Set<String> = emptySet(),
+    private val localReady: () -> Boolean = { false }
+) : LearningTextGateway {
+    // Certification is per operation, never inferred from parameter count or RAM.
+    // Do not repeat a failed generation on a remote transport: explicit retry is required.
+    private fun route(task: String): LearningTextGateway =
+        if (local != null && task in certifiedLocalTasks && localReady()) local else delegate
+
     override suspend fun complete(task: String, prompt: String, json: Boolean): String =
-        delegate.complete(task, prompt, json)
+        route(task).complete(task, prompt, json)
 
     override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
         val localAnswer = LocalArithmeticTutor.answer(question) ?: LocalCurriculumTutor.answer(question)
         if (localAnswer != null) emit(localAnswer)
-        else emitAll(delegate.tutor(system, history, question))
+        else emitAll(route("tutor_chat").tutor(system, history, question))
     }
 }
 
