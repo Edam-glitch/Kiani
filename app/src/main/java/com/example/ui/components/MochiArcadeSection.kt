@@ -60,6 +60,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                     when (selected) {
                         MochiArcade.Game.MEMORY -> MemoryArcade()
                         MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
+                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade()
                         else -> ReasoningArcade(selected)
                     }
                     Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
