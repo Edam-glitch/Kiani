@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
 import java.security.MessageDigest
+import com.example.data.preferences.GuestGameStorage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -41,7 +42,7 @@ import kotlinx.coroutines.delay
 
 /** Local art practice, never an academic grade or estimate of artistic talent. */
 @Composable
-internal fun MochiArtStudioSection(lastTopic: String?, userId: String) {
+internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false) {
     var mode by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val objectsAvailable = remember(context) { QuickDrawRecognizer.available(context) }
@@ -56,18 +57,19 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String) {
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
-                ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", onExit = { mode = null })
+                ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, onExit = { mode = null })
             }
         }
     }
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
-    val prefs = remember(context, userId) {
-        userId.takeIf { it.isNotBlank() }?.let { id ->
+    val prefs = remember(context, userId, guest) {
+        if (guest) context.getSharedPreferences(GuestGameStorage.ART_PREFS, android.content.Context.MODE_PRIVATE)
+        else userId.takeIf { it.isNotBlank() }?.let { id ->
             val scope = MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }
             context.getSharedPreferences("kiani_art_v1_$scope", android.content.Context.MODE_PRIVATE)
