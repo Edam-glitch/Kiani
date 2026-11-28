@@ -192,6 +192,20 @@ fun AuthScreen(
                 }
             }
 
+            if (onGuest != null) {
+                Button(onClick = onGuest, enabled = !isLoading,
+                    shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(58.dp).testTag("guest_enter")) {
+                    Text("Entrar como invitado · sin conexión")
+                }
+                Text("Clases, biblioteca y funciones básicas de Mochi. Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("guest_storage_warning"))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Con Google: funciones educativas ampliadas y progreso sincronizado.",
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             Button(
                 onClick = {
                     errorMessage = null
@@ -216,7 +230,8 @@ fun AuthScreen(
                 enabled = !isLoading && !checkingAutoSignIn,
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = if (onGuest == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (onGuest == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -226,7 +241,7 @@ fun AuthScreen(
                 if (isLoading || checkingAutoSignIn) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = if (onGuest == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
                         strokeWidth = 2.5.dp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -249,16 +264,6 @@ fun AuthScreen(
                 }
             }
 
-            if (onGuest != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(onClick = onGuest, enabled = !isLoading,
-                    shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("guest_enter")) {
-                    Text("Entrar como invitado")
-                }
-                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("guest_storage_warning"))
-            }
 
             Spacer(modifier = Modifier.height(18.dp))
 
