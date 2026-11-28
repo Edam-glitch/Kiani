@@ -51,6 +51,7 @@ internal fun MochiWardrobeGallery(pet: VirtualPet) {
     var items by remember { mutableStateOf<List<WardrobeDraft>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
+    val pageSize = KianiPerformancePolicy.wardrobePageSize(rememberLightweightGraphics())
     LaunchedEffect(expanded, context) {
         if (expanded && items.isEmpty()) {
             val result = withContext(Dispatchers.IO) {
@@ -99,9 +100,9 @@ internal fun MochiWardrobeGallery(pet: VirtualPet) {
                         }
                     }
                     val filtered = remember(items, category) { items.filter { it.category == category } }
-                    val maxPage = ((filtered.size - 1).coerceAtLeast(0)) / 12
+                    val maxPage = ((filtered.size - 1).coerceAtLeast(0)) / pageSize
                     val visiblePage = page.coerceIn(0,maxPage)
-                    for (row in filtered.drop(visiblePage*12).take(12).chunked(3)) {
+                    for (row in filtered.drop(visiblePage*pageSize).take(pageSize).chunked(3)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (item in row) {
                                 Surface(
