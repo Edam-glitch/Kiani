@@ -6,11 +6,14 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -43,10 +46,19 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
     var action by remember { mutableStateOf<String?>(null) }
     var nonce by remember { mutableIntStateOf(0) }
     var foodMenu by remember { mutableStateOf(false) }
+    var scrubbing by remember { mutableStateOf(false) }
+    var scrubProgress by remember { mutableFloatStateOf(0f) }
     fun perform(animation: String, nativeAction: String, food: InventoryItem? = null) {
         if (action != null) return
         action = animation
         nonce++
+        MochiAudio.play(context, when (animation) {
+            "wash" -> "bath"
+            "feed" -> "eat"
+            "rest" -> "sleep"
+            "play" -> "play"
+            else -> "pet"
+        })
         onCare(nativeAction, food)
     }
     LaunchedEffect(nonce) {
@@ -87,11 +99,41 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                     put("active", true)
                     put("reducedMotion", android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
                 }.toString()
-                OriginalPetScene(payload, Modifier.weight(1f).fillMaxWidth())
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    OriginalPetScene(payload, Modifier.fillMaxSize())
+                    if (scrubbing) {
+                        Box(Modifier.fillMaxSize().pointerInput(scrubbing) {
+                            detectDragGestures { change, amount ->
+                                change.consume()
+                                scrubProgress = (scrubProgress + amount.getDistance() / (size.width.coerceAtLeast(1) * 3f)).coerceAtMost(1f)
+                            }
+                        }) {
+                            Surface(modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = .92f)) {
+                                Text("Frota sobre Mochi para limpiarlo", modifier = Modifier.padding(8.dp))
+                            }
+                        }
+                    }
+                }
+                if (scrubbing) {
+                    LinearProgressIndicator(progress = { scrubProgress }, modifier = Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { scrubbing = false; scrubProgress = 0f }) { Text("Cancelar") }
+                        // Accessible alternative for users who cannot perform the drag gesture.
+                        TextButton(onClick = { scrubProgress = (scrubProgress + .25f).coerceAtMost(1f) }) { Text("Frotar esponja") }
+                    }
+                }
+                LaunchedEffect(scrubProgress, scrubbing) {
+                    if (scrubbing && scrubProgress >= 1f) {
+                        scrubbing = false
+                        scrubProgress = 0f
+                        perform("wash", "bathe")
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { foodMenu = !foodMenu }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Comer") }
-                    Button(onClick = { perform("wash","bathe") }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Baño") }
-                    Button(onClick = { perform("rest","sleep") }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Dormir") }
+                    Button(onClick = { foodMenu = !foodMenu }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Comer") }
+                    Button(onClick = { foodMenu = false; scrubProgress = 0f; scrubbing = true; MochiAudio.play(context, "scrub") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Baño") }
+                    Button(onClick = { perform("rest","sleep") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Dormir") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { perform("play","play_park") }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Jugar") }
