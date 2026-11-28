@@ -69,6 +69,9 @@ import com.example.data.repository.AssessmentOutcome
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
+import com.example.ui.components.LearningRichText
+import com.example.ui.components.MochiAudio
+import androidx.compose.runtime.LaunchedEffect
 import com.example.ui.components.PetAvatarView
 import com.example.ui.components.triggerOptionalHaptic
 import com.example.ui.theme.MentiAmber
@@ -278,10 +281,7 @@ private fun LessonMicroIntroView(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = lesson.microIntroBody,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                LearningRichText(content = lesson.microIntroBody, style = MaterialTheme.typography.bodyLarge)
             }
         }
 
@@ -306,10 +306,7 @@ private fun LessonMicroIntroView(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Text(
-                        text = lesson.colombianExample,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    LearningRichText(content = lesson.colombianExample, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -688,7 +685,13 @@ private fun LessonActivityView(
 
         // Immediate Feedback Card
         val openGrade = state.latestOpenGrade
-        AnimatedVisibility(visible = checked || openGrade != null) {
+        val feedbackContext = LocalContext.current
+        val feedbackVisible = checked || openGrade != null
+        val feedbackPositive = openGrade?.understood ?: isCorrect
+        LaunchedEffect(feedbackVisible, feedbackPositive) {
+            if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
+        }
+        AnimatedVisibility(visible = feedbackVisible) {
             val positive = openGrade?.understood ?: isCorrect
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -708,8 +711,8 @@ private fun LessonActivityView(
                         fontWeight = FontWeight.Bold,
                         color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
                     )
-                    Text(
-                        text = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
+                    LearningRichText(
+                        content = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -863,7 +866,7 @@ private fun LessonOutcomeView(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.MonetizationOn, contentDescription = null, tint = MentiAmber)
                         Text("+${outcome.coinsEarned}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("EduCoins", style = MaterialTheme.typography.labelSmall)
+                        Text("Koins", style = MaterialTheme.typography.labelSmall)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
