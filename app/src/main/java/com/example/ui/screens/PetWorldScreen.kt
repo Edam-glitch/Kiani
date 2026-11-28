@@ -372,7 +372,8 @@ internal fun SharedMochiWorld(
                         if (onRename != null) OutlinedButton(onClick = { draftName = pet.name; renameOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Cambiar nombre") }
                         HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem)
                         MochiWardrobeGallery(pet = pet)
-                        com.example.ui.components.MochiGoalEmote(pet,profileId,guestStorage)
+                        com.example.ui.components.MochiGoalEmote(pet,profileId,guestStorage,
+                            starDanceUnlocked = inventory.any { it.catalogId == "ventaja_animacion_mascota" && it.quantity > 0L })
                         if (com.example.BuildConfig.DEBUG) MochiAnimationPreviewLab(pet = pet, inventory = inventory)
                         extraWardrobeContent()
                     }
