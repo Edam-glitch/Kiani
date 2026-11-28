@@ -52,14 +52,17 @@ class AccessibilityPreferences(private val context: Context) {
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
     }
 
+    private fun normalizedScale(value: Float) = if (value.isFinite()) value.coerceIn(0.85f, 1.35f) else 1f
+    private fun normalizedAccent(value: String?) = value?.takeIf { it in setOf("indigo", "emerald", "sunset") } ?: "indigo"
+
     val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.map { prefs ->
         AccessibilitySettings(
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
             fontStyle = FontStyleOption.fromKey(prefs[Keys.FONT_STYLE]),
-            fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.35f),
+            fontScale = normalizedScale(prefs[Keys.FONT_SCALE] ?: 1.0f),
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-            accentTheme = prefs[Keys.ACCENT_THEME] ?: "indigo"
+            accentTheme = normalizedAccent(prefs[Keys.ACCENT_THEME])
         )
     }
 
@@ -76,14 +79,25 @@ class AccessibilityPreferences(private val context: Context) {
     }
 
     suspend fun setFontScale(scale: Float) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_SCALE] = scale.coerceIn(0.85f, 1.35f) }
+        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_SCALE] = normalizedScale(scale) }
     }
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         context.applicationContext.a11yDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
+    suspend fun reset() {
+        context.applicationContext.a11yDataStore.edit { prefs ->
+            prefs.remove(Keys.THEME_MODE)
+            prefs.remove(Keys.HIGH_CONTRAST)
+            prefs.remove(Keys.FONT_STYLE)
+            prefs.remove(Keys.FONT_SCALE)
+            prefs.remove(Keys.HAPTICS_ENABLED)
+            prefs.remove(Keys.ACCENT_THEME)
+        }
+    }
+
     suspend fun setAccentTheme(theme: String) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.ACCENT_THEME] = theme }
+        context.applicationContext.a11yDataStore.edit { it[Keys.ACCENT_THEME] = normalizedAccent(theme) }
     }
 }
