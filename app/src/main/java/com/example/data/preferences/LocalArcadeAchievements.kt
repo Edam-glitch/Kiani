@@ -90,7 +90,7 @@ internal class LocalArcadeAchievements(context: Context, private val scope: Loca
     } }
 
     companion object {
-        val GOALS = setOf("memory", "pattern", "logic", "color_sort", "expedition")
+        val GOALS = com.example.ui.components.MochiArcade.goalIds
         private val lock = Any()
     }
 }
