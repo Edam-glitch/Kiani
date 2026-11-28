@@ -486,6 +486,86 @@ private fun AuthenticatedMentiApp(
     }
 }
 
+/** Shared five-tab adaptive navigation chrome for every local or authenticated profile. */
+@Composable
+internal fun KianiNavigationFrame(
+    currentRoute: String,
+    navigateToTab: (String) -> Unit,
+    snackbarHostState: SnackbarHostState,
+    content: @Composable () -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 680.dp
+
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                if (!useRail) {
+                    NavigationBar(
+                        windowInsets = WindowInsets.navigationBars,
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        MainTab.entries.forEach { tab ->
+                            val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateToTab(tab.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = stringResource(tab.labelRes)
+                                    )
+                                },
+                                label = { Text(stringResource(tab.labelRes)) },
+                                modifier = Modifier.testTag("nav_tab_${tab.route}")
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+            ) {
+                if (useRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        MainTab.entries.forEach { tab ->
+                            val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { navigateToTab(tab.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = stringResource(tab.labelRes)
+                                    )
+                                },
+                                label = { Text(stringResource(tab.labelRes)) },
+                                modifier = Modifier.testTag("nav_rail_${tab.route}")
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
 /**
  * Main authenticated 5-tab navigation shell.
  * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame) so opening and closing an overlay never destroys tab selection or saved screen state.
@@ -558,159 +638,91 @@ internal fun KianiMainShell(
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
         CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay)) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= 680.dp
-
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing,
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    if (!useRail) {
-                        NavigationBar(
-                            windowInsets = WindowInsets.navigationBars,
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateToTab(tab.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = stringResource(tab.labelRes)
-                                        )
-                                    },
-                                    label = { Text(stringResource(tab.labelRes)) },
-                                    modifier = Modifier.testTag("nav_tab_${tab.route}")
-                                )
+        KianiNavigationFrame(currentRoute, ::navigateToTab, snackbarHostState) {
+            NavHost(
+                navController = navController,
+                startDestination = ROUTE_HOME,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp)
+            ) {
+                composable(ROUTE_HOME) {
+                    HomeScreen(
+                        data = data,
+                        generatingTopics = generatingTopics,
+                        petDialogueLoading = petDialogueLoading,
+                        surpriseDismissed = surpriseDismissed,
+                        onGenerateTopics = { input ->
+                            onGenerateTopics(input) {
+                                navigateToTab(ROUTE_LEARN)
                             }
-                        }
-                    }
+                        },
+                        onOpenPetWorld = { navigateToTab(ROUTE_PET) },
+                        onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
+                        onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
+                        onStartLesson = onStartLesson,
+                        onStartMinigame = onStartMinigame,
+                        onDismissEvolution = onDismissEvolution,
+                        onPostponeSurprise = onPostponeSurprise,
+                        onRetrySync = onRetrySync
+                    )
                 }
-            ) { innerPadding ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding)
-                ) {
-                    if (useRail) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { navigateToTab(tab.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = stringResource(tab.labelRes)
-                                        )
-                                    },
-                                    label = { Text(stringResource(tab.labelRes)) },
-                                    modifier = Modifier.testTag("nav_rail_${tab.route}")
-                                )
-                            }
-                        }
-                    }
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize(),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = ROUTE_HOME,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .widthIn(max = 720.dp)
-                        ) {
-                            composable(ROUTE_HOME) {
-                                HomeScreen(
-                                    data = data,
-                                    generatingTopics = generatingTopics,
-                                    petDialogueLoading = petDialogueLoading,
-                                    surpriseDismissed = surpriseDismissed,
-                                    onGenerateTopics = { input ->
-                                        onGenerateTopics(input) {
-                                            navigateToTab(ROUTE_LEARN)
-                                        }
-                                    },
-                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                                    onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
-                                    onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
-                                    onStartLesson = onStartLesson,
-                                    onStartMinigame = onStartMinigame,
-                                    onDismissEvolution = onDismissEvolution,
-                                    onPostponeSurprise = onPostponeSurprise,
-                                    onRetrySync = onRetrySync
-                                )
-                            }
+                composable(ROUTE_LEARN) {
+                    LearnScreen(
+                        data = data,
+                        onStartLesson = onStartLesson,
+                        onStartMinigame = onStartMinigame,
+                        onDeleteTopic = onDeleteTopic,
+                        onOpenPetWorld = { navigateToTab(ROUTE_PET) },
+                        onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                    )
+                }
 
-                            composable(ROUTE_LEARN) {
-                                LearnScreen(
-                                    data = data,
-                                    onStartLesson = onStartLesson,
-                                    onStartMinigame = onStartMinigame,
-                                    onDeleteTopic = onDeleteTopic,
-                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
-                                )
-                            }
+                composable(ROUTE_PET) {
+                    PetWorldScreen(
+                        data = data,
+                        petDialogueLoading = petDialogueLoading,
+                        onCareAction = onCareForPet,
+                        onAskPetToTalk = onRefreshPetDialogue,
+                        onBuyItem = onBuyShopItem,
+                        onEquipItem = onEquipItem,
+                        onLaunchMinigame = onStartMinigame,
+                        onBack = { navigateToTab(petReturnRoute) }
+                    )
+                }
 
-                            composable(ROUTE_PET) {
-                                PetWorldScreen(
-                                    data = data,
-                                    petDialogueLoading = petDialogueLoading,
-                                    onCareAction = onCareForPet,
-                                    onAskPetToTalk = onRefreshPetDialogue,
-                                    onBuyItem = onBuyShopItem,
-                                    onEquipItem = onEquipItem,
-                                    onLaunchMinigame = onStartMinigame,
-                                    onBack = { navigateToTab(petReturnRoute) }
-                                )
-                            }
+                composable(ROUTE_TUTOR) {
+                    TutorScreen(
+                        data = data,
+                        tutorState = tutorState,
+                        onSelectTopicContext = onSelectTutorTopicContext,
+                        onSendMessage = onSendTutorMessage
+                    )
+                }
 
-                            composable(ROUTE_TUTOR) {
-                                TutorScreen(
-                                    data = data,
-                                    tutorState = tutorState,
-                                    onSelectTopicContext = onSelectTutorTopicContext,
-                                    onSendMessage = onSendTutorMessage
-                                )
-                            }
+                composable(ROUTE_PROGRESS) {
+                    ProgressScreen(data = data)
+                }
 
-                            composable(ROUTE_PROGRESS) {
-                                ProgressScreen(data = data)
-                            }
-
-                            composable(ROUTE_PROFILE) {
-                                ProfileScreen(
-                                    data = data,
-                                    accessibility = accessibility,
-                                    onSetThemeMode = onSetThemeMode,
-                                    onSetHighContrast = onSetHighContrast,
-                                    onSetFontStyle = onSetFontStyle,
-                                    onSetFontScale = onSetFontScale,
-                                    onSetHaptics = onSetHaptics,
-                                    onSetAccentTheme = onSetAccentTheme,
-                                    onSaveProfileSettings = onSaveProfileSettings,
-                                    onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
-                                    onRetakeTest = onRetakeTest,
-                                    onSignOut = onSignOut
-                                )
-                            }
-                        }
-                    }
+                composable(ROUTE_PROFILE) {
+                    ProfileScreen(
+                        data = data,
+                        accessibility = accessibility,
+                        onSetThemeMode = onSetThemeMode,
+                        onSetHighContrast = onSetHighContrast,
+                        onSetFontStyle = onSetFontStyle,
+                        onSetFontScale = onSetFontScale,
+                        onSetHaptics = onSetHaptics,
+                        onSetAccentTheme = onSetAccentTheme,
+                        onSaveProfileSettings = onSaveProfileSettings,
+                        onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
+                        onRetakeTest = onRetakeTest,
+                        onSignOut = onSignOut
+                    )
                 }
             }
         }
-
         }
 
         // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
