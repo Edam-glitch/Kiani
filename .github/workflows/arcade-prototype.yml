@@ -183,7 +183,7 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-36.1"
       - name: Prepare combined validation candidate
-        if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+        if: (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         shell: bash
         run: |
           set -euo pipefail
@@ -197,11 +197,14 @@ jobs:
           cp kiani_models_manifest.json app/build/generated/local-ai/assets/local-ai/
           node --test server/learning/*.test.mjs
       - name: Compile and test combined Android candidate
-        if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+        env:
+          KIANI_AI_GATEWAY_URL: ${{ vars.KIANI_AI_GATEWAY_URL }}
+          KIANI_PRIVATE_LEGACY_AI: 'false'
+        if: (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         run: |
           gradle -PkianiArcade3d=true -PkianiLocalAi=true :app:testDebugUnitTest :kiani-local-ai:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Check combined APK contents
-        if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+        if: (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         shell: bash
         run: |
           python3 - <<'PY'
@@ -220,7 +223,7 @@ jobs:
               print("Combined experimental Android package contains all requested assets and native engines.")
           PY
       - name: Retain combined candidate test reports
-        if: always() && github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+        if: always() && (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         uses: actions/upload-artifact@v4
         with:
           name: kiani-combined-validation-reports
@@ -230,7 +233,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Retain internal validation APK (not a final release)
-        if: success() && github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+        if: success() && (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         uses: actions/upload-artifact@v4
         with:
           name: kiani-combined-internal-apk
@@ -238,7 +241,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Compile standalone experimental arcade host
-        if: github.ref != 'refs/heads/integracion/kiani-local-ai-v4'
+        if: github.ref != 'refs/heads/integracion/kiani-local-ai-v4' && github.head_ref != 'integracion/kiani-local-ai-v4'
         run: gradle :app:compileDebugKotlin -PkianiArcade3d=true --stacktrace
       - name: Retain game pack sizes and files for internal validation
         uses: actions/upload-artifact@v4
