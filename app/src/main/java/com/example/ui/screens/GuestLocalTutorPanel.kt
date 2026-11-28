@@ -12,6 +12,9 @@ import com.example.data.ai.GuestTutorRouter
 import com.example.data.ai.LocalAiInstallSection
 import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.LocalStudyPlan
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.security.PrivacySanitizer
 import com.example.ui.components.LearningRichText
@@ -23,7 +26,7 @@ import kotlinx.coroutines.withContext
 
 /** Local educational answers only. Optional model installation requires a separate user action. */
 @Composable
-internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onTutorResult: ((String,String) -> Boolean)? = null) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val experimental = remember(context) {
@@ -31,15 +34,14 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     }
     val router = remember(experimental) { GuestTutorRouter(experimental) }
     val currentChange by rememberUpdatedState(onChange)
+    val saveResult by rememberUpdatedState(onTutorResult)
     var input by remember { mutableStateOf("") }
     val turns = progress.tutorHistory
     var confirmClear by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(turns) {
-        if (turns.lastOrNull()?.question == PrivacySanitizer.redactPersonalData(input)) input = ""
-    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
         Text("Consulta conceptos, operaciones y ejercicios sin conexión. Se conservan las últimas 12 consultas en tu perfil local.",
@@ -66,8 +68,15 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                     val approach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach
                     job = scope.launch {
                         try {
-                            val answer = withContext(Dispatchers.Default) { router.answer(age, history, question, approach) }
-                            currentChange { it.recordTutor(question, answer) }
+                            val answer = withContext(Dispatchers.Default) { LocalStudyPlan.tutorAnswer(progress,question) ?: router.answer(age, history, question, approach) }
+                            val saver = saveResult
+                            if (saver != null) {
+                                if (saver(question,answer)) input = ""
+                                else error = "No pudimos guardar la consulta. Reintenta sin perder tu pregunta."
+                            } else {
+                                currentChange { it.recordTutor(question, answer) }
+                                input = ""
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
@@ -81,8 +90,9 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
         }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
             Text(if (busy) "Preparando respuesta…" else "Consultar")
         }
+        if (!busy) AssistChip(onClick = { input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
         if (!busy && turns.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = { input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
                 AssistChip(onClick = { input = "Dame un ejercicio" }, label = { Text("Practicar") })
                 AssistChip(onClick = { input = "Explícalo de nuevo" }, label = { Text("Repasar") })
