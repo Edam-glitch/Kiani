@@ -11,14 +11,35 @@ internal data class GuestProgress(
     val active: Boolean = false,
     val completed: Set<String> = emptySet(),
     val happiness: Int = 85,
-    val food: Int = 80
+    val food: Int = 80,
+    val ownedColors: Set<String> = emptySet(),
+    val equippedColor: String = "skin_default"
 ) {
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
+    // Balance is derived from unique completed lessons and permanent purchase IDs.
+    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price }
+
+    fun purchaseColor(id: String): GuestProgress {
+        val item = COLORS[id] ?: return this
+        if (id in ownedColors || koins < item.price) return this
+        return copy(ownedColors = ownedColors + id, equippedColor = id)
+    }
+    fun equipColor(id: String): GuestProgress =
+        if (id == "skin_default" || id in ownedColors) copy(equippedColor = id) else this
+
     fun feed() = copy(food = (food + 10).coerceAtMost(100))
     fun play() = copy(happiness = (happiness + 5).coerceAtMost(100))
+    data class ColorItem(val title: String, val price: Int)
     companion object {
+        const val KOINS_PER_LESSON = 20
+        val COLORS = linkedMapOf(
+            "v2_color_02" to ColorItem("Menta", 20),
+            "v2_color_03" to ColorItem("Lavanda", 30),
+            "v2_color_04" to ColorItem("Rosa", 30),
+            "v2_color_05" to ColorItem("Cielo", 40)
+        )
         val ALLOWED_LESSONS = setOf("fractions", "main-idea", "ecosystem", "budget", "percent", "business", "water", "recipe", "sources")
     }
 }
@@ -40,22 +61,29 @@ internal class GuestProgressStore(context: Context) {
         }
         require(bytes.size <= 4096)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
-        require(json.getInt("version") == 1)
+        val version = json.getInt("version")
+        require(version in 1..2)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
         val ids = (0 until completed.length()).map { completed.getString(it) }.toSet()
         require(ids.all { it in GuestProgress.ALLOWED_LESSONS })
+        val colors = if (version == 2) json.getJSONArray("ownedColors") else JSONArray()
+        require(colors.length() <= GuestProgress.COLORS.size)
+        val owned = (0 until colors.length()).map { colors.getString(it) }.toSet()
+        require(owned.size == colors.length() && owned.all { it in GuestProgress.COLORS })
+        val equipped = if (version == 2) json.getString("equippedColor") else "skin_default"
         GuestProgress(json.getBoolean("active"), ids,
             json.getInt("happiness").also { require(it in 0..100) },
-            json.getInt("food").also { require(it in 0..100) })
+            json.getInt("food").also { require(it in 0..100) }, owned, equipped).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
-        require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
-        require(progress.happiness in 0..100 && progress.food in 0..100)
-        val bytes = JSONObject().put("version", 1).put("active", progress.active)
+        validate(progress)
+        val bytes = JSONObject().put("version", 2).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
+            .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
+            .put("equippedColor", progress.equippedColor)
             .toString().toByteArray(Charsets.UTF_8)
         val stream = file.startWrite()
         try {
@@ -65,6 +93,14 @@ internal class GuestProgressStore(context: Context) {
             file.failWrite(stream)
             throw e
         }
+    }
+
+    private fun validate(progress: GuestProgress) {
+        require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
+        require(progress.happiness in 0..100 && progress.food in 0..100)
+        require(progress.ownedColors.all { it in GuestProgress.COLORS })
+        require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors)
+        require(progress.koins >= 0)
     }
 
     fun reset(): Result<Unit> = save(GuestProgress())
