@@ -104,6 +104,14 @@ fun MangaDiagnosticReader(
         )
         Text(content.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Lee a tu ritmo", style = MaterialTheme.typography.labelMedium)
+        val spoken = if (!questionVisible && panel != null) {
+            listOfNotNull(panel.sceneDescription, panel.narration)
+                .plus(panel.dialogues.map { "${it.speaker}: ${it.text}" }).joinToString(". ")
+        } else {
+            listOf(content.question, content.questionContext)
+                .plus(content.options.map { it.text }).filter { it.isNotBlank() }.joinToString(". ")
+        }
+        NarrationControl(text = spoken, label = if (questionVisible) "Escuchar reto" else "Escuchar viñeta")
         if (!questionVisible && panel != null) {
             LinearProgressIndicator(
                 progress = { (panelIndex + 1).toFloat() / content.panels.size },
