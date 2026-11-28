@@ -248,6 +248,11 @@ class GeminiAiRepository {
         previousAnswers: List<DiagnosticAnswerRecord>,
         excludedQuestions: List<String> = emptyList()
     ): DiagnosticQuestion {
+        // The bundled bank is available immediately; network is only needed
+        // when the alternatives for this step have been exhausted.
+        LocalDiagnosticQuestions.select(age, grade, stepDecision, previousAnswers, excludedQuestions)?.let {
+            return it
+        }
         val stepIndex = stepDecision.nextStepIndex
         val estimatedTotal = stepDecision.adaptiveEstimatedTotal
         val historySummary = if (previousAnswers.isEmpty()) {
@@ -336,6 +341,7 @@ class GeminiAiRepository {
             
             Instrucciones:
             - Identifica la combinación actual de estrategias que mejores resultados promete según evidencia real de comprensión y resolución (nunca como categoría permanente ni diagnóstico psicológico).
+            - Las preguntas con categoría 'Preferencia cotidiana' expresan preferencias declaradas; su marca de acierto no es una prueba de rendimiento. En 'Reto práctico' el enfoque identifica la habilidad explorada, no una preferencia inferida de la opción elegida. Separa esos dos tipos de evidencia. No deduzcas superioridad de una estrategia solo por elegirla.
             - Entrega puntajes (20..96) para al menos 6 enfoques reflejando las respuestas reales.
             - Incluye 3 fortalezas sustentadas y 3 estrategias concretas, ajustadas a la edad y al nivel registrado en Colombia. No supongas una carrera. Presenta enfoques complementarios (dos o más si existe evidencia), no inventes fortalezas ni clasifiques a la persona en un estilo fijo.
             - Redacta explanation en tono cercano aclarando explícitamente que este perfil evoluciona con la práctica y puede variar según la materia (Derecho, Matemáticas, Literatura, Idiomas, Ciencias, etc.).
