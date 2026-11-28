@@ -741,32 +741,10 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         topics: List<LearningTopic>,
         contextHint: String
     ): String {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
-        val topicsList = topics.take(4).joinToString(", ") { "${it.title} (${it.statusEnum.label})" }
-            .ifBlank { "aún explorando primeros temas" }
-        val memoriesText = pet.memories.takeLast(3).joinToString(" | ").ifBlank { "recién nacida" }
-        val prompt = """
-            Eres ${pet.name}, la tierna mascota virtual inspirada en un mochi (etapa: ${pet.petStage.label}, estado emocional: ${pet.emotionalState}) de $safeNick, estudiante de ${profile.gradeLabel} en Colombia dentro de Kiani.
-            Saldo actual: ${profile.eduCoins} EduCoins. Nivel: ${profile.level}. Racha: ${profile.streakDays} días.
-            Temas estudiados: $topicsList.
-            Recuerdos recientes: $memoriesText.
-            Situación actual: $contextHint.
-            
-            Responde con UNA sola frase corta (máximo 25 palabras), tierna, alegre y motivadora en español de Colombia.
-            Regla clave: NUNCA hagas sentir culpable al estudiante por ausentarse ni por equivocarse.
-        """.trimIndent()
-
-        // Pet dialogue starts on fast/low-cost gemini-3.5-flash-lite and falls back to gemini-3.8-flash if needed
-        return AiModelFallbackPolicy.executeWithFallback(
-            operationName = "pet_dialogue",
-            primaryModel = primaryModel(GeminiModelRegistry.FAST_LITE),
-            fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
-            timeoutMs = AI_TIMEOUT_MS
-        ) { modelName ->
-            val response = generateText("pet_dialogue", modelName, prompt) { null }
-            response?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
-                ?: "¡Hoy es un gran día para aprender juntos!"
-        }
+        return com.example.domain.pet.MochiLocalDialogue.answer(
+            contextHint, pet.food, pet.energy,
+            topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, pet.lastDialogue
+        )
     }
 
     override fun streamTutorResponse(
