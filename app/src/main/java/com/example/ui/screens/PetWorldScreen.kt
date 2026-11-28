@@ -215,6 +215,10 @@ internal fun SharedMochiWorld(
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
     val roomListState = rememberLazyListState()
     val roomScope = rememberCoroutineScope()
+    fun equipment(action: String): InventoryItem? {
+        val id = when (action) { "study_school" -> "material_escolar"; "train_gym" -> "accesorio_deportivo"; else -> return null }
+        return inventory.firstOrNull { it.catalogId == id && it.quantity > 0 }
+    }
     fun requestActivity(action: String) {
         roomScope.launch {
             roomListState.scrollToItem(0)
@@ -306,7 +310,7 @@ internal fun SharedMochiWorld(
                     room = currentRoom,
                     dialogueLoading = petDialogueLoading,
                     onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
-                    onActivity = { action -> onCareAction(action, null) },
+                    onActivity = { action -> onCareAction(action, equipment(action)) },
                     requestedActivity = requestedActivity,
                     activityRequestId = activityRequestId,
                     onActivityRequestConsumed = { requestedActivity = null }
@@ -326,7 +330,7 @@ internal fun SharedMochiWorld(
                         pet = pet,
                         topics = topics,
                         hasSchoolKit = inventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
-                        onStudyTogether = { onCareAction("study_school", null) },
+                        onStudyTogether = { onCareAction("study_school", equipment("study_school")) },
                         onAskReviewDialogue = { onAskPetToTalk("Estamos en la escuela repasando temas de clase") }
                     )
                     PetRoom.GIMNASIO -> GimnasioRoomSection(
