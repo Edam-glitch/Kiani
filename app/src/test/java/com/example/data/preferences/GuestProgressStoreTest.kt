@@ -121,6 +121,36 @@ class GuestProgressStoreTest {
         assertFalse(GuestProgress().canPlayEmote("v2_emote_05"))
     }
 
+    @Test fun accessoriesRespectBalanceOwnershipAndPersistence() {
+        val start = GuestProgress()
+        val scarf = "v2_accesorio_01"
+        val glasses = "v2_accesorio_02"
+        assertTrue(start.ownsAccessory(scarf))
+        assertEquals(0, start.equipAccessory(scarf).koins)
+        assertEquals(start, start.equipAccessory(glasses))
+        assertEquals(start, start.purchaseAccessory(glasses))
+        val earned = start.complete("fractions").complete("ecosystem")
+        val bought = earned.purchaseAccessory(glasses)
+        assertEquals(20, bought.koins)
+        assertEquals(glasses, bought.equippedAccessory)
+        assertEquals(bought, bought.purchaseAccessory(glasses))
+        assertEquals(bought, bought.purchaseAccessory("unknown"))
+        val removed = bought.equipAccessory("")
+        assertEquals(20, removed.koins)
+        assertTrue(removed.ownsAccessory(glasses))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(removed).getOrThrow()
+            assertEquals(removed, store.load().getOrThrow())
+            assertEquals(bought, removed.equipAccessory(glasses))
+            assertTrue(store.save(start.copy(equippedAccessory = glasses)).isFailure)
+            assertTrue(store.save(start.copy(ownedAccessories = setOf(glasses))).isFailure)
+            assertEquals(removed, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
     @Test fun repeatingOrInventingLessonDoesNotGrantMoreProgress() {
         val p = GuestProgress().complete("fractions")
         assertEquals(p, p.complete("fractions"))
