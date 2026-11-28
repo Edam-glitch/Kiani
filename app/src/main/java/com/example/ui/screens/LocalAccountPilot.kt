@@ -211,8 +211,7 @@ private fun LocalAccountBackupPanel(
                     check(auth.currentUser?.uid == uid)
                     if (selected == "upload") {
                         val snapshot = withContext(Dispatchers.IO) {
-                            check(store.accountRestoreToken().getOrThrow() == expectedToken)
-                            store.accountSnapshot().getOrThrow()
+                            store.accountSnapshotForToken(expectedToken).getOrThrow()
                         }
                         val next = backup.upload(snapshot,expected)
                         message = "Copia guardada. Revisión $next."
