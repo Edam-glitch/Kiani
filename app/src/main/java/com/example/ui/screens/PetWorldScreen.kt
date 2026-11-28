@@ -88,6 +88,7 @@ import com.example.ui.components.KoinsWalletDialog
 import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
+import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
@@ -295,6 +296,7 @@ fun PetWorldScreen(
                         onBuy = onBuyItem
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Arcade3DSection()
                         MochiArcadeSection(
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
