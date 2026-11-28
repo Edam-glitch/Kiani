@@ -6,7 +6,7 @@ import org.junit.Test
 class KianiKnowledgeBaseTest {
     @Test fun stableIdsAndAllLearningLevels() {
         val concepts = KianiKnowledgeBase.concepts
-        assertEquals(102, concepts.size)
+        assertEquals(126, concepts.size)
         assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
         assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
         assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
@@ -40,7 +40,7 @@ class KianiKnowledgeBaseTest {
     @Test fun universityAndDailyLifeAreSeparateDiscoverableLevels() {
         val university = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.UNIVERSITY)
         val life = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.LIFE)
-        assertEquals(17, university.size)
+        assertEquals(29, university.size)
         assertEquals(17, life.size)
         assertTrue(university.all { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
         assertEquals("uni-integral", KianiKnowledgeBase.exact("¿Qué es una integral definida?")?.id)
@@ -69,5 +69,22 @@ class KianiKnowledgeBaseTest {
                 assertEquals("Alias: $alias", concept.id, KianiKnowledgeBase.exact(alias)?.id)
             }
         }
+    }
+
+    @Test fun professionalConceptsUseOriginalExamplesAndAbstainOnCaseSpecificAdvice() {
+        assertEquals("pro-law-precedent", KianiKnowledgeBase.exact("¿Qué es un precedente judicial?")?.id)
+        assertEquals("pro-cs-hash", KianiKnowledgeBase.exact("Explica función hash criptográfica")?.id)
+        assertTrue(KianiKnowledgeBase.answer("Teorema de Bayes")!!.contains("0,25"))
+        assertTrue(KianiKnowledgeBase.answer("Depreciación contable")!!.contains("300"))
+        assertNull(KianiKnowledgeBase.answer("¿Qué precedente judicial aplica a mi demanda?"))
+        assertNull(KianiKnowledgeBase.answer("¿Qué diagnóstico tengo según mi prueba?"))
+    }
+
+    @Test fun professionalCardsSpanInitialAndAdvancedLevels() {
+        val cards = ProfessionalKnowledge.concepts
+        assertEquals(24, cards.size)
+        assertEquals(12, cards.count { it.level == KianiKnowledgeBase.Level.HIGHER })
+        assertEquals(12, cards.count { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
+        assertTrue(cards.map { it.subject }.distinct().size >= 10)
     }
 }
