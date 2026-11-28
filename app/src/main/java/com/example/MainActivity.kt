@@ -262,6 +262,7 @@ class MainActivity : ComponentActivity() {
                             },
                             error = guestError,
                             onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
+                            onTutorResult = { question,answer -> updateGuest { it.recordTutor(question,answer) } },
                             onPracticeResult = { id,correct,total,assisted,reviewing ->
                                 updateGuest { it.finishPractice(id,correct,total,assisted,reviewing) }
                             },
