@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.KianiNavigationFrame
+import com.example.navigateKianiTab
 import com.example.ROUTE_HOME
 import com.example.ROUTE_LEARN
 import com.example.ROUTE_PET
@@ -55,20 +56,21 @@ internal fun GuestHomeScreen(
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: ROUTE_HOME
     val snackbar = remember { SnackbarHostState() }
+    val currentProgress by rememberUpdatedState(progress)
+    val currentChange by rememberUpdatedState(onChange)
+    val currentExit by rememberUpdatedState(onExit)
+    val currentReset by rememberUpdatedState(onReset)
+    val currentError by rememberUpdatedState(error)
+    val currentEvidence by rememberUpdatedState(onGuestEvidence)
     fun navigate(destination: String) {
-        if (nav.currentDestination?.route == destination) return
-        nav.navigate(destination) {
-            popUpTo(ROUTE_HOME) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
+        nav.navigateKianiTab(destination)
     }
     KianiNavigationFrame(route, ::navigate, snackbar) {
         NavHost(navController = nav, startDestination = ROUTE_HOME,
             modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
             listOf(ROUTE_HOME, ROUTE_LEARN, ROUTE_PET, ROUTE_TUTOR, ROUTE_PROFILE, ROUTE_PROGRESS).forEach { destination ->
                 composable(destination) {
-                    GuestDestination(destination, progress, onChange, onExit, onReset, error, onGuestEvidence, ::navigate)
+                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate)
                 }
             }
         }
