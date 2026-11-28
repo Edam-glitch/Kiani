@@ -233,7 +233,7 @@ object ShopCatalog {
             consumable = false,
             effectSummary = "Nueva animación interactiva de mascota"
         )
-    )
+    ) + MochiOriginalCosmetics.newItems
 
     fun byId(catalogId: String): ShopItem? = items.firstOrNull { it.catalogId == catalogId }
 }
