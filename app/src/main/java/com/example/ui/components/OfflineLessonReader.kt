@@ -123,13 +123,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             selected = -1
                             checked = false
                             reviewing = true
-                            usedHelp = false
+                            // Corrective review follows the displayed explanations and answer keys.
+                            usedHelp = true
                             stage = 0
                         }, modifier = Modifier.fillMaxWidth().testTag("offline_targeted_review")) {
                             Text("Practicar solo las preguntas pendientes")
                         }
                     }
-                    Text(if (onCompleted == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra en este dispositivo. Las misiones diarias requieren respuestas correctas sin ayuda y se premian una sola vez al día.")
+                    Text(if (reviewing) "Este repaso guiado refuerza los errores. Para completar una misión independiente, vuelve a abrir la clase y responde todos los retos sin ayuda." else if (onCompleted == null && onPracticeResult == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra en este dispositivo. Las misiones diarias requieren respuestas correctas sin ayuda y se premian una sola vez al día.")
                 }
             }
         }
@@ -154,7 +155,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         } else {
                             stage++
                             if (stage == total) {
-                                if (correct == total && !usedHelp) onIndependentSuccess?.invoke(id, reviewing)
+                                if (correct == total && !usedHelp && !reviewing) onIndependentSuccess?.invoke(id, false)
                                 if (!reviewing) onCompleted?.invoke(id)
                             }
                         }
