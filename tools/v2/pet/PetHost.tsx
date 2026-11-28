@@ -19,13 +19,14 @@ const initial: HostState = {
   active: true, reducedMotion: false,
 }
 declare global {
-  interface Window { kianiPetUpdate?: (state: HostState) => void }
+  interface Window { kianiPetUpdate?: (state: HostState) => void; kianiPetPending?: HostState }
 }
 function Host() {
   const [state, setState] = useState(initial)
   const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
     window.kianiPetUpdate = setState
+    if (window.kianiPetPending) setState(window.kianiPetPending)
     const visibility = () => setVisible(!document.hidden)
     document.addEventListener('visibilitychange', visibility)
     return () => {
