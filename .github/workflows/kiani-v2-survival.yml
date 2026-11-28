@@ -1,0 +1,57 @@
+name: Kiani V2 survival review
+on:
+  push:
+    branches: [reconstruccion/kiani-v2]
+    paths:
+      - tools/v2/prepare_survival.py
+      - .github/workflows/kiani-v2-survival.yml
+  pull_request:
+    branches: [integracion/kiani-local-ai-v4]
+    paths:
+      - tools/v2/prepare_survival.py
+      - .github/workflows/kiani-v2-survival.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  survival-source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Import and prepare original offline game
+        run: |
+          python3 tools/v2/import_upstreams.py survival
+          python3 tools/v2/prepare_survival.py
+      - name: Fetch separate verified Godot 4.7.2 editor
+        run: |
+          set -euo pipefail
+          asset=Godot_v4.7.2-stable_linux.x86_64.zip
+          mkdir -p "$RUNNER_TEMP/kiani-survival-engine"
+          cd "$RUNNER_TEMP/kiani-survival-engine"
+          curl --fail --silent --show-error --location --retry 2 https://api.github.com/repos/godotengine/godot-builds/releases/tags/4.7.2-stable > release.json
+          digest="$(jq -er --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' release.json)"
+          curl --fail --silent --show-error --location --retry 2 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$asset" -o "$asset"
+          printf '%s  %s\n' "${digest#sha256:}" "$asset" | sha256sum -c -
+          unzip -q "$asset"
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+      - name: Exercise single-player world generation
+        run: |
+          set -euo pipefail
+          engine="$RUNNER_TEMP/kiani-survival-engine/Godot_v4.7.2-stable_linux.x86_64"
+          mkdir -p build/v2-review/survival
+          "$engine" --version
+          timeout 240 "$engine" --headless --path build/v2-survival --import 2>&1 | tee build/v2-review/survival/import.log
+          timeout 180 "$engine" --headless --path build/v2-survival --quit-after 300 -- --single 2>&1 | tee build/v2-review/survival/world.log
+          grep -Fq "Forest World generated in" build/v2-review/survival/world.log
+          if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:|\[net\]' build/v2-review/survival/{import,world}.log; then exit 1; fi
+          echo "Headless offline world generation passed; Android graphics, controls and runtime are not verified."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kiani-survival-review
+          path: build/v2-review/
+          if-no-files-found: warn
+          retention-days: 14
