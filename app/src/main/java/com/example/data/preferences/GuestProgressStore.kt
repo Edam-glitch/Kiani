@@ -63,7 +63,10 @@ internal data class GuestProgress(
     val mochi: LocalMochiState = LocalMochiState(),
     val petPurchases: Map<String, Int> = emptyMap(),
     val petConsumed: Map<String, Int> = emptyMap(),
-    val dailyKoins: LocalDailyKoins = LocalDailyKoins()
+    val dailyKoins: LocalDailyKoins = LocalDailyKoins(),
+    val benefits: LocalStudyBenefits = LocalStudyBenefits(),
+    val petPurchaseCosts: Map<String, Int> = emptyMap(),
+    val coinHistory: LocalCoinHistory? = null
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -81,9 +84,17 @@ internal data class GuestProgress(
         return copy(tutorHistory = (tutorHistory + turn).takeLast(GuestTutorTurn.MAX_TURNS))
     }
 
+    val hintsRemaining: Int get() = benefits.hintsRemaining(petPurchases[LocalStudyBenefits.HINT_PACK] ?: 0)
+    val multiplierRemaining: Int get() = benefits.multiplierRemaining(petPurchases[LocalStudyBenefits.XP_PACK] ?: 0)
+    val studentXp: Long get() = completed.size * LocalStudyBenefits.LESSON_XP + benefits.reviewXp + benefits.bonusXp
+    val studentLevel: Long get() = studentXp / 200L + 1L
+    fun useHint(): GuestProgress = copy(benefits = benefits.useHint(petPurchases[LocalStudyBenefits.HINT_PACK] ?: 0))
+    fun purchaseCost(id: String): Int = petPurchaseCosts[id] ?: ((petPurchases[id] ?: 0) * requireNotNull(ShopCatalog.byId(id)).price.toInt())
+
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
-        else LocalMochiActions.lessonCompleted(copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100)))
+        else LocalMochiActions.lessonCompleted(copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100),
+            benefits = benefits.earnXp(petPurchases[LocalStudyBenefits.XP_PACK] ?: 0, LocalStudyBenefits.LESSON_XP, false)))
     fun reconcileAcademicRewards(evidence: KnowledgeProgress): GuestProgress =
         copy(academicRewardIds = academicRewardIds + GuestAcademicRewards.eligible(evidence))
 
@@ -94,12 +105,12 @@ internal data class GuestProgress(
             day >= dailyKoins.day && dailyKoins.lastStudyDay >= 0 && day - dailyKoins.lastStudyDay == 2 && available > 0
         val next = dailyKoins.earn(event, day, protect)
         if (next == dailyKoins) return this
-        return copy(dailyKoins = next, petConsumed = if (protect && next.lastStudyDay == day)
+        return copy(dailyKoins = next, benefits = if (next.reviews > dailyKoins.reviews) benefits.earnXp(petPurchases[LocalStudyBenefits.XP_PACK] ?: 0, LocalStudyBenefits.REVIEW_XP, true) else benefits, petConsumed = if (protect && next.lastStudyDay == day)
             petConsumed + (id to ((petConsumed[id] ?: 0) + 1)) else petConsumed)
     }
 
     // Balance is derived from unique academic evidence, daily milestones and purchases.
-    val koins: Int get() = dailyKoins.total + completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it) } - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum() - petPurchases.entries.sumOf { (id, count) -> requireNotNull(ShopCatalog.byId(id)).price.toInt() * count }
+    val koins: Int get() = dailyKoins.total + completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it) } - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum() - petPurchases.keys.sumOf { purchaseCost(it) }
 
     fun purchaseSharedCosmetic(id: String): GuestProgress {
         val item = GuestCosmetics.byId(id) ?: return this
@@ -213,7 +224,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..11)
+        require(version in 1..12)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -241,7 +252,10 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             if (version >= 9) LocalMochiState.read(json.getJSONObject("mochi")) else LocalMochiState(),
             if (version >= 9) readPetItems(json.getJSONObject("petPurchases")) else emptyMap(),
             if (version >= 9) readPetItems(json.getJSONObject("petConsumed")) else emptyMap(),
-            if (version >= 11) readDaily(json.getJSONObject("dailyKoins")) else LocalDailyKoins()).also(::validate)
+            if (version >= 11) readDaily(json.getJSONObject("dailyKoins")) else LocalDailyKoins(),
+            if (version >= 12) readBenefits(json.getJSONObject("benefits")) else LocalStudyBenefits(),
+            if (version >= 12) readPetItems(json.getJSONObject("petPurchaseCosts")) else emptyMap(),
+            if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = synchronized(lock) { write(progress) }
@@ -249,7 +263,11 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
     /** Read latest state and commit under the same lock; failed reads never overwrite progress. */
     fun update(change: (GuestProgress) -> GuestProgress): Result<GuestProgress> = synchronized(lock) {
         read().mapCatching { previous ->
-            val next = change(previous)
+            val candidate = change(previous)
+            val next = if (candidate.koins != previous.koins) {
+                val history = previous.coinHistory ?: LocalCoinHistory(previous.koins)
+                candidate.copy(coinHistory = history.record(candidate.koins, movementReason(previous,candidate), System.currentTimeMillis().coerceAtLeast(0L)))
+            } else candidate.copy(coinHistory = previous.coinHistory)
             if (next != previous) write(next).getOrThrow()
             next
         }
@@ -257,7 +275,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     private fun write(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 11).put("active", progress.active)
+        val bytes = JSONObject().put("version", 12).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -283,6 +301,9 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             .put("petPurchases", JSONObject(progress.petPurchases))
             .put("petConsumed", JSONObject(progress.petConsumed))
             .put("dailyKoins", writeDaily(progress.dailyKoins))
+            .put("benefits", writeBenefits(progress.benefits))
+            .put("petPurchaseCosts", JSONObject(progress.petPurchaseCosts))
+            .put("coinHistory", progress.coinHistory?.let(::writeCoinHistory) ?: JSONObject.NULL)
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= maxBytes)
         val stream = file.startWrite()
@@ -323,11 +344,44 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         })
         require(progress.mochi.decor.isEmpty() || progress.mochi.decor in progress.petPurchases)
         require(!progress.mochi.expanded || "ampliacion_vivienda" in progress.petPurchases)
+        require(progress.petPurchaseCosts.all { (id, cost) -> id in progress.petPurchases && cost.toLong() in progress.petPurchases.getValue(id).toLong()..(progress.petPurchases.getValue(id) * 100000L) })
+        require(progress.petConsumed.keys.none { it == LocalStudyBenefits.HINT_PACK || it == LocalStudyBenefits.XP_PACK })
+        require(progress.benefits.valid(progress.petPurchases[LocalStudyBenefits.HINT_PACK] ?: 0, progress.petPurchases[LocalStudyBenefits.XP_PACK] ?: 0))
         require(progress.koins >= 0)
+        require(progress.coinHistory?.valid(progress.koins) != false)
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
         require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
+    }
+
+    private fun movementReason(before: GuestProgress, after: GuestProgress): String {
+        val bought = after.petPurchases.keys.firstOrNull { (after.petPurchases[it] ?: 0) > (before.petPurchases[it] ?: 0) }
+            ?: (after.sharedCosmeticCosts.keys - before.sharedCosmeticCosts.keys).firstOrNull()
+        if (after.koins < before.koins) return if (bought != null) ("Compra: " + (ShopCatalog.byId(bought)?.name ?: bought)).take(135) else "Compra o mejora local"
+        return when {
+            after.completed != before.completed && after.dailyKoins != before.dailyKoins -> "Práctica y misión diaria"
+            after.completed != before.completed -> "Primera práctica"
+            after.academicRewardIds != before.academicRewardIds -> "Recompensa de aprendizaje"
+            after.dailyKoins != before.dailyKoins -> "Misiones y racha"
+            else -> "Recompensa local"
+        }
+    }
+
+    private fun writeBenefits(b: LocalStudyBenefits) = JSONObject().put("hintsUsed",b.hintsUsed)
+        .put("multiplierUsed",b.multiplierUsed).put("reviewXp",b.reviewXp).put("bonusXp",b.bonusXp)
+    private fun readBenefits(j: JSONObject) = LocalStudyBenefits(j.getInt("hintsUsed"),j.getInt("multiplierUsed"),
+        j.getLong("reviewXp"),j.getLong("bonusXp"))
+    private fun writeCoinHistory(h: LocalCoinHistory) = JSONObject().put("opening",h.opening)
+        .put("entries",JSONArray(h.entries.map { JSONObject().put("delta",it.delta).put("after",it.balanceAfter)
+            .put("reason",it.reason).put("time",it.timeMs) }))
+    private fun readCoinHistory(j: JSONObject): LocalCoinHistory {
+        val entries = j.getJSONArray("entries")
+        require(entries.length() <= LocalCoinHistory.LIMIT)
+        return LocalCoinHistory(j.getInt("opening"),(0 until entries.length()).map {
+            val e = entries.getJSONObject(it)
+            LocalCoinMovement(e.getInt("delta"),e.getInt("after"),e.getString("reason"),e.getLong("time"))
+        })
     }
 
     private fun writeDaily(d: LocalDailyKoins) = JSONObject().put("day",d.day).put("mask",d.mask)
