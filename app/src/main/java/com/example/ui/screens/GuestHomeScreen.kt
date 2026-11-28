@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopCategory
 import com.example.data.preferences.LocalMochiActions
+import com.example.data.preferences.LocalDailyKoins
 import com.example.domain.pet.MochiLocalDialogue
 import com.example.data.preferences.GuestProgress
 import com.example.data.ai.KnowledgeProgress
@@ -85,7 +86,10 @@ internal fun GuestHomeScreen(
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
                 TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
                 OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
-                    modifier = Modifier.weight(1f), onCompleted = { id -> currentChange { it.complete(id) } })
+                    modifier = Modifier.weight(1f), onCompleted = { id -> currentChange { it.complete(id) } },
+                    onIndependentSuccess = { id, reviewing -> currentChange { state ->
+                        state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
+                    } })
             }
         }
     }
@@ -112,7 +116,11 @@ private fun GuestDestination(
             level = 1L + progress.completed.size, profileId = GuestGameStorage.PROFILE_ID,
             inventory = LocalMochiActions.inventory(progress), transactions = emptyList(), topics = emptyList(),
             completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
-            onCareAction = { action, item -> onChange { LocalMochiActions.care(it, action, item?.catalogId, System.currentTimeMillis()) } },
+            onCareAction = { action, item -> onChange { state ->
+                val now = System.currentTimeMillis()
+                val cared = LocalMochiActions.care(state, action, item?.catalogId, now)
+                if (cared == state) state else cared.earnDaily(LocalDailyKoins.CARE, LocalDailyKoins.today(now))
+            } },
             onAskPetToTalk = { room -> onChange { state -> state.copy(mochi = state.mochi.copy(dialogue = MochiLocalDialogue.answer(room, state.food.toLong(), state.mochi.energy, state.completed.size.toLong(), state.mochi.dialogue))) } },
             onBuyItem = { item -> onChange { LocalMochiActions.buy(it, item.catalogId) } },
             onEquipItem = { item -> onChange { state ->
@@ -161,6 +169,7 @@ private fun GuestDestination(
                     PetAvatarView(pet = pet, size = 132.dp, animateFloat = true, modifier = Modifier.align(Alignment.CenterHorizontally))
                     Text("¡Aprende a tu ritmo!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("${progress.completed.size} clases completadas · ${progress.koins} Koins")
+                    LocalDailyMissionsCard(progress.dailyKoins)
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Continuar aprendiendo") }
                     OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().testTag("guest_tutor")) { Text("Consultar al tutor") }
                     OutlinedButton(onClick = { navigate(ROUTE_PET) }, modifier = Modifier.fillMaxWidth()) { Text("Visitar a Mochi") }
@@ -172,6 +181,7 @@ private fun GuestDestination(
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
+                    LocalDailyMissionsCard(progress.dailyKoins)
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "learn") {
