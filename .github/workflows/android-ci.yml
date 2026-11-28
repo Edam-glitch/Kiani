@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - chatgpt/diseno-kiani
+      - chatgpt/correcciones-fase-1
       - 'integracion/**'
   pull_request:
     branches:
@@ -97,6 +98,51 @@ jobs:
             echo ".env configured from GitHub Secret."
           fi
 
+      - name: Check Google Sign-In configuration and debug certificate
+        shell: bash
+        run: |
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:'
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          package = "com.aistudio.menti.kxrzpm"
+          clients = [c for c in config.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == package]
+          if not clients:
+              raise SystemExit("Firebase configuration is missing the Android package.")
+          if not any(o.get("client_type") == 3 and o.get("client_id") for c in clients for o in c.get("oauth_client", [])):
+              raise SystemExit("Firebase configuration is missing a Web OAuth client. Enable Google Sign-In and download the updated JSON.")
+          print("Firebase Android package and Web OAuth client are present; live authentication is not verified.")
+          PY
+          else
+            echo "::warning::Google Sign-In cannot be verified: Firebase configuration not provided."
+          fi
+
+      - name: Verify bundled diagnostic bank
+        shell: bash
+        run: |
+          if [ -f app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip ]; then
+            python3 tools/diagnostic/verify_bank_release.py
+          else
+            echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
+          fi
+
+      - name: Collect resolved release dependency inventory for license review
+        shell: bash
+        run: |
+          mkdir -p app/build/compliance
+          gradle :app:dependencies --configuration releaseRuntimeClasspath --console=plain > app/build/compliance/release-dependencies.txt
+
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-release-dependency-inventory
+          path: app/build/compliance/release-dependencies.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
 
@@ -119,5 +165,52 @@ jobs:
         with:
           name: kiani-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build and verify signed production APK
+        if: github.ref == 'refs/heads/chatgpt/correcciones-fase-1' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SHA256: 2b76d9a706e43dde73729741a047fc94cc3584717312117a1323065cdd28dd71
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${RELEASE_KEYSTORE_B64:?Missing release keystore secret}"
+          : "${STORE_PASSWORD:?Missing store password secret}"
+          : "${KEY_PASSWORD:?Missing key password secret}"
+          test -s app/google-services.json || { echo "::error::Firebase configuration required for release"; exit 1; }
+          test -s app/src/main/res/values/firebase_applet_config.xml
+          export KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/kiani-release.XXXXXX")"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+          unset RELEASE_KEYSTORE_B64
+          actual="$(keytool -exportcert -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias upload | sha256sum | cut -d' ' -f1)"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Release certificate does not match the new Firebase certificate."
+            exit 1
+          fi
+          echo "Release certificate matches registered SHA-256."
+          gradle :app:assembleRelease --no-daemon --no-configuration-cache
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK not configured}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$signer"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          verified="$("$signer" verify --print-certs "${apks[0]}")"
+          printf '%s\n' "$verified"
+          grep -Fqi "certificate SHA-256 digest: $EXPECTED_SHA256" <<< "$verified"
+          echo "Signed release APK verified."
+
+      - name: Upload signed production APK for private testing
+        if: github.ref == 'refs/heads/chatgpt/correcciones-fase-1' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14

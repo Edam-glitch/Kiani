@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ fun ProfileRevealAndHatchScreen(
     onHatchComplete: (petName: String) -> Unit
 ) {
     val context = LocalContext.current
-    var showHatchCeremony by remember { mutableStateOf(false) }
+    var showHatchCeremony by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -161,7 +162,7 @@ private fun ProfileRevealContent(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "¡Descubrimos tu perfil de aprendizaje!",
+                            text = "Tu punto de partida",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
@@ -176,7 +177,7 @@ private fun ProfileRevealContent(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Tu enfoque predominante actualmente · Confianza ${profile.confidencePercent}%",
+                    text = "Estrategia inicial recomendada · Se ajustará con la práctica",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
                     textAlign = TextAlign.Center
@@ -188,13 +189,13 @@ private fun ProfileRevealContent(
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text = "¿Cómo aprende tu mente?",
+                    text = "¿Por dónde empezamos?",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = profile.profileExplanation.ifBlank { primary.description },
+                    text = profile.profileExplanation.ifBlank { "Probaremos distintas actividades y ajustaremos la enseñanza según tu comprensión y progreso." },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,7 +210,7 @@ private fun ProfileRevealContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Enfoques complementarios",
+                        text = "Otras estrategias por explorar",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -233,30 +234,11 @@ private fun ProfileRevealContent(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-                    profile.approachScores.entries
-                        .sortedByDescending { it.value }
-                        .take(5)
-                        .forEach { (key, score) ->
-                            val ap = LearningApproach.fromKey(key)
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(ap.shortTitle, style = MaterialTheme.typography.labelMedium)
-                                    Text("$score%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                LinearProgressIndicator(
-                                    progress = { (score / 100f).coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(CircleShape)
-                                )
-                            }
-                        }
+                    Text(
+                        "Estas son opciones para probar, no calificaciones de tu capacidad.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -268,7 +250,7 @@ private fun ProfileRevealContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Tus fortalezas identificadas",
+                    text = "Primeras observaciones",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -328,7 +310,7 @@ private fun ProfileRevealContent(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Tu perfil NO es una etiqueta fija ni limita tus capacidades: evolucionará automáticamente a medida que aprendas y pruebes nuevas estrategias.",
+                    text = "Estas recomendaciones son provisionales, no un diagnóstico psicológico ni una medida validada de tu capacidad. Las puntuaciones son orientativas; la comprensión y la retención se comprobarán con actividades posteriores.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -375,8 +357,9 @@ private fun EggHatchingContent(
     onFinishHatch: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var taps by remember { mutableIntStateOf(0) }
-    var petName by remember { mutableStateOf("") }
+    var taps by rememberSaveable { mutableIntStateOf(0) }
+    val defaultPetName = rememberSaveable { listOf("Yuls", "Kiani").random() }
+    var petName by rememberSaveable { mutableStateOf(defaultPetName) }
     val hatched = taps >= 3
 
     val tiltAngle by animateFloatAsState(
@@ -434,10 +417,10 @@ private fun EggHatchingContent(
         ) {
             Image(
                 painter = painterResource(
-                    id = if (hatched) R.drawable.img_pet_baby else R.drawable.img_pet_egg
+                    id = if (hatched) R.drawable.ic_launcher_foreground else R.drawable.img_pet_egg
                 ),
                 contentDescription = stringResource(R.string.a11y_pet_avatar),
-                contentScale = ContentScale.Crop,
+                contentScale = if (hatched) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -475,7 +458,7 @@ private fun EggHatchingContent(
                 value = petName,
                 onValueChange = { petName = it.take(26) },
                 label = { Text("Nombre de tu mascota") },
-                placeholder = { Text("Ej: Chispita, Milo, Lulo, Nova...") },
+                placeholder = { Text("Puedes elegir Yuls, Kiani u otro nombre") },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
@@ -486,7 +469,7 @@ private fun EggHatchingContent(
             Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 45L)
-                    onFinishHatch(petName.trim().ifBlank { "Chispita" })
+                    onFinishHatch(petName.trim().ifBlank { defaultPetName })
                 },
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
