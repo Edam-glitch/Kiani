@@ -29,7 +29,14 @@ internal object QuickDrawRecognizer {
         "square" to "cuadrado", "triangle" to "triángulo", "rainbow" to "arcoíris"
     )
     fun available(context: Context): Boolean =
-        runCatching { context.assets.open("quickdraw/model.tflite").use { true } }.getOrDefault(false)
+        runCatching {
+            context.assets.open("quickdraw/model.tflite").use { model ->
+                val header = ByteArray(8)
+                java.io.DataInputStream(model).readFully(header)
+                require(header.copyOfRange(4, 8).contentEquals(byteArrayOf(84, 70, 76, 51)))
+            }
+            context.assets.open("quickdraw/labels.txt").use { it.read() >= 0 }
+        }.getOrDefault(false)
 
     /** Normalize ink without allocating a boxed list of every pixel. */
     fun input(mask: BooleanArray, width: Int, height: Int): FloatArray? {
@@ -157,6 +164,13 @@ internal object QuickDrawRecognizer {
                 }
                 if (closed.get()) return null
                 return confidentIndex(e.scores)?.let { spanish[e.labels[it]] }
+            } catch (failure: Exception) {
+                // An interpreter that failed during inference must not be reused.
+                // Close under the same lock and permit a clean retry next time.
+                val failed = engine
+                engine = null
+                runCatching { failed?.close() }
+                throw failure
             } finally {
                 lock.unlock()
                 if (closed.get()) releaseIfIdle()
@@ -168,7 +182,7 @@ internal object QuickDrawRecognizer {
             try {
                 val old = engine
                 engine = null
-                old?.close()
+                runCatching { old?.close() }
             } finally { lock.unlock() }
         }
 
