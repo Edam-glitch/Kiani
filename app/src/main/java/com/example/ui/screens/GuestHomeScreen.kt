@@ -169,7 +169,7 @@ private fun GuestDestination(
                     PetAvatarView(pet = pet, size = 132.dp, animateFloat = true, modifier = Modifier.align(Alignment.CenterHorizontally))
                     Text("¡Aprende a tu ritmo!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("${progress.completed.size} clases completadas · ${progress.koins} Koins")
-                    LocalDailyMissionsCard(progress.dailyKoins)
+                    LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Continuar aprendiendo") }
                     OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().testTag("guest_tutor")) { Text("Consultar al tutor") }
                     OutlinedButton(onClick = { navigate(ROUTE_PET) }, modifier = Modifier.fillMaxWidth()) { Text("Visitar a Mochi") }
@@ -181,7 +181,7 @@ private fun GuestDestination(
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
-                    LocalDailyMissionsCard(progress.dailyKoins)
+                    LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "learn") {
