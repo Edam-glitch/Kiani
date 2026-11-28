@@ -6,12 +6,14 @@ internal object MochiArcade {
         MEMORY("Parejas de Mochi", "Encuentra las parejas y ejercita tu memoria.", "Disponible desde el inicio"),
         PATTERN("Laboratorio de patrones", "Descubre la regla de cada secuencia.", "3 clases completadas o nivel 3"),
         LOGIC("Misión ingenio", "Resuelve pequeñas situaciones con lógica.", "8 clases completadas o nivel 5"),
-        COLOR_SORT("Taller cromático", "Clasifica pigmentos y completa los tubos de color.", "2 clases completadas o nivel 2")
+        COLOR_SORT("Taller cromático", "Clasifica pigmentos y completa los tubos de color.", "2 clases completadas o nivel 2"),
+        EXPEDITION("Expedición de Mochi", "Explora mapas, recoge estrellas y protege tus tres corazones.", "5 clases completadas o nivel 4")
     }
 
     fun unlocked(game: Game, lessons: Long, level: Long): Boolean = when (game) {
         Game.MEMORY -> true
         Game.COLOR_SORT -> lessons >= 2 || level >= 2
+        Game.EXPEDITION -> lessons >= 5 || level >= 4
         Game.PATTERN -> lessons >= 3 || level >= 3
         Game.LOGIC -> lessons >= 8 || level >= 5
     }
@@ -28,7 +30,7 @@ internal object MochiArcade {
             Challenge("Hay cuatro mesas. En cada una caben tres personas. Llegan diez personas. ¿Cuántas sillas quedan libres?", listOf("2", "3", "4"), 0, "Hay doce lugares y se ocupan diez."),
             Challenge("Ana llega antes que Luis. Luis llega antes que Sol. ¿Quién llega al final?", listOf("Ana", "Luis", "Sol"), 2, "El orden es Ana, Luis, Sol.")
         )
-        Game.MEMORY, Game.COLOR_SORT -> emptyList()
+        Game.MEMORY, Game.COLOR_SORT, Game.EXPEDITION -> emptyList()
     }
 
     fun deck(): List<Int> = (0..5).flatMap { listOf(it, it) }.shuffled()
