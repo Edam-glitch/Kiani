@@ -393,10 +393,10 @@ fun PetAvatarView(
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
             // Separate feet and arms: no longer teleport the hand upward as a rectangle.
             withTransform({ rotate(-emote.lean*.13f, pivot=pt(28f,75f)) }) {
-                plush(12f, 74f-lift*.25f-emote.leftStep, 24f, 13f)
+                plush(12f, 74f-lift-emote.leftStep, 24f, 13f)
             }
             withTransform({ rotate(emote.lean*.13f, pivot=pt(72f,75f)) }) {
-                plush(64f, 74f-lift*.25f-emote.rightStep, 24f, 13f)
+                plush(64f, 74f-lift-emote.rightStep, 24f, 13f)
             }
             val leftArmRaise = emote.leftArm.coerceIn(0f,1f)
             val rightArmRaise = maxOf(wave.value,emote.arm).coerceIn(0f,1f)
@@ -411,11 +411,11 @@ fun PetAvatarView(
             // Match cloth sleeves to the independently rotating arm pivots.
             drawMochiSleeves(pet?.equippedOutfit, u, lift, leftArmRaise, rightArmRaise)
             val silhouette = Path().apply {
-                moveTo(12f*u, 65f*u)
+                moveTo(12f*u, (65f-lift)*u)
                 cubicTo(7f*u, (top+13f)*u, 25f*u, top*u, 50f*u, top*u)
-                cubicTo(77f*u, top*u, 92f*u, (top+17f)*u, 88f*u, 65f*u)
-                cubicTo(86f*u, 82f*u, 69f*u, 86f*u, 50f*u, 86f*u)
-                cubicTo(28f*u, 86f*u, 15f*u, 81f*u, 12f*u, 65f*u)
+                cubicTo(77f*u, top*u, 92f*u, (top+17f)*u, 88f*u, (65f-lift)*u)
+                cubicTo(86f*u, (82f-lift)*u, 69f*u, (86f-lift)*u, 50f*u, (86f-lift)*u)
+                cubicTo(28f*u, (86f-lift)*u, 15f*u, (81f-lift)*u, 12f*u, (65f-lift)*u)
                 close()
             }
             drawPath(silhouette, Brush.radialGradient(listOf(light, body, shade), center = pt(34f,top+12f), radius = 72f*u))
