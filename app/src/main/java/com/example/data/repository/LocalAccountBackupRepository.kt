@@ -21,7 +21,10 @@ internal class LocalAccountBackupRepository(
     private val section: Section = Section.PROGRESS
 ) {
     enum class Section(val documentId: String, val maxBytes: Int) {
-        PROGRESS("progress", 512 * 1024), KNOWLEDGE("knowledge", 64 * 1024)
+        PROGRESS("progress", 512 * 1024), KNOWLEDGE("knowledge", 64 * 1024),
+        ART("art", 512 * 1024), GOALS("goals", 1024),
+        MEMORY("memory", 8192), PATTERN("pattern", 8192), LOGIC("logic", 8192),
+        COLOR_SORT("color_sort", 8192), EXPEDITION("expedition", 8192)
     }
 
     internal data class VersionedBackup(val revision: Long, val snapshot: LocalAccountSnapshot)
