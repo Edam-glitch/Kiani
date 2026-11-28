@@ -70,6 +70,7 @@ import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.LearningRichText
+import com.example.ui.components.NarrationControl
 import com.example.ui.components.ObjectiveAnswerRules
 import com.example.ui.components.MochiAudio
 import androidx.compose.runtime.LaunchedEffect
@@ -275,6 +276,11 @@ private fun LessonMicroIntroView(
             }
         }
 
+        NarrationControl(
+            text = listOf(lesson.microIntroTitle, lesson.microIntroBody, lesson.colombianExample)
+                .filter { it.isNotBlank() }.joinToString("\n\n"),
+            label = "Escuchar clase"
+        )
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -430,6 +436,21 @@ private fun LessonActivityView(
                 )
             }
         }
+
+        // Read only the visible prompt and choices; never the answer key or hidden feedback.
+        val speech = buildList {
+            add(activity.prompt)
+            if (activity.contextCard.isNotBlank()) add(activity.contextCard)
+            when (activity.kind) {
+                ActivityKind.MATCH_PAIRS -> {
+                    add("Conceptos: " + activity.matchPairs.joinToString(". ") { it.left })
+                    add("Opciones: " + shuffledRights.joinToString(". "))
+                }
+                ActivityKind.TRUE_FALSE -> add(activity.options.ifEmpty { listOf("Verdadero", "Falso") }.joinToString(". "))
+                else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
+            }
+        }.joinToString("\n\n")
+        NarrationControl(text = speech, label = "Escuchar reto")
 
         // Render interactive control according to ActivityKind
         when (activity.kind) {
