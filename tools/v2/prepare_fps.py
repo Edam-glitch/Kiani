@@ -26,7 +26,10 @@ def patch(path, old, new):
     p.write_text(text.replace(old, new))
 
 patch("project.godot", 'config/name="Starter Kit FPS"', 'config/name="Mochi Robot Arena"')
-patch("project.godot", 'Audio="*res://scripts/audio.gd"', 'Audio="*res://scripts/audio.gd"\nKianiFPSControls="*res://scripts/kiani_fps_controls.gd"')
+# Do not preload the joystick through an autoload: Godot creates autoloads
+# before importing PNG resources on a fresh checkout. Instantiate it in the
+# original main scene, just as the working Obby integration does.
+
 # Current native host uses Compatibility on Android. Retain models and combat.
 patch("project.godot", '"4.6", "Forward Plus"', '"4.6", "GL Compatibility"')
 patch("project.godot", "[rendering]", '[rendering]\n\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"')
@@ -50,6 +53,12 @@ patch("objects/player.gd", "container.remove_child(n)", "container.remove_child(
 scene = project / "scenes/main.tscn"
 lines = scene.read_text().splitlines()
 scene.write_text("\n".join(line for line in lines if not ('path="res://fonts/lilita_one_regular.ttf"' in line or line == 'font = ExtResource("3_w27de")')) + "\n")
+scene_text = scene.read_text()
+first_resource = scene_text.index("[ext_resource ")
+scene_text = scene_text[:first_resource] + '[ext_resource type="Script" path="res://scripts/kiani_fps_controls.gd" id="99_kiani_controls"]\n' + scene_text[first_resource:]
+assert '[node name="Main" type="Node3D"' in scene_text
+scene_text += '\n[node name="KianiFPSControls" type="CanvasLayer" parent="."]\nlayer = 5\nscript = ExtResource("99_kiani_controls")\n'
+scene.write_text(scene_text)
 for path in project.glob("fonts/lilita_one_regular.ttf*"):
     path.unlink()
 print("Original robot arena staged. Not a finished zombie game.")
