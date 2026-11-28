@@ -27,4 +27,13 @@ class KianiKnowledgeBaseTest {
         assertNull(KianiKnowledgeBase.answer("¿Qué norma jurídica aplica a mi caso?"))
         assertNull(KianiKnowledgeBase.answer("Fotosíntesis en bacterias específicas"))
     }
+
+    @Test fun contextualRetrievalIsBoundedAndDoesNotClaimAnExactAnswer() {
+        val question = "¿Cómo se relacionan fotosíntesis, la célula y estados de la materia?"
+        assertNull(KianiKnowledgeBase.exact(question))
+        assertEquals(2, KianiKnowledgeBase.supportingConcepts(question).size)
+        assertTrue(KianiKnowledgeBase.retrievalContext(question).contains("Fuente:"))
+        assertTrue(KianiKnowledgeBase.retrievalContext("Tema desconocido").isBlank())
+        assertTrue(KianiKnowledgeBase.supportingConcepts("x".repeat(601)).isEmpty())
+    }
 }
