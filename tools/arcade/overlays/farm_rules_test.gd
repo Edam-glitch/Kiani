@@ -40,6 +40,30 @@ func _initialize() -> void:
 	var before = copy.snapshot()
 	if copy.restore(broken) or copy.snapshot() != before:
 		failures.append("invalid save leaves state unchanged")
+	var goal = Rules.new()
+	var field = Vector2i.ZERO
+	if goal.mission_complete():
+		failures.append("mission starts locked")
+	for crop in [0, 3, 1, 0, 3]:
+		goal.plant(field, crop)
+		for i in range(Rules.CROPS[crop].days):
+			goal.irrigate(field)
+			goal.advance_day()
+		goal.harvest(field)
+	if not goal.mission_complete():
+		failures.append("diverse harvest and soil recovery unlock reward")
+	var reopened = Rules.new()
+	if not reopened.restore(goal.snapshot()) or not reopened.mission_complete():
+		failures.append("mission unlock persists")
+	var boost = Rules.new()
+	boost.plant(field, 0)
+	if boost.apply_authorized_growth(field):
+		failures.append("dry crop rejects booster")
+	boost.irrigate(field)
+	if not boost.apply_authorized_growth(field) or boost.plots[field].growth != 1 or boost.apply_authorized_growth(field):
+		failures.append("boost advances exactly one watered stage")
+	if not boost.apply_authorized_water() or boost.water != Rules.WATER_PER_DAY or boost.apply_authorized_water():
+		failures.append("water boost bounded and no waste")
 	for failure in failures:
 		push_error(failure)
 	print("Farm rule checks: %d failures" % failures.size())
