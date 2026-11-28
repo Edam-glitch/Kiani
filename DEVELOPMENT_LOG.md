@@ -531,3 +531,9 @@ Repositorio: `Edam-glitch/Kiani`
 
 ### CI invitado #452
 - Android #452 success, Firestore #217 success. Después se expone Baile de la cosecha en colección local de Mochi, no adquirido ni exportable a Google; nueva validación pendiente. Sin gastos.
+
+
+### Integración — ciclo 12: gráficos y audio
+- MochiEmoteParticles.kt (e0bbaf0): paleta compartida, elimina creación repetida del conjunto de IDs y reutiliza un Path por pase de dibujo (reset antes de cada partícula), un Stroke y un color de contorno por pase; mantiene geometría, cantidad, tiempos y colores. No se han medido FPS ni memoria en dispositivos.
+- MochiAudio.kt (8c6ae7e): cola de síntesis acotada a dos efectos pendientes y uno activo; descarta el más antiguo si se satura. Volumen leído una vez por efecto en vez de por muestra PCM, revisa silencio y volumen antes de síntesis; protege liberación de AudioTrack. No altera recursos de SoundPool ni datos del estudiante. Decisión de diseño: evitar sonidos retrasados ante pulsaciones rápidas.
+- CI y pruebas físicas pendientes de confirmar sobre estos commits; no declarar ausencia de cierres ni mejora cuantitativa. Sin dependencias, contratación, cambios de firma o APK definitivo. Mantener bloqueador de IA para publicación a menores. Próximo: revisar CI Android/Firestore, medir frame time y RAM, probar audio y cambios de pantalla en dispositivo.
