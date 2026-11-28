@@ -233,7 +233,8 @@ class MainActivity : ComponentActivity() {
                                     onSetFontStyle = { style -> settingsScope.launch { a11yPrefs.setFontStyle(style) } },
                                     onSetFontScale = { scale -> settingsScope.launch { a11yPrefs.setFontScale(scale) } },
                                     onSetHaptics = { enabled -> settingsScope.launch { a11yPrefs.setHapticsEnabled(enabled) } },
-                                    onSetAccentTheme = { theme -> settingsScope.launch { a11yPrefs.setAccentTheme(theme) } })
+                                    onSetAccentTheme = { theme -> settingsScope.launch { a11yPrefs.setAccentTheme(theme) } },
+                                    onReset = { settingsScope.launch { a11yPrefs.reset() } })
                             })
                     }
                 }
@@ -476,6 +477,7 @@ private fun AuthenticatedMentiApp(
                 onSetFontScale = { scale -> scope.launch { a11yPrefs.setFontScale(scale) } },
                 onSetHaptics = { enabled -> scope.launch { a11yPrefs.setHapticsEnabled(enabled) } },
                 onSetAccentTheme = { theme -> scope.launch { a11yPrefs.setAccentTheme(theme) } },
+                onResetAccessibility = { scope.launch { a11yPrefs.reset() } },
                 onSaveProfileSettings = { nick, grade, goal, pass ->
                     viewModel.updateSettings(nick, grade, goal, pass)
                 },
@@ -627,7 +629,8 @@ internal fun KianiMainShell(
     onSaveProfileSettings: (String, String, Int, Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onRetrySync: () -> Unit = {}
+    onRetrySync: () -> Unit = {},
+    onResetAccessibility: (() -> Unit)? = null
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
@@ -727,6 +730,7 @@ internal fun KianiMainShell(
                         onSetFontScale = onSetFontScale,
                         onSetHaptics = onSetHaptics,
                         onSetAccentTheme = onSetAccentTheme,
+                        onResetAccessibility = onResetAccessibility,
                         onSaveProfileSettings = onSaveProfileSettings,
                         onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                         onRetakeTest = onRetakeTest,
