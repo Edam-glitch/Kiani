@@ -176,11 +176,13 @@ internal data class GuestProgress(
     }
 }
 
-internal class GuestProgressStore(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "kiani-guest-v1.json"))
+internal class LocalProgressStore(context: Context, private val scope: LocalProfileScope) {
+    private val file = AtomicFile(File(context.noBackupFilesDir, scope.progressFilename))
     private val maxBytes = 512 * 1024
 
-    fun load(): Result<GuestProgress> = runCatching {
+    fun load(): Result<GuestProgress> = synchronized(lock) { read() }
+
+    private fun read(): Result<GuestProgress> = runCatching {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return@runCatching GuestProgress()
         val bytes = file.openRead().use { input ->
             val buffer = ByteArray(maxBytes + 1)
@@ -222,7 +224,18 @@ internal class GuestProgressStore(context: Context) {
             if (version >= 8) readRewards(json.getJSONArray("academicRewardIds")) else emptySet()).also(::validate)
     }
 
-    fun save(progress: GuestProgress): Result<Unit> = runCatching {
+    fun save(progress: GuestProgress): Result<Unit> = synchronized(lock) { write(progress) }
+
+    /** Read latest state and commit under the same lock; failed reads never overwrite progress. */
+    fun update(change: (GuestProgress) -> GuestProgress): Result<GuestProgress> = synchronized(lock) {
+        read().mapCatching { previous ->
+            val next = change(previous)
+            if (next != previous) write(next).getOrThrow()
+            next
+        }
+    }
+
+    private fun write(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
         val bytes = JSONObject().put("version", 8).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
@@ -342,4 +355,15 @@ internal class GuestProgressStore(context: Context) {
     }
 
     fun reset(): Result<Unit> = save(GuestProgress())
+
+    private companion object { val lock = Any() }
+}
+
+/** Compatibility entry point for existing guest screens and tests. */
+internal class GuestProgressStore(context: Context) {
+    private val delegate = LocalProgressStore(context, LocalProfileScope.Guest)
+    fun load() = delegate.load()
+    fun save(progress: GuestProgress) = delegate.save(progress)
+    fun update(change: (GuestProgress) -> GuestProgress) = delegate.update(change)
+    fun reset() = delegate.reset()
 }
