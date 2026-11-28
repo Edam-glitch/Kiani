@@ -511,6 +511,8 @@ fun PetAvatarView(
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,false)
             }
+            // In world-space: sparks and confetti do not spin with the character's body.
+            drawMochiEmoteParticles(previewEmoteId, previewScrub ?: emoteTime.value, u)
         }
     }
 }
