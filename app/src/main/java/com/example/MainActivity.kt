@@ -42,6 +42,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.ui.components.LocalKianiMotionVisible
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -528,6 +530,7 @@ internal fun KianiMainShell(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
+        CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 680.dp
 
@@ -679,6 +682,8 @@ internal fun KianiMainShell(
                     }
                 }
             }
+        }
+
         }
 
         // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
