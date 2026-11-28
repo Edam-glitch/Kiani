@@ -15,19 +15,69 @@ REVIEW = ROOT / "build/v2-review"
 MODEL_DIR = ROOT / "build/v2-resource-packs"
 MIRROR = "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/"
 PACKS = {
-    "interface": ("https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip", None, "https://kenney.nl/assets/interface-sounds"),
-    "rpg": ("https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip", None, "https://kenney.nl/assets/rpg-audio"),
-    "impact": ("https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip", None, "https://kenney.nl/assets/impact-sounds"),
     "furniture": (MIRROR+"kenney_furniture-kit.zip","e67652d0932cee41683f74711c03d3e192a2af9979ef8e6b237711f5482d46b0","https://kenney.nl/assets/furniture-kit"),
     "food": (MIRROR+"kenney_food-kit.zip","cdad90853682499b94c9fda2f87678b24bfd8f3264e0ed323f6b6a27fd7c6f6f","https://kenney.nl/assets/food-kit"),
     "nature": (MIRROR+"kenney_nature-kit.zip","fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d","https://kenney.nl/assets/nature-kit"),
 }
-# Exact source names; do not silently substitute a different effect.
-SAMPLES = {
-    "interface": {"click_001":"tap", "select_001":"room", "confirmation_001":"reward", "pluck_001":"pet", "drop_001":"drop"},
-    "rpg": {"cloth1":"scrub", "bookFlip2":"study", "bookPlace1":"book_place"},
-    "impact": {"footstep_wood_001":"step_wood", "footstep_carpet_003":"step_carpet"},
-}
+# Pinned CC0 mirror, verified Git blob hashes for each original Ogg.
+AUDIO_REV = '34bbe8b525b5ceff3804915ea745532af11f6055'
+AUDIO = [
+  [
+    "interface-sounds",
+    "click_001",
+    "tap",
+    "7ca77c7186126ce177640aad0c7ccc4c59bf4446"
+  ],
+  [
+    "interface-sounds",
+    "pluck_001",
+    "pet",
+    "106118c380a40b890f51fde97bd9467f392cf037"
+  ],
+  [
+    "interface-sounds",
+    "confirmation_001",
+    "reward",
+    "78f119c626bd8e9c18a19c0c9175d3e37d3a7a22"
+  ],
+  [
+    "interface-sounds",
+    "select_001",
+    "room",
+    "0f81a639ca63328d5c065b27d4000cbabc22065d"
+  ],
+  [
+    "rpg-audio",
+    "cloth1",
+    "scrub",
+    "b76853a893383a0facfb230a368404d136eff1a3"
+  ],
+  [
+    "rpg-audio",
+    "bookFlip2",
+    "study",
+    "f02b05344dadd15b3056cfc8445b585869cc8072"
+  ],
+  [
+    "impact-sounds",
+    "footstep_wood_001",
+    "step_wood",
+    "069a2b1a32a44d354e9df5bdd2053d2b3710db18"
+  ],
+  [
+    "impact-sounds",
+    "footstep_carpet_003",
+    "step_carpet",
+    "3b47ba92bfa37271a24e0d6f2b07b3f840eff413"
+  ],
+  [
+    "impact-sounds",
+    "footstep_grass_000",
+    "step_grass",
+    "5b5ec879a5ca457d18ad01a81af805409e35207f"
+  ]
+]
+SAMPLES = {}
 
 def download(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Kiani-resource-review/2.0"}),timeout=45) as response:
@@ -81,6 +131,20 @@ def main():
         except Exception as exc:
             entry["status"]="failed"
             entry["error"]=str(exc)[:500]
+    for pack,name,event,blob in AUDIO:
+        url = "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/"+AUDIO_REV+"/audio/"+pack+"/"+name+".ogg"
+        entry = {"source":"https://kenney.nl/assets/"+pack,"mirror":url,"license":"CC0","status":"pending"}
+        report["sound_"+event] = entry
+        try:
+            audio = download(url)
+            actual = hashlib.sha1(("blob "+str(len(audio))+"\\0").encode()+audio).hexdigest()
+            if actual != blob or not audio.startswith(b"OggS") or len(audio)>350000:
+                raise ValueError("Invalid sound or Git blob digest mismatch")
+            (OUT/(event+".ogg")).write_bytes(audio)
+            entry.update(status="reviewed", sha256=hashlib.sha256(audio).hexdigest(), staged=[event])
+            credits.append(entry["source"]+" — Kenney CC0 1.0; "+url)
+        except Exception as exc:
+            entry.update(status="failed",error=str(exc)[:500])
     (OUT/"CREDITS.txt").write_text("\n\n".join(credits))
     (REVIEW/"resource-packs.json").write_text(json.dumps(report,indent=2)+"\n")
     for name,info in report.items(): print(name,info["status"],"models",len(info.get("models",[])),"samples",len(info.get("staged",[])),info.get("error",""))
