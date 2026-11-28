@@ -79,6 +79,7 @@ import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.GuestCosmetics
 import com.example.data.preferences.GuestProgressStore
 import com.example.data.preferences.GuestGameStorage
 import com.example.data.preferences.KnowledgeProgressStore
@@ -226,7 +227,7 @@ class MainActivity : ComponentActivity() {
                             error = guestError,
                             onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
                             profileSettings = {
-                                ProfileAccessibilityCard(accessibility, unlockedCustomThemes = false,
+                                ProfileAccessibilityCard(accessibility, unlockedCustomThemes = GuestCosmetics.owns(guest, GuestCosmetics.PALETTE_ID),
                                     onSetThemeMode = { mode -> settingsScope.launch { a11yPrefs.setThemeMode(mode) } },
                                     onSetHighContrast = { enabled -> settingsScope.launch { a11yPrefs.setHighContrast(enabled) } },
                                     onSetFontStyle = { style -> settingsScope.launch { a11yPrefs.setFontStyle(style) } },
