@@ -7,13 +7,16 @@ internal data class KnowledgeProgress(
     data class Evidence(
         val attempts: Int, val correct: Int, val lastCorrect: Boolean,
         val stage: Int = 0, val dueDay: Long = 0, val lastVariant: Int = -1,
-        val successfulVariants: Set<Int> = emptySet()
+        val successfulVariants: Set<Int> = emptySet(),
+        val teachingTrials: Map<TeachingComparison.Method, TeachingComparison.Trial> = emptyMap()
     ) {
         init {
             require(attempts in 1..10000 && correct in 0..attempts)
             require(if (lastCorrect) correct > 0 else correct < attempts)
             require(stage in 0..4 && dueDay in 0..MAX_DAY && lastVariant in -1..2)
             require(successfulVariants.all { it in 0..2 } && successfulVariants.size <= correct)
+            require(teachingTrials.all { (method, trial) -> method == trial.method })
+            require(teachingTrials.values.count { it.delayedCorrect == null } <= 1)
         }
     }
 
@@ -35,7 +38,7 @@ internal data class KnowledgeProgress(
         return Challenge(index, variants[index])
     }
 
-    fun record(id: String, choice: Int, variant: Int = 0, day: Long = today(), assisted: Boolean = false): KnowledgeProgress {
+    fun record(id: String, choice: Int, variant: Int = 0, day: Long = today(), assisted: Boolean = false, method: TeachingComparison.Method? = null): KnowledgeProgress {
         val exercise = available(id).getOrNull(variant) ?: return this
         if (choice !in exercise.options.indices || day !in 0..MAX_DAY - 30) return this
         val previous = concepts[id]
@@ -58,7 +61,8 @@ internal data class KnowledgeProgress(
             else -> day + INTERVALS[stage]
         }
         return copy(concepts = concepts + (id to Evidence(attempts + 1,
-            correct + if (right) 1 else 0, right, stage, due, variant, successes)))
+            correct + if (right) 1 else 0, right, stage, due, variant, successes,
+            TeachingComparison.update(previous?.teachingTrials.orEmpty(), method, assisted, right, variant, day))))
     }
 
     fun needsReview(id: String, day: Long = today()): Boolean =
