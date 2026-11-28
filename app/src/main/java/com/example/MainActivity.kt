@@ -96,6 +96,7 @@ import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
+import com.example.firebase.googleWebClientId
 import com.example.firebase.signOutUser
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HomeScreen
@@ -268,7 +269,8 @@ class MainActivity : ComponentActivity() {
                     if (user == null) {
                         Column(Modifier.fillMaxSize()) {
                             guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            AuthScreen(onAuthSuccess = {}, onGuest = ::enterGuest)
+                            AuthScreen(onAuthSuccess = {}, onGuest = ::enterGuest,
+                                googleAvailable = remember { applicationContext.googleWebClientId() != null })
                         }
                     } else {
                         key(user.uid) {
