@@ -67,7 +67,9 @@ internal class HybridLearningGateway(
         route(task).complete(task, prompt, json)
 
     override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
-        val localAnswer = LocalArithmeticTutor.answer(question) ?: LocalCurriculumTutor.answer(question)
+        val localAnswer = LocalArithmeticTutor.answer(question)
+            ?: LocalCurriculumTutor.answer(question)
+            ?: KianiKnowledgeBase.answer(question)
         if (localAnswer != null) emit(localAnswer)
         else emitAll(route("tutor_chat").tutor(system, history, question))
     }
