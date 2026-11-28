@@ -55,6 +55,30 @@ class LocalAccountSnapshotTest {
         } finally { store.reset().getOrThrow() }
     }
 
+    @Test fun initializationNeverReplacesExistingOrCorruptAccountAndReviewedCopyIsStable() {
+        val scope = LocalProfileScope.Google("pilot-init-test")
+        val store = LocalProgressStore(context,scope)
+        val file = File(context.noBackupFilesDir,scope.progressFilename)
+        try {
+            file.delete()
+            File(file.path + ".bak").delete()
+            val fresh = store.initializeAccount().getOrThrow()
+            assertFalse(fresh.mochi.hatched)
+            assertFalse(fresh.active)
+            assertEquals(0,fresh.koins)
+            assertTrue(store.initializeAccount().isFailure)
+            val reviewed = store.accountRestoreToken().getOrThrow()
+            val snapshot = store.accountSnapshotForToken(reviewed).getOrThrow()
+            assertEquals(scope.knowledgeNamespace,snapshot.ownerNamespace)
+            val updated = store.update { it.copy(active = true) }.getOrThrow()
+            assertTrue(store.accountSnapshotForToken(reviewed).isFailure)
+            assertEquals(updated,store.load().getOrThrow())
+            file.writeText("corrupt")
+            assertTrue(store.initializeAccount().isFailure)
+            assertEquals("corrupt",file.readText())
+        } finally { store.reset().getOrThrow() }
+    }
+
     @Test fun localPresentationDoesNotChangeEconomyOrLeakGuestIdentity() {
         val scope = LocalProfileScope.Google("snapshot-ui")
         val progress = GuestProgress().complete("fractions")
