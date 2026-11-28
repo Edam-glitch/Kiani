@@ -245,9 +245,9 @@ class GeminiAiRepository {
         age: Long,
         grade: String,
         stepDecision: DiagnosticStepDecision,
-        previousAnswers: List<DiagnosticAnswerRecord>
+        previousAnswers: List<DiagnosticAnswerRecord>,
+        excludedQuestions: List<String> = emptyList()
     ): DiagnosticQuestion {
-        val safeNick = PrivacySanitizer.sanitizeNickname(nickname)
         val stepIndex = stepDecision.nextStepIndex
         val estimatedTotal = stepDecision.adaptiveEstimatedTotal
         val historySummary = if (previousAnswers.isEmpty()) {
@@ -259,6 +259,7 @@ class GeminiAiRepository {
         }
         val targetStrategies = stepDecision.targetStrategiesToProbe.joinToString(", ") { it.displayName }
 
+        val rejectedSummary = excludedQuestions.takeLast(6).joinToString("\n") { "- ${it.take(240)}" }
         val prompt = """
             Crea un reto breve de Kiani, una app educativa para estudiantes de Colombia de distintos niveles y edades.
             Edad: $age años. Nivel registrado: $grade. No conoces su carrera ni sus materias concretas.
@@ -268,8 +269,11 @@ class GeminiAiRepository {
             Enfoques válidos para approachTag: $approachesLegend.
             Historial de respuestas (adapta y evita repetir situaciones):
             $historySummary
+            Preguntas que no se entendieron (no cuentan como respuestas ni errores):
+            $rejectedSummary
 
             Reglas:
+            - Si hay preguntas rechazadas, conserva la dimensión objetivo pero usa una situación distinta, palabras más fáciles y ninguna pregunta rechazada. No extraigas conclusiones sobre la persona a partir de esos rechazos.
             - Ajusta vocabulario, dificultad y situación a edad y nivel, sin inferir la profesión, carrera, intereses ni conocimientos especializados.
             - Usa situaciones familiares: juegos, historias, organizar una salida, recordar instrucciones, resolver un problema diario, estudiar un tema general. No programación, ingeniería, jerga universitaria ni tecnicismos. Cualquier conocimiento necesario debe estar en el enunciado.
             - Estilo quiz juvenil y natural; plantea una sola situación y una sola pregunta. questionText máximo 25 palabras; scenarioContext vacío salvo si aporta información necesaria (máximo 25 palabras). No dupliques contenido.
@@ -292,10 +296,10 @@ class GeminiAiRepository {
             val options = (0 until optionsArr.length()).map { i ->
                 val o = optionsArr.getJSONObject(i)
                 DiagnosticOption(
-                    id = o.optString("id", "opt_${stepIndex}_$i"),
+                    id = "opt_${stepIndex}_$i",
                     text = o.getString("text"),
-                    approachTag = LearningApproach.fromKey(o.optString("approachTag")).key,
-                    correctForMiniTask = o.optBoolean("correctForMiniTask", true)
+                    approachTag = o.getString("approachTag"),
+                    correctForMiniTask = o.getBoolean("correctForMiniTask")
                 )
             }
             val rawQuestion = DiagnosticQuestion(
@@ -307,6 +311,7 @@ class GeminiAiRepository {
                 liveInsightBanner = json.optString("liveInsightBanner", "¡Genial! Cada respuesta nos ayuda a conocerte mejor."),
                 options = options
             )
+            DiagnosticQuestionQuality.requireUsable(rawQuestion, excludedQuestions + previousAnswers.map { it.questionText })
             AiResponseValidator.validateDiagnosticQuestion(rawQuestion)
         }
     }
