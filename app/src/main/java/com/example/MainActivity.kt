@@ -262,6 +262,9 @@ class MainActivity : ComponentActivity() {
                             },
                             error = guestError,
                             onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
+                            onPracticeResult = { id,correct,total,assisted,reviewing ->
+                                updateGuest { it.finishPractice(id,correct,total,assisted,reviewing) }
+                            },
                             onPurchase = { item ->
                                 var rejection: String? = null
                                 val saved = updateGuest { state ->
