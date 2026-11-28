@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopCategory
 import com.example.data.preferences.LocalMochiActions
+import com.example.domain.pet.MochiLocalDialogue
 import com.example.data.preferences.GuestProgress
 import com.example.data.ai.KnowledgeProgress
 import com.example.data.preferences.GuestAcademicRewards
@@ -112,7 +113,7 @@ private fun GuestDestination(
             inventory = LocalMochiActions.inventory(progress), transactions = emptyList(), topics = emptyList(),
             completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
             onCareAction = { action, item -> onChange { LocalMochiActions.care(it, action, item?.catalogId, System.currentTimeMillis()) } },
-            onAskPetToTalk = { onChange { it.copy(mochi = it.mochi.copy(dialogue = "¡Aprendamos juntos! Puedes visitar la escuela o jugar conmigo.")) } },
+            onAskPetToTalk = { room -> onChange { state -> state.copy(mochi = state.mochi.copy(dialogue = MochiLocalDialogue.answer(room, state.food.toLong(), state.mochi.energy, state.completed.size.toLong(), state.mochi.dialogue))) } },
             onBuyItem = { item -> onChange { LocalMochiActions.buy(it, item.catalogId) } },
             onEquipItem = { item -> onChange { state ->
                 if (LocalMochiActions.inventory(state).none { it.catalogId == item.catalogId }) state
