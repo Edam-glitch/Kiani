@@ -6,7 +6,7 @@ import org.junit.Test
 class KianiKnowledgeBaseTest {
     @Test fun stableIdsAndAllLearningLevels() {
         val concepts = KianiKnowledgeBase.concepts
-        assertEquals(84, concepts.size)
+        assertEquals(102, concepts.size)
         assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
         assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
         assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
@@ -54,5 +54,20 @@ class KianiKnowledgeBaseTest {
         assertEquals("career-nursing", KianiKnowledgeBase.exact("Explica seguridad del paciente")?.id)
         assertEquals(6, KianiKnowledgeBase.search(subject = "Política y ciudadanía").size)
         assertEquals("civic-equality", KianiKnowledgeBase.exact("¿Qué es igualdad material?")?.id)
+    }
+
+    @Test fun newSchoolCardsAreDiscoverableWithNormalizedSpanish() {
+        assertEquals("school-pythagoras", KianiKnowledgeBase.exact("¿Qué es el teorema de Pitágoras?")?.id)
+        assertEquals("school-water-cycle", KianiKnowledgeBase.exact("Explica ciclo hidrológico")?.id)
+        assertTrue(KianiKnowledgeBase.answer("Mediana estadística")!!.contains("5,5"))
+        assertNull(KianiKnowledgeBase.answer("Calcula la hipotenusa de un triángulo con catetos de 7 y 9"))
+    }
+
+    @Test fun allConceptAliasesResolveUniquely() {
+        KianiKnowledgeBase.concepts.forEach { concept ->
+            concept.aliases.forEach { alias ->
+                assertEquals("Alias: $alias", concept.id, KianiKnowledgeBase.exact(alias)?.id)
+            }
+        }
     }
 }
