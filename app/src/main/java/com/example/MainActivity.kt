@@ -82,6 +82,7 @@ import com.example.data.preferences.GuestProgressStore
 import com.example.data.preferences.GuestGameStorage
 import com.example.data.preferences.KnowledgeProgressStore
 import com.example.ui.screens.GuestHomeScreen
+import com.example.ui.screens.ProfileAccessibilityCard
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.SessionRecoveryStore
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
+            val settingsScope = rememberCoroutineScope()
             val guestStore = remember { GuestProgressStore(applicationContext) }
             val guestKnowledgeStore = remember { KnowledgeProgressStore(applicationContext, null) }
             val initialGuest = remember { guestStore.load() }
@@ -221,7 +223,16 @@ class MainActivity : ComponentActivity() {
                                 else guestError = "No se pudo borrar todo el progreso local. Intenta de nuevo."
                             },
                             error = guestError,
-                            onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } })
+                            onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
+                            profileSettings = {
+                                ProfileAccessibilityCard(accessibility, unlockedCustomThemes = false,
+                                    onSetThemeMode = { mode -> settingsScope.launch { a11yPrefs.setThemeMode(mode) } },
+                                    onSetHighContrast = { enabled -> settingsScope.launch { a11yPrefs.setHighContrast(enabled) } },
+                                    onSetFontStyle = { style -> settingsScope.launch { a11yPrefs.setFontStyle(style) } },
+                                    onSetFontScale = { scale -> settingsScope.launch { a11yPrefs.setFontScale(scale) } },
+                                    onSetHaptics = { enabled -> settingsScope.launch { a11yPrefs.setHapticsEnabled(enabled) } },
+                                    onSetAccentTheme = { theme -> settingsScope.launch { a11yPrefs.setAccentTheme(theme) } })
+                            })
                     }
                 }
                 return@setContent
