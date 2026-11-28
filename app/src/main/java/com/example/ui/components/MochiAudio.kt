@@ -15,9 +15,11 @@ object MochiAudio {
     fun muted(context: Context) = prefs(context).getBoolean("muted", true)
     fun setVolume(context: Context, value: Float) { prefs(context).edit().putFloat("volume",value.coerceIn(0f,1f)).apply() }
     fun setMuted(context: Context, value: Boolean) { prefs(context).edit().putBoolean("muted",value).apply() }
+    fun preload(context: Context) = MochiSampleAudio.preload(context)
     fun play(context: Context, event: String) {
         val app = context.applicationContext
         if (muted(app) || volume(app) <= 0f) return
+        if (MochiSampleAudio.play(app, event, volume(app))) return
         executor.execute {
             if (muted(app)) return@execute
             val notes = when(event) {
