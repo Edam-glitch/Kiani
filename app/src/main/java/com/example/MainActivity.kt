@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -513,9 +514,10 @@ internal fun KianiNavigationFrame(
     currentRoute: String,
     navigateToTab: (String) -> Unit,
     snackbarHostState: SnackbarHostState,
+    overlayVisible: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().then(if (overlayVisible) Modifier.clearAndSetSemantics {} else Modifier)) {
         val useRail = maxWidth >= 680.dp
 
         Scaffold(
@@ -531,7 +533,8 @@ internal fun KianiNavigationFrame(
                             val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                             NavigationBarItem(
                                 selected = selected,
-                                onClick = { navigateToTab(tab.route) },
+                                onClick = { if (!overlayVisible) navigateToTab(tab.route) },
+                                enabled = !overlayVisible,
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -560,7 +563,8 @@ internal fun KianiNavigationFrame(
                             val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                             NavigationRailItem(
                                 selected = selected,
-                                onClick = { navigateToTab(tab.route) },
+                                onClick = { if (!overlayVisible) navigateToTab(tab.route) },
+                                enabled = !overlayVisible,
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -583,6 +587,21 @@ internal fun KianiNavigationFrame(
                     content()
                 }
             }
+        }
+    }
+}
+
+/** One route graph for both session adapters. Route state survives adaptive layout changes. */
+@Composable
+internal fun KianiRouteHost(
+    navController: NavHostController,
+    destination: @Composable (String) -> Unit
+) {
+    val currentDestination by androidx.compose.runtime.rememberUpdatedState(destination)
+    NavHost(navController = navController, startDestination = ROUTE_HOME,
+        modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
+        (MainTab.entries.map { it.route } + ROUTE_PROGRESS).forEach { route ->
+            composable(route) { currentDestination(route) }
         }
     }
 }
@@ -657,15 +676,10 @@ internal fun KianiMainShell(
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
         CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay)) {
-        KianiNavigationFrame(currentRoute, ::navigateToTab, snackbarHostState) {
-            NavHost(
-                navController = navController,
-                startDestination = ROUTE_HOME,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 720.dp)
-            ) {
-                composable(ROUTE_HOME) {
+        KianiNavigationFrame(currentRoute, ::navigateToTab, snackbarHostState, overlayVisible = showLessonOverlay || showMinigameOverlay) {
+            KianiRouteHost(navController) { route ->
+                when (route) {
+                ROUTE_HOME -> {
                     HomeScreen(
                         data = data,
                         generatingTopics = generatingTopics,
@@ -687,7 +701,7 @@ internal fun KianiMainShell(
                     )
                 }
 
-                composable(ROUTE_LEARN) {
+                ROUTE_LEARN -> {
                     LearnScreen(
                         data = data,
                         onStartLesson = onStartLesson,
@@ -698,7 +712,7 @@ internal fun KianiMainShell(
                     )
                 }
 
-                composable(ROUTE_PET) {
+                ROUTE_PET -> {
                     PetWorldScreen(
                         data = data,
                         petDialogueLoading = petDialogueLoading,
@@ -712,7 +726,7 @@ internal fun KianiMainShell(
                     )
                 }
 
-                composable(ROUTE_TUTOR) {
+                ROUTE_TUTOR -> {
                     TutorScreen(
                         data = data,
                         tutorState = tutorState,
@@ -721,11 +735,11 @@ internal fun KianiMainShell(
                     )
                 }
 
-                composable(ROUTE_PROGRESS) {
+                ROUTE_PROGRESS -> {
                     ProgressScreen(data = data)
                 }
 
-                composable(ROUTE_PROFILE) {
+                ROUTE_PROFILE -> {
                     ProfileScreen(
                         data = data,
                         accessibility = accessibility,
@@ -741,6 +755,7 @@ internal fun KianiMainShell(
                         onRetakeTest = onRetakeTest,
                         onSignOut = onSignOut
                     )
+                }
                 }
             }
         }
