@@ -56,7 +56,8 @@ internal class HybridLearningGateway(
     private val delegate: LearningTextGateway,
     private val local: LearningTextGateway? = null,
     private val certifiedLocalTasks: Set<String> = emptySet(),
-    private val localReady: () -> Boolean = { false }
+    private val localReady: () -> Boolean = { false },
+    private val experimentalTutor: ExperimentalLocalTutor? = null
 ) : LearningTextGateway {
     // Certification is per operation, never inferred from parameter count or RAM.
     // Do not repeat a failed generation on a remote transport: explicit retry is required.
@@ -66,12 +67,17 @@ internal class HybridLearningGateway(
     override suspend fun complete(task: String, prompt: String, json: Boolean): String =
         route(task).complete(task, prompt, json)
 
-    override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
+    override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> =
+        tutorForStudent(system, history, question, null, null)
+
+    internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
         val localAnswer = LocalArithmeticTutor.answer(question)
             ?: LocalCurriculumTutor.answer(question)
             ?: KianiKnowledgeBase.answer(question)
         if (localAnswer != null) emit(localAnswer)
-        else {
+        else if (age != null && experimentalTutor?.shouldUseLocal() == true) {
+            emitAll(experimentalTutor.answer(age, subject, history, question))
+        } else {
             val references = KianiKnowledgeBase.retrievalContext(question)
             val groundedSystem = if (references.isBlank()) system else
                 system + "\nMaterial educativo original de Kiani en revisión. Úsalo solo si es pertinente; no inventes citas ni lo presentes como validación docente.\n" + references
