@@ -9,6 +9,8 @@ import urllib.request
 import zipfile
 import shutil
 import struct
+import base64
+import posixpath
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/build/generated/v2-audio/assets/mochi/v2-audio"
@@ -94,19 +96,46 @@ def download(url):
         raise ValueError("Archive exceeds review budget")
     return data
 
+def self_contained_glb(data,z,f):
+    if data[:4]!=b"glTF" or len(data)<20: return None
+    version,total=struct.unpack_from("<II",data,4)
+    size,kind=struct.unpack_from("<II",data,12)
+    if version!=2 or total!=len(data) or kind!=0x4E4F534A or size>len(data)-20: return None
+    gltf=json.loads(data[20:20+size])
+    changed=False
+    for obj in gltf.get("images",[])+gltf.get("buffers",[]):
+        uri=obj.get("uri")
+        if not uri or uri.startswith("data:"): continue
+        if ":" in uri or uri.startswith("/") or "\\" in uri: return None
+        resolved=posixpath.normpath(posixpath.join(posixpath.dirname(f.filename),uri))
+        if resolved.startswith("../"): return None
+        try: resource=z.getinfo(resolved)
+        except KeyError: return None
+        if resource.file_size>1500000: return None
+        mime={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".bin":"application/octet-stream"}.get(pathlib.PurePosixPath(resolved).suffix.lower())
+        if not mime: return None
+        obj["uri"]="data:"+mime+";base64,"+base64.b64encode(z.read(resource)).decode("ascii")
+        changed=True
+    if not changed: return data
+    encoded=json.dumps(gltf,separators=(",",":")).encode()
+    encoded+=b" "*((-len(encoded))%4)
+    tail=data[20+size:]
+    return b"glTF"+struct.pack("<II",2,20+len(encoded)+len(tail))+struct.pack("<II",len(encoded),0x4E4F534A)+encoded+tail
+
 def stage_models(pack,z,files):
     staged=[]
     for key,stem in MODEL_SELECTION.get(pack,{}).items():
         matches=sorted((f for f in files if pathlib.PurePosixPath(f.filename).name.lower()==stem.lower()+".glb"),key=lambda f:f.filename)
-        if not matches: continue
+        if not matches:
+            print("Missing model",pack,key,"nearby:",[f.filename for f in files if key.lower() in f.filename.lower() and f.filename.lower().endswith(".glb")][:12])
+            continue
         for f in matches:
             if f.file_size>1500000: continue
             data=z.read(f)
-            if data[:4]!=b"glTF" or len(data)<20: continue
-            size,kind=struct.unpack_from("<II",data,12)
-            if kind!=0x4E4F534A or size>len(data)-20: continue
-            gltf=json.loads(data[20:20+size])
-            if any(x.get("uri") and not x["uri"].startswith("data:") for x in gltf.get("buffers",[])+gltf.get("images",[])): continue
+            data=self_contained_glb(data,z,f)
+            if data is None or len(data)>3000000:
+                print("Model rejected:",f.filename)
+                continue
             (PET_MODELS/(key+".glb")).write_bytes(data)
             staged.append({"key":key,"original":f.filename,"sha256":hashlib.sha256(data).hexdigest()})
             break
@@ -160,13 +189,18 @@ def main():
         except Exception as exc:
             entry["status"]="failed"
             entry["error"]=str(exc)[:500]
+    vendored = json.loads((ROOT/'tools/v2/cc0-audio-samples.json').read_text())
+    if vendored['ref'] != AUDIO_REV: raise ValueError('Unexpected audio revision')
+    by_event = {item['event']:item for item in vendored['items']}
     for pack,name,event,blob in AUDIO:
         url = "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/"+AUDIO_REV+"/audio/"+pack+"/"+name+".ogg"
         entry = {"source":"https://kenney.nl/assets/"+pack,"mirror":url,"license":"CC0","status":"pending"}
         report["sound_"+event] = entry
         try:
-            audio = download(url)
-            actual = hashlib.sha1(("blob "+str(len(audio))+"\\0").encode()+audio).hexdigest()
+            sample = by_event[event]
+            if sample['blob'] != blob or sample['path'] != 'audio/'+pack+'/'+name+'.ogg': raise ValueError('Unexpected source sample')
+            audio = base64.b64decode(sample['data'],validate=True)
+            actual = hashlib.sha1(("blob "+str(len(audio))).encode()+bytes([0])+audio).hexdigest()
             if actual != blob or not audio.startswith(b"OggS") or len(audio)>350000:
                 raise ValueError("Invalid sound or Git blob digest mismatch")
             (OUT/(event+".ogg")).write_bytes(audio)
@@ -188,7 +222,7 @@ def main():
         report["ambient_"+event]=entry
         try:
             data=download(url)
-            actual=hashlib.sha1(("blob "+str(len(data))+"\\0").encode()+data).hexdigest()
+            actual=hashlib.sha1(("blob "+str(len(data))).encode()+bytes([0])+data).hexdigest()
             if actual!=blob or not data.startswith(b"OggS") or len(data)>2000000: raise ValueError("Invalid ambient sample")
             (ambient_dir/(event+".ogg")).write_bytes(data)
             entry.update(status="reviewed",sha256=hashlib.sha256(data).hexdigest(),staged=[event])
