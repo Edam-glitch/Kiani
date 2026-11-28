@@ -144,6 +144,9 @@ fun PetWorldScreen(
 
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
     var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
+    var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
+    var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
+    fun requestActivity(action: String) { requestedActivity = action; activityRequestId++ }
 
     Column(
         modifier = Modifier
@@ -224,7 +227,10 @@ fun PetWorldScreen(
                     room = currentRoom,
                     dialogueLoading = petDialogueLoading,
                     onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
-                    onActivity = { action -> onCareAction(action, null) }
+                    onActivity = { action -> onCareAction(action, null) },
+                    requestedActivity = requestedActivity,
+                    activityRequestId = activityRequestId,
+                    onActivityRequestConsumed = { requestedActivity = null }
                 )
             }
 
@@ -247,12 +253,12 @@ fun PetWorldScreen(
                     PetRoom.GIMNASIO -> GimnasioRoomSection(
                         pet = pet,
                         hasSportGear = data.inventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
-                        onTrain = { onCareAction("train_gym", null) }
+                        onTrain = { requestActivity("train_gym") }
                     )
                     PetRoom.PARQUE -> ParqueRoomSection(
                         pet = pet,
                         hasToy = data.inventory.any { it.catalogId == "juguete_basico" && it.quantity > 0L },
-                        onPlay = { onCareAction("play_park", null) },
+                        onPlay = { requestActivity("play_park") },
                         onAffection = { onCareAction("hug", null) }
                     )
                     PetRoom.TIENDA -> TiendaRoomSection(
@@ -292,7 +298,10 @@ private fun PetStageHeroCard(
     room: PetRoom,
     dialogueLoading: Boolean,
     onTalk: () -> Unit,
-    onActivity: (String) -> Unit
+    onActivity: (String) -> Unit,
+    requestedActivity: String?,
+    activityRequestId: Int,
+    onActivityRequestConsumed: () -> Unit
 ) {
     val audioContext = LocalContext.current
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
@@ -313,6 +322,12 @@ private fun PetStageHeroCard(
             else -> "pet"
         })
         if (action != "preview_play" && action != "touch") onActivity(action)
+    }
+    LaunchedEffect(activityRequestId) {
+        if (activityRequestId > 0) requestedActivity?.let {
+            onActivityRequestConsumed()
+            beginAction(it)
+        }
     }
     LaunchedEffect(activeObject) {
         if (activeObject.isNotEmpty()) {
@@ -561,6 +576,11 @@ private fun PetStageHeroCard(
                             drawCircle(Color(0xFFB5E4FF), w*.011f, Offset(x-w*.006f,y-h*.008f))
                         }
                     }
+                }
+                if (room == PetRoom.BANO && activeObject.isEmpty()) {
+                    Box(Modifier.offset(x = sceneW*.20f, y = sceneH*.62f)
+                        .size(width = sceneW*.60f, height = sceneH*.16f)
+                        .clickable { beginAction("bathe") }.testTag("mochi_tub"))
                 }
                 if (activeObject == "train_gym") {
                     Canvas(Modifier.fillMaxSize()) {
