@@ -351,14 +351,14 @@ private fun ProfileRevealContent(
 }
 
 @Composable
-private fun EggHatchingContent(
+internal fun EggHatchingContent(
     studentNickname: String,
     hapticsEnabled: Boolean,
     onFinishHatch: (String) -> Unit
 ) {
     val context = LocalContext.current
     var taps by rememberSaveable { mutableIntStateOf(0) }
-    val defaultPetName = rememberSaveable { listOf("Yuls", "Kiani").random() }
+    val defaultPetName = rememberSaveable { com.example.domain.pet.MochiPetEngine.pickInitialPetName() }
     var petName by rememberSaveable { mutableStateOf(defaultPetName) }
     val hatched = taps >= 3
 
@@ -469,7 +469,7 @@ private fun EggHatchingContent(
             Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 45L)
-                    onFinishHatch(petName.trim().ifBlank { defaultPetName })
+                    onFinishHatch(com.example.domain.pet.MochiPetEngine.normalizePetName(petName.trim().ifBlank { defaultPetName }))
                 },
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
