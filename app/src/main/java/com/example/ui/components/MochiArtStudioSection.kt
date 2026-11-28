@@ -219,7 +219,6 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             if(started && !paused && !finished && !recognizing && strokes.size < 120) {
                 InProgressStrokes(
-                    modifier = Modifier.fillMaxSize(),
                     defaultBrush = brush,
                     nextBrush = { brush },
                     onStrokesFinished = { new -> strokes = (strokes + new).take(120); shapeFeedback = null }
