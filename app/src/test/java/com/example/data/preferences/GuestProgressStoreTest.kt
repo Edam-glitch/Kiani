@@ -1,0 +1,161 @@
+package com.example.data.preferences
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class GuestProgressStoreTest {
+    @Test fun localSessionAndProgressSurviveReopening() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            val p = GuestProgress(active = true).complete("fractions").feed()
+            store.save(p).getOrThrow()
+            assertEquals(p, GuestProgressStore(context).load().getOrThrow())
+            store.save(p.copy(active = false)).getOrThrow()
+            val reopened = GuestProgressStore(context).load().getOrThrow()
+            assertFalse(reopened.active)
+            assertEquals(setOf("fractions"), reopened.completed)
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun corruptFileIsNotSilentlyReplacedByLoad() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = java.io.File(context.noBackupFilesDir, "kiani-guest-v1.json")
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            file.writeText("invalid-progress")
+            assertTrue(store.load().isFailure)
+            assertEquals("invalid-progress", file.readText())
+            store.reset().getOrThrow()
+            assertEquals(GuestProgress(), store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun localKoinsAndColorOwnershipAreIdempotent() {
+        val empty = GuestProgress()
+        assertEquals(0, empty.koins)
+        assertEquals(empty, empty.purchaseColor("v2_color_02"))
+        assertEquals(empty, empty.equipColor("v2_color_02"))
+        val earned = empty.complete("fractions")
+        assertEquals(20, earned.koins)
+        assertEquals(earned, earned.complete("fractions"))
+        val bought = earned.purchaseColor("v2_color_02")
+        assertEquals(0, bought.koins)
+        assertEquals(setOf("v2_color_02"), bought.ownedColors)
+        assertEquals("v2_color_02", bought.equippedColor)
+        assertEquals(bought, bought.purchaseColor("v2_color_02"))
+        assertEquals(bought, bought.purchaseColor("unknown"))
+        assertEquals(0, bought.equipColor("skin_default").koins)
+    }
+
+    @Test fun migrateOldProgressAndSaveLocalPurchase() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = java.io.File(context.noBackupFilesDir, "kiani-guest-v1.json")
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            file.writeText("""{"version":1,"active":true,"completed":["fractions"],"happiness":85,"food":80}""")
+            val old = store.load().getOrThrow()
+            assertEquals(20, old.koins)
+            val bought = old.purchaseColor("v2_color_02")
+            store.save(bought).getOrThrow()
+            assertEquals(bought, GuestProgressStore(context).load().getOrThrow())
+            assertTrue(store.save(GuestProgress(ownedColors = setOf("v2_color_05"))).isFailure)
+            assertEquals(bought, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun farmBoostCommitsEffectAndCostTogetherAndRejectsReplay() {
+        val initial = GuestProgress().complete("fractions")
+        val planted = initial.copy(farm = initial.farm.plant(0, 0))
+        assertEquals(planted, planted.buyFarmGrowth(0, planted.farm.revision))
+        val wet = planted.copy(farm = planted.farm.irrigate(0))
+        val revision = wet.farm.revision
+        val boosted = wet.buyFarmGrowth(0, revision)
+        assertEquals(5, boosted.koins)
+        assertEquals(1, boosted.farm.plots[0].growth)
+        assertFalse(boosted.farm.plots[0].wet)
+        assertEquals(boosted, boosted.buyFarmGrowth(0, revision))
+        assertEquals(boosted, boosted.buyFarmWater(boosted.farm.revision))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(boosted).getOrThrow()
+            assertEquals(boosted, GuestProgressStore(context).load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun waterBoostRequiresCapacityAndFunds() {
+        val p = GuestProgress().complete("fractions")
+        assertEquals(p, p.buyFarmWater(p.farm.revision))
+        val wet = p.copy(farm = p.farm.plant(0, 1).irrigate(0))
+        val bought = wet.buyFarmWater(wet.farm.revision)
+        assertEquals(24, bought.farm.water)
+        assertEquals(10, bought.koins)
+        assertEquals(bought, bought.buyFarmWater(wet.farm.revision))
+    }
+
+    @Test fun emoteMilestonesUseDistinctValidLessonsWithoutSpendingKoins() {
+        var progress = GuestProgress()
+        assertEquals(setOf("v2_emote_01", "v2_emote_02"), progress.unlockedEmotes().map { it.id }.toSet())
+        assertFalse(progress.canPlayEmote("unknown"))
+        assertFalse(progress.canPlayEmote("farm_harvest_dance_v1"))
+        progress = progress.complete("fractions").complete("main-idea").complete("fractions").complete("fake")
+        assertFalse(progress.canPlayEmote("v2_emote_16"))
+        progress = progress.complete("ecosystem")
+        assertTrue(progress.canPlayEmote("v2_emote_16"))
+        assertFalse(progress.canPlayEmote("v2_emote_23"))
+        assertEquals(60, progress.koins)
+        progress = GuestProgress.ALLOWED_LESSONS.fold(progress) { state, id -> state.complete(id) }
+        assertTrue(progress.canPlayEmote("v2_emote_23"))
+        assertTrue(progress.canPlayEmote("v2_emote_05"))
+        assertEquals(180, progress.koins)
+        assertFalse(GuestProgress().canPlayEmote("v2_emote_05"))
+    }
+
+    @Test fun accessoriesRespectBalanceOwnershipAndPersistence() {
+        val start = GuestProgress()
+        val scarf = "v2_accesorio_01"
+        val glasses = "v2_accesorio_02"
+        assertTrue(start.ownsAccessory(scarf))
+        assertEquals(0, start.equipAccessory(scarf).koins)
+        assertEquals(start, start.equipAccessory(glasses))
+        assertEquals(start, start.purchaseAccessory(glasses))
+        val earned = start.complete("fractions").complete("ecosystem")
+        val bought = earned.purchaseAccessory(glasses)
+        assertEquals(20, bought.koins)
+        assertEquals(glasses, bought.equippedAccessory)
+        assertEquals(bought, bought.purchaseAccessory(glasses))
+        assertEquals(bought, bought.purchaseAccessory("unknown"))
+        val removed = bought.equipAccessory("")
+        assertEquals(20, removed.koins)
+        assertTrue(removed.ownsAccessory(glasses))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(removed).getOrThrow()
+            assertEquals(removed, store.load().getOrThrow())
+            assertEquals(bought, removed.equipAccessory(glasses))
+            assertTrue(store.save(start.copy(equippedAccessory = glasses)).isFailure)
+            assertTrue(store.save(start.copy(ownedAccessories = setOf(glasses))).isFailure)
+            assertEquals(removed, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun repeatingOrInventingLessonDoesNotGrantMoreProgress() {
+        val p = GuestProgress().complete("fractions")
+        assertEquals(p, p.complete("fractions"))
+        assertEquals(p, p.complete("fake"))
+        assertEquals(100, GuestProgress(food = 98).feed().food)
+        assertEquals(100, GuestProgress(happiness = 98).play().happiness)
+    }
+}
