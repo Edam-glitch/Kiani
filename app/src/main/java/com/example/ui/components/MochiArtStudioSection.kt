@@ -118,7 +118,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         paused = true
     }
     val prompts = listOf("Representa el concepto principal", "Dibuja un ejemplo de la vida cotidiana con un detalle explicativo", "Representa dos ideas y señala su relación", "Crea una escena o esquema con tres elementos y explica cómo se relacionan")
-    val prompt = (if (mission) "Diseña una ciudad sostenible: representa una fuente de energía, una zona verde y un sistema de transporte; conecta los tres elementos con flechas y explica su relación" else prompts[stage]) + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
+    val prompt = if (mission) "Diseña una ciudad sostenible: representa una fuente de energía, una zona verde y un sistema de transporte; conecta los tres elementos con flechas y explica su relación." else prompts[stage] + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
     val colorNames = listOf("Negro", "Violeta", "Azul", "Verde", "Rojo", "Amarillo", "Rosa", "Blanco")
     val palette = listOf(0xFF30283E, 0xFF8062CA, 0xFF277BD0, 0xFF278D72, 0xFFDA593D, 0xFFE3A82D, 0xFFDC5793, 0xFFFFFFFF)
     val density = LocalDensity.current
