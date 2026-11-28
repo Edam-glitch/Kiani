@@ -22,6 +22,9 @@ import com.example.data.preferences.GuestCosmetics
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
 import com.example.ui.components.MochiArcadeSection
+import com.example.ui.components.Arcade3DSection
+import com.example.ui.components.MochiArtStudioSection
+import com.example.data.preferences.GuestGameStorage
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
@@ -70,6 +73,7 @@ internal fun GuestHomeScreen(
                 FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
                 FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 FilterChip(selected = tab == "tutor", onClick = { tab = "tutor" }, label = { Text("Tutor") }, modifier = Modifier.testTag("guest_tutor"))
+                FilterChip(selected = tab == "arcade", onClick = { tab = "arcade" }, label = { Text("Juegos y arte") }, modifier = Modifier.testTag("guest_arcade"))
                 FilterChip(selected = tab == "shop", onClick = { tab = "shop" }, label = { Text("Tienda") }, modifier = Modifier.testTag("guest_shop"))
                 FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Perfil") }, modifier = Modifier.testTag("guest_profile"))
             }
@@ -100,6 +104,10 @@ internal fun GuestHomeScreen(
                     KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
+                } else if (tab == "arcade") {
+                    Arcade3DSection(profileId = GuestGameStorage.PROFILE_ID, guest = true)
+                    MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
+                    MochiArtStudioSection(lastTopic = null, userId = GuestGameStorage.PROFILE_ID, guest = true)
                 } else if (tab == "shop") {
                     GuestSharedShopPanel(progress, pet, onChange)
                 } else if (tab == "profile") {
@@ -163,7 +171,7 @@ internal fun GuestHomeScreen(
                         }
                     }
                     GuestFarmSection(progress, pet, onChange)
-                    MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
+                    OutlinedButton(onClick = { tab = "arcade" }, modifier = Modifier.fillMaxWidth()) { Text("Abrir juegos y arte") }
                 }
                 Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
                 TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
@@ -192,7 +200,7 @@ internal fun GuestHomeScreen(
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
