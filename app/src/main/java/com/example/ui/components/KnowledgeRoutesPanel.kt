@@ -19,10 +19,15 @@ import kotlinx.coroutines.withContext
 
 /** Formative practice only: no official grades, reward writes, timers or political profiling. */
 @Composable
-internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap()) {
+internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap(), onGuestEvidence: ((KnowledgeProgress) -> Boolean)? = null) {
     val context = LocalContext.current.applicationContext
     val store = remember(context, ownerId) { KnowledgeProgressStore(context, ownerId) }
     val scope = rememberCoroutineScope()
+    val reconcile by rememberUpdatedState(onGuestEvidence)
+    var rewardError by remember(store) { mutableStateOf(false) }
+    fun reconcileRewards(value: KnowledgeProgress) {
+        rewardError = ownerId == null && reconcile?.invoke(value) == false
+    }
     var progress by remember(store) { mutableStateOf<KnowledgeProgress?>(null) }
     var busy by remember(store) { mutableStateOf(false) }
     var error by remember(store) { mutableStateOf<String?>(null) }
@@ -43,10 +48,15 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
         val result = withContext(Dispatchers.IO) { store.load() }
         progress = result.getOrNull()
         error = if (result.isFailure) "No se pudo leer el progreso. Conservamos tus datos." else null
+        result.getOrNull()?.let(::reconcileRewards)
     }
     val saved = progress
     val route = active
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (rewardError) {
+        Text("No se pudo guardar la recompensa. Tus respuestas se conservan.", color = MaterialTheme.colorScheme.error)
+        TextButton(enabled = !busy, onClick = { saved?.let(::reconcileRewards) }) { Text("Reintentar recompensa") }
+    }
     if (saved == null) {
         if (error == null) CircularProgressIndicator()
         else {
@@ -57,7 +67,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
         Text("Conceptos con dos o más variantes acertadas sin ayuda: ${saved.concepts.values.count { it.successfulVariants.size >= 2 }}")
-        Text("Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
+        Text(if (ownerId == null && onGuestEvidence != null) "Gana Koins una vez por concepto acertado sin ayuda y por ruta completada. Las notas no cambian." else "Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
         val subjects = KianiKnowledgeBase.concepts.filter { it.id in saved.concepts }.map { it.subject }.distinct()
         val recommendations = subjects.mapNotNull { subject ->
             TeachingComparison.preferred(subject, saved.concepts)?.let { subject to it }
@@ -162,6 +172,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                             busy = false
                             result.onSuccess { next ->
                                 progress = next; answers = answers + (id to exercise.isCorrect(choice)); checked = true
+                                reconcileRewards(next)
                             }.onFailure { error = "No pudimos guardar la respuesta. Intenta de nuevo." }
                         }
                     }
@@ -175,8 +186,8 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
     if (confirmReset) AlertDialog(
         onDismissRequest = { if (!busy) confirmReset = false },
         title = { Text("¿Borrar el progreso de prácticas?") },
-        text = { Text("Se perderán los aciertos y repasos guardados en este perfil local.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = {
+        text = { Text(if (ownerId == null && onGuestEvidence != null) "Se perderán los aciertos y repasos. Las recompensas ya ganadas se conservan y no se vuelven a otorgar." else "Se perderán los aciertos y repasos guardados en este perfil local.") },
+        confirmButton = { TextButton(enabled = !busy && !rewardError, onClick = {
             busy = true
             scope.launch {
                 val result = withContext(Dispatchers.IO) { store.reset() }
