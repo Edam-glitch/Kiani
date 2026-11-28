@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pets
@@ -239,7 +240,7 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                             guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            TextButton(onClick = { updateGuest { it.copy(active = false) } }) { Text("Volver al inicio") }
+                            androidx.compose.material3.TextButton(onClick = { updateGuest { it.copy(active = false) } }) { Text("Volver al inicio") }
                             EggHatchingContent(studentNickname = guest.student.nickname.ifBlank { "estudiante" },
                                 hapticsEnabled = accessibility.hapticsEnabled,
                                 onFinishHatch = { name -> updateGuest { LocalMochiActions.hatch(it, name, System.currentTimeMillis()) } })
