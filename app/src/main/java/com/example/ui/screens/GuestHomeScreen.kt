@@ -1,6 +1,17 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.KianiNavigationFrame
+import com.example.ROUTE_HOME
+import com.example.ROUTE_LEARN
+import com.example.ROUTE_PET
+import com.example.ROUTE_TUTOR
+import com.example.ROUTE_PROFILE
+import com.example.ROUTE_PROGRESS
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +51,42 @@ internal fun GuestHomeScreen(
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false }
 ) {
-    var tab by rememberSaveable { mutableStateOf("learn") }
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route ?: ROUTE_HOME
+    val snackbar = remember { SnackbarHostState() }
+    fun navigate(destination: String) {
+        if (nav.currentDestination?.route == destination) return
+        nav.navigate(destination) {
+            popUpTo(ROUTE_HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    KianiNavigationFrame(route, ::navigate, snackbar) {
+        NavHost(navController = nav, startDestination = ROUTE_HOME,
+            modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
+            listOf(ROUTE_HOME, ROUTE_LEARN, ROUTE_PET, ROUTE_TUTOR, ROUTE_PROFILE, ROUTE_PROGRESS).forEach { destination ->
+                composable(destination) {
+                    GuestDestination(destination, progress, onChange, onExit, onReset, error, onGuestEvidence, ::navigate)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestDestination(
+    route: String,
+    progress: GuestProgress,
+    onChange: ((GuestProgress) -> GuestProgress) -> Unit,
+    onExit: () -> Unit,
+    onReset: () -> Unit,
+    error: String?,
+    onGuestEvidence: (KnowledgeProgress) -> Boolean,
+    navigate: (String) -> Unit
+) {
+    var tab by rememberSaveable(route) { mutableStateOf(route) }
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
@@ -51,15 +97,15 @@ internal fun GuestHomeScreen(
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory, equippedOutfit = progress.equippedOutfit)
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+    Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Kiani · Invitado", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Kiani", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 if (progress.student.nickname.isNotBlank()) Text("Hola, " + progress.student.nickname, style = MaterialTheme.typography.bodyMedium)
-                Text("Tu espacio sin conexión · ${progress.koins} Koins", style = MaterialTheme.typography.labelMedium)
+                Text("${progress.koins} Koins", style = MaterialTheme.typography.labelMedium)
             }
-            TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Salir") }
+            if (route == ROUTE_PROFILE) TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Cerrar sesión") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         val activeLesson = lesson
@@ -68,18 +114,38 @@ internal fun GuestHomeScreen(
             OfflineLessonReader(id = activeLesson, onExit = { lesson = null }, modifier = Modifier.weight(1f),
                 onCompleted = { id -> onChange { it.complete(id) } })
         } else {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Aprender") })
-                FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
-                FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
-                FilterChip(selected = tab == "tutor", onClick = { tab = "tutor" }, label = { Text("Tutor") }, modifier = Modifier.testTag("guest_tutor"))
-                FilterChip(selected = tab == "arcade", onClick = { tab = "arcade" }, label = { Text("Juegos y arte") }, modifier = Modifier.testTag("guest_arcade"))
-                FilterChip(selected = tab == "shop", onClick = { tab = "shop" }, label = { Text("Tienda") }, modifier = Modifier.testTag("guest_shop"))
-                FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Perfil") }, modifier = Modifier.testTag("guest_profile"))
+            if (route == ROUTE_LEARN || route == ROUTE_PET) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (route == ROUTE_LEARN) {
+                        FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Clases") })
+                        FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
+                    } else {
+                        FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi") })
+                        FilterChip(selected = tab == "arcade", onClick = { tab = "arcade" }, label = { Text("Juegos y arte") }, modifier = Modifier.testTag("guest_arcade"))
+                        FilterChip(selected = tab == "shop", onClick = { tab = "shop" }, label = { Text("Tienda") }, modifier = Modifier.testTag("guest_shop"))
+                    }
+                }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (tab == "learn") {
+                if (route == ROUTE_HOME) {
+                    PetAvatarView(pet = pet, size = 132.dp, animateFloat = true, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text("¡Aprende a tu ritmo!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("${progress.completed.size} clases completadas · ${progress.koins} Koins")
+                    Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Continuar aprendiendo") }
+                    OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().testTag("guest_tutor")) { Text("Consultar al tutor") }
+                    OutlinedButton(onClick = { navigate(ROUTE_PET) }, modifier = Modifier.fillMaxWidth()) { Text("Visitar a Mochi") }
+                    OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Mi progreso") }
+                } else if (route == ROUTE_PROGRESS) {
+                    TextButton(onClick = { navigate(ROUTE_PROFILE) }) { Text("Volver al perfil") }
+                    Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Clases completadas: ${progress.completed.size} de ${OfflineLearningLibrary.cards.size}")
+                    LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
+                    Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
+                    Text("Saldo disponible: ${progress.koins} Koins")
+                    Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
+                    Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
+                } else if (tab == "learn") {
                     Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
                         style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
@@ -112,6 +178,7 @@ internal fun GuestHomeScreen(
                     GuestSharedShopPanel(progress, pet, onChange)
                 } else if (tab == "profile") {
                     GuestProfilePanel(progress, onChange)
+                    OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 } else {
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
                         previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
@@ -173,8 +240,8 @@ internal fun GuestHomeScreen(
                     GuestFarmSection(progress, pet, onChange)
                     OutlinedButton(onClick = { tab = "arcade" }, modifier = Modifier.fillMaxWidth()) { Text("Abrir juegos y arte") }
                 }
-                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
-                TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
+                if (route == ROUTE_PROFILE) Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
+                if (route == ROUTE_PROFILE) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
             }
         }
     }
