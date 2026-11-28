@@ -78,9 +78,10 @@ internal data class LocalMochiState(
 
 /** All purchases and care use validated catalog IDs; no remote ledger or official grades. */
 internal object LocalMochiActions {
-    val consumables = setOf("fruta_lulo","comida_completa","regalo_cajita_sorpresa")
+    const val STREAK_PROTECTOR = "ventaja_protector_racha"
+    val consumables = setOf("fruta_lulo","comida_completa","regalo_cajita_sorpresa", STREAK_PROTECTOR)
     val permanent = setOf("juguete_basico","material_escolar","accesorio_deportivo",
-        "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota")
+        "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
     fun inventory(progress: GuestProgress): List<InventoryItem> =
         ShopCatalog.items.mapNotNull { item ->
@@ -141,6 +142,7 @@ internal object LocalMochiActions {
         if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
         if (id !in consumables && id !in permanent || item.price > p.koins || item.price <= 0) return p
         val count = p.petPurchases[id] ?: 0
+        if (id == STREAK_PROTECTOR && count - (p.petConsumed[id] ?: 0) >= 100) return p
         if (id in permanent && count != 0 || count >= 10000) return p
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
             happiness = if (id == "ampliacion_vivienda") 100 else p.happiness,
