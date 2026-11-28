@@ -256,4 +256,29 @@ class GuestProgressStoreTest {
         assertTrue(GuestCosmetics.owns(bought, "accesorio_gafas_estudio"))
         assertFalse(GuestCosmetics.owns(bought, "unknown"))
     }
+
+    @Test fun academicRewardClaimsPersistAcrossPracticeReset() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        val practiceStore = KnowledgeProgressStore(context, null)
+        store.reset().getOrThrow()
+        practiceStore.reset().getOrThrow()
+        try {
+            val id = "math-place"
+            val exercise = requireNotNull(com.example.data.ai.KnowledgePractice.exercise(id))
+            val evidence = practiceStore.record(id, exercise.correct).getOrThrow()
+            val earned = GuestProgress().reconcileAcademicRewards(evidence)
+            store.save(earned).getOrThrow()
+            practiceStore.reset().getOrThrow()
+            val reopened = GuestProgressStore(context).load().getOrThrow()
+            assertEquals(25, reopened.koins)
+            val repeated = practiceStore.record(id, exercise.correct).getOrThrow()
+            assertEquals(earned, reopened.reconcileAcademicRewards(repeated))
+            assertTrue(store.save(reopened.copy(academicRewardIds = setOf("fake"))).isFailure)
+            assertEquals(earned, store.load().getOrThrow())
+        } finally {
+            practiceStore.reset().getOrThrow()
+            store.reset().getOrThrow()
+        }
+    }
 }
