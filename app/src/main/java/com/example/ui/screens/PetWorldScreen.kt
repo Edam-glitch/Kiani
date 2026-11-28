@@ -353,7 +353,8 @@ internal fun SharedMochiWorld(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Arcade3DSection(profileId = profileId, guest = guestStorage)
                         MochiArcadeSection(lessons = completedLessons, level = level, profileId = profileId, guest = guestStorage, pet = pet)
-                        MochiArtStudioSection(userId = profileId, lastTopic = lastTopic, guest = guestStorage)
+                        MochiArtStudioSection(userId = profileId, lastTopic = lastTopic, guest = guestStorage,
+                            specialMission = inventory.any { it.catalogId == "ventaja_mision_especial" && it.quantity > 0 })
                         inventory.firstOrNull { it.catalogId == "juguete_basico" && it.quantity > 0 }?.let { toy ->
                             OutlinedButton(onClick = { onCareAction("play_toy", toy) }, modifier = Modifier.fillMaxWidth()) { Text("Jugar con el cubo luminoso") }
                         }
