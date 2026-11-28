@@ -164,7 +164,7 @@ jobs:
           python3 tools/v2/stage_pet.py
           python3 tools/v2/stage_resources.py
 
-      - name: Build original Obby and Racing game packs
+      - name: Build original Obby, Racing and Robot Arena game packs
         if: github.ref == 'refs/heads/reconstruccion/kiani-v2' || github.head_ref == 'reconstruccion/kiani-v2'
         run: bash tools/v2/stage_arcade.sh
 
@@ -199,7 +199,7 @@ jobs:
           if [[ "${{ github.ref }}" == "refs/heads/reconstruccion/kiani-v2" || "${{ github.head_ref }}" == "reconstruccion/kiani-v2" ]]; then flags+=(-PkianiArcade3d=true); fi
           gradle "${flags[@]}" :app:assembleDebug --stacktrace
           if [ "${#flags[@]}" -gt 0 ]; then
-            python3 -c 'import pathlib,zipfile; p=list(pathlib.Path("app/build/outputs/apk/debug").glob("*.apk")); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert all("assets/arcade/"+x+".pck" in z.namelist() for x in ("obby","racing")); assert any("libgodot" in n and n.endswith(".so") for n in z.namelist())'
+            python3 -c 'import pathlib,zipfile; p=list(pathlib.Path("app/build/outputs/apk/debug").glob("*.apk")); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert all("assets/arcade/"+x+".pck" in z.namelist() for x in ("obby","racing","robot-arena")); assert any("libgodot" in n and n.endswith(".so") for n in z.namelist())'
           fi
 
       - name: Upload Downloadable Debug APK
