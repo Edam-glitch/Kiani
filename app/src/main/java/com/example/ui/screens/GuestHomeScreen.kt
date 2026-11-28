@@ -35,11 +35,12 @@ internal fun GuestHomeScreen(
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
     var confirmColor by remember { mutableStateOf<String?>(null) }
+    var confirmAccessory by remember { mutableStateOf<String?>(null) }
     var rewardReplay by remember { mutableIntStateOf(0) }
     var selectedEmote by remember { mutableStateOf<String?>(null) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
-        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor)
+        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory)
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -84,7 +85,7 @@ internal fun GuestHomeScreen(
                         }
                     }
                 } else {
-                    PetAvatarView(pet = pet, size = 104.dp, animateFloat = false,
+                    PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
                         previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
                         previewReplay = rewardReplay, modifier = Modifier.align(Alignment.CenterHorizontally))
                     Text("Mis emotes · ${progress.unlockedEmotes().size}/${GuestProgress.EMOTES.size}",
@@ -126,6 +127,21 @@ internal fun GuestHomeScreen(
                             ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
                         }
                     }
+                    Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
+                        enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
+                    GuestProgress.ACCESSORIES.forEach { (id, item) ->
+                        val owned = progress.ownsAccessory(id)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PetAvatarView(pet = pet.copy(equippedAccessory = id), size = 48.dp, animateFloat = false)
+                            Text(item.title, modifier = Modifier.weight(1f))
+                            OutlinedButton(
+                                onClick = { if (owned) onChange { it.equipAccessory(id) } else confirmAccessory = id },
+                                enabled = if (owned) progress.equippedAccessory != id else progress.koins >= item.price,
+                                modifier = Modifier.testTag("guest_accessory_$id")
+                            ) { Text(if (progress.equippedAccessory == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
+                        }
+                    }
                     GuestFarmSection(progress, pet, onChange)
                     MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
                 }
@@ -145,9 +161,18 @@ internal fun GuestHomeScreen(
             dismissButton = { TextButton(onClick = { confirmColor = null }) { Text("Cancelar") } }
         )
     }
+    confirmAccessory?.let { id ->
+        val item = GuestProgress.ACCESSORIES.getValue(id)
+        AlertDialog(onDismissRequest = { confirmAccessory = null },
+            title = { Text("¿Desbloquear ${item.title}?") },
+            text = { Text("Usarás ${item.price} Koins locales una sola vez. No es dinero real.") },
+            confirmButton = { TextButton(onClick = { confirmAccessory = null; onChange { it.purchaseAccessory(id) } },
+                enabled = !progress.ownsAccessory(id) && progress.koins >= item.price) { Text("Desbloquear") } },
+            dismissButton = { TextButton(onClick = { confirmAccessory = null }) { Text("Cancelar") } })
+    }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán las clases, Koins, colores desbloqueados, granja y el estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán las clases, Koins, colores y accesorios desbloqueados, granja y el estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
