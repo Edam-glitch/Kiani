@@ -1,6 +1,14 @@
 extends Node3D
 # Original lightweight Mochi mesh; preserve upstream physics and squash/stretch.
+var _shared_mesh: SphereMesh
+var _materials: Dictionary = {}
+
 func _ready() -> void:
+	_shared_mesh = SphereMesh.new()
+	_shared_mesh.radial_segments = 12
+	_shared_mesh.rings = 6
+	_shared_mesh.radius = 0.5
+	_shared_mesh.height = 1.0
 	_blob(Vector3(0, 0.56, 0), Vector3(0.68, 0.88, 0.60), Color("#b8a0ec"))
 	_blob(Vector3(0, 0.40, 0.21), Vector3(0.48, 0.48, 0.20), Color("#efe1ff"))
 	_blob(Vector3(-0.29, 0.09, 0.06), Vector3(0.30, 0.18, 0.32), Color("#9682cd"))
@@ -13,17 +21,14 @@ func _ready() -> void:
 	_blob(Vector3(0, 0.54, 0.305), Vector3(0.07, 0.035, 0.025), Color("#47374d"))
 
 func _blob(center: Vector3, dimensions: Vector3, color: Color) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 12
-	mesh.rings = 6
-	mesh.radius = 0.5
-	mesh.height = 1.0
 	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
+	instance.mesh = _shared_mesh
 	instance.position = center
 	instance.scale = dimensions
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.85
-	instance.material_override = material
+	if not _materials.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.85
+		_materials[color] = material
+	instance.material_override = _materials[color]
 	add_child(instance)
