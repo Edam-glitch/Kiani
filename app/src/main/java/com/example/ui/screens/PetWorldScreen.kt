@@ -301,6 +301,7 @@ fun PetWorldScreen(
                             level = profile.level
                         )
                         MochiArtStudioSection(
+                            userId = profile.userId,
                             lastTopic = data.evaluations.filter {
                                 it.evaluationType == com.example.data.model.EvaluationType.QUIZ_LECCION.key && it.createdAt != null
                             }.maxByOrNull { it.createdAt?.seconds ?: Long.MIN_VALUE }?.topicTitle
