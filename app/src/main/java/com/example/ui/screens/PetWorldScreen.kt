@@ -83,6 +83,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.ui.platform.LocalContext
 import com.example.ui.components.MochiAudio
+import com.example.ui.components.KoinsWalletButton
+import com.example.ui.components.KoinsWalletDialog
 import com.example.ui.components.MochiCareMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -148,6 +150,8 @@ fun PetWorldScreen(
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
+    var walletOpen by rememberSaveable { mutableStateOf(false) }
+    if (walletOpen) KoinsWalletDialog(profile.eduCoins) { walletOpen = false }
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
     var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
@@ -196,12 +200,10 @@ fun PetWorldScreen(
                     )
                 }
             }
-            StatPill(
-                icon = Icons.Rounded.MonetizationOn,
-                value = "₱${profile.eduCoins}",
-                tint = MentiAmber,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-            )
+            KoinsWalletButton(balance = profile.eduCoins, onClick = {
+                MochiAudio.play(gameAudioContext, "tap")
+                walletOpen = true
+            })
         }
 
         // 7 Unlockable Rooms Strip
