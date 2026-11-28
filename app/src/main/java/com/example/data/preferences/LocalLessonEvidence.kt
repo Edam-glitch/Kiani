@@ -14,8 +14,8 @@ internal data class LocalLessonEvidence(
         lastTotal in 1..questionCount && lastCorrect in 0..lastTotal &&
         lastDay in 0..100000
 
-    fun needsReview(day: Int): Boolean = lastCorrect < lastTotal ||
-        lastAssisted || bestIndependent == 0 || day >= lastDay + 3
+    fun needsReview(day: Int, questionCount: Int): Boolean = lastCorrect < lastTotal ||
+        lastAssisted || bestIndependent < questionCount || day >= lastDay + 3
 
     companion object {
         fun record(previous: LocalLessonEvidence?, questionCount: Int, correct: Int,
