@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -16,7 +15,7 @@ import kotlin.math.sin
 internal fun DrawScope.drawMochiEmoteParticles(emoteId: String?, progress: Float, u: Float) {
     if (!progress.isFinite() || progress <= 0f || progress >= 1f) return
     val id = emoteId?.removePrefix("v2_emote_")?.toIntOrNull() ?: return
-    if (!emoteId.startsWith("v2_emote_")) return
+    if (emoteId?.startsWith("v2_emote_") != true) return
     if (id !in setOf(4, 9, 22, 23, 30)) return
 
     val t = progress.coerceIn(0f,1f)
@@ -25,7 +24,6 @@ internal fun DrawScope.drawMochiEmoteParticles(emoteId: String?, progress: Float
         Color(0xFFE9A5CB), Color(0xFFBAA4E9), Color(0xFFF6CB75),
         Color(0xFF80CDB8), Color(0xFF94C5EB)
     )
-    fun point(x:Float,y:Float) = Offset(x*u,y*u)
     fun diamond(x:Float,y:Float,r:Float,c:Color) {
         val p=Path().apply {
             moveTo((x)*u,(y-r)*u)
