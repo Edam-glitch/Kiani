@@ -17,7 +17,8 @@ shutil.copy2(workspace / "virtual-joystick" / "LICENSE.md", notices / "virtual-j
 shutil.copy2(project / "LICENSE.md", notices / "kenney-mit.txt")
 shutil.copy2(project / "README.md", notices / "kenney-readme.md")
 shutil.copy2(workspace / "PROVENANCE.txt", notices / "PROVENANCE.txt")
-shutil.copy2(overlays / "city_controls.gd", project / "scripts" / "kiani_city_controls.gd")
+for name in ("city_controls.gd", "city_economy.gd"):
+    shutil.copy2(overlays / name, project / "scripts" / ("kiani_" + name))
 
 def patch(path, old, new):
     file = project / path
@@ -31,7 +32,9 @@ patch("project.godot", '"4.6", "Forward Plus"', '"4.6", "GL Compatibility"')
 patch("project.godot", "[editor]", '[display]\n\nwindow/size/viewport_width=1280\nwindow/size/viewport_height=720\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\n\n[editor]')
 patch("project.godot", "anti_aliasing/quality/msaa_3d=2", 'renderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\nanti_aliasing/quality/msaa_3d=0')
 patch("scenes/main-environment.tres", "ssao_enabled = true", "ssao_enabled = false")
-patch("scripts/builder.gd", "func _process(delta):", """var kiani_cell := Vector3i.ZERO
+patch("scripts/builder.gd", "func _process(delta):", """const KianiEconomy = preload("res://scripts/kiani_city_economy.gd")
+var kiani_cell := Vector3i.ZERO
+var kiani_turn: int = 0
 
 func _process(delta):
 	# Select the ground tile at the screen center, not the HUD or touch point.
@@ -68,15 +71,37 @@ func kiani_remove() -> String:
 	gridmap.set_cell_item(kiani_cell, -1)
 	return "Casilla liberada (sin devolución de créditos)."
 
-func kiani_save() -> String:
+func kiani_cells() -> Array:
 	var cells: Array = []
 	for cell in gridmap.get_used_cells():
 		cells.append([cell.x, cell.z, gridmap.get_cell_item(cell), gridmap.get_cell_item_orientation(cell)])
-	var file = FileAccess.open("user://kiani-city-v1.json", FileAccess.WRITE)
+	return cells
+
+func kiani_report() -> Dictionary:
+	return KianiEconomy.summarize(kiani_cells())
+
+func kiani_next_turn() -> String:
+	if kiani_turn >= KianiEconomy.MAX_TURN:
+		return "Has completado el máximo de turnos de esta ciudad."
+	var report = KianiEconomy.next_turn(map.cash, kiani_turn, kiani_cells())
+	map.cash = report.cash
+	kiani_turn = report.turn
+	update_cash()
+	return "Turno %d · Ingresos %d · Gastos %d · Cambio %d" % [kiani_turn, report.revenue, report.expenses, report.change]
+
+func kiani_save() -> String:
+	# Write a complete temp file before replacing the last valid save.
+	var file = FileAccess.open("user://kiani-city-v1.tmp", FileAccess.WRITE)
 	if file == null:
 		return "No se pudo guardar."
-	file.store_string(JSON.stringify({"version": 1, "cash": map.cash, "cells": cells}))
+	file.store_string(JSON.stringify({"version": 1, "cash": map.cash, "turn": kiani_turn, "cells": kiani_cells()}))
+	file.flush()
+	var result = file.get_error()
 	file.close()
+	if result != OK:
+		return "No se pudo escribir el mapa."
+	if DirAccess.rename_absolute("user://kiani-city-v1.tmp", "user://kiani-city-v1.json") != OK:
+		return "No se pudo actualizar el guardado."
 	return "Ciudad guardada en este dispositivo."
 
 func kiani_load() -> String:
@@ -89,6 +114,9 @@ func kiani_load() -> String:
 		return "Guardado incompatible."
 	var cash = data.get("cash")
 	var cells = data.get("cells")
+	var turn = data.get("turn", 0)
+	if not (turn is int or turn is float) or turn != floor(turn) or turn < 0 or turn > KianiEconomy.MAX_TURN:
+		return "Turno inválido."
 	if not (cash is int or cash is float) or cash != floor(cash) or cash < 0 or cash > 10000:
 		return "Presupuesto inválido."
 	if not cells is Array or cells.size() > 240:
@@ -109,6 +137,7 @@ func kiani_load() -> String:
 	# Validate all data before replacing current city.
 	gridmap.clear()
 	map.cash = int(cash)
+	kiani_turn = int(turn)
 	for cell in cells:
 		gridmap.set_cell_item(Vector3i(int(cell[0]), 0, int(cell[1])), int(cell[2]), int(cell[3]))
 	update_cash()
