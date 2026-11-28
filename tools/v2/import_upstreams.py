@@ -56,6 +56,11 @@ def review(spec):
 
 def main():
     specs = json.loads(MANIFEST.read_text())["projects"]
+    if len(sys.argv) > 1:
+        requested = set(sys.argv[1:])
+        specs = [s for s in specs if s["id"] in requested]
+        if {s["id"] for s in specs} != requested:
+            raise SystemExit("Unknown upstream id")
     DEST.mkdir(parents=True, exist_ok=True)
     REPORT.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
