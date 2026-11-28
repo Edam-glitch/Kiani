@@ -57,6 +57,17 @@ class KnowledgeProgressTest {
         assertEquals(1, wrong.challenge(id)!!.variant)
     }
 
+    @Test fun foundationalErrorsAndAssistedAnswersDoNotIncreaseDifficulty() {
+        val id = "math-equation"
+        val q = requireNotNull(KnowledgePractice.exercise(id))
+        val wrong = KnowledgeProgress().record(id,(q.correct + 1) % q.options.size,day=100)
+        assertEquals(0,wrong.challenge(id)!!.variant)
+        val aided = wrong.record(id,q.correct,day=100,assisted=true)
+        assertEquals(0,aided.challenge(id)!!.variant)
+        val independent = aided.record(id,q.correct,day=101)
+        assertEquals(1,independent.challenge(id)!!.variant)
+    }
+
     @Test fun allExistingConceptsHaveAnAlternateExercise() {
         val ids = KnowledgePractice.exercises.map { it.conceptId }.toSet()
         assertEquals(ids, KnowledgeVariants.applied.keys)
