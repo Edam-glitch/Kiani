@@ -26,7 +26,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
     val reconcile by rememberUpdatedState(onGuestEvidence)
     var rewardError by remember(store) { mutableStateOf(false) }
     fun reconcileRewards(value: KnowledgeProgress) {
-        rewardError = ownerId == null && reconcile?.invoke(value) == false
+        rewardError = reconcile?.invoke(value) == false
     }
     var progress by remember(store) { mutableStateOf<KnowledgeProgress?>(null) }
     var busy by remember(store) { mutableStateOf(false) }
@@ -67,7 +67,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
         Text("Conceptos con dos o más variantes acertadas sin ayuda: ${saved.concepts.values.count { it.successfulVariants.size >= 2 }}")
-        Text(if (ownerId == null && onGuestEvidence != null) "Gana Koins una vez por concepto acertado sin ayuda y por ruta completada. Las notas no cambian." else "Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
+        Text(if (onGuestEvidence != null) "Gana Koins una vez por concepto acertado sin ayuda y por ruta completada. Las notas no cambian." else "Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
         val subjects = KianiKnowledgeBase.concepts.filter { it.id in saved.concepts }.map { it.subject }.distinct()
         val recommendations = subjects.mapNotNull { subject ->
             TeachingComparison.preferred(subject, saved.concepts)?.let { subject to it }
@@ -77,17 +77,17 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
             Text("$subject: apoyo preferido provisional — ${method.label}", style = MaterialTheme.typography.bodySmall)
         }
         saved.recommendedRoute()?.let { item ->
-            Button(onClick = { start(item, saved) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
+            Button(onClick = { start(item, saved) }, enabled = !busy && !rewardError, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
                 Text("Recomendado: ${item.title}")
             }
         }
         KnowledgePractice.routes.forEach { item ->
-            OutlinedButton(onClick = { start(item, saved) }, enabled = !busy,
+            OutlinedButton(onClick = { start(item, saved) }, enabled = !busy && !rewardError,
                 modifier = Modifier.fillMaxWidth().testTag("route_${item.id}")) {
                 Text("${item.title} · ${saved.plan(item).size} retos")
             }
         }
-        TextButton(enabled = !busy, onClick = { confirmReset = true }) { Text("Borrar progreso de prácticas") }
+        TextButton(enabled = !busy && !rewardError, onClick = { confirmReset = true }) { Text("Borrar progreso de prácticas") }
     } else {
         TextButton(enabled = !busy, onClick = { active = null }) { Text("Volver a rutas") }
         Text(route.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -186,7 +186,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
     if (confirmReset) AlertDialog(
         onDismissRequest = { if (!busy) confirmReset = false },
         title = { Text("¿Borrar el progreso de prácticas?") },
-        text = { Text(if (ownerId == null && onGuestEvidence != null) "Se perderán los aciertos y repasos. Las recompensas ya ganadas se conservan y no se vuelven a otorgar." else "Se perderán los aciertos y repasos guardados en este perfil local.") },
+        text = { Text(if (onGuestEvidence != null) "Se perderán los aciertos y repasos. Las recompensas ya ganadas se conservan y no se vuelven a otorgar." else "Se perderán los aciertos y repasos guardados en este perfil local.") },
         confirmButton = { TextButton(enabled = !busy && !rewardError, onClick = {
             busy = true
             scope.launch {
