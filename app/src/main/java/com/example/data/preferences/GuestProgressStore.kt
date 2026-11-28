@@ -6,6 +6,8 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
 import com.example.data.model.EducationLevels
+import com.example.data.model.DiagnosticAnswerRecord
+import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.security.PrivacySanitizer
 
 internal data class GuestStudentProfile(
@@ -50,8 +52,19 @@ internal data class GuestProgress(
     val ownedAccessories: Set<String> = emptySet(),
     val equippedAccessory: String = "",
     val student: GuestStudentProfile = GuestStudentProfile(),
-    val tutorHistory: List<GuestTutorTurn> = emptyList()
+    val tutorHistory: List<GuestTutorTurn> = emptyList(),
+    val diagnosticAnswers: List<DiagnosticAnswerRecord> = emptyList()
 ) {
+    fun updateStudent(next: GuestStudentProfile): GuestProgress {
+        require(next.valid())
+        return copy(student = next, diagnosticAnswers =
+            if (student.age == next.age && student.educationLevel == next.educationLevel) diagnosticAnswers
+            else emptyList())
+    }
+
+    fun submitDiagnostic(step: Int, optionId: String): GuestProgress =
+        copy(diagnosticAnswers = GuestDiagnostic.submit(student, diagnosticAnswers, step, optionId))
+
     fun recordTutor(question: String, answer: String): GuestProgress {
         val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), answer.take(GuestTutorTurn.MAX_ANSWER))
         if (!turn.valid()) return this
@@ -157,7 +170,7 @@ internal class GuestProgressStore(context: Context) {
         require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..5)
+        require(version in 1..6)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -177,12 +190,13 @@ internal class GuestProgressStore(context: Context) {
             json.getInt("happiness").also { require(it in 0..100) },
             json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory,
             if (version >= 5) readStudent(json.getJSONObject("student")) else GuestStudentProfile(),
-            if (version >= 5) readTutor(json.getJSONArray("tutorHistory")) else emptyList()).also(::validate)
+            if (version >= 5) readTutor(json.getJSONArray("tutorHistory")) else emptyList(),
+            if (version >= 6) readDiagnostic(json.getJSONArray("diagnosticAnswers")) else emptyList()).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 5).put("active", progress.active)
+        val bytes = JSONObject().put("version", 6).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -195,6 +209,11 @@ internal class GuestProgressStore(context: Context) {
                 .put("educationLevel", progress.student.educationLevel ?: JSONObject.NULL))
             .put("tutorHistory", JSONArray(progress.tutorHistory.map {
                 JSONObject().put("question", it.question).put("answer", it.answer)
+            }))
+            .put("diagnosticAnswers", JSONArray(progress.diagnosticAnswers.map {
+                JSONObject().put("step", it.stepIndex).put("category", it.categoryLabel)
+                    .put("question", it.questionText).put("selected", it.selectedOptionText)
+                    .put("approach", it.approachTag).put("correct", it.solvedCorrectly)
             }))
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= maxBytes)
@@ -220,6 +239,17 @@ internal class GuestProgressStore(context: Context) {
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
+        require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
+    }
+
+    private fun readDiagnostic(json: JSONArray): List<DiagnosticAnswerRecord> {
+        require(json.length() <= 12)
+        return (0 until json.length()).map {
+            val a = json.getJSONObject(it)
+            DiagnosticAnswerRecord(stepIndex = a.getInt("step"), categoryLabel = a.getString("category"),
+                questionText = a.getString("question"), selectedOptionText = a.getString("selected"),
+                approachTag = a.getString("approach"), solvedCorrectly = a.getBoolean("correct"))
+        }
     }
 
     private fun readStudent(json: JSONObject) = GuestStudentProfile(
