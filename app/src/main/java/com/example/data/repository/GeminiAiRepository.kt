@@ -327,6 +327,11 @@ class GeminiAiRepository {
         grade: String,
         answers: List<DiagnosticAnswerRecord>
     ): LearningProfileAnalysis {
+        // The local assessment has a deterministic answer key and can be
+        // analyzed without a model request. Mixed/legacy sessions retain AI.
+        if (answers.isNotEmpty() && answers.all(LocalDiagnosticQuestions::containsAnswer)) {
+            return com.example.domain.pedagogy.LocalLearningRecommendation.analyze(answers)
+        }
         val safeNick = PrivacySanitizer.sanitizeNickname(nickname)
         val summary = answers.joinToString("\n") {
             "Paso ${it.stepIndex + 1} (${it.categoryLabel}): Pregunta='${it.questionText}' | Respuesta='${it.selectedOptionText}' | Enfoque='${it.approachTag}' | AciertosMiniReto=${it.solvedCorrectly}"
