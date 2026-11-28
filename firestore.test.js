@@ -615,3 +615,23 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
 });
 
 
+
+
+test("Registration supports adult and independent learners without relaxing ownership", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ref = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(ref.set({
+    ...validProfilePayload(ALICE_UID), age: 42, grade: "universitario"
+  }));
+  for (const grade of ["primaria", "secundaria", "decimo", "undecimo", "tecnico", "universitario", "posgrado", "autodidacta", "otro"]) {
+    await assertSucceeds(ref.update({ grade, updatedAt: pastDate() }));
+  }
+  await assertSucceeds(ref.update({ age: 120, updatedAt: pastDate() }));
+  await assertFails(ref.update({ age: 121, updatedAt: pastDate() }));
+  await assertFails(ref.update({ age: 9, updatedAt: pastDate() }));
+  await assertFails(ref.update({ grade: "inventado", updatedAt: pastDate() }));
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).update({
+    grade: "autodidacta", updatedAt: pastDate()
+  }));
+});
