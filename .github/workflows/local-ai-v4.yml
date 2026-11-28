@@ -1,0 +1,59 @@
+name: Kiani Local AI V4 validation
+on:
+  push:
+    branches: [integracion/kiani-local-ai-v4]
+    paths:
+      - 'kiani-local-ai-v4-preintegracion.zip'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kiani-v4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Import reviewed V4 source
+        run: python3 tools/local-ai/import_v4.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Install Android native build prerequisites
+        shell: bash
+        run: |
+          sdkmanager "platforms;android-36.1" "ndk;27.1.12297006" "cmake;3.22.1"
+          bash kiani-local-ai/scripts/setup_llama_cpp.sh
+          git -C kiani-local-ai/src/main/cpp/third_party/llama.cpp describe --tags --exact-match HEAD | grep -Fx b4855
+      - name: Compile and test real native module
+        run: gradle -PkianiLocalAi=true :kiani-local-ai:assembleRelease :kiani-local-ai:testDebugUnitTest --stacktrace
+      - name: Check real Hugging Face catalog metadata
+        run: python3 kiani-local-ai/scripts/fetch_hf_manifest.py
+      - name: Compile experimental host with the V4 dependency
+        shell: bash
+        run: |
+          if [ ! -f app/src/main/res/values/firebase_applet_config.xml ]; then
+            mkdir -p app/src/main/res/values
+            printf '%s\n' '<resources><string name="firestore_database_id" translatable="false">(default)</string></resources>' > app/src/main/res/values/firebase_applet_config.xml
+          fi
+          gradle -PkianiLocalAi=true :app:compileDebugKotlin --stacktrace
+      - name: Retain validation evidence (not a production APK)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-ai-v4-validation
+          path: |
+            kiani-local-ai/build/test-results/
+            kiani-local-ai/build/reports/tests/
+            kiani_models_manifest.json
+          if-no-files-found: warn
+          retention-days: 7
