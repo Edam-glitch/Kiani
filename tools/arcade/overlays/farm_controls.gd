@@ -26,6 +26,13 @@ func _ready() -> void:
 	builder.selector_container.hide()
 	plots_root = Node3D.new()
 	get_parent().add_child(plots_root)
+	var field = MeshInstance3D.new()
+	var field_mesh = PlaneMesh.new()
+	field_mesh.size = Vector2(13.2, 13.2)
+	field.mesh = field_mesh
+	field.material_override = _material(Color("#a4c78d"))
+	field.position = Vector3(0.5, -0.01, 0.5)
+	plots_root.add_child(field)
 	soil_mesh = BoxMesh.new()
 	soil_mesh.size = Vector3(0.94, 0.12, 0.94)
 	plant_mesh = CylinderMesh.new()
