@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onCompleted: ((String) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -81,7 +81,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 else -> {
                     Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
-                    Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
+                    Text(if (onCompleted == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Puedes repetir esta práctica. Tu avance se registra únicamente en este dispositivo.")
                 }
             }
         }
@@ -91,7 +91,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     stage < 0 -> stage = 0
                     stage >= total -> onExit()
                     !checked && selected >= 0 -> { checked = true; if (selected == lesson.questions[stage].correctIndex) correct++ }
-                    checked -> stage++
+                    checked -> {
+                        stage++
+                        if (stage == total) onCompleted?.invoke(id)
+                    }
                 }
             },
             enabled = stage < 0 || stage >= total || selected >= 0,
