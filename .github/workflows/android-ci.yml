@@ -144,6 +144,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Fetch and verify pretrained QuickDraw model for internal art tests
+        if: github.ref == 'refs/heads/chatgpt/arte-ink-prototipo'
+        run: python3 tools/art/fetch-quickdraw.py
+
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
 
