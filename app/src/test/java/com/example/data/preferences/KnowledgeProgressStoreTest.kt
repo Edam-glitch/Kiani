@@ -33,4 +33,22 @@ class KnowledgeProgressStoreTest {
             a.reset().getOrThrow(); b.reset().getOrThrow(); guest.reset().getOrThrow()
         }
     }
+
+    @Test fun legacyEvidenceMigratesWithoutInventingRetention() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = KnowledgeProgressStore(context, null)
+        val file = java.io.File(context.noBackupFilesDir, "kiani-knowledge-guest.json")
+        store.reset().getOrThrow()
+        try {
+            file.writeText("""{"version":1,"concepts":{"math-place":{"attempts":2,"correct":2,"lastCorrect":true}}}""")
+            val migrated = store.load().getOrThrow()
+            assertTrue(migrated.needsReview("math-place"))
+            assertTrue(migrated.concepts.getValue("math-place").successfulVariants.isEmpty())
+            val next = store.record("math-place", 2, 1).getOrThrow()
+            assertEquals(setOf(1), next.concepts.getValue("math-place").successfulVariants)
+            assertEquals(next, KnowledgeProgressStore(context, null).load().getOrThrow())
+            assertTrue(store.record("math-place", 0, 2).isFailure)
+            assertEquals(next, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
 }
