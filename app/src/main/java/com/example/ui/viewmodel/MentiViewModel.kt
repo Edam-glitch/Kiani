@@ -135,9 +135,11 @@ class MentiViewModel(
     private val inventoryState = observeResilient("inventory", "Sincronización temporal de inventario pendiente.") {
         repository.observeInventory(currentUserId)
     }
-    private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
-        repository.observeTutorMessages(currentUserId)
-    }
+    // Retain the legacy data field for compatibility, without a Firestore listener.
+    // The standalone tutor was removed; lesson and assessment AI remain active.
+    private val tutorMessagesState = MutableStateFlow(
+        StreamSnapshot<List<TutorMessage>>(value = emptyList(), loading = false)
+    )
 
     @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<SyncState<DashboardData>> = combine(
