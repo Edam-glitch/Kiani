@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import com.example.KianiRouteHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.KianiNavigationFrame
@@ -56,7 +55,6 @@ internal fun GuestHomeScreen(
     val route = entry?.destination?.route ?: ROUTE_HOME
     val snackbar = remember { SnackbarHostState() }
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(lesson != null) { lesson = null }
     val currentProgress by rememberUpdatedState(progress)
     val currentChange by rememberUpdatedState(onChange)
     val currentExit by rememberUpdatedState(onExit)
@@ -64,23 +62,24 @@ internal fun GuestHomeScreen(
     val currentError by rememberUpdatedState(error)
     val currentEvidence by rememberUpdatedState(onGuestEvidence)
     val currentSettings by rememberUpdatedState(profileSettings)
+    var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigate(destination: String) {
+        val from = nav.currentDestination?.route ?: ROUTE_HOME
+        if (from == destination || lesson != null) return
+        if (destination == ROUTE_PET) petReturnRoute = from
         nav.navigateKianiTab(destination)
     }
     Box(Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null)) {
-    KianiNavigationFrame(route, ::navigate, snackbar) {
-        NavHost(navController = nav, startDestination = ROUTE_HOME,
-            modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
-            listOf(ROUTE_HOME, ROUTE_LEARN, ROUTE_PET, ROUTE_TUTOR, ROUTE_PROFILE, ROUTE_PROGRESS).forEach { destination ->
-                composable(destination) {
-                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, onOpenLesson = { lesson = it })
-                }
-            }
+    KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
+        KianiRouteHost(nav) { destination ->
+            GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings,
+                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) })
         }
     }
     }
     lesson?.let { activeLesson ->
+        BackHandler { lesson = null }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
                 TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
@@ -103,7 +102,8 @@ private fun GuestDestination(
     onGuestEvidence: (KnowledgeProgress) -> Boolean,
     navigate: (String) -> Unit,
     profileSettings: @Composable () -> Unit,
-    onOpenLesson: (String) -> Unit
+    onOpenLesson: (String) -> Unit,
+    onPetBack: () -> Unit
 ) {
     if (route == ROUTE_PET) {
         SharedMochiWorld(
@@ -119,7 +119,7 @@ private fun GuestDestination(
                 else if (item.category == ShopCategory.DECORACION.key) state.copy(mochi = state.mochi.copy(decor = item.catalogId))
                 else state.equipSharedCosmetic(item.catalogId)
             } },
-            onLaunchMinigame = {}, onBack = { navigate(ROUTE_HOME) },
+            onLaunchMinigame = {}, onBack = onPetBack,
             guestStorage = true,
             onRename = { name -> onChange { it.copy(mochi = it.mochi.copy(name = name)) } },
             availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
