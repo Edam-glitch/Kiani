@@ -1,7 +1,6 @@
 package com.example.data.ai
 
-import android.app.ActivityManager
-import android.content.Context
+import android.os.StatFs
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,17 +30,18 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
     var status by remember(context) { mutableStateOf("") }
     var job by remember(context) { mutableStateOf<Job?>(null) }
     var downloading by remember(context) { mutableStateOf(false) }
+    var confirmDownload by remember(context) { mutableStateOf(false) }
+    var refresh by remember(context) { mutableIntStateOf(0) }
 
-    LaunchedEffect(context) {
+    LaunchedEffect(context,refresh) {
         val result = withContext(Dispatchers.IO) {
             runCatching {
                 val manager = ModelDownloadManager(context)
-                val memory = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                val info = ActivityManager.MemoryInfo().also { memory.getMemoryInfo(it) }
-                val totalMb = info.totalMem / (1024L * 1024L)
+                val memory = requireNotNull(currentInferenceMemory(context))
+                val totalMb = memory.totalMiB
                 val catalog = ModelCatalog.applyVerifiedManifest(bundledLocalAiManifest(context))
                     .filter { it.role == ModelRole.CHAT_TUTOR && it.expectedSha256 != null &&
-                        it.exactSizeBytes != null && it.minTotalRamMb <= totalMb }
+                        it.exactSizeBytes != null && it.minTotalRamMb <= totalMb && memory.supportedAbi }
                 val existing = catalog.firstOrNull { spec ->
                     val file = manager.getLocalModelFile(spec)
                     file.isFile && file.length() == spec.exactSizeBytes
@@ -64,12 +64,23 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
                 else "IA local opcional · ${sizeMb} MB de descarga. Recomendamos Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall)
             if (!installed && !downloading) {
-                OutlinedButton(enabled = !tutorBusy, onClick = {
+                OutlinedButton(enabled = !tutorBusy, onClick = { confirmDownload = true }, modifier = Modifier.fillMaxWidth()) { Text("Descargar IA local") }
+            }
+            if (confirmDownload) AlertDialog(onDismissRequest = { confirmDownload = false },
+                title = { Text("¿Descargar modelo local?") },
+                text = { Text("Se descargarán aproximadamente $sizeMb MB. La instalación necesita espacio temporal adicional. Después podrás consultar sin conexión cuando haya memoria suficiente.") },
+                confirmButton = { TextButton(enabled = !tutorBusy, onClick = {
+                    confirmDownload = false
                     if (downloading) return@OutlinedButton
                     downloading = true
                     job = scope.launch {
                         try {
                             localAiOperationLock.withLock {
+                                val free = StatFs(context.filesDir.absolutePath).availableBytes
+                                if (!LocalInferenceBudget.allowsDownload(free,bytes)) {
+                                    status = "No hay espacio suficiente para instalar el modelo de forma segura."
+                                    return@withLock
+                                }
                                 val manager = ModelDownloadManager(context)
                                 manager.downloadModel(model, integrityPolicy = IntegrityPolicy.STRICT_SHA256_REQUIRED)
                                     .collect { event ->
@@ -92,10 +103,10 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
                             status = "No se pudo instalar el modelo."
                         } finally { downloading = false }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Descargar IA local") }
-            }
+                }) { Text("Confirmar descarga") } }, dismissButton = { TextButton(onClick = { confirmDownload = false }) { Text("Cancelar") } })
             if (downloading) TextButton(onClick = { job?.cancel() }) { Text("Cancelar descarga") }
         }
+        if (!downloading) TextButton(enabled = !tutorBusy,onClick = { refresh++ }) { Text("Comprobar disponibilidad") }
         if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
     }
 }
