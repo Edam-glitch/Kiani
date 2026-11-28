@@ -37,6 +37,7 @@ class HybridLearningGatewayTest {
         val gateway = HybridLearningGateway(delegate)
         assertTrue(gateway.tutor("", emptyList(), "4+5").first().contains("**9**"))
         assertTrue(gateway.tutor("", emptyList(), "Explica porcentajes").first().contains("Biblioteca"))
+        assertTrue(gateway.tutor("", emptyList(), "Explica fotosíntesis").first().contains("science-photosynthesis"))
         assertEquals(0, calls)
         assertEquals("delegate", gateway.tutor("", emptyList(), "Explica un tema desconocido").first())
         assertEquals("delegate", gateway.complete("adaptive_lesson", "synthetic", true))
