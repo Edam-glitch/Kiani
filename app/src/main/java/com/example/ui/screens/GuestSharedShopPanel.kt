@@ -18,12 +18,13 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
                                   onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     Text("Tienda de Kiani", style = MaterialTheme.typography.titleLarge)
-    Text("Ropa, skins y accesorios del catálogo de Google, con los mismos precios. Tus compras anteriores siguen siendo tuyas.")
+    Text("Ropa, skins, accesorios y paletas de interfaz del catálogo de Google, con los mismos precios. Tus compras anteriores siguen siendo tuyas.")
     Text("Saldo: ${progress.koins} Koins locales")
     OutlinedButton(onClick = { onChange { it.copy(equippedOutfit = "") } },
         enabled = progress.equippedOutfit.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Quitar ropa") }
     GuestCosmetics.items.forEach { item ->
         val owned = GuestCosmetics.owns(progress, item.catalogId)
+        val palette = item.catalogId == GuestCosmetics.PALETTE_ID
         val equipped = when (item.category) {
             ShopCategory.SKIN -> progress.equippedColor == item.catalogId
             ShopCategory.ROPA -> progress.equippedOutfit == item.catalogId
@@ -39,7 +40,7 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
         OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PetAvatarView(pet = preview, size = 64.dp, animateFloat = false)
+                    if (!palette) PetAvatarView(pet = preview, size = 64.dp, animateFloat = false)
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleMedium)
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
@@ -48,9 +49,9 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
                 OutlinedButton(onClick = {
                     if (owned) onChange { it.equipSharedCosmetic(item.catalogId) }
                     else confirm = item.catalogId
-                }, enabled = !equipped && (owned || progress.koins.toLong() >= item.price),
+                }, enabled = !equipped && !(palette && owned) && (owned || progress.koins.toLong() >= item.price),
                     modifier = Modifier.fillMaxWidth().testTag("guest_shared_shop_${item.catalogId}")) {
-                    Text(if (equipped) "Equipado" else if (owned) "Equipar" else "${item.price} Koins")
+                    Text(if (palette && owned) "Disponible en Perfil" else if (equipped) "Equipado" else if (owned) "Equipar" else "${item.price} Koins")
                 }
             }
         }
