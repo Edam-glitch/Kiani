@@ -4,9 +4,10 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-python3 tools/v2/import_upstreams.py obby racing
+python3 tools/v2/import_upstreams.py obby racing zombie
 cp -a build/v2-upstreams/obby "$work/platformer"
 cp -a build/v2-upstreams/racing "$work/racing"
+cp -a build/v2-upstreams/zombie "$work/zombie"
 git init -q "$work/virtual-joystick"
 git -C "$work/virtual-joystick" fetch --depth 1 https://github.com/Saulo-de-Souza/VirtualJoystick.git f573d464f89d8f48eb4569386708464d625791c2
 git -C "$work/virtual-joystick" checkout --detach FETCH_HEAD
@@ -35,6 +36,7 @@ for old,new in [
     s=s.replace(old,new)
 p.write_text(s)
 PY
+python3 tools/v2/prepare_fps.py "$work"
 asset="Godot_v4.6-stable_linux.x86_64.zip"
 curl --fail --silent --show-error --location --retry 2 https://api.github.com/repos/godotengine/godot-builds/releases/tags/4.6-stable > "$work/release.json"
 digest="$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' "$work/release.json")"
@@ -44,7 +46,7 @@ unzip -q "$work/$asset" -d "$work"
 engine="$work/Godot_v4.6-stable_linux.x86_64"
 chmod +x "$engine"
 mkdir -p build/v2-review/arcade
-for game in platformer racing; do
+for game in platformer racing zombie; do
   project="$work/$game"
   timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "build/v2-review/arcade/$game-import.log"
   cp tools/arcade/overlays/smoke_lifecycle.gd "$project/kiani_smoke.gd"
@@ -53,4 +55,4 @@ for game in platformer racing; do
   if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' "build/v2-review/arcade/$game-import.log" "build/v2-review/arcade/$game-run.log"; then exit 1; fi
   rm "$project/kiani_smoke.gd"
 done
-bash tools/arcade/export-packs.sh "$engine" "$work" "$root/app/build/generated/arcade3d/assets/arcade" platformer:obby racing:racing
+bash tools/arcade/export-packs.sh "$engine" "$work" "$root/app/build/generated/arcade3d/assets/arcade" platformer:obby racing:racing zombie:robot-arena
