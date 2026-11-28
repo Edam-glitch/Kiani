@@ -107,6 +107,16 @@ internal object LocalDiagnosticQuestions {
             )
     )
 
+    /** Verify persisted local answers against the bundled key, not only the category text. */
+    fun containsAnswer(answer: DiagnosticAnswerRecord): Boolean {
+        val item = bank.getOrNull(answer.stepIndex)?.firstOrNull { it.question == answer.questionText } ?: return false
+        val index = item.options.indexOf(answer.selectedOptionText)
+        return index >= 0 &&
+            answer.categoryLabel == (if (item.correct == null) "Preferencia cotidiana" else "Reto práctico") &&
+            answer.approachTag == item.approaches[index].key &&
+            answer.solvedCorrectly == (item.correct == null || item.correct == index)
+    }
+
     fun select(
         age: Long,
         grade: String,
@@ -120,7 +130,14 @@ internal object LocalDiagnosticQuestions {
         // Older learners receive the second context first; no assumed subject or career.
         val older = age >= 16 || grade.lowercase() in setOf("decimo", "undecimo", "universidad", "universitario", "posgrado", "tecnico", "tecnologo")
         val ordered = if (older) items.asReversed() else items
-        val item = ordered.firstOrNull { it.question !in excluded } ?: return null
+        val available = ordered.filter { it.question !in excluded }
+        // Preference follow-ups explore options not selected in earlier situations.
+        // Age-appropriate context remains the tie-breaker.
+        val selectedPreferences = answers.filter { it.categoryLabel == "Preferencia cotidiana" }
+            .map { it.approachTag }.toSet()
+        val item = available.maxByOrNull { candidate ->
+            if (candidate.correct == null) candidate.approaches.count { it.key !in selectedPreferences } else 0
+        } ?: return null
         // Stable ordering for a displayed item and no always-correct letter.
         val shift = (decision.nextStepIndex + if (older) 1 else 0) % item.options.size
         val options = item.options.indices.map { index ->
