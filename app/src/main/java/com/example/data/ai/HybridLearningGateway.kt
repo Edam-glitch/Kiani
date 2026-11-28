@@ -51,6 +51,18 @@ internal object LocalArithmeticTutor {
     }
 }
 
+/** The same deterministic educational engine for local guests and signed-in students.
+ * No network, authentication, or cloud fallback.
+ */
+internal object LocalTutorAnswers {
+    fun answer(question: String): String? =
+        LocalMathTutor.answer(question)
+            ?: LocalArithmeticTutor.answer(question)
+            ?: LocalCurriculumTutor.answer(question)
+            ?: KianiKnowledgeBase.answer(question)
+            ?: LocalConceptTutor.answer(question)
+}
+
 /** Route exact local tools before any generative transport, with no silent paid fallback. */
 internal class HybridLearningGateway(
     private val delegate: LearningTextGateway,
@@ -71,11 +83,7 @@ internal class HybridLearningGateway(
         tutorForStudent(system, history, question, null, null)
 
     internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
-        val localAnswer = LocalMathTutor.answer(question)
-            ?: LocalArithmeticTutor.answer(question)
-            ?: LocalCurriculumTutor.answer(question)
-            ?: KianiKnowledgeBase.answer(question)
-            ?: LocalConceptTutor.answer(question)
+        val localAnswer = LocalTutorAnswers.answer(question)
         if (localAnswer != null) emit(localAnswer)
         else if (age != null && experimentalTutor?.shouldUseLocal() == true) {
             emitAll(experimentalTutor.answer(age, subject, history, question))
