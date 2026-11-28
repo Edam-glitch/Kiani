@@ -29,6 +29,11 @@ internal object MochiSampleAudio {
     private val samples = ConcurrentHashMap<String, Int>()
     private val loaded = ConcurrentHashMap.newKeySet<Int>()
     @Volatile private var pool: SoundPool? = null
+    private val activeStreams = java.util.ArrayDeque<Int>()
+
+    @Synchronized fun stopAll() {
+        while (activeStreams.isNotEmpty()) pool?.stop(activeStreams.removeFirst())
+    }
 
     fun preload(context: Context) {
         if (!started.compareAndSet(false, true)) return
@@ -112,7 +117,7 @@ internal object MochiSampleAudio {
         }
     }
 
-    fun play(context: Context, event: String, volume: Float): Boolean {
+    @Synchronized fun play(context: Context, event: String, volume: Float): Boolean {
         val candidates = when(event) {
             "room", "menu" -> listOf("v2_room", "select_001")
             "tap", "drag_start" -> listOf("v2_tap", "click_001")
@@ -128,7 +133,12 @@ internal object MochiSampleAudio {
         preload(context)
         val id = candidates.mapNotNull { samples[it] }.firstOrNull { it in loaded } ?: return false
         return runCatching {
-            (pool?.play(id, volume, volume, 1, 0, 1f) ?: 0) != 0
+            val stream = pool?.play(id, volume, volume, 1, 0, 1f) ?: 0
+            if (stream != 0) {
+                activeStreams.addLast(stream)
+                while (activeStreams.size > 6) pool?.stop(activeStreams.removeFirst())
+            }
+            stream != 0
         }.getOrDefault(false)
     }
 }
