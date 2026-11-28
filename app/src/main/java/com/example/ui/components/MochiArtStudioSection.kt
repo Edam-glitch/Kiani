@@ -178,9 +178,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             try {
                 val canvas = android.graphics.Canvas(bitmap)
                 canvas.drawColor(android.graphics.Color.WHITE)
-                // Ink receives the complete transform; do not scale the canvas a second time.
-                val transform = Matrix().apply { setScale(scale, scale) }
-                strokes.forEach { stroke -> renderer.draw(canvas, stroke, transform) }
+                drawScaledInk(canvas,scale,strokes,renderer)
                 bitmap.getPixels(pixels, 0, 96, 0, 0, 96, 96)
             } finally { bitmap.recycle() }
             val mask = BooleanArray(pixels.size) { i ->
@@ -229,9 +227,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 try {
                     val targetCanvas = android.graphics.Canvas(bitmap)
                     targetCanvas.drawColor(android.graphics.Color.WHITE)
-                    // The renderer applies this matrix; scaling the canvas as well shrinks the saved image twice.
-                    val transform = Matrix().apply { setScale(factor, factor) }
-                    strokes.forEach { renderer.draw(targetCanvas, it, transform) }
+                    drawScaledInk(targetCanvas,factor,strokes,renderer)
                     requireNotNull(gallery).save(bitmap).getOrThrow()
                 } finally { bitmap.recycle() }
             }.fold({ "Dibujo guardado en este dispositivo." }, { "No se pudo guardar el dibujo. Puedes reintentar." })
@@ -370,4 +366,20 @@ private fun SavedArtPanel(gallery: LocalArtGallery, onExit: () -> Unit) {
             if (!deleteError) saved = gallery.load()
         }) { Text("Eliminar") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
+}
+
+
+/** Ink uses the matrix to choose rendering detail; it does not transform the Canvas.
+ * Keep both consistent for recognition and export. Isolate each stroke's canvas state.
+ * https://developer.android.com/reference/kotlin/androidx/ink/rendering/android/canvas/CanvasStrokeRenderer
+ */
+internal fun drawScaledInk(canvas: android.graphics.Canvas, scale: Float, strokes: List<Stroke>, renderer: CanvasStrokeRenderer) {
+    require(scale.isFinite() && scale > 0f)
+    val transform = Matrix().apply { setScale(scale,scale) }
+    canvas.withSave {
+        this.scale(scale,scale)
+        strokes.forEach { stroke ->
+            withSave { renderer.draw(this,stroke,transform) }
+        }
+    }
 }
