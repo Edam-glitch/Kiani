@@ -101,9 +101,9 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                     Text(concept.explanation)
                 }
             }
-            Button(onClick = { start(route, saved) }, modifier = Modifier.fillMaxWidth()) { Text("Continuar con práctica adaptada") }
+            Button(enabled = !busy && !rewardError, onClick = { start(route, saved) }, modifier = Modifier.fillMaxWidth()) { Text("Continuar con práctica adaptada") }
             saved.recommendedRoute()?.takeIf { it != route }?.let { next ->
-                OutlinedButton(onClick = { start(next, saved) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(enabled = !busy && !rewardError, onClick = { start(next, saved) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Siguiente ruta: ${next.title}")
                 }
             }
@@ -152,7 +152,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                 }
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
                 exercise.options.forEachIndexed { i, option ->
-                    OutlinedButton(onClick = { selected = i }, enabled = !checked && !busy,
+                    OutlinedButton(onClick = { selected = i }, enabled = !checked && !busy && !rewardError,
                         modifier = Modifier.fillMaxWidth().testTag("route_option_$i")) {
                         RadioButton(selected = selected == i, onClick = null)
                         Text(option, modifier = Modifier.weight(1f))
@@ -176,7 +176,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                             }.onFailure { error = "No pudimos guardar la respuesta. Intenta de nuevo." }
                         }
                     }
-                }, enabled = !busy && (checked || selected in exercise.options.indices),
+                }, enabled = !busy && !rewardError && (checked || selected in exercise.options.indices),
                     modifier = Modifier.fillMaxWidth().testTag("route_next")) {
                     Text(if (busy) "Guardando..." else if (checked) "Continuar" else "Comprobar")
                 }
