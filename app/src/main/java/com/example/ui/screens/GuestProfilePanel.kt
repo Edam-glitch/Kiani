@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,27 +51,29 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
             Text("Cambiar la edad o el nivel al guardar reinicia el diagnóstico.", style = MaterialTheme.typography.bodySmall)
         }
         HorizontalDivider()
-        GuestDiagnosticPanel(progress, onChange)
+        GuestDiagnosticPanel(progress, onChange, onOpenLearning)
     }
 }
 
 @Composable
-private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?) {
     var confirmRestart by remember { mutableStateOf(false) }
     val answers = progress.diagnosticAnswers
     val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
     val question = remember(progress.student, answers) { GuestDiagnostic.next(progress.student, answers) }
-    var started by remember { mutableStateOf(false) }
+    var started by rememberSaveable { mutableStateOf(false) }
     Text("Orientación de aprendizaje", style = MaterialTheme.typography.titleLarge)
     Text("Explora actividades que podrían ayudarte a aprender. No mide tu inteligencia, no te asigna un estilo fijo y no modifica tus Koins.")
     if (recommendation != null) {
         Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
             style = MaterialTheme.typography.titleMedium)
+        recommendation.strengths.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         recommendation.strategies.forEach { Text("• " + it) }
         onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth()) { Text("Aplicar en mis clases") } }
         Text(recommendation.explanation, style = MaterialTheme.typography.bodySmall)
     } else if (question != null && (started || answers.isNotEmpty())) {
         Text("Pregunta ${question.stepIndex + 1} · hasta 12", style = MaterialTheme.typography.labelLarge)
+        LinearProgressIndicator(progress = { answers.size / 12f }, modifier = Modifier.fillMaxWidth())
         Text(question.questionText, style = MaterialTheme.typography.titleMedium)
         question.options.forEach { option ->
             OutlinedButton(onClick = {
