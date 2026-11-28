@@ -47,7 +47,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
         if (store != null) {
             Text("Meta: supera los cinco juegos · ${earned.size}/5", fontWeight = FontWeight.Bold)
             LinearProgressIndicator(progress = { earned.size / 5f }, modifier = Modifier.fillMaxWidth())
-            if (earned.containsAll(LocalArcadeAchievements.GOALS) && pet != null) {
+            if (MochiArcade.championUnlocked(earned) && pet != null) {
                 Text("Emote de meta desbloqueado: Salto de campeón")
                 PetAvatarView(pet = pet, size = 96.dp, animateFloat = false, previewEmoteId = if (replay > 0) "v2_emote_17" else null, previewReplay = replay)
                 OutlinedButton(onClick = { replay++ }) { Text("Celebrar mi meta") }
