@@ -14,15 +14,17 @@ concurrency:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Fetch pinned public game and joystick sources
         run: bash tools/arcade/fetch-prototypes.sh "$RUNNER_TEMP/kiani-prototypes"
-      - name: Assemble mobile prototype
-        run: python3 tools/arcade/assemble-obby.py "$RUNNER_TEMP/kiani-prototypes"
+      - name: Assemble both mobile prototypes
+        run: |
+          python3 tools/arcade/assemble-obby.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/assemble-city.py "$RUNNER_TEMP/kiani-prototypes"
       - name: Verify official Godot editor release and run headless smoke test
         shell: bash
         run: |
@@ -40,25 +42,29 @@ jobs:
           engine="$editor_dir/Godot_v4.6-stable_linux.x86_64"
           chmod +x "$engine"
           "$engine" --version
-          project="$RUNNER_TEMP/kiani-prototypes/platformer"
-          timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "$RUNNER_TEMP/obby-import.log"
-          timeout 60 "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee "$RUNNER_TEMP/obby-run.log"
-          if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/obby-import.log" "$RUNNER_TEMP/obby-run.log"; then
-            echo "::error::Godot reported an import or runtime error"
-            exit 1
-          fi
+          failed=0
+          for game in platformer city-builder; do
+            project="$RUNNER_TEMP/kiani-prototypes/$game"
+            timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "$RUNNER_TEMP/$game-import.log" || { failed=1; continue; }
+            timeout 60 "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee "$RUNNER_TEMP/$game-run.log" || failed=1
+            if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/$game-import.log" "$RUNNER_TEMP/$game-run.log"; then
+              echo "::error::Godot reported an import or runtime error in $game"
+              failed=1
+            fi
+          done
+          test "$failed" -eq 0
       - name: Retain smoke-test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mochi-obby-smoke-logs
-          path: ${{ runner.temp }}/obby-*.log
+          name: kiani-3d-smoke-logs
+          path: ${{ runner.temp }}/*-*.log
           retention-days: 7
           if-no-files-found: ignore
       - name: Package source only
-        run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/mochi-obby-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer
+        run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/kiani-3d-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer city-builder
       - uses: actions/upload-artifact@v4
         with:
-          name: mochi-obby-source-experimental
-          path: ${{ runner.temp }}/mochi-obby-source.tar.gz
+          name: kiani-3d-source-experimental
+          path: ${{ runner.temp }}/kiani-3d-source.tar.gz
           retention-days: 7
