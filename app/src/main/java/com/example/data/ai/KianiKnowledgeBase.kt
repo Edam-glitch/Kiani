@@ -20,7 +20,8 @@ internal object KianiKnowledgeBase {
         val id: String, val subject: String, val level: Level, val title: String,
         val aliases: List<String>, val explanation: String, val example: String
     ) {
-        val source: String get() = "Kiani · contenido original v$VERSION · $id · revisión docente pendiente"
+        val source: String get() = "Kiani · contenido original v$VERSION · $id · revisión docente pendiente" +
+            if (id == "civic-equality") " · Referencia: Constitución Política de Colombia, art. 13, https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4125" else ""
     }
     private fun c(id: String, subject: String, level: Level, title: String, alias: String,
                   explanation: String, example: String) =
