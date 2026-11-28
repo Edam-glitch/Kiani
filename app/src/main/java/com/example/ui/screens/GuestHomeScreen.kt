@@ -80,7 +80,7 @@ internal fun GuestHomeScreen(
                     }
                     MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
                 }
-                Text("El progreso de invitado se queda en este celular. No se sincroniza ni se convierte en Koins de una cuenta Google. Al borrar los datos de Kiani se pierde.", style = MaterialTheme.typography.bodySmall)
+                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
                 TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
             }
         }
