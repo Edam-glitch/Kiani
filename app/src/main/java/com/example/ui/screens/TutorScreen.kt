@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.ai.LocalAiInstallSection
 import com.example.data.model.LearningApproach
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.TutorUiState
@@ -112,6 +113,7 @@ fun TutorScreen(
                 }
             }
 
+            LocalAiInstallSection(tutorBusy = tutorState.streaming)
             if (data.topics.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -167,7 +169,7 @@ fun TutorScreen(
                                 )
                             }
                             Text(
-                                text = "Conozco tu progreso y cómo aprendes mejor. Pregúntame cualquier duda de 10.° u 11.° y te guiaré paso a paso para que lo domines tú mismo.",
+                                text = "Conozco tu progreso y cómo aprendes mejor. Pregúntame una duda de tus estudios y te guiaré paso a paso para que lo domines tú mismo.",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
