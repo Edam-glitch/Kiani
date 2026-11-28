@@ -15,7 +15,7 @@ import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.model.LearningApproach
 
 @Composable
-internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null) {
     val profile = progress.student
     var nickname by remember(profile) { mutableStateOf(profile.nickname) }
     var ageText by remember(profile) { mutableStateOf(profile.age?.toString().orEmpty()) }
@@ -67,6 +67,7 @@ private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgr
         Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
             style = MaterialTheme.typography.titleMedium)
         recommendation.strategies.forEach { Text("• " + it) }
+        onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth()) { Text("Aplicar en mis clases") } }
         Text(recommendation.explanation, style = MaterialTheme.typography.bodySmall)
     } else if (question != null && (started || answers.isNotEmpty())) {
         Text("Pregunta ${question.stepIndex + 1} · hasta 12", style = MaterialTheme.typography.labelLarge)
