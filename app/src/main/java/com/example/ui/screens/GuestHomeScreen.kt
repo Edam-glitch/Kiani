@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.PetStage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.GuestCosmetics
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
 import com.example.ui.components.MochiArcadeSection
@@ -43,7 +44,7 @@ internal fun GuestHomeScreen(
     var selectedEmote by remember { mutableStateOf<String?>(null) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
-        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory)
+        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory, equippedOutfit = progress.equippedOutfit)
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -66,6 +67,7 @@ internal fun GuestHomeScreen(
                 FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
                 FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 FilterChip(selected = tab == "tutor", onClick = { tab = "tutor" }, label = { Text("Tutor") }, modifier = Modifier.testTag("guest_tutor"))
+                FilterChip(selected = tab == "shop", onClick = { tab = "shop" }, label = { Text("Tienda") }, modifier = Modifier.testTag("guest_shop"))
                 FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Perfil") }, modifier = Modifier.testTag("guest_profile"))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -95,6 +97,8 @@ internal fun GuestHomeScreen(
                     KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
+                } else if (tab == "shop") {
+                    GuestSharedShopPanel(progress, pet, onChange)
                 } else if (tab == "profile") {
                     GuestProfilePanel(progress, onChange)
                 } else {
@@ -143,7 +147,7 @@ internal fun GuestHomeScreen(
                     Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
                         enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
-                    GuestProgress.ACCESSORIES.forEach { (id, item) ->
+                    GuestProgress.ACCESSORIES.filterKeys { id -> id !in GuestCosmetics.legacyAliases.values || progress.ownsAccessory(id) }.forEach { (id, item) ->
                         val owned = progress.ownsAccessory(id)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PetAvatarView(pet = pet.copy(equippedAccessory = id), size = 48.dp, animateFloat = false)
@@ -185,7 +189,7 @@ internal fun GuestHomeScreen(
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
+        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja y estado de Mochi. No afecta ninguna cuenta Google.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
