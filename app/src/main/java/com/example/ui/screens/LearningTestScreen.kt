@@ -33,6 +33,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -357,6 +358,25 @@ fun LearningTestScreen(
                                 }
                             }
 
+                            TextButton(
+                                onClick = {
+                                    if (selectedOptionId == null && question == state.currentQuestion && !state.loading) {
+                                        selectedOptionId = "replace_question"
+                                        onRetry()
+                                    }
+                                },
+                                enabled = selectedOptionId == null && question == state.currentQuestion && !state.loading,
+                                modifier = Modifier.fillMaxWidth().testTag("diagnostic_replace_question")
+                            ) {
+                                Text("No entendí, quiero otro reto")
+                            }
+                            Text(
+                                "Puedes cambiar la pregunta sin perder tu avance.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             Spacer(modifier = Modifier.height(12.dp))
                         }
                     }
