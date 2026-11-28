@@ -25,6 +25,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.BuildConfig
 import com.example.data.model.InventoryItem
+import com.example.data.model.MochiOriginalCosmetics
 import com.example.data.model.VirtualPet
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -104,6 +105,8 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                 }
                 val payload = JSONObject().apply {
                     put("room", room)
+                    put("wearable", MochiOriginalCosmetics.wearable(pet.equippedAccessory) ?: JSONObject.NULL)
+                    put("decor", MochiOriginalCosmetics.decor(pet.equippedDecor) ?: JSONObject.NULL)
                     put("food", foodModel ?: JSONObject.NULL)
                     put("needs", JSONObject().apply {
                         put("hunger", pet.food.toDouble().coerceIn(0.0,100.0))
@@ -179,6 +182,37 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
             }
         }
     }
+}
+
+/** The same original scene used for care, with no inventory writes or action controls. */
+@Composable
+internal fun MochiCosmeticPreview(pet: VirtualPet, modifier: Modifier = Modifier): Boolean {
+    val context = LocalContext.current
+    val available = remember(context) {
+        BuildConfig.DEBUG && runCatching { context.assets.open("mochi-pet/kiani-pet.html").use {} }.isSuccess
+    }
+    if (!available) return false
+    val payload = JSONObject().apply {
+        put("room", "home")
+        put("food", JSONObject.NULL)
+        put("wearable", MochiOriginalCosmetics.wearable(pet.equippedAccessory) ?: JSONObject.NULL)
+        put("decor", MochiOriginalCosmetics.decor(pet.equippedDecor) ?: JSONObject.NULL)
+        put("needs", JSONObject().apply {
+            put("hunger", pet.food.toDouble().coerceIn(0.0, 100.0))
+            put("joy", pet.happiness.toDouble().coerceIn(0.0, 100.0))
+            put("hygiene", pet.hygiene.toDouble().coerceIn(0.0, 100.0))
+            put("energy", pet.energy.toDouble().coerceIn(0.0, 100.0))
+            put("health", 100)
+        })
+        put("action", JSONObject.NULL)
+        put("nonce", 0)
+        put("theme", "sakura")
+        put("stage", if (pet.petStage.order >= 2) "luminary" else if (pet.petStage.order >= 1) "bloom" else "seedling")
+        put("active", true)
+        put("reducedMotion", true)
+    }.toString()
+    OriginalPetScene(payload, modifier)
+    return true
 }
 
 private fun petDenied() = WebResourceResponse("text/plain","UTF-8",403,"Forbidden",emptyMap(),
