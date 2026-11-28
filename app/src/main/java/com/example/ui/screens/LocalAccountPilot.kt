@@ -149,6 +149,7 @@ internal fun LocalAccountPilot(
                 onSetAccentTheme = { jobs.launch { prefs.setAccentTheme(it) } },
                 onReset = { jobs.launch { prefs.reset() } })
             LocalAccountBackupPanel(store,backup,auth,uid) { restored -> progress = restored }
+            LocalSupplementalBackupPanel(uid,auth,db)
         })
 }
 
@@ -180,7 +181,7 @@ private fun LocalAccountBackupPanel(
     ElevatedCard(Modifier.fillMaxWidth().testTag("account_backup_panel")) {
         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Copia de seguridad de Google",style = MaterialTheme.typography.titleLarge)
-            Text("Solo al confirmar. Incluye perfil, clases, Koins, Mochi e historial del tutor redactado. Por ahora no incluye dibujos, partidas ni prácticas detalladas.")
+            Text("Solo al confirmar. Incluye perfil, clases, Koins, Mochi e historial del tutor redactado. Las copias adicionales de dibujos, partidas 2D y prácticas se gestionan por separado.")
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let { Text(it) }
             OutlinedButton(enabled = !busy,onClick = {
