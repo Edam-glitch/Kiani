@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.KianiNavigationFrame
+import com.example.ui.components.LocalKianiMotionVisible
 import com.example.navigateKianiTab
 import com.example.ROUTE_HOME
 import com.example.ROUTE_LEARN
@@ -57,6 +58,8 @@ internal fun GuestHomeScreen(
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: ROUTE_HOME
     val snackbar = remember { SnackbarHostState() }
+    var lesson by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(lesson != null) { lesson = null }
     val currentProgress by rememberUpdatedState(progress)
     val currentChange by rememberUpdatedState(onChange)
     val currentExit by rememberUpdatedState(onExit)
@@ -67,15 +70,28 @@ internal fun GuestHomeScreen(
     fun navigate(destination: String) {
         nav.navigateKianiTab(destination)
     }
+    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null)) {
     KianiNavigationFrame(route, ::navigate, snackbar) {
         NavHost(navController = nav, startDestination = ROUTE_HOME,
             modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
             listOf(ROUTE_HOME, ROUTE_LEARN, ROUTE_PET, ROUTE_TUTOR, ROUTE_PROFILE, ROUTE_PROGRESS).forEach { destination ->
                 composable(destination) {
-                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings)
+                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, onOpenLesson = { lesson = it })
                 }
             }
         }
+    }
+    }
+    lesson?.let { activeLesson ->
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
+                TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
+                OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
+                    modifier = Modifier.weight(1f), onCompleted = { id -> currentChange { it.complete(id) } })
+            }
+        }
+    }
     }
 }
 
@@ -89,17 +105,16 @@ private fun GuestDestination(
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean,
     navigate: (String) -> Unit,
-    profileSettings: @Composable () -> Unit
+    profileSettings: @Composable () -> Unit,
+    onOpenLesson: (String) -> Unit
 ) {
     var tab by rememberSaveable(route) { mutableStateOf(route) }
-    var lesson by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
     var confirmColor by remember { mutableStateOf<String?>(null) }
     var confirmAccessory by remember { mutableStateOf<String?>(null) }
     var rewardReplay by remember { mutableIntStateOf(0) }
     var selectedEmote by remember { mutableStateOf<String?>(null) }
-    BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory, equippedOutfit = progress.equippedOutfit)
     Column(Modifier.fillMaxSize().padding(16.dp),
@@ -113,12 +128,7 @@ private fun GuestDestination(
             if (route == ROUTE_PROFILE) TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Cerrar sesión") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        val activeLesson = lesson
-        if (activeLesson != null) {
-            TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
-            OfflineLessonReader(id = activeLesson, onExit = { lesson = null }, modifier = Modifier.weight(1f),
-                onCompleted = { id -> onChange { it.complete(id) } })
-        } else {
+        Column(Modifier.weight(1f)) {
             if (route == ROUTE_LEARN || route == ROUTE_PET) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (route == ROUTE_LEARN) {
@@ -155,14 +165,14 @@ private fun GuestDestination(
                         style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
-                    Button(onClick = { lesson = (pending.ifEmpty { OfflineLearningLibrary.cards }).random().id },
+                    Button(onClick = { onOpenLesson((pending.ifEmpty { OfflineLearningLibrary.cards }).random().id) },
                         modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
                     FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending },
                         label = { Text("Solo pendientes") })
                     val visibleCards = if (onlyPending) pending else OfflineLearningLibrary.cards
                     if (visibleCards.isEmpty()) Text("¡Has completado todas las clases! Puedes repetirlas cuando quieras.")
                     visibleCards.forEach { card ->
-                        ElevatedCard(onClick = { lesson = card.id }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
+                        ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(card.area, style = MaterialTheme.typography.labelMedium)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
@@ -274,6 +284,6 @@ private fun GuestDestination(
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
         title = { Text("¿Borrar tus avances locales?") },
         text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta ninguna cuenta Google.") },
-        confirmButton = { TextButton(onClick = { confirmReset = false; lesson = null; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
+        confirmButton = { TextButton(onClick = { confirmReset = false; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
