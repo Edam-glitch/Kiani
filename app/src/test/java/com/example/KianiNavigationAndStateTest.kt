@@ -414,7 +414,11 @@ class KianiNavigationAndStateTest {
             .performScrollToNode(hasTestTag("pet_feed_free_button"))
         composeRule.onNodeWithTag("pet_feed_free_button").performClick()
         composeRule.waitForIdle()
-        assertTrue("Expected feed_free action to fire", "feed_free" in recordedCareActions)
+        assertTrue("Selecting the fruit must not feed Mochi yet", "feed_free" !in recordedCareActions)
+        composeRule.onNodeWithTag("mochi_draggable_fruit").assertIsDisplayed()
+        composeRule.onNodeWithTag("mochi_feed_accessible").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
         // Switch room inside Pet World (Tienda)
         composeRule.onNodeWithTag("pet_room_tienda").performClick()
