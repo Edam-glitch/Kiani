@@ -181,14 +181,14 @@ jobs:
           fi
 
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36.1"
+        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-36.1"
       - name: Prepare combined validation candidate
         if: (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/local-ai/import_v4.py
-          sdkmanager "ndk;27.1.12297006" "cmake;3.22.1"
+          bash tools/local-ai/install_android_sdk.sh "ndk;27.1.12297006" "cmake;3.22.1"
           bash kiani-local-ai/scripts/setup_llama_cpp.sh
           git -C kiani-local-ai/src/main/cpp/third_party/llama.cpp describe --tags --exact-match HEAD | grep -Fx b4855
           python3 tools/art/fetch-quickdraw.py
