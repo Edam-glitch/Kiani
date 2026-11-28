@@ -42,6 +42,11 @@ jobs:
           python3 tools/arcade/assemble-farm.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/assemble-tycoon.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/prepare-audio.py "$RUNNER_TEMP/kiani-prototypes"
+      - name: Add shared profile save policy to assembled projects
+        run: |
+          for game in platformer city-builder farm tycoon; do
+            cp tools/arcade/overlays/save_scope.gd "$RUNNER_TEMP/kiani-prototypes/$game/scripts/kiani_save_scope.gd"
+          done
       - name: Verify official Godot editor release and run headless smoke test
         shell: bash
         run: |
@@ -74,6 +79,8 @@ jobs:
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_city_economy_test.gd 2>&1 | tee "$RUNNER_TEMP/city-economy-test.log" || failed=1
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/farm" --script res://scripts/kiani_farm_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/farm-rules-test.log" || failed=1
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/tycoon" --script res://scripts/kiani_tycoon_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/tycoon-rules-test.log" || failed=1
+          cp tools/arcade/overlays/save_scope_test.gd "$RUNNER_TEMP/kiani-prototypes/city-builder/scripts/kiani_save_scope_test.gd"
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_save_scope_test.gd 2>&1 | tee "$RUNNER_TEMP/save-scope-test.log" || failed=1
           test "$failed" -eq 0
           bash tools/arcade/export-packs.sh "$engine" "$RUNNER_TEMP/kiani-prototypes" "$PWD/app/build/generated/arcade3d/assets/arcade"
       - name: Retain smoke-test logs
