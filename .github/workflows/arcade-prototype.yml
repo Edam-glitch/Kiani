@@ -4,6 +4,9 @@ on:
     branches: [chatgpt/arcade-3d-prototipos, integracion/kiani-local-ai-v4]
     paths:
       - 'tools/arcade/**'
+      - 'app/src/localAiEnabled/**'
+      - 'app/src/localAiDisabled/**'
+      - 'app/build.gradle.kts'
       - '.github/workflows/arcade-prototype.yml'
   pull_request:
     branches: [main]
@@ -189,6 +192,9 @@ jobs:
           bash kiani-local-ai/scripts/setup_llama_cpp.sh
           git -C kiani-local-ai/src/main/cpp/third_party/llama.cpp describe --tags --exact-match HEAD | grep -Fx b4855
           python3 tools/art/fetch-quickdraw.py
+          python3 kiani-local-ai/scripts/fetch_hf_manifest.py
+          mkdir -p app/build/generated/local-ai/assets/local-ai
+          cp kiani_models_manifest.json app/build/generated/local-ai/assets/local-ai/
           node --test server/learning/*.test.mjs
       - name: Compile and test combined Android candidate
         if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4'
@@ -208,6 +214,7 @@ jobs:
                   assert "assets/arcade/" + game + ".pck" in names, game
               assert "assets/quickdraw/model.tflite" in names
               assert "assets/quickdraw/labels.txt" in names
+              assert "assets/local-ai/kiani_models_manifest.json" in names
               assert any(n.startswith("lib/arm64-v8a/") and "kiani" in n and n.endswith(".so") for n in names), "Missing V4 JNI library"
               assert any(n.startswith("lib/arm64-v8a/") and "godot" in n and n.endswith(".so") for n in names), "Missing Godot library"
               print("Combined experimental Android package contains all requested assets and native engines.")
