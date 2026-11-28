@@ -19,7 +19,7 @@ internal data class GuestProgress(
     fun feed() = copy(food = (food + 10).coerceAtMost(100))
     fun play() = copy(happiness = (happiness + 5).coerceAtMost(100))
     companion object {
-        val ALLOWED_LESSONS = setOf("fractions", "main-idea", "ecosystem")
+        val ALLOWED_LESSONS = setOf("fractions", "main-idea", "ecosystem", "budget", "percent", "business", "water", "recipe", "sources")
     }
 }
 
