@@ -200,8 +200,72 @@ jobs:
           if [[ "${{ github.ref }}" == "refs/heads/reconstruccion/kiani-v2" || "${{ github.head_ref }}" == "reconstruccion/kiani-v2" ]]; then flags+=(-PkianiArcade3d=true); fi
           gradle "${flags[@]}" :app:assembleDebug --stacktrace
           if [ "${#flags[@]}" -gt 0 ]; then
-            python3 -c 'import pathlib,zipfile; p=list(pathlib.Path("app/build/outputs/apk/debug").glob("*.apk")); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert all("assets/arcade/"+x+".pck" in z.namelist() for x in ("obby","racing","robot-arena")); assert any("libgodot" in n and n.endswith(".so") for n in z.namelist())'
+            python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          apks = list(pathlib.Path("app/build/outputs/apk/debug").glob("*.apk"))
+          assert len(apks) == 1, apks
+          apk = apks[0]
+          required = [
+              "assets/arcade/" + name + ".pck" for name in ("obby", "racing", "robot-arena")
+          ] + [
+              "assets/mochi-heist/" + name for name in (
+                  "index.html", "style.css", "game.js", "creatures.js", "math.js",
+                  "lib/three.min.js", "lib/GLTFLoader.js", "assets/models.js")
+          ] + [
+              "assets/mochi-pet/" + name for name in (
+                  "kiani-pet.html", "LICENSE.txt", "THIRD_PARTY_NOTICES.txt",
+                  "models/catalog.json", "models/CREDITS.txt")
+          ] + [
+              "assets/mochi-pet/models/" + name + ".glb" for name in (
+                  "bed", "desk", "chair", "bath", "sink", "table", "bench", "sofa",
+                  "apple", "strawberry", "banana", "tree", "bush", "flower")
+          ] + [
+              "assets/mochi/v2-audio/" + name + ".ogg" for name in (
+                  "tap", "pet", "reward", "room", "scrub", "study",
+                  "step_wood", "step_carpet", "step_grass")
+          ] + [
+              "assets/mochi/v2-ambient/park.ogg", "assets/mochi/v2-ambient/bath.ogg",
+              "assets/mochi/v2-audio/CREDITS.txt",
+              "assets/quickdraw/model.tflite", "assets/quickdraw/labels.txt"
+          ]
+          with zipfile.ZipFile(apk) as z:
+              files = set(z.namelist())
+              missing = sorted(set(required) - files)
+              assert not missing, "Missing internal APK resources: " + str(missing)
+              assert all(z.getinfo(n).file_size > 0 for n in required), "Empty packaged asset"
+              assert any(n.startswith("lib/arm64-v8a/") and "libgodot" in n and n.endswith(".so") for n in files), "Missing ARM64 Godot runtime"
+              assert any(n.startswith("assets/mochi-pet/assets/") and n.endswith(".js") for n in files), "Missing compiled pet scene"
+              assert z.testzip() is None, "Corrupt APK ZIP entry"
+              models = json.loads(z.read("assets/mochi-pet/models/catalog.json"))
+              assert set(models) == {pathlib.PurePosixPath(n).stem for n in required if n.endswith(".glb")}
+              for n in required:
+                  if n.endswith(".ogg"):
+                      assert z.read(n)[:4] == b"OggS", n
+                  if n.endswith(".glb"):
+                      assert z.read(n)[:4] == b"glTF", n
+              report = {
+                  "apk": apk.name, "bytes": apk.stat().st_size,
+                  "sha256": hashlib.file_digest(apk.open("rb"), "sha256").hexdigest(),
+                  "verifiedAssets": len(required),
+                  "deviceTesting": "pending",
+                  "publicDistributionApproved": False,
+                  "resources": {n: z.getinfo(n).file_size for n in required}
+              }
+          out = pathlib.Path("build/v2-review/apk-verification.json")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(report, indent=2) + "\n")
+          print("Internal V2 APK contents verified:", report["verifiedAssets"], "required assets.")
+          PY
           fi
+
+      - name: Retain V2 APK content verification
+        if: success() && (github.ref == 'refs/heads/reconstruccion/kiani-v2' || github.head_ref == 'reconstruccion/kiani-v2')
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-v2-apk-verification
+          path: build/v2-review/apk-verification.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Downloadable Debug APK
         if: success()
