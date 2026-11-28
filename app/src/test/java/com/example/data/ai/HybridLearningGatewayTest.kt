@@ -42,4 +42,31 @@ class HybridLearningGatewayTest {
         assertEquals("delegate", gateway.complete("adaptive_lesson", "synthetic", true))
         assertEquals(2, calls)
     }
+
+    @Test fun routesOnlyCertifiedOperationsAndDoesNotRetryLocallyFailedRequests() = runBlocking {
+        var remoteCalls = 0
+        var ready = true
+        val remote = object : LearningTextGateway {
+            override suspend fun complete(task: String, prompt: String, json: Boolean): String {
+                remoteCalls++
+                return "remote"
+            }
+            override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> =
+                flow { remoteCalls++; emit("remote") }
+        }
+        val local = object : LearningTextGateway {
+            override suspend fun complete(task: String, prompt: String, json: Boolean): String =
+                error("local generation failed")
+            override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> =
+                flow { emit("local") }
+        }
+        val gateway = HybridLearningGateway(remote, local, setOf("pet_dialogue", "tutor_chat")) { ready }
+        assertEquals("local", gateway.tutor("", emptyList(), "Consulta no cubierta").first())
+        assertTrue(runCatching { gateway.complete("pet_dialogue", "synthetic", false) }.isFailure)
+        assertEquals(0, remoteCalls)
+        assertEquals("remote", gateway.complete("adaptive_lesson", "synthetic", true))
+        ready = false
+        assertEquals("remote", gateway.tutor("", emptyList(), "Consulta no cubierta").first())
+        assertEquals(2, remoteCalls)
+    }
 }
