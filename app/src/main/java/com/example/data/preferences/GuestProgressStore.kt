@@ -14,13 +14,15 @@ internal data class GuestProgress(
     val food: Int = 80,
     val ownedColors: Set<String> = emptySet(),
     val equippedColor: String = "skin_default",
-    val farm: GuestFarm = GuestFarm()
+    val farm: GuestFarm = GuestFarm(),
+    val ownedAccessories: Set<String> = emptySet(),
+    val equippedAccessory: String = ""
 ) {
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
     // Balance is derived from unique completed lessons and permanent purchase IDs.
-    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent
+    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price }
 
     fun purchaseColor(id: String): GuestProgress {
         val item = COLORS[id] ?: return this
@@ -29,6 +31,17 @@ internal data class GuestProgress(
     }
     fun equipColor(id: String): GuestProgress =
         if (id == "skin_default" || id in ownedColors) copy(equippedColor = id) else this
+
+    fun ownsAccessory(id: String): Boolean = ACCESSORIES[id]?.let { it.price == 0 || id in ownedAccessories } ?: false
+
+    fun purchaseAccessory(id: String): GuestProgress {
+        val item = ACCESSORIES[id] ?: return this
+        if (ownsAccessory(id) || koins < item.price) return this
+        return copy(ownedAccessories = ownedAccessories + id, equippedAccessory = id)
+    }
+
+    fun equipAccessory(id: String): GuestProgress =
+        if (id.isEmpty() || ownsAccessory(id)) copy(equippedAccessory = id) else this
 
     fun buyFarmGrowth(index: Int, expectedRevision: Int) =
         copy(farm = farm.buyGrowth(index, expectedRevision, koins))
@@ -67,6 +80,14 @@ internal data class GuestProgress(
             GuestEmote("v2_emote_05", "Baile gracioso", 9),
             GuestEmote("farm_harvest_dance_v1", "Baile de la cosecha", requiresFarm = true)
         )
+        // Guest-only prices in whole local Koins, not authenticated catalog prices.
+        val ACCESSORIES = linkedMapOf(
+            "v2_accesorio_01" to ColorItem("Bufanda explorador", 0),
+            "v2_accesorio_02" to ColorItem("Gafas redondas", 20),
+            "v2_accesorio_05" to ColorItem("Gorra", 25),
+            "v2_accesorio_08" to ColorItem("Corona de flores", 35),
+            "v2_accesorio_15" to ColorItem("Brote luminoso", 40)
+        )
         val COLORS = linkedMapOf(
             "v2_color_02" to ColorItem("Menta", 20),
             "v2_color_03" to ColorItem("Lavanda", 30),
@@ -95,7 +116,7 @@ internal class GuestProgressStore(context: Context) {
         require(bytes.size <= 4096)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..3)
+        require(version in 1..4)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
         val ids = (0 until completed.length()).map { completed.getString(it) }.toSet()
@@ -105,19 +126,26 @@ internal class GuestProgressStore(context: Context) {
         val owned = (0 until colors.length()).map { colors.getString(it) }.toSet()
         require(owned.size == colors.length() && owned.all { it in GuestProgress.COLORS })
         val equipped = if (version >= 2) json.getString("equippedColor") else "skin_default"
+        val accessories = if (version >= 4) json.getJSONArray("ownedAccessories") else JSONArray()
+        require(accessories.length() <= GuestProgress.ACCESSORIES.size)
+        val ownedAccessories = (0 until accessories.length()).map { accessories.getString(it) }.toSet()
+        require(ownedAccessories.size == accessories.length())
+        val equippedAccessory = if (version >= 4) json.getString("equippedAccessory") else ""
         GuestProgress(json.getBoolean("active"), ids,
             json.getInt("happiness").also { require(it in 0..100) },
-            json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm()).also(::validate)
+            json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 3).put("active", progress.active)
+        val bytes = JSONObject().put("version", 4).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
             .put("equippedColor", progress.equippedColor)
             .put("farm", writeFarm(progress.farm))
+            .put("ownedAccessories", JSONArray(progress.ownedAccessories.sorted()))
+            .put("equippedAccessory", progress.equippedAccessory)
             .toString().toByteArray(Charsets.UTF_8)
         val stream = file.startWrite()
         try {
@@ -134,6 +162,8 @@ internal class GuestProgressStore(context: Context) {
         require(progress.happiness in 0..100 && progress.food in 0..100)
         require(progress.ownedColors.all { it in GuestProgress.COLORS })
         require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors)
+        require(progress.ownedAccessories.all { (GuestProgress.ACCESSORIES[it]?.price ?: 0) > 0 })
+        require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
         require(progress.farm.valid())
         require(progress.koins >= 0)
     }
