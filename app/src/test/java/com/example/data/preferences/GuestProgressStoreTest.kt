@@ -72,6 +72,37 @@ class GuestProgressStoreTest {
         } finally { store.reset().getOrThrow() }
     }
 
+    @Test fun farmBoostCommitsEffectAndCostTogetherAndRejectsReplay() {
+        val initial = GuestProgress().complete("fractions")
+        val planted = initial.copy(farm = initial.farm.plant(0, 0))
+        assertEquals(planted, planted.buyFarmGrowth(0, planted.farm.revision))
+        val wet = planted.copy(farm = planted.farm.irrigate(0))
+        val revision = wet.farm.revision
+        val boosted = wet.buyFarmGrowth(0, revision)
+        assertEquals(5, boosted.koins)
+        assertEquals(1, boosted.farm.plots[0].growth)
+        assertFalse(boosted.farm.plots[0].wet)
+        assertEquals(boosted, boosted.buyFarmGrowth(0, revision))
+        assertEquals(boosted, boosted.buyFarmWater(boosted.farm.revision))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(boosted).getOrThrow()
+            assertEquals(boosted, GuestProgressStore(context).load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun waterBoostRequiresCapacityAndFunds() {
+        val p = GuestProgress().complete("fractions")
+        assertEquals(p, p.buyFarmWater(p.farm.revision))
+        val wet = p.copy(farm = p.farm.plant(0, 1).irrigate(0))
+        val bought = wet.buyFarmWater(wet.farm.revision)
+        assertEquals(24, bought.farm.water)
+        assertEquals(10, bought.koins)
+        assertEquals(bought, bought.buyFarmWater(wet.farm.revision))
+    }
+
     @Test fun repeatingOrInventingLessonDoesNotGrantMoreProgress() {
         val p = GuestProgress().complete("fractions")
         assertEquals(p, p.complete("fractions"))
