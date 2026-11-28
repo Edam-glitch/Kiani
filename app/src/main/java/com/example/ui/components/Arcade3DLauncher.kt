@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 
 /** No engine initialization on home. Only internal packaged game IDs are accepted. */
 internal enum class Arcade3DGame(val id: String, val title: String) {
-    OBBY("obby", "Mochi Obby"), RACING("racing", "Mochi Racing"), CITY("city", "Ciudad Kiani"), FARM("farm", "Granja Mochi"), TYCOON("tycoon", "Mochi Tycoon")
+    OBBY("obby", "Mochi Obby"), RACING("racing", "Mochi Racing"), ROBOT_ARENA("robot-arena", "Arena de robots · prueba"), CITY("city", "Ciudad Kiani"), FARM("farm", "Granja Mochi"), TYCOON("tycoon", "Mochi Tycoon")
 }
 
 internal object Arcade3DLauncher {
@@ -67,7 +67,7 @@ internal object Arcade3DLauncher {
 internal fun Arcade3DSection(profileId: String) {
     val context = LocalContext.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val packaged = remember(context) { Arcade3DLauncher.packagedGames(context).filter { it == Arcade3DGame.OBBY || it == Arcade3DGame.RACING } }
+    val packaged = remember(context) { Arcade3DLauncher.packagedGames(context).filter { it == Arcade3DGame.OBBY || it == Arcade3DGame.RACING || it == Arcade3DGame.ROBOT_ARENA } }
     var refresh by remember { mutableIntStateOf(0) }
     val statuses = remember(context, lifecycleState, packaged, refresh) {
         packaged.associateWith { MochiGameCompatibility.status(context, it.id) }
