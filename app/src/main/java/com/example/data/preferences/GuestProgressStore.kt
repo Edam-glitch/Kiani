@@ -5,6 +5,38 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
+import com.example.data.model.EducationLevels
+import com.example.data.security.PrivacySanitizer
+
+internal data class GuestStudentProfile(
+    val nickname: String = "",
+    val age: Int? = null,
+    val educationLevel: String? = null
+) {
+    fun valid(): Boolean =
+        (nickname.isEmpty() || nickname == PrivacySanitizer.sanitizeNickname(nickname)) &&
+            (age == null || age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE) &&
+            (educationLevel == null || educationLevel in EducationLevels.labels)
+
+    companion object {
+        fun fromInput(nickname: String, age: Int?, educationLevel: String?) =
+            GuestStudentProfile(
+                if (nickname.isBlank()) "" else PrivacySanitizer.sanitizeNickname(nickname),
+                age, educationLevel
+            ).also { require(it.valid()) }
+    }
+}
+
+internal data class GuestTutorTurn(val question: String, val answer: String) {
+    fun valid(): Boolean = question.isNotBlank() && question.length <= 512 &&
+        question == PrivacySanitizer.redactPersonalData(question) &&
+        answer.isNotBlank() && answer.length <= MAX_ANSWER
+
+    companion object {
+        const val MAX_TURNS = 12
+        const val MAX_ANSWER = 4000
+    }
+}
 
 /** Device-only, deliberately excluded from Android Auto Backup. No Firebase UID or account ledger. */
 internal data class GuestProgress(
@@ -16,8 +48,16 @@ internal data class GuestProgress(
     val equippedColor: String = "skin_default",
     val farm: GuestFarm = GuestFarm(),
     val ownedAccessories: Set<String> = emptySet(),
-    val equippedAccessory: String = ""
+    val equippedAccessory: String = "",
+    val student: GuestStudentProfile = GuestStudentProfile(),
+    val tutorHistory: List<GuestTutorTurn> = emptyList()
 ) {
+    fun recordTutor(question: String, answer: String): GuestProgress {
+        val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), answer.take(GuestTutorTurn.MAX_ANSWER))
+        if (!turn.valid()) return this
+        return copy(tutorHistory = (tutorHistory + turn).takeLast(GuestTutorTurn.MAX_TURNS))
+    }
+
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
@@ -100,11 +140,12 @@ internal data class GuestProgress(
 
 internal class GuestProgressStore(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "kiani-guest-v1.json"))
+    private val maxBytes = 512 * 1024
 
     fun load(): Result<GuestProgress> = runCatching {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return@runCatching GuestProgress()
         val bytes = file.openRead().use { input ->
-            val buffer = ByteArray(4097)
+            val buffer = ByteArray(maxBytes + 1)
             var size = 0
             while (size < buffer.size) {
                 val read = input.read(buffer, size, buffer.size - size)
@@ -113,10 +154,11 @@ internal class GuestProgressStore(context: Context) {
             }
             buffer.copyOf(size)
         }
-        require(bytes.size <= 4096)
+        require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..4)
+        require(version in 1..5)
+        if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
         val ids = (0 until completed.length()).map { completed.getString(it) }.toSet()
@@ -133,12 +175,14 @@ internal class GuestProgressStore(context: Context) {
         val equippedAccessory = if (version >= 4) json.getString("equippedAccessory") else ""
         GuestProgress(json.getBoolean("active"), ids,
             json.getInt("happiness").also { require(it in 0..100) },
-            json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory).also(::validate)
+            json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory,
+            if (version >= 5) readStudent(json.getJSONObject("student")) else GuestStudentProfile(),
+            if (version >= 5) readTutor(json.getJSONArray("tutorHistory")) else emptyList()).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 4).put("active", progress.active)
+        val bytes = JSONObject().put("version", 5).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -146,7 +190,14 @@ internal class GuestProgressStore(context: Context) {
             .put("farm", writeFarm(progress.farm))
             .put("ownedAccessories", JSONArray(progress.ownedAccessories.sorted()))
             .put("equippedAccessory", progress.equippedAccessory)
+            .put("student", JSONObject().put("nickname", progress.student.nickname)
+                .put("age", progress.student.age ?: JSONObject.NULL)
+                .put("educationLevel", progress.student.educationLevel ?: JSONObject.NULL))
+            .put("tutorHistory", JSONArray(progress.tutorHistory.map {
+                JSONObject().put("question", it.question).put("answer", it.answer)
+            }))
             .toString().toByteArray(Charsets.UTF_8)
+        require(bytes.size <= maxBytes)
         val stream = file.startWrite()
         try {
             stream.write(bytes)
@@ -166,6 +217,23 @@ internal class GuestProgressStore(context: Context) {
         require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
         require(progress.farm.valid())
         require(progress.koins >= 0)
+        require(progress.student.valid())
+        require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
+        require(progress.tutorHistory.all { it.valid() })
+    }
+
+    private fun readStudent(json: JSONObject) = GuestStudentProfile(
+        json.getString("nickname"),
+        if (json.isNull("age")) null else json.getInt("age"),
+        if (json.isNull("educationLevel")) null else json.getString("educationLevel")
+    )
+
+    private fun readTutor(json: JSONArray): List<GuestTutorTurn> {
+        require(json.length() <= GuestTutorTurn.MAX_TURNS)
+        return (0 until json.length()).map {
+            val turn = json.getJSONObject(it)
+            GuestTutorTurn(turn.getString("question"), turn.getString("answer"))
+        }
     }
 
     private fun writeFarm(f: GuestFarm) = JSONObject()
