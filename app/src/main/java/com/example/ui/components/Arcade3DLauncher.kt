@@ -24,8 +24,9 @@ internal object Arcade3DLauncher {
 
     fun available(context: Context, game: Arcade3DGame): Boolean {
         val memory = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        if (memory.isLowRamDevice) return false
         return runCatching {
+            val info = ActivityManager.MemoryInfo().also { memory.getMemoryInfo(it) }
+            if (info.totalMem <= 0L || info.lowMemory || KianiPerformancePolicy.lightweight(memory.isLowRamDevice, info.totalMem, false)) return false
             context.packageManager.getActivityInfo(component(context), 0)
             context.assets.open("arcade/${game.id}.pck").use { true }
         }.getOrDefault(false)
