@@ -77,6 +77,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             if (time in 1 until ArtChallengeRules.limitMs(level)) level to time else null
         }.toMap())
     }
+    var saveError by remember(round) { mutableStateOf(false) }
     var submittedTime by remember(round) { mutableLongStateOf(-1L) }
     var accumulatedMs by remember(round) { mutableLongStateOf(0L) }
     var resumedAtMs by remember(round) { mutableStateOf<Long?>(null) }
@@ -282,12 +283,18 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 Text("Tiempo utilizado: ${submittedTime / 1000}.${(submittedTime % 1000) / 100} s", style = MaterialTheme.typography.bodyMedium)
                 Text(if(passed) "Reto auto-revisado completado. Puedes avanzar." else "Puedes repetir el nivel sin perder tu progreso.", style = MaterialTheme.typography.bodySmall)
             }
+            if (saveError) Text("No se pudo guardar el récord. Puedes reintentar sin perder este dibujo.", color = MaterialTheme.colorScheme.error)
             Button(onClick = {
                 if(passed) {
                     val record = ArtChallengeRules.best(bestTimeByStage[stage], submittedTime)
+                    val nextCompleted = (completed + 1).coerceAtMost(999)
+                    if (prefs?.edit()?.putInt("completed", nextCompleted)?.putLong("best_$stage", record)?.commit() == false) {
+                        saveError = true
+                        return@Button
+                    }
                     bestTimeByStage = bestTimeByStage + (stage to record)
-                    completed = (completed + 1).coerceAtMost(999)
-                    prefs?.edit()?.putInt("completed", completed)?.putLong("best_$stage", record)?.apply()
+                    completed = nextCompleted
+                    saveError = false
                 }
                 round++
             }, modifier = Modifier.fillMaxWidth()) { Text(if(passed && stage < 3) "Siguiente nivel" else if(challenge) "Nueva partida" else "Nueva creación") }
