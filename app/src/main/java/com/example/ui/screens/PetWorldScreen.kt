@@ -88,6 +88,7 @@ import com.example.ui.components.KoinsWalletDialog
 import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
+import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -402,8 +403,13 @@ private fun PetStageHeroCard(
                 }
             }
 
-            val scenery = rememberInfiniteTransition(label = "scenery")
-            val breeze by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
+            val lightweight = rememberLightweightGraphics()
+            // Only the park uses wind; keep the swing moving during active play even in lightweight mode.
+            val breeze = if (room == PetRoom.PARQUE && (!lightweight || activeObject == "play_park")) {
+                val scenery = rememberInfiniteTransition(label = "scenery")
+                val wind by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
+                wind
+            } else 0f
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.TopStart
