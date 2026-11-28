@@ -45,7 +45,7 @@ fun buildMentiTypography(
         FontStyleOption.READABLE -> LexendFontFamily
         FontStyleOption.SYSTEM -> FontFamily.SansSerif
     }
-    val s = scale.coerceIn(0.85f, 1.35f)
+    val s = if (scale.isFinite()) scale.coerceIn(0.85f, 1.35f) else 1f
     val extraSpacing = if (fontStyle == FontStyleOption.READABLE) 0.4f else 0f
 
     return Typography(
@@ -56,6 +56,8 @@ fun buildMentiTypography(
             lineHeight = (44 * s).sp,
             letterSpacing = (-0.5 + extraSpacing).sp
         ),
+        displayMedium = TextStyle(fontFamily = displayFamily, fontWeight = FontWeight.Bold,
+            fontSize = (32 * s).sp, lineHeight = (40 * s).sp, letterSpacing = extraSpacing.sp),
         displaySmall = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.Bold,
@@ -77,6 +79,8 @@ fun buildMentiTypography(
             lineHeight = (27 * s).sp,
             letterSpacing = extraSpacing.sp
         ),
+        headlineSmall = TextStyle(fontFamily = displayFamily, fontWeight = FontWeight.Bold,
+            fontSize = (18 * s).sp, lineHeight = (25 * s).sp, letterSpacing = extraSpacing.sp),
         titleLarge = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.SemiBold,
