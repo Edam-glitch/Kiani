@@ -45,6 +45,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "GeminiAiRepository"
 private const val AI_TIMEOUT_MS = 60_000L
+private const val DIAGNOSTIC_QUESTION_TIMEOUT_MS = 20_000L
 
 class GeminiAiRepository {
 
@@ -74,14 +75,14 @@ class GeminiAiRepository {
             responseSchema = Schema.obj(
                 properties = mapOf(
                     "categoryLabel" to Schema.string("Tipo de reto breve: Situación cotidiana, Reto práctico, Razonamiento, Memoria o Comprensión"),
-                    "questionText" to Schema.string("Pregunta fresca, juvenil y directa en español de Colombia"),
-                    "scenarioContext" to Schema.string("Mini escenario o ejercicio práctico concreto (1 a 3 frases)"),
+                    "questionText" to Schema.string("Pregunta natural en español de Colombia, máximo 25 palabras"),
+                    "scenarioContext" to Schema.string("Contexto imprescindible y breve, máximo 25 palabras; vacío si la pregunta se entiende sola"),
                     "liveInsightBanner" to Schema.string("Mensaje animado y real basado exclusivamente en respuestas previas (sin inventar datos)"),
                     "options" to Schema.array(
                         Schema.obj(
                             properties = mapOf(
                                 "id" to Schema.string(),
-                                "text" to Schema.string("Opción corta y clara"),
+                                "text" to Schema.string("Opción natural, clara y de máximo 12 palabras"),
                                 "approachTag" to Schema.enumeration(LearningApproach.entries.map { it.key }),
                                 "correctForMiniTask" to Schema.boolean("true si resuelve correctamente el mini reto cognitivo o siempre true si es de preferencia práctica")
                             )
@@ -259,31 +260,30 @@ class GeminiAiRepository {
         val targetStrategies = stepDecision.targetStrategiesToProbe.joinToString(", ") { it.displayName }
 
         val prompt = """
-            Eres el arquitecto pedagógico de Kiani, una app educativa juvenil con IA adaptativa para estudiantes de Colombia (grados 10.° y 11.°).
-            Estudiante: $safeNick, $age años, grado $grade.
-            Genera la pregunta dinámica #${stepIndex + 1} (estimado adaptativo actual: $estimatedTotal; el test NO tiene límite rígido de 6 preguntas, se adapta dinámicamente según la evidencia real).
-            Dimensión cognitiva objetivo de este paso: ${stepDecision.nextCognitiveDimension}.
-            Estrategias pedagógicas a contrastar ahora: $targetStrategies.
+            Crea un reto breve de Kiani, una app educativa para estudiantes de Colombia de distintos niveles y edades.
+            Edad: $age años. Nivel registrado: $grade. No conoces su carrera ni sus materias concretas.
+            Reto #${stepIndex + 1}; estimado adaptable: $estimatedTotal.
+            Dimensión objetivo: ${stepDecision.nextCognitiveDimension}.
+            Estrategias a contrastar: $targetStrategies.
             Enfoques válidos para approachTag: $approachesLegend.
-            
-            TODAS las respuestas anteriores del estudiante (úsalas obligatoriamente para adaptar esta pregunta):
+            Historial de respuestas (adapta y evita repetir situaciones):
             $historySummary
-            
-            Reglas CRÍTICAS:
-            - NO repitas escenarios ni preguntas similares a las del historial.
-            - NO uses solo autopercepción; diseña un mini reto práctico real, situación cotidiana, deducción lógica, memoria o comprensión aplicada.
-            - Exactamente 4 opciones distintas, cada una con un approachTag diferente de la lista válida.
-            - NO clasifiques al estudiante en un estilo rígido ni uses tono clínico/psicológico.
-            - liveInsightBanner DEBE basarse exclusivamente en evidencia REAL del historial (nunca inventes resultados):
-              * Paso 1: saludo breve emocionante (ej. "¡Wow! Estamos descubriendo cómo aprende tu cerebro.").
-              * Pasos siguientes: comenta una señal real observada en las respuestas previas.
+
+            Reglas:
+            - Ajusta vocabulario, dificultad y situación a edad y nivel, sin inferir la profesión, carrera, intereses ni conocimientos especializados.
+            - Usa situaciones familiares: juegos, historias, organizar una salida, recordar instrucciones, resolver un problema diario, estudiar un tema general. No programación, ingeniería, jerga universitaria ni tecnicismos. Cualquier conocimiento necesario debe estar en el enunciado.
+            - Estilo quiz juvenil y natural; plantea una sola situación y una sola pregunta. questionText máximo 25 palabras; scenarioContext vacío salvo si aporta información necesaria (máximo 25 palabras). No dupliques contenido.
+            - Cuatro opciones breves (máximo 12 palabras cada una), distintas y comprensibles, con IDs únicos y approachTag distintos de la lista. No menciones los nombres de los enfoques al estudiante.
+            - Alterna preferencias con retos observables de comprensión, memoria, deducción o aplicación, siguiendo la dimensión objetivo. En preferencias todas las opciones son válidas; en retos objetivos la corrección debe depender de la evidencia dada, no del enfoque preferido.
+            - No etiquetes psicológicamente ni sugieras una forma única de aprender. No penalices el ritmo de respuesta.
+            - categoryLabel: título breve cotidiano. liveInsightBanner: máximo 12 palabras, sin inventar conclusiones ni elogios por aciertos no observados. En el primer reto solo una bienvenida.
         """.trimIndent()
 
         return AiModelFallbackPolicy.executeWithFallback(
             operationName = "diagnostic_question",
-            primaryModel = GeminiModelRegistry.PRIMARY_FLASH,
-            fallbackModel = GeminiModelRegistry.FAST_LITE,
-            timeoutMs = AI_TIMEOUT_MS
+            primaryModel = GeminiModelRegistry.FAST_LITE,
+            fallbackModel = GeminiModelRegistry.PRIMARY_FLASH,
+            timeoutMs = DIAGNOSTIC_QUESTION_TIMEOUT_MS
         ) { modelName ->
             val model = getOrCreateModel("diagnostic_question", modelName, diagnosticQuestionConfig)
             val response = model.generateContent(prompt)
@@ -332,7 +332,7 @@ class GeminiAiRepository {
             Instrucciones:
             - Identifica la combinación actual de estrategias que mejores resultados promete según evidencia real de comprensión y resolución (nunca como categoría permanente ni diagnóstico psicológico).
             - Entrega puntajes (20..96) para al menos 6 enfoques reflejando las respuestas reales.
-            - Incluye 3 fortalezas identificadas y 3 estrategias concretas recomendadas para estudiar materias de 10.° y 11.° en Colombia.
+            - Incluye 3 fortalezas sustentadas y 3 estrategias concretas, ajustadas a la edad y al nivel registrado en Colombia. No supongas una carrera. Presenta enfoques complementarios (dos o más si existe evidencia), no inventes fortalezas ni clasifiques a la persona en un estilo fijo.
             - Redacta explanation en tono cercano aclarando explícitamente que este perfil evoluciona con la práctica y puede variar según la materia (Derecho, Matemáticas, Literatura, Idiomas, Ciencias, etc.).
         """.trimIndent()
 
