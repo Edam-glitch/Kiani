@@ -248,24 +248,24 @@ internal object MochiEmoteMotion {
                     // with small deliberate head tilts and minimal vertical bounce.
                     val stepIndex=floor(t*c.beats*4f).toInt()
                     val stepFraction=(t*c.beats*4f-stepIndex).coerceIn(0f,1f)
-                    val snap=ease01(stepFraction/.32f)
+                    val snap=ease01(stepFraction/.58f)
                     val start=if(((stepIndex-1)%2+2)%2==0) 1f else 0f
                     val end=if(stepIndex%2==0) 1f else 0f
                     val pose=start+(end-start)*snap
                     return EmotePose(
-                        lean=(pose*2f-1f)*7f*engage,
-                        shift=(pose*2f-1f)*2.2f*engage,
-                        leftArm=(.18f+pose*.72f)*engage,
-                        arm=(.18f+(1f-pose)*.72f)*engage,
-                        leftStep=2.4f*pose*engage,
-                        rightStep=2.4f*(1f-pose)*engage,
+                        lean=(pose*2f-1f)*5.5f*engage,
+                        shift=(pose*2f-1f)*1.8f*engage,
+                        leftArm=(.18f+pose*.65f)*engage,
+                        arm=(.18f+(1f-pose)*.65f)*engage,
+                        leftStep=2f*pose*engage,
+                        rightStep=2f*(1f-pose)*engage,
                         eyeWide=.16f*engage,
                         squash=.08f*engage
                     )
                 }
                 6 -> {
                     // Breakdance: crouch, floor-oriented full rotational move, rebound.
-                    val prep=ease01(t/.22f)*(1f-ease01((t-.70f)/.22f))
+                    val prep=ease01(t/.22f)*(1f-ease01((t-.72f)/.20f))
                     val turn=ease01((t-.23f)/.51f)
                     val activeTurn=when {
                         t<.23f -> 0f
@@ -274,7 +274,7 @@ internal object MochiEmoteMotion {
                     }
                     return EmotePose(
                         spin=activeTurn,
-                        lean=-12f*prep,
+                        lean=-9f*prep,
                         squash=.60f*prep,
                         lift=(2.2f+3f*bounce)*prep,
                         arm=(.68f+.2f*bounce)*engage,
