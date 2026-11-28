@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun MochiExpeditionArcade() {
+internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}) {
     var stage by rememberSaveable { mutableIntStateOf(0) }
     val map = MochiExpeditionRules.maps[stage]
     val runSaver = remember(stage) {
@@ -64,6 +64,7 @@ internal fun MochiExpeditionArcade() {
     }
     when {
         won -> {
+            if (stage == 2) LaunchedEffect(stage) { onVictory() }
             Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
             if(stage < 2) Button(onClick = { stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
             else OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1; stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
