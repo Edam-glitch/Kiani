@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.ai.KianiKnowledgeBase
 import com.example.data.ai.KnowledgePractice
 import com.example.data.ai.KnowledgeProgress
+import com.example.data.ai.TeachingComparison
 import com.example.data.preferences.KnowledgeProgressStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,6 +58,14 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
         Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
         Text("Conceptos con dos o más variantes acertadas sin ayuda: ${saved.concepts.values.count { it.successfulVariants.size >= 2 }}")
         Text("Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
+        val subjects = KianiKnowledgeBase.concepts.filter { it.id in saved.concepts }.map { it.subject }.distinct()
+        val recommendations = subjects.mapNotNull { subject ->
+            TeachingComparison.preferred(subject, saved.concepts)?.let { subject to it }
+        }
+        if (recommendations.isEmpty()) Text("Estamos reuniendo evidencia para comparar formas de explicar. No necesitas apresurarte.", style = MaterialTheme.typography.bodySmall)
+        else recommendations.forEach { (subject, method) ->
+            Text("$subject: apoyo preferido provisional — ${method.label}", style = MaterialTheme.typography.bodySmall)
+        }
         saved.recommendedRoute()?.let { item ->
             Button(onClick = { start(item, saved) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
                 Text("Recomendado: ${item.title}")
@@ -98,6 +107,14 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
             var assisted by remember(store, session, step) { mutableStateOf(isNew) }
             if (concept == null || exercise == null || challenge == null) Text("Este contenido no está disponible.")
             else {
+                val initialApproach = subjectApproaches[concept.subject]
+                    ?: subjectApproaches[com.example.domain.pedagogy.SubjectCurriculumCatalog.normalizeSubject(concept.subject)]
+                    ?: preferredApproach
+                val initialMethod = if (initialApproach in setOf("experiencial", "significativo", "activo", "problemas", "descubrimiento"))
+                    TeachingComparison.Method.EXAMPLE_FIRST else TeachingComparison.Method.THEORY_FIRST
+                val method = remember(store, session, step) {
+                    TeachingComparison.choose(id, concept.subject, saved.concepts, initialMethod)
+                }
                 LinearProgressIndicator(progress = { step.toFloat() / plan.size }, modifier = Modifier.fillMaxWidth())
                 Text("Reto ${step + 1} de ${plan.size}")
                 if (saved.needsReview(id) && !checked) Text("Repaso recomendado", color = MaterialTheme.colorScheme.primary)
@@ -107,10 +124,8 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                     Text(if (showHelp) "Ocultar apoyo" else "Consultar explicación")
                 }
                 if (showHelp) {
-                    val approach = subjectApproaches[concept.subject]
-                        ?: subjectApproaches[com.example.domain.pedagogy.SubjectCurriculumCatalog.normalizeSubject(concept.subject)]
-                        ?: preferredApproach
-                    if (approach in setOf("experiencial", "significativo", "activo", "problemas", "descubrimiento")) {
+                    Text("Presentación: ${method.label}", style = MaterialTheme.typography.labelMedium)
+                    if (method == TeachingComparison.Method.EXAMPLE_FIRST) {
                         Text("Ejemplo: ${concept.example}")
                         Text(concept.explanation)
                     } else {
@@ -137,7 +152,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                         val choice = selected
                         busy = true; error = null
                         scope.launch {
-                            val result = withContext(Dispatchers.IO) { store.record(id, choice, challenge.variant, assisted) }
+                            val result = withContext(Dispatchers.IO) { store.record(id, choice, challenge.variant, assisted, method) }
                             busy = false
                             result.onSuccess { next ->
                                 progress = next; answers = answers + (id to exercise.isCorrect(choice)); checked = true
