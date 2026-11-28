@@ -74,12 +74,33 @@ internal object MochiSampleAudio {
                         if (id > 0) samples[name] = id
                     }
                 }
+                // Original CC0 effects staged directly from the reviewed packs.
+                val v2Dir = File(app.cacheDir, "mochi-cc0-audio-v2").apply { mkdirs() }
+                for (entry in app.assets.list("mochi/v2-audio").orEmpty()) {
+                    if (!Regex("[a-z_]+\\.ogg").matches(entry)) continue
+                    runCatching {
+                        val bytes = app.assets.open("mochi/v2-audio/$entry").use { it.readBytes() }
+                        require(bytes.size in 4..350000 && hasOggHeader(bytes.inputStream()))
+                        val file = File(v2Dir, entry)
+                        val atomic = AtomicFile(file)
+                        val output = atomic.startWrite()
+                        try {
+                            output.write(bytes)
+                            atomic.finishWrite(output)
+                        } catch (e: Exception) {
+                            atomic.failWrite(output)
+                            throw e
+                        }
+                        val id = soundPool.load(file.absolutePath, 1)
+                        if (id > 0) samples["v2_" + entry.removeSuffix(".ogg")] = id
+                    }
+                }
                 if (samples.isNotEmpty()) {
                     pool = soundPool
                     pendingPool = null // ownership transferred to the process-wide pool
                 }
             } catch (_: Exception) {
-                // The synthetic audio path remains available on devices unable to load samples.
+                // Missing effects stay silent instead of synthesizing substitute sounds.
             } finally {
                 pendingPool?.let { abandoned ->
                     runCatching { abandoned.setOnLoadCompleteListener(null) }
@@ -92,15 +113,20 @@ internal object MochiSampleAudio {
     }
 
     fun play(context: Context, event: String, volume: Float): Boolean {
-        val name = when(event) {
-            "room", "menu" -> "select_001"
-            "tap", "drag_start" -> "click_001"
-            "correct", "reward", "purchase" -> "confirmation_001"
-            else -> return false
+        val candidates = when(event) {
+            "room", "menu" -> listOf("v2_room", "select_001")
+            "tap", "drag_start" -> listOf("v2_tap", "click_001")
+            "correct", "reward", "purchase", "gift", "surprise" -> listOf("v2_reward", "confirmation_001")
+            "pet", "play", "swing", "hug" -> listOf("v2_pet")
+            "bath", "scrub" -> listOf("v2_scrub")
+            "study" -> listOf("v2_study")
+            "gym" -> listOf("v2_step_wood")
+            "sleep" -> listOf("v2_step_carpet")
+            "eat" -> listOf("v2_eat")
+            else -> emptyList()
         }
         preload(context)
-        val id = samples[name] ?: return false
-        if (id !in loaded) return false
+        val id = candidates.mapNotNull { samples[it] }.firstOrNull { it in loaded } ?: return false
         return runCatching {
             (pool?.play(id, volume, volume, 1, 0, 1f) ?: 0) != 0
         }.getOrDefault(false)
