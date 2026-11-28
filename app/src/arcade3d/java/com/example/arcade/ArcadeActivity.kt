@@ -19,12 +19,12 @@ class ArcadeActivity : GodotActivity() {
             // GodotActivity initializes the engine in super.onCreate; the launcher
             // validates assets before starting. Invalid internal launches exit immediately.
             finish()
-            pack = null
+            pack = "arcade/obby.pck"
         }
         super.onCreate(savedInstanceState)
         if (!available) finish()
     }
 
     override fun getCommandLine(): MutableList<String> =
-        mutableListOf("--main-pack", "res://${checkNotNull(pack) { "Missing approved game pack" }}", "--rendering-method", "gl_compatibility")
+        mutableListOf("--main-pack", "res://${pack ?: "arcade/obby.pck"}", "--rendering-method", "gl_compatibility")
 }
