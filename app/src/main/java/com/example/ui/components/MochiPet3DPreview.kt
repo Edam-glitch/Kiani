@@ -51,6 +51,8 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
     var foodModel by remember { mutableStateOf<String?>(null) }
     var scrubbing by remember { mutableStateOf(false) }
     var scrubProgress by remember { mutableFloatStateOf(0f) }
+    var soundOn by remember { mutableStateOf(!MochiAudio.muted(context)) }
+    MochiAmbient(room)
     fun perform(animation: String, nativeAction: String, food: InventoryItem? = null) {
         if (action != null) return
         foodModel = if (animation == "feed") {
@@ -80,7 +82,10 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(pet.name, style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = { opened = false }) { Text("Cerrar") }
+                    Row {
+                        TextButton(onClick = { soundOn = !soundOn; MochiAudio.setMuted(context, !soundOn) }) { Text(if (soundOn) "Silenciar" else "Sonido") }
+                        TextButton(onClick = { opened = false }) { Text("Cerrar") }
+                    }
                 }
                 val needs = listOf("Alimentación" to pet.food.toFloat(), "Higiene" to pet.hygiene.toFloat(),
                     "Energía" to pet.energy.toFloat(), "Felicidad" to pet.happiness.toFloat())
