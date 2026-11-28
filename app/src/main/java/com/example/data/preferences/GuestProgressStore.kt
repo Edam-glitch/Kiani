@@ -187,7 +187,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
     fun load(): Result<GuestProgress> = synchronized(lock) { read() }
 
     private fun read(): Result<GuestProgress> = runCatching {
-        if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return@runCatching GuestProgress()
+        if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return@runCatching GuestProgress(mochi = LocalMochiState(hatched = false))
         val bytes = file.openRead().use { input ->
             val buffer = ByteArray(maxBytes + 1)
             var size = 0
@@ -201,7 +201,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(bytes.size <= maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..9)
+        require(version in 1..10)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -244,7 +244,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     private fun write(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 9).put("active", progress.active)
+        val bytes = JSONObject().put("version", 10).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
