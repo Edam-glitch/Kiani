@@ -192,6 +192,15 @@ fun AuthScreen(
                 }
             }
 
+            if (onGuest != null) {
+                Button(onClick = onGuest, enabled = !isLoading,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().height(68.dp).testTag("guest_enter")) {
+                    Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             Button(
                 onClick = {
                     errorMessage = null
@@ -216,17 +225,18 @@ fun AuthScreen(
                 enabled = !isLoading && !checkingAutoSignIn,
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = if (onGuest != null) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
+                    contentColor = if (onGuest != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .height(if (onGuest != null) 54.dp else 58.dp)
                     .testTag("google_sign_in_button")
             ) {
                 if (isLoading || checkingAutoSignIn) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = if (onGuest != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.5.dp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -250,14 +260,9 @@ fun AuthScreen(
             }
 
             if (onGuest != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(onClick = onGuest, enabled = !isLoading,
-                    shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("guest_enter")) {
-                    Text("Entrar como invitado")
-                }
-                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
+                Text("Sin registro, tu progreso permanece en este celular. Si desinstalas Kiani, borras sus datos o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("guest_storage_warning"))
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp).testTag("guest_storage_warning"))
             }
 
             Spacer(modifier = Modifier.height(18.dp))
