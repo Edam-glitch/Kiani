@@ -348,7 +348,7 @@ internal fun SharedMochiWorld(
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Arcade3DSection(profileId = profileId, guest = guestStorage)
-                        MochiArcadeSection(lessons = completedLessons, level = level)
+                        MochiArcadeSection(lessons = completedLessons, level = level, profileId = profileId, guest = guestStorage, pet = pet)
                         MochiArtStudioSection(userId = profileId, lastTopic = lastTopic, guest = guestStorage)
                         extraRoomContent()
                         SalaJuegosRoomSection(topics = topics, onLaunchMinigame = onLaunchMinigame)
