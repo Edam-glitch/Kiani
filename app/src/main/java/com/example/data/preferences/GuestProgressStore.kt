@@ -82,7 +82,7 @@ internal data class GuestProgress(
 
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
-        else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
+        else LocalMochiActions.lessonCompleted(copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100)))
     fun reconcileAcademicRewards(evidence: KnowledgeProgress): GuestProgress =
         copy(academicRewardIds = academicRewardIds + GuestAcademicRewards.eligible(evidence))
 
