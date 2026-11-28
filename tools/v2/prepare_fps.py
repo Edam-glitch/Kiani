@@ -32,7 +32,7 @@ patch("project.godot", '"4.6", "Forward Plus"', '"4.6", "GL Compatibility"')
 patch("project.godot", "[rendering]", '[rendering]\n\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"')
 for effect in ("ssao", "glow"):
     patch("scenes/main-environment.tres", effect + "_enabled = true", effect + "_enabled = false")
-patch("objects/player.gd", "Input.mouse_mode = Input.MOUSE_MODE_CAPTURED\n\t", "if not DisplayServer.is_touchscreen_available():\n\t\tInput.mouse_mode = Input.MOUSE_MODE_CAPTURED\n\telse:\n\t\tmouse_captured = false\n\t")
+patch("objects/player.gd", "func _ready():\n\tInput.mouse_mode = Input.MOUSE_MODE_CAPTURED", "func _ready():\n\tif not DisplayServer.is_touchscreen_available():\n\t\tInput.mouse_mode = Input.MOUSE_MODE_CAPTURED\n\telse:\n\t\tmouse_captured = false")
 patch("objects/player.gd", "var input := Input.get_vector(\"move_left\", \"move_right\", \"move_forward\", \"move_back\")", """var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var controls = get_tree().get_first_node_in_group("kiani_mobile_controls")
 	if controls != null:
