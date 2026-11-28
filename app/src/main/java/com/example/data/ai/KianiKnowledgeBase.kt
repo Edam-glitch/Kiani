@@ -5,14 +5,16 @@ import java.util.Locale
 
 /** Original concept cards, not a certified curriculum or externally reviewed textbooks. */
 internal object KianiKnowledgeBase {
-    const val VERSION = 1
+    const val VERSION = 2
     enum class Level(val label: String) {
         GRADES_1_3("Primaria · 1.º a 3.º"),
         GRADES_4_5("Primaria · 4.º a 5.º"),
         GRADES_6_7("Secundaria · 6.º a 7.º"),
         GRADES_8_9("Secundaria · 8.º a 9.º"),
         GRADES_10_11("Media · 10.º a 11.º"),
-        HIGHER("Técnica y universitaria inicial")
+        HIGHER("Técnica y universitaria inicial"),
+        UNIVERSITY("Universidad · profundización"),
+        LIFE("Vida cotidiana y cultura general")
     }
     data class Concept(
         val id: String, val subject: String, val level: Level, val title: String,
@@ -122,7 +124,7 @@ internal object KianiKnowledgeBase {
         c("japanese-kana", "Japonés", h, "Hiragana y katakana", "kana|hiragana katakana",
             "Hiragana y katakana son silabarios moraicos japoneses. Hiragana suele usarse para elementos gramaticales y palabras japonesas; katakana, entre otros usos, para préstamos.",
             "あ y ア representan el sonido a; か y カ representan ka.")
-    )
+    ) + ExtendedKnowledge.concepts
 
     private fun normalize(s: String): String = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(Regex("""\p{M}+"""), "").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
