@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 
 private data class Garment(val cut: String, val fabric: Color, val trim: Color, val detail: String)
 private val garments = listOf(
@@ -71,8 +72,10 @@ internal fun DrawScope.drawCatalogGarment(id: String?, u: Float, lift: Float, mo
     val index = id?.takeIf { it.startsWith("v2_ropa_") }?.substringAfterLast('_')?.toIntOrNull()?.minus(1) ?: return
     val g = garments.getOrNull(index) ?: return
     if (index == 3) return // dedicated varsity artwork
+    // Shift the whole garment as one cloth layer; never stretch it while Mochi jumps.
+    withTransform({ translate(top = -lift*u) }) {
     fun p(x: Float,y: Float) = Offset(x*u,y*u)
-    val neck = 64f-lift*.4f
+    val neck = 64f
     val sway = (motion-.5f)*2f
     val dark = lerp(g.fabric, Color(0xFF30283D), .38f)
     val light = lerp(g.fabric, Color.White, .35f)
@@ -114,5 +117,6 @@ internal fun DrawScope.drawCatalogGarment(id: String?, u: Float, lift: Float, mo
         "cat" -> {drawCircle(g.trim,4f*u,p(50f,80f));line(46f,77f,46f,74f);line(54f,77f,54f,74f)}
         "spikes" -> for(x in listOf(35f,45f,55f,65f)) piece(g.trim){moveTo((x-3f)*u,82f*u);lineTo(x*u,75f*u);lineTo((x+3f)*u,82f*u);close()}
         else -> drawCircle(g.trim,3f*u,p(50f,76f))
+    }
     }
 }
