@@ -55,6 +55,9 @@ replace_exact("scripts/view.gd", 'input.x = Input.get_axis("camera_up", "camera_
 		if touch_camera.length_squared() > 0.0:
 			input.y = touch_camera.x
 			input.x = touch_camera.y''')
+# Keep the brick's embedded material instead of asking the Godot importer
+# to extract a nonexistent named colormap. Geometry, scale and scene UID stay intact.
+replace_exact("models/brick.glb.import", "materials/extract=1", "materials/extract=0")
 # Compatibility mode omits expensive Forward+ effects in the original environment.
 replace_exact("scenes/main-environment.tres", "ssao_enabled = true", "ssao_enabled = false")
 replace_exact("scenes/main-environment.tres", "glow_enabled = true", "glow_enabled = false")
