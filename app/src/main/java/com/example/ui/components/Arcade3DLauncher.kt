@@ -76,7 +76,7 @@ internal object Arcade3DLauncher {
 internal fun Arcade3DSection(profileId: String) {
     val context = LocalContext.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val packaged = remember(context) { Arcade3DLauncher.packagedGames(context) }
+    val packaged = remember(context) { Arcade3DLauncher.packagedGames(context).filter { it == Arcade3DGame.OBBY } }
     val games = remember(context, lifecycleState, packaged) {
         if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) packaged.filter { Arcade3DLauncher.available(context, it) }
         else emptyList()
