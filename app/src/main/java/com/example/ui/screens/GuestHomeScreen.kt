@@ -35,6 +35,7 @@ internal fun GuestHomeScreen(
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
     var confirmColor by remember { mutableStateOf<String?>(null) }
+    var rewardReplay by remember { mutableIntStateOf(0) }
     BackHandler(lesson != null) { lesson = null }
     val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
         food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor)
@@ -82,7 +83,12 @@ internal fun GuestHomeScreen(
                         }
                     }
                 } else {
-                    PetAvatarView(pet = pet, size = 104.dp, animateFloat = false, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    PetAvatarView(pet = pet, size = 104.dp, animateFloat = false,
+                        previewEmoteId = if (progress.farm.missionComplete && rewardReplay > 0) "farm_harvest_dance_v1" else null,
+                        previewReplay = rewardReplay, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    if (progress.farm.missionComplete) {
+                        OutlinedButton(onClick = { rewardReplay++ }, modifier = Modifier.fillMaxWidth()) { Text("Mis emotes · Baile de la cosecha") }
+                    }
                     Text("Felicidad ${progress.happiness}% · Comida ${progress.food}%")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(onClick = { onChange { it.feed() } }, modifier = Modifier.weight(1f)) { Text("Dar fruta") }
