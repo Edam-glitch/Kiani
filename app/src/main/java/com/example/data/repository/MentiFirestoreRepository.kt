@@ -93,9 +93,9 @@ class MentiFirestoreRepository(
         return sdf.format(Date())
     }
 
-    private fun yesterdayDateString(): String {
+    private fun yesterdayDateString(daysAgo: Int = 1): String {
         val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -1)
+        cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return sdf.format(cal.time)
     }
@@ -772,6 +772,7 @@ class MentiFirestoreRepository(
             // 3. Anti-farming EduCoins, Streak, XP & Profile commit inside ONE atomic Firestore transaction
             val today = todayDateString()
             val yesterday = yesterdayDateString()
+            val twoDaysAgo = yesterdayDateString(2)
             val candidateRewards = mutableListOf<PendingCoinReward>()
 
             fun enqueueReward(refKey: String, amount: Long, reason: String) {
@@ -888,7 +889,7 @@ class MentiFirestoreRepository(
                 if (liveLastActive != today) {
                     newStreak = when {
                         liveLastActive == yesterday -> liveStreak + 1L
-                        liveLastActive.isNotBlank() && liveProtectors > 0L -> {
+                        liveLastActive == twoDaysAgo && liveProtectors > 0L -> {
                             newProtectors -= 1L
                             liveStreak + 1L
                         }
