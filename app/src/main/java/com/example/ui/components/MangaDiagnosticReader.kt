@@ -82,7 +82,8 @@ fun MangaDiagnosticReader(
     modifier: Modifier = Modifier,
     submitting: Boolean = false,
     retryRevision: Int = 0,
-    imageFor: @Composable (String) -> Painter? = { null }
+    imageFor: @Composable (String) -> Painter? = { null },
+    customArt: (@Composable (MangaPanelUi) -> Unit)? = null
 ) {
     val key = "${sessionId}:${content.activityId}:${content.activityVersion}:${content.phase}"
     var panelIndex by rememberSaveable(key) { mutableIntStateOf(0) }
@@ -102,7 +103,7 @@ fun MangaDiagnosticReader(
             color = MaterialTheme.colorScheme.primary
         )
         Text(content.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Sin límite de tiempo", style = MaterialTheme.typography.labelMedium)
+        Text("Lee a tu ritmo", style = MaterialTheme.typography.labelMedium)
         if (!questionVisible && panel != null) {
             LinearProgressIndicator(
                 progress = { (panelIndex + 1).toFloat() / content.panels.size },
@@ -122,7 +123,7 @@ fun MangaDiagnosticReader(
                     if (visiblePanel.number == 1 && content.instructions.isNotBlank()) {
                         Text(content.instructions, style = MaterialTheme.typography.bodyMedium)
                     }
-                    MangaPanelCard(visiblePanel, imageFor)
+                    MangaPanelCard(visiblePanel, imageFor, customArt)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -196,7 +197,7 @@ fun MangaDiagnosticReader(
 }
 
 @Composable
-private fun MangaPanelCard(panel: MangaPanelUi, imageFor: @Composable (String) -> Painter?) {
+private fun MangaPanelCard(panel: MangaPanelUi, imageFor: @Composable (String) -> Painter?, customArt: (@Composable (MangaPanelUi) -> Unit)?) {
     val art = if (panel.imageKey != null) imageFor(panel.imageKey) else null
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("manga_panel_${panel.number}"),
@@ -205,7 +206,9 @@ private fun MangaPanelCard(panel: MangaPanelUi, imageFor: @Composable (String) -
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (art != null) {
+            if (customArt != null) {
+                customArt(panel)
+            } else if (art != null) {
                 Image(
                     painter = art,
                     contentDescription = panel.sceneDescription,
