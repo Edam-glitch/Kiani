@@ -415,9 +415,11 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithTag("pet_feed_free_button").performClick()
         composeRule.waitForIdle()
         assertTrue("Selecting the fruit must not feed Mochi yet", "feed_free" !in recordedCareActions)
-        // Selecting the fruit changes its position within the scrollable stage.
-        composeRule.onNodeWithTag("mochi_draggable_fruit").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("mochi_feed_accessible").performScrollTo().assertIsDisplayed().performClick()
+        // The accessible feed action remains outside the clipped illustration.
+        composeRule.onNodeWithTag("mochi_draggable_fruit", useUnmergedTree = true).assertExists()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasTestTag("mochi_feed_accessible"))
+        composeRule.onNodeWithTag("mochi_feed_accessible").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
