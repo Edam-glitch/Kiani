@@ -8,11 +8,14 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
-// Optional first-party gateway URL only (never credentials). Empty keeps private legacy testing.
+// Optional first-party gateway URL only (never credentials). Empty disables remote AI by default.
 val kianiGatewayUrl = providers.environmentVariable("KIANI_AI_GATEWAY_URL").orElse("").get()
 require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/v1/learning/generate").matches(kianiGatewayUrl)) {
   "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
 }
+
+// Explicitly restricted to owner-only private debug builds, never release builds.
+val privateLegacyAi = providers.environmentVariable("KIANI_PRIVATE_LEGACY_AI").orElse("false").get() == "true"
 
 val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() == "true"
 
@@ -59,6 +62,7 @@ android {
 
   buildTypes {
     release {
+      buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", "false")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -67,6 +71,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", privateLegacyAi.toString())
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
