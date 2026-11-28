@@ -6,6 +6,8 @@ import org.tensorflow.lite.DataType
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
 
 /** Bundled model only. No network, identifiers, telemetry or persistence of sketches. */
 internal object QuickDrawRecognizer {
@@ -29,20 +31,23 @@ internal object QuickDrawRecognizer {
     fun available(context: Context): Boolean =
         runCatching { context.assets.open("quickdraw/model.tflite").use { true } }.getOrDefault(false)
 
-    /** Normalize the visible ink to a centered 28x28 input, bright strokes on dark background
-     * as in the original QuickDraw NumPy bitmaps used by the training script.
-     */
+    /** Normalize ink without allocating a boxed list of every pixel. */
     fun input(mask: BooleanArray, width: Int, height: Int): FloatArray? {
         if (width !in 8..96 || height !in 8..96 || mask.size != width*height) return null
-        val points = mask.indices.filter { mask[it] }
-        if (points.size < 16 || points.size > mask.size/2) return null
-        val x0 = points.minOf { it % width }; val x1 = points.maxOf { it % width }
-        val y0 = points.minOf { it / width }; val y1 = points.maxOf { it / width }
+        var count = 0
+        var x0 = width; var x1 = -1; var y0 = height; var y1 = -1
+        for (i in mask.indices) if (mask[i]) {
+            count++
+            val x = i % width; val y = i / width
+            x0 = minOf(x0, x); x1 = maxOf(x1, x)
+            y0 = minOf(y0, y); y1 = maxOf(y1, y)
+        }
+        if (count < 16 || count > mask.size/2) return null
         val span = maxOf(x1-x0+1, y1-y0+1)
         if (span < 8) return null
         val output = FloatArray(784)
         val scale = 24f/span
-        points.forEach { i ->
+        for (i in mask.indices) if (mask[i]) {
             val x = ((i%width-(x0+x1)/2f)*scale+13.5f).roundToInt().coerceIn(0,27)
             val y = ((i/width-(y0+y1)/2f)*scale+13.5f).roundToInt().coerceIn(0,27)
             output[y*28+x] = 1f
@@ -50,41 +55,106 @@ internal object QuickDrawRecognizer {
         return output
     }
 
-    fun guess(context: Context, mask: BooleanArray, width: Int, height: Int): String? {
-        val values = input(mask, width, height) ?: return null
-        val labels = context.assets.open("quickdraw/labels.txt").bufferedReader().use { it.readLines() }
-        require(labels.size == 345 && labels.distinct().size == 345)
-        val model = ByteBuffer.allocateDirect(5_000_000).order(ByteOrder.nativeOrder())
-        context.assets.open("quickdraw/model.tflite").use { source ->
-            val chunk = ByteArray(8192)
-            while (true) {
-                val count = source.read(chunk)
-                if (count < 0) break
-                require(count <= model.remaining())
-                model.put(chunk,0,count)
+    internal fun confidentIndex(scores: FloatArray): Int? {
+        if (scores.size < 2) return null
+        var best = -1
+        var top = Float.NEGATIVE_INFINITY
+        var second = Float.NEGATIVE_INFINITY
+        scores.forEachIndexed { i, score ->
+            if (!score.isFinite()) return null
+            if (score > top) { second = top; top = score; best = i }
+            else if (score > second) second = score
+        }
+        return best.takeIf { top >= .65f && top - second >= .18f }
+    }
+
+    /** One interpreter per open art studio. No model load until the first valid sketch.
+     * Closing during inference defers native release until the active call finishes.
+     * Never queue concurrent inference or retain a global interpreter. */
+    internal class Session(context: Context) : AutoCloseable {
+        private val assets = context.applicationContext.assets
+        private val closed = AtomicBoolean(false)
+        private val lock = ReentrantLock()
+        private var engine: Engine? = null
+
+        private class Engine(val model: ByteBuffer, val labels: List<String>, val interpreter: Interpreter) : AutoCloseable {
+            val input = ByteBuffer.allocateDirect(784).order(ByteOrder.nativeOrder())
+            val output = ByteBuffer.allocateDirect(345).order(ByteOrder.nativeOrder())
+            val scores = FloatArray(345)
+            override fun close() = interpreter.close()
+        }
+
+        private fun open(): Engine {
+            val labels = assets.open("quickdraw/labels.txt").bufferedReader().use { reader ->
+                (0..345).mapNotNull { reader.readLine() }
+            }
+            require(labels.size == 345 && labels.distinct().size == 345 && labels.none { it.isBlank() })
+            val model = ByteBuffer.allocateDirect(5_000_000).order(ByteOrder.nativeOrder())
+            assets.open("quickdraw/model.tflite").use { source ->
+                val chunk = ByteArray(8192)
+                while (true) {
+                    val count = source.read(chunk)
+                    if (count < 0) break
+                    require(count <= model.remaining())
+                    model.put(chunk,0,count)
+                }
+            }
+            model.flip()
+            val interpreter = Interpreter(model, Interpreter.Options().setNumThreads(1))
+            try {
+                val inputTensor = interpreter.getInputTensor(0)
+                val outputTensor = interpreter.getOutputTensor(0)
+                require(inputTensor.shape().contentEquals(intArrayOf(1,28,28,1)))
+                require(outputTensor.shape().contentEquals(intArrayOf(1,345)))
+                require(inputTensor.dataType() == DataType.UINT8 && outputTensor.dataType() == DataType.UINT8)
+                val iq = inputTensor.quantizationParams(); val oq = outputTensor.quantizationParams()
+                require(iq.scale.isFinite() && oq.scale.isFinite() && iq.scale > 0f && oq.scale > 0f)
+                return Engine(model, labels, interpreter)
+            } catch (e: Exception) {
+                interpreter.close()
+                throw e
             }
         }
-        model.flip()
-        Interpreter(model, Interpreter.Options().setNumThreads(1)).use { interpreter ->
-            val inputTensor = interpreter.getInputTensor(0)
-            val outputTensor = interpreter.getOutputTensor(0)
-            require(inputTensor.shape().contentEquals(intArrayOf(1,28,28,1)))
-            require(outputTensor.shape().contentEquals(intArrayOf(1,345)))
-            require(inputTensor.dataType() == DataType.UINT8 && outputTensor.dataType() == DataType.UINT8)
-            val iq = inputTensor.quantizationParams()
-            val oq = outputTensor.quantizationParams()
-            require(iq.scale > 0f && oq.scale > 0f)
-            val input = ByteBuffer.allocateDirect(784).order(ByteOrder.nativeOrder())
-            values.forEach { v -> input.put((v/iq.scale+iq.zeroPoint).roundToInt().coerceIn(0,255).toByte()) }
-            input.rewind()
-            val output = ByteBuffer.allocateDirect(345).order(ByteOrder.nativeOrder())
-            interpreter.run(input, output)
-            val scores = (0 until 345).map { i -> i to (((output.get(i).toInt() and 255)-oq.zeroPoint)*oq.scale) }
-                .sortedByDescending { it.second }
-            val best = scores[0]
-            if (best.second < .65f || best.second-scores[1].second < .18f) return null
-            // All 345 classes participate in inference. Only reviewed Spanish labels are shown.
-            return spanish[labels[best.first]]
+
+        fun guess(mask: BooleanArray, width: Int, height: Int): String? {
+            if (closed.get() || !lock.tryLock()) return null
+            try {
+                if (closed.get()) return null
+                val values = input(mask, width, height) ?: return null
+                val e = engine ?: open().also { engine = it }
+                val iq = e.interpreter.getInputTensor(0).quantizationParams()
+                val oq = e.interpreter.getOutputTensor(0).quantizationParams()
+                e.input.clear()
+                values.forEach { v -> e.input.put((v/iq.scale+iq.zeroPoint).roundToInt().coerceIn(0,255).toByte()) }
+                e.input.rewind()
+                e.output.clear()
+                e.interpreter.run(e.input, e.output)
+                for (i in e.scores.indices) {
+                    e.scores[i] = ((e.output.get(i).toInt() and 255)-oq.zeroPoint)*oq.scale
+                }
+                if (closed.get()) return null
+                return confidentIndex(e.scores)?.let { spanish[e.labels[it]] }
+            } finally {
+                lock.unlock()
+                if (closed.get()) releaseIfIdle()
+            }
+        }
+
+        private fun releaseIfIdle() {
+            if (!lock.tryLock()) return
+            try {
+                val old = engine
+                engine = null
+                old?.close()
+            } finally { lock.unlock() }
+        }
+
+        override fun close() {
+            closed.set(true)
+            releaseIfIdle()
         }
     }
+
+    fun guess(context: Context, mask: BooleanArray, width: Int, height: Int): String? =
+        Session(context).use { it.guess(mask, width, height) }
 }

@@ -305,8 +305,9 @@ private fun AuthenticatedMentiApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
-        if (!snackbarMessage.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(snackbarMessage!!)
+        val message = snackbarMessage
+        if (!message.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(message)
             viewModel.consumeSnackbar()
         }
     }
