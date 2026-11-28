@@ -8,8 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
-import java.security.MessageDigest
-import com.example.data.preferences.GuestGameStorage
+import com.example.data.preferences.LocalProfileScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -68,12 +67,8 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
     val prefs = remember(context, userId, guest) {
-        if (guest) context.getSharedPreferences(GuestGameStorage.ART_PREFS, android.content.Context.MODE_PRIVATE)
-        else userId.takeIf { it.isNotBlank() }?.let { id ->
-            val scope = MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
-            context.getSharedPreferences("kiani_art_v1_$scope", android.content.Context.MODE_PRIVATE)
-        }
+        val scope = if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) }
+        scope?.let { context.getSharedPreferences(it.artPreferences, android.content.Context.MODE_PRIVATE) }
     }
     var completed by remember(userId) { mutableIntStateOf((prefs?.getInt("completed", 0) ?: 0).coerceIn(0, 999)) }
     var bestTimeByStage by remember(userId) {
