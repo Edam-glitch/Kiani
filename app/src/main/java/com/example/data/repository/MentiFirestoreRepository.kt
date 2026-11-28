@@ -789,7 +789,7 @@ class MentiFirestoreRepository(
                 when (evaluationType) {
                     EvaluationType.QUIZ_LECCION -> {
                         enqueueReward("lesson_${topicId}_${lessonIndex}", EduCoinRewards.COMPLETE_LESSON, "Lección completada")
-                        enqueueReward("quiz_${topicId}_${lessonIndex}_${today}", EduCoinRewards.PASS_QUIZ, "Quiz aprobado")
+                        enqueueReward("quiz_${topicId}_${lessonIndex}_${today}", EduCoinRewards.lessonQuizReward(safeGrade), "Quiz aprobado según calificación")
                     }
                     EvaluationType.EXAMEN_TEMA, EvaluationType.SEMANAL, EvaluationType.ACUMULATIVO -> {
                         enqueueReward("exam_${topicId}_${evaluationType.key}_${today}", EduCoinRewards.PASS_QUIZ, "${evaluationType.label} aprobado")
@@ -813,7 +813,7 @@ class MentiFirestoreRepository(
                 if (awardedTopicCompletionBonus) {
                     enqueueReward("topic_complete_${topicId}", EduCoinRewards.COMPLETE_TOPIC, "Tema académico completado")
                 }
-                if (safeGrade >= 4.5) {
+                if (safeGrade >= 4.5 && evaluationType != EvaluationType.QUIZ_LECCION) {
                     enqueueReward(
                         "outstanding_${topicId}_${evaluationType.key}_${today}",
                         EduCoinRewards.OUTSTANDING_GRADE_BONUS,
