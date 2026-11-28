@@ -34,12 +34,13 @@ internal data class LocalDailyKoins(
         (mask and REVIEW == 0 || reviews > 0 && lastStudyDay == day) &&
         (mask and CARE == 0 || care > 0)
 
-    fun earn(event: Int, today: Int): LocalDailyKoins {
+    fun earn(event: Int, today: Int, protectOneDay: Boolean = false): LocalDailyKoins {
         if (event !in setOf(LESSON,CARE,REVIEW) || today !in 0..100000 || today < day) return this
         val base = if (today == day) this else copy(day = today, mask = 0)
         if (base.mask and event != 0) return base
         val study = event != CARE && base.lastStudyDay != today
-        val newStreak = if (!study) base.streak else if (base.lastStudyDay == today - 1 && base.lastStudyDay >= 0) base.streak + 1 else 1
+        val continues = base.lastStudyDay >= 0 && (base.lastStudyDay == today - 1 || (protectOneDay && base.lastStudyDay == today - 2))
+        val newStreak = if (!study) base.streak else if (continues) base.streak + 1 else 1
         return base.copy(mask = base.mask or event,
             lastStudyDay = if (study) today else base.lastStudyDay,
             streak = newStreak, longest = maxOf(base.longest,newStreak),
