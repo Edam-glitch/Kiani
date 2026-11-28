@@ -182,6 +182,9 @@ class MainActivity : ComponentActivity() {
                                 Button(onClick = { saveGuest(guest.copy(active = true)) }, modifier = Modifier.testTag("guest_enter")) {
                                     Text("Entrar como invitado")
                                 }
+                                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                                    modifier = Modifier.testTag("guest_storage_warning"))
                                 guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             }
                         }
