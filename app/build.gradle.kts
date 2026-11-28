@@ -98,6 +98,8 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   // Apache-2.0 vector animation runtime; only bundled original JSON.
   implementation("com.airbnb.android:lottie-compose:6.6.7")
+  // BSD-2-Clause offline Markdown parser for native learning content.
+  implementation("org.commonmark:commonmark:0.24.0")
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
