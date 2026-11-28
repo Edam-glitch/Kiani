@@ -76,7 +76,7 @@ func _layout() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(stick):
 		return
-	var input: Vector2 = stick.get_value() * stick.get_distance()
+	var input: Vector2 = stick.get_value()
 	var direction = Vector3(input.x, 0, input.y).rotated(Vector3.UP, view.rotation.y)
 	view.camera_position += direction * delta * 12.0
 	view.camera_position.x = clampf(view.camera_position.x, -12, 12)
