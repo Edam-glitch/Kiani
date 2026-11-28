@@ -21,6 +21,7 @@ import com.example.data.repository.MentiFirestoreRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
 import com.example.domain.pedagogy.ContinuousReevaluationEngine
+import com.example.domain.pedagogy.DiagnosticSelections
 import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -430,13 +431,14 @@ class MentiViewModel(
         val question = state.currentQuestion ?: return
         if (state.answers.any { it.stepIndex == question.stepIndex }) return
 
+        val resolved = DiagnosticSelections.resolve(question, option) ?: return
         val record = DiagnosticAnswerRecord(
             stepIndex = question.stepIndex,
             categoryLabel = question.categoryLabel,
             questionText = question.questionText,
-            selectedOptionText = option.text,
-            approachTag = option.approachTag,
-            solvedCorrectly = option.correctForMiniTask
+            selectedOptionText = resolved.text,
+            approachTag = resolved.approachTag,
+            solvedCorrectly = resolved.correctForMiniTask
         )
         val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
         rejectedDiagnosticQuestions.clear()
