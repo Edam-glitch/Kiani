@@ -2,7 +2,6 @@ package com.example.ui.components
 
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.min
 
 /**
  * Deterministic motion preflight, NOT visual approval or a physical device frame-time test.
@@ -35,8 +34,10 @@ internal object MochiMotionAudit {
             val progress = frame.toFloat() / count
             val pose = MochiEmoteMotion.pose(id, progress)
             val spinDelta = abs(pose.spin - previous.spin)
-            // Full 360-degree rotations are visually the same as zero at the seam.
-            val rotation = min(spinDelta % 360f, 360f - spinDelta % 360f)
+            // The final neutral-pose seam may reset 360° to 0° without a
+            // visible jump. Inside the clip, a full turn in one frame is unsafe
+            // even though the two rendered angles happen to be equivalent.
+            val rotation = if (frame == count && spinDelta >= 359f) 0f else spinDelta
             val liftDelta = abs(pose.lift - previous.lift)
             val leanDelta = abs(pose.lean - previous.lean)
             val shiftDelta = abs(pose.shift - previous.shift)
