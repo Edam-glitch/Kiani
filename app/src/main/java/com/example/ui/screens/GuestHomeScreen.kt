@@ -128,7 +128,8 @@ private fun GuestDestination(
                 GuestFarmSection(progress, progress.mochi.toPet(progress), onChange)
                 Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
             },
-            extraWardrobeContent = { LegacyMochiCollection(progress, onChange) }
+            extraWardrobeContent = { LegacyMochiCollection(progress, onChange) },
+            storageError = error
         )
         return
     }
