@@ -6,7 +6,7 @@ import org.junit.Test
 class KianiKnowledgeBaseTest {
     @Test fun stableIdsAndAllLearningLevels() {
         val concepts = KianiKnowledgeBase.concepts
-        assertEquals(60, concepts.size)
+        assertEquals(84, concepts.size)
         assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
         assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
         assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
@@ -40,13 +40,19 @@ class KianiKnowledgeBaseTest {
     @Test fun universityAndDailyLifeAreSeparateDiscoverableLevels() {
         val university = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.UNIVERSITY)
         val life = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.LIFE)
-        assertEquals(15, university.size)
-        assertEquals(15, life.size)
+        assertEquals(17, university.size)
+        assertEquals(17, life.size)
         assertTrue(university.all { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
         assertEquals("uni-integral", KianiKnowledgeBase.exact("¿Qué es una integral definida?")?.id)
         assertEquals("life-interest", KianiKnowledgeBase.exact("¿Qué es el interés compuesto?")?.id)
         assertTrue(KianiKnowledgeBase.answer("Explica punto de equilibrio")!!.contains("20 ventas"))
         assertTrue(KianiKnowledgeBase.search("contraseñas", level = KianiKnowledgeBase.Level.LIFE).any { it.id == "life-password" })
         assertNull(KianiKnowledgeBase.answer("¿Debo firmar este contrato?"))
+    }
+
+    @Test fun civicAndCareerContentAvailable() {
+        assertEquals("career-nursing", KianiKnowledgeBase.exact("Explica seguridad del paciente")?.id)
+        assertEquals(6, KianiKnowledgeBase.search(subject = "Política y ciudadanía").size)
+        assertEquals("civic-equality", KianiKnowledgeBase.exact("¿Qué es igualdad material?")?.id)
     }
 }
