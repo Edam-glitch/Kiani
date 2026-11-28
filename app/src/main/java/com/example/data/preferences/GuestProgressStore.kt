@@ -110,7 +110,11 @@ internal data class GuestProgress(
     }
 
     // Balance is derived from unique academic evidence, daily milestones and purchases.
-    val koins: Int get() = dailyKoins.total + completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it) } - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum() - petPurchases.keys.sumOf { purchaseCost(it) }
+    val koins: Int get() {
+        val balance = dailyKoins.total.toLong() + completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it).toLong() } - ownedColors.sumOf { COLORS.getValue(it).price.toLong() } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price.toLong() } - sharedCosmeticCosts.values.sumOf { it.toLong() } - petPurchases.keys.sumOf { purchaseCost(it).toLong() }
+        require(balance in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
+        return balance.toInt()
+    }
 
     fun purchaseSharedCosmetic(id: String): GuestProgress {
         val item = GuestCosmetics.byId(id) ?: return this
@@ -255,7 +259,10 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             if (version >= 11) readDaily(json.getJSONObject("dailyKoins")) else LocalDailyKoins(),
             if (version >= 12) readBenefits(json.getJSONObject("benefits")) else LocalStudyBenefits(),
             if (version >= 12) readPetItems(json.getJSONObject("petPurchaseCosts")) else emptyMap(),
-            if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null).also(::validate)
+            if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null).let { progress ->
+            // Legacy files did not retain individual receipt prices; freeze the balance at migration.
+            if (version < 12) progress.copy(petPurchaseCosts = progress.petPurchases.keys.associateWith { progress.purchaseCost(it) }) else progress
+        }.also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = synchronized(lock) { write(progress) }
