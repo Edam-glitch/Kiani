@@ -151,13 +151,14 @@ private fun GuestDestination(
             } },
             onLaunchMinigame = {}, onBack = onPetBack,
             guestStorage = profileScope is LocalProfileScope.Guest,
+            localLedger = true,
             onRename = { name -> onChange { it.copy(mochi = it.mochi.copy(name = name)) } },
             availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
             extraRoomContent = {
                 GuestFarmSection(progress, progress.mochi.toPet(progress,profileScope), onChange)
                 Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
             },
-            extraWardrobeContent = { LegacyMochiCollection(progress, onChange) },
+            extraWardrobeContent = { LegacyMochiCollection(progress, onChange, profileScope) },
             storageError = error
         )
         return
@@ -253,12 +254,12 @@ private fun GuestDestination(
 
 /** Retain earned cosmetics from earlier offline beta; not a second pet world. */
 @Composable
-private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, profileScope: LocalProfileScope) {
     var confirmColor by remember { mutableStateOf<String?>(null) }
     var confirmAccessory by remember { mutableStateOf<String?>(null) }
     var rewardReplay by remember { mutableIntStateOf(0) }
     var selectedEmote by remember { mutableStateOf<String?>(null) }
-    val pet = progress.mochi.toPet(progress)
+    val pet = progress.mochi.toPet(progress,profileScope)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
             previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
