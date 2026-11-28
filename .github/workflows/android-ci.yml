@@ -128,6 +128,21 @@ jobs:
             echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
           fi
 
+      - name: Collect resolved release dependency inventory for license review
+        shell: bash
+        run: |
+          mkdir -p app/build/compliance
+          gradle :app:dependencies --configuration releaseRuntimeClasspath --console=plain > app/build/compliance/release-dependencies.txt
+
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-release-dependency-inventory
+          path: app/build/compliance/release-dependencies.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
 
