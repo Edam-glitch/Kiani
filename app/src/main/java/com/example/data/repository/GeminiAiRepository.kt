@@ -606,7 +606,8 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         ) { modelName ->
             val response = generateText("open_answer", modelName, prompt) { openAnswerConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
-            val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
+            val score = json.getDouble("scoreOutOfFive")
+            require(score.isFinite() && score in 0.0..5.0) { "La IA no devolvió una calificación válida." }
             val rawGrade = OpenAnswerGrade(
                 understood = json.optBoolean("understood", score >= profile.passingGrade),
                 scoreOutOfFive = score,
@@ -653,12 +654,15 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             val rounds = (0 until roundsArr.length()).map { i ->
                 val r = roundsArr.getJSONObject(i)
                 val opts = r.optJSONArray("options").toStringList()
-                val correct = r.optString("correctOption", opts.firstOrNull().orEmpty())
+                val correct = r.getString("correctOption")
+                require(opts.size in 3..4 && opts.distinct().size == opts.size && correct in opts) {
+                    "La IA no devolvió una ronda con respuesta válida."
+                }
                 MinigameRound(
                     prompt = r.getString("prompt"),
                     petActionCue = r.optString("petActionCue", "$petName rebota con entusiasmo."),
                     options = opts,
-                    correctOption = if (correct in opts) correct else opts.firstOrNull().orEmpty(),
+                    correctOption = correct,
                     feedbackWin = r.optString("feedbackWin", "¡Excelente jugada!"),
                     feedbackTryAgain = r.optString("feedbackTryAgain", "¡Casi! Revisa la pista y sigue adelante.")
                 )
