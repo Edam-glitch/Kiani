@@ -15,7 +15,7 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
 }
 
 android {
-  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets"))
+  sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
