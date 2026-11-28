@@ -5,7 +5,6 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
-import java.security.MessageDigest
 import com.example.data.model.EducationLevels
 import com.example.data.ai.KnowledgeProgress
 import com.example.data.model.ShopCategory
@@ -349,21 +348,20 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             turn.copy(answer = PrivacySanitizer.redactPersonalData(turn.answer).take(GuestTutorTurn.MAX_ANSWER))
         })
         val payload = encode(progress).toString(Charsets.UTF_8)
-        LocalAccountSnapshot(scope.knowledgeNamespace, payload, sha256(payload))
+        LocalAccountSnapshot.create(scope.knowledgeNamespace, payload, maxBytes)
     } }
 
     /** Current content fingerprint for an explicit compare-and-replace operation. */
     fun accountRestoreToken(): Result<String?> = synchronized(lock) { runCatching {
         require(scope is LocalProfileScope.Google)
-        if (!hasSavedFile()) null else sha256(encode(read().getOrThrow()).toString(Charsets.UTF_8))
+        if (!hasSavedFile()) null else LocalAccountSnapshot.fingerprint(encode(read().getOrThrow()))
     } }
 
     /** A stale token, unreadable local file or malformed snapshot never overwrites saved progress. */
     fun restoreAccountSnapshot(snapshot: LocalAccountSnapshot, expectedCurrentToken: String?): Result<GuestProgress> =
         synchronized(lock) { runCatching {
             require(scope is LocalProfileScope.Google && snapshot.ownerNamespace == scope.knowledgeNamespace)
-            require(snapshot.payload.length in 1..maxBytes && snapshot.checksum == sha256(snapshot.payload))
-            val bytes = snapshot.payload.toByteArray(Charsets.UTF_8)
+            val bytes = snapshot.verifiedBytes(scope.knowledgeNamespace,maxBytes)
             val restored = decode(bytes).copy(active = false)
             // Do not transfer raw unredacted legacy tutor text through restore.
             require(restored.tutorHistory.all { it.answer == PrivacySanitizer.redactPersonalData(it.answer) })
@@ -372,9 +370,6 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             write(restored).getOrThrow()
             restored
         } }
-
-    private fun sha256(payload: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     private fun validate(progress: GuestProgress) {
         require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
