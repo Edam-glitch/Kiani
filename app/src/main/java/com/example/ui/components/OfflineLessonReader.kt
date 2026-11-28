@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onCompleted: ((String) -> Unit)? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onCompleted: ((String) -> Unit)? = null, onIndependentSuccess: ((String, Boolean) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -28,6 +28,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var retryMask by rememberSaveable(id) { mutableIntStateOf(0) }
     var reviewing by rememberSaveable(id) { mutableStateOf(false) }
     var showHelp by rememberSaveable(id, stage) { mutableStateOf(false) }
+    var usedHelp by rememberSaveable(id) { mutableStateOf(false) }
     val questionIndices = if (reviewing) lesson.questions.indices.filter { retryMask and (1 shl it) != 0 } else lesson.questions.indices.toList()
     val total = questionIndices.size
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -60,7 +61,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     NarrationControl(text = q.prompt + ". " + q.choices.joinToString(". "), label = "Escuchar reto")
                     if (!checked) {
-                        TextButton(onClick = { showHelp = !showHelp }) { Text(if (showHelp) "Ocultar apoyo" else "Necesito una pista") }
+                        TextButton(onClick = { showHelp = !showHelp; if (showHelp) usedHelp = true }) { Text(if (showHelp) "Ocultar apoyo" else "Necesito una pista") }
                         if (showHelp) {
                             Text("Recuerda el concepto", fontWeight = FontWeight.Bold)
                             Text(lesson.intro)
@@ -110,12 +111,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             selected = -1
                             checked = false
                             reviewing = true
+                            usedHelp = false
                             stage = 0
                         }, modifier = Modifier.fillMaxWidth().testTag("offline_targeted_review")) {
                             Text("Practicar solo las preguntas pendientes")
                         }
                     }
-                    Text(if (onCompleted == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra solo en este dispositivo. Repasar no concede Koins adicionales.")
+                    Text(if (onCompleted == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra en este dispositivo. Las misiones diarias requieren respuestas correctas sin ayuda y se premian una sola vez al día.")
                 }
             }
         }
@@ -132,7 +134,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     checked -> {
                         stage++
-                        if (!reviewing && stage == total) onCompleted?.invoke(id)
+                        if (stage == total) {
+                            if (correct == total && !usedHelp) onIndependentSuccess?.invoke(id, reviewing)
+                            if (!reviewing) onCompleted?.invoke(id)
+                        }
                     }
                 }
             },
