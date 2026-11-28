@@ -14,6 +14,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.preferences.LocalArcadeAchievements
+import com.example.data.preferences.LocalProfileScope
+import com.example.data.model.VirtualPet
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -21,11 +25,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 @Composable
-internal fun MochiArcadeSection(lessons: Long, level: Long) {
+internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? = null, guest: Boolean = false, pet: VirtualPet? = null) {
+    val context = LocalContext.current
+    val scope = remember(profileId,guest) { if (guest) LocalProfileScope.Guest else profileId?.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) } }
+    val store = remember(context,scope) { scope?.let { LocalArcadeAchievements(context,it) } }
+    var earned by remember(store) { mutableStateOf(store?.load()?.getOrNull().orEmpty()) }
+    var pending by remember(store) { mutableStateOf<String?>(null) }
+    var replay by remember { mutableIntStateOf(0) }
+    fun record(id: String) {
+        val result = store?.record(id) ?: return
+        if (result.isSuccess) { earned = result.getOrThrow(); pending = null } else pending = id
+    }
     var game by rememberSaveable { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
+        if (store != null) {
+            Text("Meta: supera los cinco juegos · ${earned.size}/5", fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(progress = { earned.size / 5f }, modifier = Modifier.fillMaxWidth())
+            if (earned.containsAll(LocalArcadeAchievements.GOALS) && pet != null) {
+                Text("Emote de meta desbloqueado: Salto de campeón")
+                PetAvatarView(pet = pet, size = 96.dp, animateFloat = false, previewEmoteId = if (replay > 0) "v2_emote_17" else null, previewReplay = replay)
+                OutlinedButton(onClick = { replay++ }) { Text("Celebrar mi meta") }
+            }
+            pending?.let { id -> Text("No se pudo guardar tu logro.", color = MaterialTheme.colorScheme.error); TextButton(onClick = { record(id) }) { Text("Reintentar") } }
+        }
         MochiArcade.Game.entries.forEach { item ->
             val unlocked = MochiArcade.unlocked(item, lessons, level)
             Surface(
@@ -41,7 +65,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(item.title, fontWeight = FontWeight.Bold)
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
-                        Text(if (unlocked) "Jugar sin internet" else item.unlockText, style = MaterialTheme.typography.labelMedium)
+                        Text(if (item.name.lowercase(java.util.Locale.ROOT) in earned) "Meta superada · volver a jugar" else if (unlocked) "Jugar sin internet" else item.unlockText, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -58,11 +82,12 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                         Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                         TextButton(onClick = { game = null }) { Text("Salir") }
                     }
+                    val onVictory = { record(selected.name.lowercase(java.util.Locale.ROOT)) }
                     when (selected) {
-                        MochiArcade.Game.MEMORY -> MemoryArcade()
-                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
-                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade()
-                        else -> ReasoningArcade(selected)
+                        MochiArcade.Game.MEMORY -> MemoryArcade(onVictory)
+                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade(onVictory)
+                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(onVictory)
+                        else -> ReasoningArcade(selected,onVictory)
                     }
                     Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
                 }
@@ -72,7 +97,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
 }
 
 @Composable
-private fun MemoryArcade() {
+private fun MemoryArcade(onVictory: () -> Unit) {
     var round by rememberSaveable { mutableIntStateOf(0) }
     val deck = rememberSaveable(round) { MochiArcade.deck().toIntArray() }
     var first by rememberSaveable(round) { mutableIntStateOf(-1) }
@@ -116,19 +141,21 @@ private fun MemoryArcade() {
     }
     if (second >= 0) OutlinedButton(onClick = { first = -1; second = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Ocultar fichas") }
     if (matched.size == 12) {
+        LaunchedEffect(round) { onVictory() }
         Text("¡Encontraste todas las parejas!", style = MaterialTheme.typography.titleMedium)
         Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Nueva partida") }
     }
 }
 
 @Composable
-private fun ReasoningArcade(game: MochiArcade.Game) {
+private fun ReasoningArcade(game: MochiArcade.Game, onVictory: () -> Unit) {
     val challenges = remember(game) { MochiArcade.challenges(game) }
     var index by rememberSaveable(game) { mutableIntStateOf(0) }
     var selected by rememberSaveable(game, index) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(game, index) { mutableStateOf(false) }
     var correct by rememberSaveable(game) { mutableIntStateOf(0) }
     if (index >= challenges.size) {
+        if (correct == challenges.size) LaunchedEffect(game, index) { onVictory() }
         Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
         Text("$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo.")
         Button(onClick = { correct = 0; index = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
