@@ -275,7 +275,7 @@ private fun AuthenticatedMentiApp(
                         gateway = selectLearningGateway(
                             endpoint = BuildConfig.KIANI_AI_GATEWAY_URL,
                             allowPrivateLegacy = BuildConfig.DEBUG && BuildConfig.KIANI_PRIVATE_LEGACY_AI
-                        )?.let(::HybridLearningGateway)
+                        )?.let { HybridLearningGateway(it) }
                     ),
                     currentUserId = currentUserId,
                     sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
