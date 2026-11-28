@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PetScene } from './scene/PetScene'
-import { KianiRoomDecor, type Room } from './KianiRoomDecor'
+import { KianiRoomDecor, KianiFoodProp, type Room } from './KianiRoomDecor'
 import { THEME_BY_ID } from './data/themes'
-import { getMood, type CareAction, type GrowthStageId, type PetNeeds, type ThemeId } from './game/types'
+import { getMood, type CareAction, type GrowthStageId, type PetNeeds, type ThemeId, type KeepsakeId } from './game/types'
 
 type HostState = {
   room: Room
   food: string | null
+  wearable: KeepsakeId | null
+  decor: KeepsakeId | null
   needs: PetNeeds
   action: CareAction | null
   nonce: number
@@ -17,7 +19,7 @@ type HostState = {
   reducedMotion: boolean
 }
 const initial: HostState = {
-  room: 'home', food: null,
+  room: 'home', food: null, wearable: null, decor: null,
   needs: { hunger: 80, joy: 80, hygiene: 80, energy: 80, health: 80 },
   action: null, nonce: 0, stage: 'seedling', theme: 'sakura',
   active: true, reducedMotion: false,
@@ -41,7 +43,8 @@ function Host() {
     }
   }, [])
   return <PetScene
-    roomDecor={available.length ? <KianiRoomDecor room={state.room} available={available} food={state.food}/> : undefined}
+    roomDecor={available.length ? <KianiRoomDecor room={state.room} available={available}/> : undefined}
+    foodDecor={state.food && available.includes(state.food) ? <KianiFoodProp food={state.food} available={available}/> : undefined}
     theme={THEME_BY_ID[state.theme]}
     mood={getMood(state.needs)}
     lastAction={state.action}
@@ -51,8 +54,8 @@ function Host() {
     personality="gentle"
     growthStage={state.stage}
     incidentId={null}
-    wearableId={null}
-    roomItemId={null}
+    wearableId={state.wearable}
+    roomItemId={state.decor}
     active={state.active && visible}
     onPlay={() => {}}
   />
