@@ -162,6 +162,7 @@ jobs:
           python3 tools/v2/import_upstreams.py mochi-heist pet
           python3 tools/v2/stage_heist.py
           python3 tools/v2/stage_pet.py
+          python3 tools/v2/stage_resources.py
 
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
