@@ -38,8 +38,9 @@ class GuestNavigationParityTest {
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
         composeRule.onNodeWithText("Biblioteca de conocimientos").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_pet").performClick()
-        composeRule.onNodeWithTag("guest_shop").assertIsDisplayed()
-        composeRule.onNodeWithTag("guest_arcade").assertIsDisplayed()
+        composeRule.onNodeWithTag("pet_room_casa").assertIsDisplayed()
+        composeRule.onNodeWithTag("pet_room_tienda").assertExists()
+        composeRule.onNodeWithTag("pet_room_sala_juegos").assertExists()
         composeRule.onNodeWithTag("nav_tab_profile").performClick()
         composeRule.onNodeWithText("Mi perfil").assertIsDisplayed()
     }
