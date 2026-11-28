@@ -52,7 +52,11 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
         }
         candidate = result?.first
         installed = result?.second == true
-        if (candidate == null) status = "No hay un modelo compatible con metadatos verificados en esta compilación."
+        status = when {
+            candidate == null -> "No hay un modelo compatible con metadatos verificados en esta compilación."
+            installed -> "Modelo detectado. Se comprobará la memoria y la integridad antes de generar."
+            else -> "Puedes descargarlo cuando tengas suficiente espacio."
+        }
     }
 
     val model = candidate
@@ -71,7 +75,7 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
                 text = { Text("Se descargarán aproximadamente $sizeMb MB. La instalación necesita espacio temporal adicional. Después podrás consultar sin conexión cuando haya memoria suficiente.") },
                 confirmButton = { TextButton(enabled = !tutorBusy, onClick = {
                     confirmDownload = false
-                    if (downloading) return@OutlinedButton
+                    if (downloading) return@TextButton
                     downloading = true
                     job = scope.launch {
                         try {
