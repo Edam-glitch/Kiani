@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PetScene } from './scene/PetScene'
+import { KianiRoomDecor, type Room } from './KianiRoomDecor'
 import { THEME_BY_ID } from './data/themes'
 import { getMood, type CareAction, type GrowthStageId, type PetNeeds, type ThemeId } from './game/types'
 
 type HostState = {
+  room: Room
+  food: string | null
   needs: PetNeeds
   action: CareAction | null
   nonce: number
@@ -14,6 +17,7 @@ type HostState = {
   reducedMotion: boolean
 }
 const initial: HostState = {
+  room: 'home', food: null,
   needs: { hunger: 80, joy: 80, hygiene: 80, energy: 80, health: 80 },
   action: null, nonce: 0, stage: 'seedling', theme: 'sakura',
   active: true, reducedMotion: false,
@@ -23,6 +27,8 @@ declare global {
 }
 function Host() {
   const [state, setState] = useState(initial)
+  const [available, setAvailable] = useState<string[]>([])
+  useEffect(() => { fetch('./models/catalog.json').then(r => r.ok ? r.json() : []).then(v => { if (Array.isArray(v)) setAvailable(v.filter(x => typeof x === 'string')) }).catch(() => {}) }, [])
   const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
     window.kianiPetUpdate = setState
@@ -35,6 +41,7 @@ function Host() {
     }
   }, [])
   return <PetScene
+    roomDecor={available.length ? <KianiRoomDecor room={state.room} available={available} food={state.food}/> : undefined}
     theme={THEME_BY_ID[state.theme]}
     mood={getMood(state.needs)}
     lastAction={state.action}
