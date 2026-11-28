@@ -93,6 +93,10 @@ func _ready() -> void:
 	boost.text = "Acelerador de crecimiento · %d Koins" % Rules.BOOST_COST_KOINS
 	boost.disabled = true # Enabled only after host transaction integration.
 	column.add_child(boost)
+	var water_boost = Button.new()
+	water_boost.text = "Reserva de agua +8 · %d Koins" % Rules.WATER_BOOST_COST_KOINS
+	water_boost.disabled = true
+	column.add_child(water_boost)
 	var note = Label.new()
 	note.text = "Acelerador opcional: +1 etapa en un cultivo regado. Compra aún no habilitada."
 	note.add_theme_font_size_override("font_size", 14)
