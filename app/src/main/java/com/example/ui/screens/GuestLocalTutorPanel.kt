@@ -4,19 +4,38 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.data.ai.LocalTutorAnswers
+import com.example.BuildConfig
+import com.example.data.ai.GuestTutorRouter
+import com.example.data.ai.LocalAiInstallSection
+import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.GuestProgress
 import com.example.data.security.PrivacySanitizer
 import com.example.ui.components.LearningRichText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Local educational answers only; no account, Firebase, model downloads or remote fallback. */
+/** Local educational answers only. Optional model installation requires a separate user action. */
 @Composable
 internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val experimental = remember(context) {
+        if (BuildConfig.DEBUG) createExperimentalLocalTutor(context, remoteConfigured = false) else null
+    }
+    val router = remember(experimental) { GuestTutorRouter(experimental) }
+    val currentChange by rememberUpdatedState(onChange)
     var input by remember { mutableStateOf("") }
     val turns = progress.tutorHistory
     var confirmClear by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(turns) {
         if (turns.lastOrNull()?.question == PrivacySanitizer.redactPersonalData(input)) input = ""
     }
@@ -24,20 +43,48 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
         Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
         Text("Consulta conceptos y operaciones sin conexión. Las últimas 12 consultas se guardan únicamente en este celular.",
             style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(value = input, onValueChange = { input = it.take(220) },
-            label = { Text("¿Qué quieres aprender?") }, modifier = Modifier.fillMaxWidth().testTag("guest_tutor_input"),
-            maxLines = 3)
-        Button(onClick = {
-            val question = PrivacySanitizer.redactPersonalData(input)
-            if (question.isNotBlank()) {
-                val answer = LocalTutorAnswers.answer(question)
-                    ?: "Todavía no tengo una respuesta local para esa consulta. Prueba un concepto concreto o busca en la biblioteca. No se enviará a internet."
-                onChange { it.recordTutor(question, answer) }
+        if (experimental != null) {
+            if ((progress.student.age ?: 0) >= 18) {
+                Text("Modelo generativo experimental · solo pruebas privadas de adultos.", style = MaterialTheme.typography.bodySmall)
+                LocalAiInstallSection(tutorBusy = busy)
+            } else {
+                Text("La IA generativa experimental está reservada a pruebas privadas de adultos. Puedes seguir usando el tutor educativo local.", style = MaterialTheme.typography.bodySmall)
             }
-        }, enabled = input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
-            Text("Consultar")
         }
-        if (turns.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text("Borrar historial") }
+        OutlinedTextField(value = input, onValueChange = { input = it.take(220) },
+            enabled = !busy, label = { Text("¿Qué quieres aprender?") },
+            modifier = Modifier.fillMaxWidth().testTag("guest_tutor_input"), maxLines = 3)
+        Button(onClick = {
+            if (!busy) {
+                val question = PrivacySanitizer.redactPersonalData(input)
+                if (question.isNotBlank()) {
+                    busy = true
+                    error = null
+                    val age = progress.student.age
+                    val history = turns
+                    job = scope.launch {
+                        try {
+                            val answer = withContext(Dispatchers.Default) { router.answer(age, history, question) }
+                            currentChange { it.recordTutor(question, answer) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            error = "No se pudo completar la consulta local. Puedes reintentar; no se enviará a internet."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            }
+        }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
+            Text(if (busy) "Preparando respuesta…" else "Consultar")
+        }
+        if (busy) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { job?.cancel() }) { Text("Cancelar consulta") }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (turns.isNotEmpty()) TextButton(enabled = !busy, onClick = { confirmClear = true }) { Text("Borrar historial") }
         turns.asReversed().forEach { (question, answer) ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -50,6 +97,6 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false },
         title = { Text("¿Borrar el historial del tutor?") },
         text = { Text("Se eliminarán las consultas guardadas en este dispositivo.") },
-        confirmButton = { TextButton(onClick = { confirmClear = false; onChange { it.copy(tutorHistory = emptyList()) } }) { Text("Borrar") } },
+        confirmButton = { TextButton(onClick = { confirmClear = false; currentChange { it.copy(tutorHistory = emptyList()) } }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } })
 }
