@@ -20,6 +20,12 @@ val privateLegacyAi = providers.environmentVariable("KIANI_PRIVATE_LEGACY_AI").o
 val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() == "true"
 
 android {
+  if (providers.gradleProperty("kianiLocalAi").orNull == "true") {
+    sourceSets.getByName("debug").java.srcDir("src/localAiEnabled/java")
+    sourceSets.getByName("release").java.srcDir("src/localAiDisabled/java")
+  } else {
+    sourceSets.getByName("main").java.srcDir("src/localAiDisabled/java")
+  }
   if (arcade3d) {
     sourceSets.getByName("debug").apply {
       java.srcDir("src/arcade3d/java")
