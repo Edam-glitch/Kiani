@@ -108,6 +108,92 @@ internal object MochiEmoteMotion {
                 smile=hold,blink=.94f*hold,mouth=.76f*hold,
                 squash=.15f*(1f-chuckle)*hold)
         }
+        // Individual emote acting, using eased anticipation and a neutral finish.
+        if (i in listOf(1,2,3,8,10,12,13,14,15,17,19,20,21,22,23,24,25,29)) {
+            val gate=ease01(t/.19f)*(1f-ease01((t-.78f)/.22f))
+            val longGate=ease01(t/.28f)*(1f-ease01((t-.76f)/.24f))
+            val wave=sin(t*6*PI).toFloat()
+            val pulse=kotlin.math.abs(sin(t*5*PI).toFloat())
+            return when(i) {
+                1 -> EmotePose(smile=gate,blink=.22f*gate,
+                    squash=.07f*(1f-pulse)*gate,lean=2f*wave*gate)
+                2 -> EmotePose(tongue=gate,mouth=.28f*gate,
+                    lean=-4f*gate,eyeWide=.16f*gate,leftArm=.12f*gate)
+                3 -> EmotePose(heart=gate,smile=gate,leftArm=.58f*gate,
+                    arm=.58f*gate,lift=1.5f*pulse*gate)
+                8 -> {
+                    // Legendary transformation builds suspense, then releases on a burst.
+                    val charge=ease01((t-.09f)/.35f)*(1f-ease01((t-.68f)/.30f))
+                    val burst=ease01((t-.52f)/.10f)*(1f-ease01((t-.76f)/.18f))
+                    EmotePose(stretch=.32f*charge,squash=.20f*(1f-burst)*charge,
+                        lift=7f*burst,arm=.75f*burst,leftArm=.75f*burst,
+                        eyeWide=.65f*charge,mouth=.65f*burst)
+                }
+                10 -> EmotePose(heart=gate,smile=.9f*gate,blink=.45f*gate,
+                    leftArm=.9f*gate,arm=.9f*gate,squash=.18f*gate,
+                    blush=.6f*gate)
+                12 -> {
+                    // Startle recoil peaks early, eyes wide then gradual relaxation.
+                    val startled=ease01(t/.09f)*(1f-ease01((t-.35f)/.53f))
+                    EmotePose(lift=3.6f*startled,stretch=.24f*startled,
+                        eyeWide=startled,mouth=.85f*startled,
+                        arm=.22f*startled,leftArm=.22f*startled)
+                }
+                13 -> EmotePose(blush=.85f*longGate,blink=.5f*longGate,
+                    lean=8f*longGate,leftArm=.35f*longGate,
+                    shift=-2f*longGate)
+                14 -> EmotePose(wink=gate,smile=.55f*gate,
+                    lean=-3f*gate,arm=.25f*gate)
+                15 -> EmotePose(smile=.75f*gate,
+                    arm=(.35f+.48f*pulse)*gate,
+                    leftArm=(.35f+.48f*pulse)*gate,
+                    lift=.75f*pulse*gate)
+                17 -> {
+                    // Actual rotation, not a large sideways tilt.
+                    val angle=360f*ease01((t-.18f)/.60f)
+                    val crouch=ease01(t/.16f)*(1f-ease01((t-.70f)/.2f))
+                    EmotePose(spin=angle,squash=.18f*crouch,
+                        arm=.45f*gate,leftArm=.45f*gate,
+                        lift=2f*pulse*gate,smile=.5f*gate)
+                }
+                19 -> EmotePose(blink=.92f*longGate,
+                    squash=.28f*longGate,lean=5f*longGate,
+                    leftArm=.12f*longGate)
+                20 -> {
+                    val yawn=ease01((t-.15f)/.22f)*(1f-ease01((t-.68f)/.22f))
+                    EmotePose(blink=.9f*yawn,mouth=.95f*yawn,
+                        stretch=.22f*yawn,leftArm=.18f*yawn)
+                }
+                21 -> EmotePose(arm=.88f*gate,leftArm=.88f*gate,
+                    smile=gate,lift=5f*pulse*gate,eyeWide=.25f*gate)
+                22 -> {
+                    val cheer=ease01(t/.15f)*(1f-ease01((t-.82f)/.18f))
+                    EmotePose(arm=.95f*cheer,leftArm=.95f*cheer,
+                        lift=4f*pulse*cheer,smile=cheer,mouth=.52f*cheer)
+                }
+                23 -> {
+                    val focus=ease01(t/.28f)*(1f-ease01((t-.8f)/.2f))
+                    EmotePose(blink=.35f*focus,lean=6f*focus,
+                        leftArm=.25f*focus,arm=.12f*focus,
+                        squash=.11f*focus)
+                }
+                24 -> EmotePose(blink=.95f*longGate,smile=.28f*longGate,
+                    squash=.18f*longGate,
+                    leftArm=.30f*longGate,arm=.30f*longGate)
+                25 -> {
+                    val pulseMoon=kotlin.math.abs(sin(t*3*PI).toFloat())
+                    EmotePose(lift=(3f+3f*pulseMoon)*gate,
+                        shift=4f*sin(t*2*PI).toFloat()*gate,
+                        lean=-9f*sin(t*2*PI).toFloat()*gate,
+                        arm=.4f*gate,leftArm=.4f*gate,smile=.7f*gate)
+                }
+                29 -> EmotePose(lift=5f*pulse*gate,
+                    stretch=.2f*gate,arm=.92f*gate,leftArm=.92f*gate,
+                    spin=360f*ease01((t-.24f)/.55f),
+                    smile=gate,eyeWide=.28f*gate)
+                else -> EmotePose()
+            }
+        }
         // Action-specific choreography tracks. All channels return to rest at t=1.
         // A fast eased gate prepares and settles each step while preserving the rhythm.
         if (i in listOf(5, 6, 26, 27, 28)) {
