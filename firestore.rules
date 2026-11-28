@@ -45,9 +45,9 @@ service cloud.firestore {
     function isValidStudentProfile(data, userId) {
       return data.userId == userId &&
              data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 40 &&
-             data.age is int && data.age >= 10 && data.age <= 25 &&
+             data.age is int && data.age >= 10 && data.age <= 120 &&
              data.gender in ['femenino', 'masculino', 'no_binario', 'prefiero_no_responder'] &&
-             data.grade in ['decimo', 'undecimo'] &&
+             data.grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
              data.onboardingCompleted is bool &&
              data.testCompleted is bool &&
              (!('primaryApproach' in data) || (data.primaryApproach is string && data.primaryApproach.size() <= 40)) &&

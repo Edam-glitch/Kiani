@@ -42,6 +42,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.ui.components.PetAvatarView
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,29 +64,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.EducationLevels
 import com.example.ui.components.triggerOptionalHaptic
 
 @Composable
 fun OnboardingScreen(
     hapticsEnabled: Boolean,
-    onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit
+    onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
+    submitting: Boolean = false,
+    saveError: String? = null
 ) {
     val context = LocalContext.current
-    var step by remember { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
-    var nickname by remember { mutableStateOf("") }
-    var age by remember { mutableIntStateOf(16) }
-    var gender by remember { mutableStateOf("prefiero_no_responder") }
-    var grade by remember { mutableStateOf("decimo") }
-    var submitting by remember { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
+    var nickname by rememberSaveable { mutableStateOf("") }
+    var ageText by rememberSaveable { mutableStateOf("") }
+    var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
+    var grade by rememberSaveable { mutableStateOf("") }
 
     val totalSteps = 5
-    val progress = (step + 1).toFloat() / totalSteps.toFloat()
+    val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding(),
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -95,6 +107,7 @@ fun OnboardingScreen(
                 if (step > 0) {
                     IconButton(
                         onClick = { step -= 1 },
+                        enabled = !submitting,
                         modifier = Modifier.testTag("onboarding_back_button")
                     ) {
                         Icon(
@@ -146,11 +159,8 @@ fun OnboardingScreen(
                         onNicknameChange = { nickname = it.take(36) }
                     )
                     2 -> AgeStep(
-                        selectedAge = age,
-                        onSelectAge = {
-                            age = it
-                            triggerOptionalHaptic(context, hapticsEnabled, 18L)
-                        }
+                        ageText = ageText,
+                        onAgeChange = { ageText = it.filter(Char::isDigit).take(3) }
                     )
                     3 -> GenderStep(
                         selectedGender = gender,
@@ -173,17 +183,21 @@ fun OnboardingScreen(
 
             val canProceed = when (step) {
                 1 -> nickname.trim().length >= 2
+                2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
+                4 -> grade in EducationLevels.labels
                 else -> true
             }
 
+            if (saveError != null) {
+                Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
+            }
             Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
                         step += 1
                     } else if (!submitting) {
-                        submitting = true
-                        onComplete(nickname.trim(), age, gender, grade)
+                        ageText.toIntOrNull()?.let { onComplete(nickname.trim(), it, gender, grade) }
                     }
                 },
                 enabled = canProceed && !submitting,
@@ -195,6 +209,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = when {
+                        submitting -> "Guardando tu perfil…"
                         step == 0 -> "¡Empezar!"
                         step == totalSteps - 1 -> "Ir a mi test de aprendizaje"
                         else -> "Continuar"
@@ -215,18 +230,11 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingIntroStep() {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_pet_egg),
-            contentDescription = stringResource(R.string.a11y_pet_avatar),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(170.dp)
-                .clip(RoundedCornerShape(36.dp))
-        )
+        PetAvatarView(pet = null, size = 170.dp)
         Spacer(modifier = Modifier.height(24.dp))
         Surface(
             shape = CircleShape,
@@ -252,13 +260,13 @@ private fun OnboardingIntroStep() {
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Vamos a descubrir cómo aprende tu mente",
+            text = "Construyamos tu ruta de aprendizaje",
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Primero haremos 4 preguntas rápidas y luego un test interactivo con retos divertidos para personalizar tus clases, tu Tutor IA y el nacimiento de tu mascota virtual.",
+            text = "Completa tu perfil y prueba algunos retos. Tus respuestas nos ayudarán a elegir estrategias de estudio que iremos ajustando con la práctica.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -272,7 +280,7 @@ private fun NicknameStep(
     onNicknameChange: (String) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -281,7 +289,7 @@ private fun NicknameStep(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Puedes usar tu nombre o tu apodo favorito. Por tu privacidad no te pedimos apellidos ni datos personales.",
+            text = "Usa un apodo. Evita escribir tu nombre completo, correo o número de documento.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -301,47 +309,27 @@ private fun NicknameStep(
 }
 
 @Composable
-private fun AgeStep(
-    selectedAge: Int,
-    onSelectAge: (Int) -> Unit
-) {
-    val ages = listOf(14, 15, 16, 17, 18, 19)
+private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
+    val valid = ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "¿Cuántos años tienes?",
-            style = MaterialTheme.typography.displaySmall
+        Text("¿Cuántos años tienes?", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(12.dp))
+        Text("Tu edad nos ayuda a ajustar los ejemplos. No necesitamos tu fecha de nacimiento.", style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(
+            value = ageText,
+            onValueChange = onAgeChange,
+            label = { Text("Edad en años") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            isError = ageText.isNotEmpty() && !valid,
+            supportingText = { Text("De ${EducationLevels.MIN_AGE} a ${EducationLevels.MAX_AGE} años") },
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding_age_input")
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "Esto nos ayuda a adaptar los ejemplos y retos a tu etapa escolar.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ages.chunked(3).forEach { rowAges ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    rowAges.forEach { ageOption ->
-                        val selected = selectedAge == ageOption
-                        SelectableBigCard(
-                            title = if (ageOption == 19) "19+" else "$ageOption años",
-                            subtitle = null,
-                            selected = selected,
-                            onClick = { onSelectAge(ageOption) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("age_option_$ageOption")
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -357,7 +345,7 @@ private fun GenderStep(
         "prefiero_no_responder" to "Prefiero no responder"
     )
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -388,50 +376,19 @@ private fun GenderStep(
 }
 
 @Composable
-private fun GradeStep(
-    selectedGrade: String,
-    onSelectGrade: (String) -> Unit
-) {
+private fun GradeStep(selectedGrade: String, onSelectGrade: (String) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = Icons.Rounded.School,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(40.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "¿En qué grado estás?",
-            style = MaterialTheme.typography.displaySmall
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "Adaptaremos las explicaciones y casos prácticos al contexto de la educación media en Colombia.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+        Text("¿Cuál es tu nivel educativo?", style = MaterialTheme.typography.displaySmall)
+        Text("No necesitas estar matriculado. Puedes estudiar por tu cuenta y cambiar tu nivel más adelante.", style = MaterialTheme.typography.bodyLarge)
+        EducationLevels.labels.forEach { (key, label) ->
             SelectableBigCard(
-                title = "Décimo (10.°)",
-                subtitle = "Fundamentos de educación media, ciudadanía, trigonometría y ciencias.",
-                selected = selectedGrade == "decimo",
-                onClick = { onSelectGrade("decimo") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("grade_decimo")
-            )
-            SelectableBigCard(
-                title = "Undécimo (11.°)",
-                subtitle = "Profundización académica, lectura crítica y preparación rumbo a pruebas Saber 11.",
-                selected = selectedGrade == "undecimo",
-                onClick = { onSelectGrade("undecimo") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("grade_undecimo")
+                title = label, subtitle = null, selected = selectedGrade == key,
+                onClick = { onSelectGrade(key) },
+                modifier = Modifier.fillMaxWidth().testTag("grade_$key")
             )
         }
     }
