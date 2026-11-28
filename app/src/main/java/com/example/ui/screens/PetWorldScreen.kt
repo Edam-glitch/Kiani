@@ -113,6 +113,8 @@ import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.PetStage
 import com.example.data.model.ShopCatalog
+import com.example.data.model.MochiOriginalCosmetics
+import com.example.ui.components.MochiCosmeticPreview
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
@@ -995,6 +997,7 @@ private fun ShopFixedPreview(
         ShopCategory.SKIN -> pet.copy(equippedSkin = item.catalogId)
         ShopCategory.ROPA -> pet.copy(equippedOutfit = item.catalogId)
         ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = item.catalogId)
+        ShopCategory.DECORACION -> pet.copy(equippedDecor = item.catalogId)
         else -> pet
     }
     val owned = inventory.firstOrNull { it.catalogId == item?.catalogId && it.quantity > 0L }
@@ -1002,7 +1005,11 @@ private fun ShopFixedPreview(
     Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PetAvatarView(pet = shown, size = 100.dp, animateFloat = false)
+            val showOriginal = MochiOriginalCosmetics.supports(item?.catalogId) ||
+                (item == null && (MochiOriginalCosmetics.supports(pet.equippedAccessory) || MochiOriginalCosmetics.supports(pet.equippedDecor)))
+            if (!showOriginal || !MochiCosmeticPreview(shown, Modifier.size(112.dp).clip(RoundedCornerShape(14.dp)))) {
+                PetAvatarView(pet = shown, size = 100.dp, animateFloat = false)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item?.name ?: "Estudio de estilo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2)
                 Text(if (item == null) "Selecciona un artículo para probarlo." else if (owned != null) "En tu colección" else "${item.price} Koins · Saldo $balance", style = MaterialTheme.typography.labelMedium)
@@ -1027,6 +1034,11 @@ private fun TiendaRoomSection(
     onBuy: (ShopItem) -> Unit,
     onPreview: (ShopItem) -> Unit
 ) {
+    val context = LocalContext.current
+    val originalAvailable = remember(context) {
+        com.example.BuildConfig.DEBUG && runCatching { context.assets.open("mochi-pet/kiani-pet.html").use {} }.isSuccess
+    }
+    val visibleCatalog = ShopCatalog.items.filter { originalAvailable || it !in MochiOriginalCosmetics.newItems }
     var search by rememberSaveable { mutableStateOf("") }
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
     var onlyAffordable by rememberSaveable { mutableStateOf(false) }
@@ -1035,7 +1047,7 @@ private fun TiendaRoomSection(
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
-    val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
+    val detail = visibleCatalog.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
         val owned = !detail.consumable && inventory.any { it.catalogId == detail.catalogId && it.quantity > 0L }
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
@@ -1049,8 +1061,8 @@ private fun TiendaRoomSection(
             detailId = null; confirmId = detail.catalogId
         }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
-    val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
-    val confirmation = ShopCatalog.items.firstOrNull { it.catalogId == confirmId }
+    val wish = visibleCatalog.firstOrNull { it.catalogId == wishId }
+    val confirmation = visibleCatalog.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
         val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
         val eligible = eduCoins >= confirmation.price && (confirmation.consumable || !owned)
@@ -1106,7 +1118,7 @@ private fun TiendaRoomSection(
         }
 
 
-        val filtered = ShopCatalog.items.filter { item ->
+        val filtered = visibleCatalog.filter { item ->
             (selectedCategory == null || item.category == selectedCategory) &&
                 (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
                 (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
@@ -1233,15 +1245,21 @@ private fun HabitacionRoomSection(
     inventory: List<InventoryItem>,
     onEquip: (InventoryItem) -> Unit
 ) {
+    val context = LocalContext.current
+    val originalAvailable = remember(context) {
+        com.example.BuildConfig.DEBUG && runCatching { context.assets.open("mochi-pet/kiani-pet.html").use {} }.isSuccess
+    }
+    val visibleCatalog = ShopCatalog.items.filter { originalAvailable || it !in MochiOriginalCosmetics.newItems }
     val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
     var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
     var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
-    val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
+    val preview = visibleCatalog.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
     val previewPet = when (preview?.category) {
         ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
         ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
         ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = preview.catalogId)
+        ShopCategory.DECORACION -> pet.copy(equippedDecor = preview.catalogId)
         else -> pet
     }
     val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
@@ -1255,7 +1273,11 @@ private fun HabitacionRoomSection(
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp), contentAlignment = Alignment.Center) {
-                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
+                val showOriginal = MochiOriginalCosmetics.supports(preview?.catalogId) ||
+                    (preview == null && (MochiOriginalCosmetics.supports(pet.equippedAccessory) || MochiOriginalCosmetics.supports(pet.equippedDecor)))
+                if (!showOriginal || !MochiCosmeticPreview(previewPet, Modifier.fillMaxWidth().height(190.dp))) {
+                    PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
+                }
             }
             Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
             Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
@@ -1265,7 +1287,7 @@ private fun HabitacionRoomSection(
                 }
             }
             if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)
-            ShopCatalog.items.filter { it.category == category && !it.consumable }.forEach { item ->
+            visibleCatalog.filter { it.category == category && !it.consumable }.forEach { item ->
                 val isOwned = owned.any { it.catalogId == item.catalogId }
                 Surface(onClick = { previewId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
