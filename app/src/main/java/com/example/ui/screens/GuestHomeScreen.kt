@@ -88,7 +88,8 @@ internal fun GuestHomeScreen(
                 OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
                     modifier = Modifier.weight(1f), onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
-                        state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
+                        val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
+                        if (reviewing) rewarded else rewarded.complete(id)
                     } })
             }
         }
