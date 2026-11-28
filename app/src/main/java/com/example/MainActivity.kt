@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
@@ -103,7 +105,6 @@ import com.example.ui.screens.PetWorldScreen
 import com.example.ui.screens.ProfileRevealAndHatchScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
-import com.example.ui.screens.TutorScreen
 import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
@@ -134,7 +135,7 @@ private enum class MainTab(
     HOME(ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     LEARN(ROUTE_LEARN, R.string.nav_learn, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
     PET(ROUTE_PET, R.string.nav_pet, Icons.Rounded.Pets, Icons.Outlined.Pets),
-    TUTOR(ROUTE_TUTOR, R.string.nav_tutor, Icons.Rounded.Psychology, Icons.Outlined.Psychology),
+    PROGRESS(ROUTE_PROGRESS, R.string.nav_progress, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
@@ -302,7 +303,7 @@ private fun AuthenticatedMentiApp(
     val diagnosticState by viewModel.diagnosticState.collectAsStateWithLifecycle()
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
     val minigameState by viewModel.minigameState.collectAsStateWithLifecycle()
-    val tutorState by viewModel.tutorState.collectAsStateWithLifecycle()
+    val tutorState = remember { TutorUiState() }
     val generatingTopics by viewModel.generatingTopics.collectAsStateWithLifecycle()
     val petDialogueLoading by viewModel.petDialogueLoading.collectAsStateWithLifecycle()
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
@@ -431,8 +432,8 @@ private fun AuthenticatedMentiApp(
                 onDeleteTopic = { id -> viewModel.deleteTopic(id) },
                 onDismissEvolution = { viewModel.dismissEvolutionBanner() },
                 onPostponeSurprise = { viewModel.postponeSurpriseChallenge() },
-                onSelectTutorTopicContext = { viewModel.setTutorTopicContext(it) },
-                onSendTutorMessage = { viewModel.sendTutorMessage(it) },
+                onSelectTutorTopicContext = {},
+                onSendTutorMessage = {},
                 onBeginLessonActivities = { viewModel.beginLessonActivities() },
                 onRequestLessonHint = { viewModel.requestLessonHint() },
                 onToggleAlternativeExample = { viewModel.toggleAlternativeExample() },
@@ -553,7 +554,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_TUTOR && tab.route == ROUTE_PROGRESS)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -582,7 +583,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_TUTOR && tab.route == ROUTE_PROGRESS)
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -659,12 +660,8 @@ internal fun KianiMainShell(
                             }
 
                             composable(ROUTE_TUTOR) {
-                                TutorScreen(
-                                    data = data,
-                                    tutorState = tutorState,
-                                    onSelectTopicContext = onSelectTutorTopicContext,
-                                    onSendMessage = onSendTutorMessage
-                                )
+                                // Legacy saved destination: show progress instead of the removed tutor.
+                                ProgressScreen(data = data)
                             }
 
                             composable(ROUTE_PROGRESS) {

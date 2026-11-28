@@ -12,6 +12,8 @@ class ArcadeActivity : GodotActivity() {
         saveScope = intent.getStringExtra("save_scope")?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }.orEmpty()
         pack = when (intent.getStringExtra("game")) {
             "obby" -> "arcade/obby.pck"
+            "racing" -> "arcade/racing.pck"
+            "robot-arena" -> "arcade/robot-arena.pck"
             "city" -> "arcade/city.pck"
             "farm" -> "arcade/farm.pck"
             "tycoon" -> "arcade/tycoon.pck"

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -232,10 +234,14 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
-        // Navigate to Tutor tab
-        composeRule.onNodeWithTag("nav_tab_tutor").performClick()
+        // The V2 progress tab replaces the separate Tutor destination.
+        composeRule.onNodeWithTag("nav_tab_tutor").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_tab_progress").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
+        composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_progress").assertIsSelected()
+        composeRule.onNodeWithTag("nav_tab_profile").assertIsNotSelected()
+        composeRule.onNodeWithTag("tutor_message_input").assertDoesNotExist()
 
         // Navigate to the dedicated Mochi tab
         composeRule.onNodeWithTag("nav_tab_pet").performClick()
@@ -246,6 +252,8 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithTag("nav_tab_profile").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Perfil y accesibilidad").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_profile").assertIsSelected()
+        composeRule.onNodeWithTag("nav_tab_progress").assertIsNotSelected()
         composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
             .performScrollToNode(hasTestTag("profile_save_button"))
         composeRule.onNodeWithTag("profile_save_button").performScrollTo().assertIsDisplayed()

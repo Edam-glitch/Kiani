@@ -17,10 +17,11 @@ import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.LearningAiProvider
-import com.example.data.repository.MentiFirestoreRepository
+import com.example.data.repository.KianiProgressRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
 import com.example.domain.pedagogy.ContinuousReevaluationEngine
+import com.example.domain.pedagogy.DiagnosticSelections
 import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -56,7 +57,7 @@ private data class StreamSnapshot<T>(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
-    private val repository: MentiFirestoreRepository,
+    private val repository: KianiProgressRepository,
     private val aiRepository: LearningAiProvider,
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
@@ -135,9 +136,11 @@ class MentiViewModel(
     private val inventoryState = observeResilient("inventory", "Sincronización temporal de inventario pendiente.") {
         repository.observeInventory(currentUserId)
     }
-    private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
-        repository.observeTutorMessages(currentUserId)
-    }
+    // Retain the legacy data field for compatibility, without a Firestore listener.
+    // The standalone tutor was removed; lesson and assessment AI remain active.
+    private val tutorMessagesState = MutableStateFlow(
+        StreamSnapshot<List<TutorMessage>>(value = emptyList(), loading = false)
+    )
 
     @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<SyncState<DashboardData>> = combine(
@@ -428,13 +431,14 @@ class MentiViewModel(
         val question = state.currentQuestion ?: return
         if (state.answers.any { it.stepIndex == question.stepIndex }) return
 
+        val resolved = DiagnosticSelections.resolve(question, option) ?: return
         val record = DiagnosticAnswerRecord(
             stepIndex = question.stepIndex,
             categoryLabel = question.categoryLabel,
             questionText = question.questionText,
-            selectedOptionText = option.text,
-            approachTag = option.approachTag,
-            solvedCorrectly = option.correctForMiniTask
+            selectedOptionText = resolved.text,
+            approachTag = resolved.approachTag,
+            solvedCorrectly = resolved.correctForMiniTask
         )
         val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
         rejectedDiagnosticQuestions.clear()
@@ -488,6 +492,15 @@ class MentiViewModel(
                     )
                 }
                 try {
+                    // Persist the complete answer set before the final request. A failed
+                    // save or interrupted process can resume without losing the last response.
+                    runCatching {
+                        sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                            userId = currentUserId,
+                            answers = answers,
+                            latestInsight = _diagnosticState.value.latestInsight
+                        )
+                    }.onFailure { e -> if (e is CancellationException) throw e }
                     val analysis = aiRepository.analyzeLearningProfile(nickname, age, grade, answers)
                     val saveRes = repository.saveLearningTestResultsAndCreateEgg(analysis, currentData()?.profile)
                     if (saveRes.isFailure) {

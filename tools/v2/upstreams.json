@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "mochi-heist",
+      "repo": "benaridan/steal-an-egg-math-quest",
+      "commit": "3ac67c33efcac44fdb71f8794812e82907ea6968",
+      "status": "selected",
+      "note": "creator permission reported by owner; record exact terms and third-party asset rights before redistribution",
+      "distributionApproved": false
+    },
+    {
+      "id": "obby",
+      "repo": "KenneyNL/Starter-Kit-3D-Platformer",
+      "commit": "3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0",
+      "status": "candidate",
+      "note": "review code/assets; adapt existing touch controls and levels",
+      "distributionApproved": false
+    },
+    {
+      "id": "racing",
+      "repo": "KenneyNL/Starter-Kit-Racing",
+      "commit": "2f2e5f2646dda89cb21d4e8539bab60c6e955dc8",
+      "status": "candidate",
+      "note": "lightweight alternative to complete SuperTuxKart",
+      "distributionApproved": false
+    },
+    {
+      "id": "zombie",
+      "repo": "KenneyNL/Starter-Kit-FPS",
+      "commit": "185fd2326d74a5cf858cffc616f87cf9696f9cc0",
+      "status": "candidate",
+      "note": "FPS starter only, verify target and enemies",
+      "distributionApproved": false
+    },
+    {
+      "id": "drawing",
+      "repo": "qw486759/quick-draw-game",
+      "commit": "d02f5543e747dd76e01c9d824b5e4a61a66472a4",
+      "status": "candidate",
+      "note": "recognition and timer; verify model and data licenses",
+      "distributionApproved": false
+    },
+    {
+      "id": "supermarket",
+      "repo": "nasfadev/store-simulator-game",
+      "commit": "286e97b5305430539e2be985ebe9738e090988b9",
+      "status": "candidate",
+      "note": "verify gameplay and current mobile viability",
+      "distributionApproved": false
+    },
+    {
+      "id": "pet",
+      "repo": "Tech-aficionado/Tamagochi---Open-Source-Game",
+      "commit": "4ffa9c3de87d58d6b962a4d2fcd12c3fa5250c23",
+      "status": "candidate",
+      "note": "verify real care actions, animations and performance",
+      "distributionApproved": false
+    },
+    {
+      "id": "avatar-shop",
+      "repo": "M3-org/CharacterStudio",
+      "commit": "293182bf4a6087f4a4a7fd00e4fbdfb590029da7",
+      "status": "candidate",
+      "note": "verify asset licenses and avatar fit",
+      "distributionApproved": false
+    },
+    {
+      "id": "shop-inventory",
+      "repo": "BennyTheHeal/godot-shop-vendor-kit",
+      "commit": "97cbb04f9c9fd0ce7b684d6b22923ca3bf77a005",
+      "status": "candidate",
+      "note": "inventory and vendor logic",
+      "distributionApproved": false
+    },
+    {
+      "id": "economy-simulation",
+      "repo": "Yalton/mechflow",
+      "commit": "92352a5ecdd22fbff83b9818ec535e806f95b32a",
+      "status": "candidate",
+      "note": "offline balancing tool only",
+      "distributionApproved": false
+    },
+    {
+      "id": "economy-engine",
+      "repo": "gamespice-platform/economy",
+      "commit": "8827dca29acbaf4c4f2f3c45df27c5041ef18ec9",
+      "status": "candidate",
+      "note": "evaluate atomic reward integration with existing Firestore ledger",
+      "distributionApproved": false
+    },
+    {
+      "id": "survival",
+      "repo": "marcencar-lab/ForestWorld",
+      "commit": "d082f51fbbff5c0c1b130b54bc60327fa3fdebd7",
+      "status": "candidate",
+      "note": "verify engine version and playable scope",
+      "distributionApproved": false
+    },
+    {
+      "id": "game-discovery",
+      "repo": "gamespice-platform/app",
+      "commit": "ff4ba5f8a14fbff963c0d55476ddcfcc826afe76",
+      "status": "candidate",
+      "note": "GPL review; not approved for linking",
+      "distributionApproved": false
+    },
+    {
+      "id": "racing-complete",
+      "repo": "supertuxkart/stk-code",
+      "commit": "b2a9f223326422aa2dd4eea28319b0c5115fde03",
+      "status": "candidate",
+      "note": "GPL and asset pack review; separate from lightweight candidate",
+      "distributionApproved": false
+    },
+    {
+      "id": "craft",
+      "repo": "VoxeLibre/VoxeLibre",
+      "commit": "4492ce6ff8d856daa4567abe2ea689f4e7a39842",
+      "status": "candidate",
+      "note": "GPL/LGPL and separate Luanti runtime review",
+      "distributionApproved": false
+    }
+  ]
+}

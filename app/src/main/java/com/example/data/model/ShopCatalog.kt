@@ -13,6 +13,14 @@ object EduCoinRewards {
     const val STREAK_7_DAYS = 150L
     const val STREAK_30_DAYS = 600L
     const val STREAK_100_DAYS = 2500L
+
+    /** Total for a passed lesson, including the existing completion credit. */
+    fun passedLessonReward(grade: Double): Long {
+        if (!grade.isFinite()) return 0L
+        return kotlin.math.round(10.0 + 14.0 * grade.coerceIn(0.0, 5.0)).toLong().coerceAtLeast(COMPLETE_LESSON)
+    }
+
+    fun lessonQuizReward(grade: Double): Long = (passedLessonReward(grade) - COMPLETE_LESSON).coerceAtLeast(0L)
 }
 
 enum class ShopCategory(val key: String, val label: String) {
@@ -60,6 +68,13 @@ object ShopCatalog {
             consumable = true,
             effectSummary = "+35 Alimentación, +20 Energía"
         ),
+        // Original Kenney Food Kit models, not cosmetic placeholder variants.
+        ShopItem("fruta_manzana", "Manzana", "Fruta para alimentar a Mochi.", 6L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
+        ShopItem("fruta_fresa", "Fresa", "Una fresa fresca para la despensa.", 8L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
+        ShopItem("fruta_banano", "Banano", "Un banano para la merienda.", 7L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
         // Juguetes, Escolar, Deporte
         ShopItem(
             catalogId = "juguete_basico",
@@ -226,7 +241,7 @@ object ShopCatalog {
             consumable = false,
             effectSummary = "Nueva animación interactiva de mascota"
         )
-    )
+    ) + MochiOriginalCosmetics.newItems
 
     fun byId(catalogId: String): ShopItem? = items.firstOrNull { it.catalogId == catalogId }
 }
@@ -252,8 +267,8 @@ object DailyMissionsCatalog {
         ),
         DailyMission(
             id = "mision_tutor_o_repaso",
-            title = "Refuerza o pregunta al Tutor IA",
-            description = "Haz una consulta al Tutor IA o completa un repaso inteligente."
+            title = "Refuerza lo aprendido",
+            description = "Completa un repaso inteligente de un tema estudiado."
         )
     )
 }

@@ -15,19 +15,23 @@ internal object LocalLearningRecommendation {
 
     fun analyze(answers: List<DiagnosticAnswerRecord>): LearningProfileAnalysis {
         val valid = answers.distinctBy { it.stepIndex }
-            .filter { a -> LearningApproach.entries.any { it.key == a.approachTag } }
+            .filter { a -> DiagnosticSelections.tags(a.approachTag).all { tag -> LearningApproach.entries.any { it.key == tag } } }
         val preferences = valid.filter { it.categoryLabel == PREFERENCE }
         val tasks = valid.filter { it.categoryLabel == TASK }
-        val chosen = preferences.groupingBy { it.approachTag }.eachCount()
+        val chosen = mutableMapOf<String, Double>()
+        preferences.forEach { answer ->
+            val tags = DiagnosticSelections.tags(answer.approachTag)
+            tags.forEach { tag -> chosen[tag] = (chosen[tag] ?: 0.0) + 1.0 / tags.size }
+        }
         val successful = tasks.filter { it.solvedCorrectly }.groupingBy { it.approachTag }.eachCount()
         // A successful task can suggest a complementary activity to try,
         // but never outweigh a declared preference or penalize an error.
         val priorities = LearningApproach.entries.mapNotNull { approach ->
-            val votes = chosen[approach.key] ?: 0
+            val votes = chosen[approach.key] ?: 0.0
             val solved = successful[approach.key] ?: 0
-            if (votes == 0 && solved == 0) null
+            if (votes == 0.0 && solved == 0) null
             else approach to (votes * 20 + solved.coerceAtMost(2) * 2)
-        }.sortedWith(compareByDescending<Pair<LearningApproach, Int>> { it.second }.thenBy { it.first.key })
+        }.sortedWith(compareByDescending<Pair<LearningApproach, Double>> { it.second }.thenBy { it.first.key })
         val ranked = priorities.map { it.first }.ifEmpty { listOf(LearningApproach.OBSERVACIONAL) }
         val primary = ranked.first()
         val alternatives = ranked.drop(1).take(2)
@@ -39,7 +43,7 @@ internal object LocalLearningRecommendation {
         }
         // Scores are internal recommendation priorities, not ability or probability.
         val scores = priorities.associate { (approach, priority) ->
-            approach.key to (40L + priority).coerceAtMost(95L)
+            approach.key to (40.0 + priority).toLong().coerceAtMost(95L)
         }.ifEmpty { mapOf(primary.key to 40L) }
         val coverage = (50L + preferences.size * 3L + tasks.size * 2L).coerceAtMost(75L)
         return LearningProfileAnalysis(
