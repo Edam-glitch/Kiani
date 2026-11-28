@@ -527,3 +527,7 @@ Repositorio: `Edam-glitch/Kiani`
 
 ### Validación interna
 - CI #434 falló prueba navegación Mochi heredada línea 422; se trasladan PetWorldScreen.kt y KianiNavigationAndStateTest.kt de rama principal validada #401, no se eliminan aserciones. Revalidación pendiente.
+
+
+### CI invitado #452
+- Android #452 success, Firestore #217 success. Después se expone Baile de la cosecha en colección local de Mochi, no adquirido ni exportable a Google; nueva validación pendiente. Sin gastos.
