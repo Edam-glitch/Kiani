@@ -39,12 +39,14 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
@@ -70,7 +72,8 @@ data class AssessmentOutcome(
 
 class MentiFirestoreRepository(
     private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth = Firebase.auth,
+    private val expectedUserId: String? = null
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -79,8 +82,10 @@ class MentiFirestoreRepository(
     )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("Debes iniciar sesión con Google para continuar.")
+        check(expectedUserId == null || expectedUserId == uid) { "La sesión cambió. Vuelve a abrir tu espacio Kiani." }
+        return uid
     }
 
     private fun todayDateString(): String {
@@ -107,7 +112,8 @@ class MentiFirestoreRepository(
         val path = "users/$userId"
         emitAll(
             db.collection("users").document(userId)
-                .snapshots()
+                .snapshots(MetadataChanges.INCLUDE)
+                .filter { snap -> snap.exists() || !snap.metadata.isFromCache }
                 .map { snap ->
                     if (snap.exists()) {
                         snap.toObject(StudentProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -126,7 +132,8 @@ class MentiFirestoreRepository(
         emitAll(
             db.collection("users").document(userId)
                 .collection("pets").document("companion")
-                .snapshots()
+                .snapshots(MetadataChanges.INCLUDE)
+                .filter { snap -> snap.exists() || !snap.metadata.isFromCache }
                 .map { snap ->
                     if (snap.exists()) {
                         snap.toObject(VirtualPet::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -218,11 +225,11 @@ class MentiFirestoreRepository(
         emitAll(
             db.collection("users").document(userId)
                 .collection("tutor_messages")
-                .orderBy("createdAt", Query.Direction.ASCENDING)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(80)
                 .snapshots()
                 .map { snap ->
-                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).asReversed()
                 }
                 .catch { error ->
                     logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
@@ -1485,7 +1492,8 @@ class MentiFirestoreRepository(
         missionId: String,
         reason: String
     ) {
-        val uid = auth.currentUser?.uid ?: return
+        val uid = requireUserId()
+        if (profile.userId != uid) return
         val today = todayDateString()
         val txId = EduCoinLedgerGuard.deterministicTxId("mission_${missionId}_${today}")
         val userRef = db.collection("users").document(uid)
