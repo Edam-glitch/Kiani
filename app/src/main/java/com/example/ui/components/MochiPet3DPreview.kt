@@ -85,7 +85,7 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                     put("theme", if (action == "play" || action == "explore") "moss" else "sakura")
                     put("stage", if (pet.petStage.order >= 2) "luminary" else if (pet.petStage.order >= 1) "bloom" else "seedling")
                     put("active", true)
-                    put("reducedMotion", false)
+                    put("reducedMotion", android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
                 }.toString()
                 OriginalPetScene(payload, Modifier.weight(1f).fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -132,7 +132,7 @@ private fun makePetView(context: Context, getPayload: () -> String): WebView = W
     webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
         override fun onPageFinished(view: WebView, url: String) {
-            view.evaluateJavascript("window.kianiPetUpdate?.(" + getPayload() + ")", null)
+            view.evaluateJavascript("window.kianiPetPending = " + getPayload() + "; window.kianiPetUpdate?.(window.kianiPetPending)", null)
         }
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
             val u = request.url
@@ -172,6 +172,6 @@ private fun OriginalPetScene(payload: String, modifier: Modifier) {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     AndroidView(factory = { view }, modifier = modifier, update = {
-        it.evaluateJavascript("window.kianiPetUpdate?.(" + payload + ")",null)
+        it.evaluateJavascript("window.kianiPetPending = " + payload + "; window.kianiPetUpdate?.(window.kianiPetPending)",null)
     }, onRelease = { it.onPause(); it.stopLoading(); it.removeAllViews(); it.destroy() })
 }
