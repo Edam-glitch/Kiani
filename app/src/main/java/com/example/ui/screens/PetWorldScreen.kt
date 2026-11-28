@@ -116,6 +116,7 @@ import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
+import com.example.data.security.PrivacySanitizer
 import com.example.ui.components.MentiCard
 import com.example.ui.components.NeedMeterRow
 import com.example.ui.components.PetAvatarView
@@ -149,7 +150,8 @@ fun PetWorldScreen(
     onBuyItem: (ShopItem) -> Unit,
     onEquipItem: (InventoryItem) -> Unit,
     onLaunchMinigame: (LearningTopic) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRename: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
     val pet = data.pet ?: return
@@ -159,7 +161,7 @@ fun PetWorldScreen(
         data.evaluations.filter {
             it.evaluationType == com.example.data.model.EvaluationType.QUIZ_LECCION.key && it.createdAt != null
         }.maxByOrNull { it.createdAt?.seconds ?: Long.MIN_VALUE }?.topicTitle,
-        petDialogueLoading, onCareAction, onAskPetToTalk, onBuyItem, onEquipItem, onLaunchMinigame, onBack)
+        petDialogueLoading, onCareAction, onAskPetToTalk, onBuyItem, onEquipItem, onLaunchMinigame, onBack, onRename = onRename)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -182,6 +184,7 @@ internal fun SharedMochiWorld(
     onLaunchMinigame: (LearningTopic) -> Unit,
     onBack: () -> Unit,
     guestStorage: Boolean = false,
+    onRename: ((String) -> Unit)? = null,
     availableShopIds: Set<String>? = null,
     extraRoomContent: @Composable () -> Unit = {},
     extraWardrobeContent: @Composable () -> Unit = {}
@@ -190,6 +193,18 @@ internal fun SharedMochiWorld(
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
+    var renameOpen by rememberSaveable { mutableStateOf(false) }
+    var draftName by rememberSaveable(pet.userId) { mutableStateOf(pet.name) }
+    if (renameOpen && onRename != null) {
+        val clean = PrivacySanitizer.redactPersonalData(draftName).trim().take(30)
+        AlertDialog(onDismissRequest = { renameOpen = false }, title = { Text("Nombre de tu compañero") },
+            text = { OutlinedTextField(value = draftName, onValueChange = { draftName = it.take(30) },
+                label = { Text("Nombre") }, singleLine = true) },
+            confirmButton = { TextButton(enabled = clean.isNotBlank() && clean == draftName.trim(), onClick = {
+                onRename(clean); renameOpen = false
+            }) { Text("Guardar") } },
+            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text("Cancelar") } })
+    }
     var walletOpen by rememberSaveable { mutableStateOf(false) }
     if (walletOpen) KoinsWalletDialog(balance) { walletOpen = false }
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
@@ -339,6 +354,7 @@ internal fun SharedMochiWorld(
                         SalaJuegosRoomSection(topics = topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (onRename != null) OutlinedButton(onClick = { draftName = pet.name; renameOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Cambiar nombre") }
                         HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem)
                         MochiWardrobeGallery(pet = pet)
                         MochiAnimationPreviewLab(pet = pet, inventory = inventory)
