@@ -232,7 +232,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 try {
                     val targetCanvas = android.graphics.Canvas(bitmap)
                     targetCanvas.drawColor(android.graphics.Color.WHITE)
-                    targetCanvas.scale(factor, factor)
+                    // The renderer applies this matrix; scaling the canvas as well shrinks the saved image twice.
                     val transform = Matrix().apply { setScale(factor, factor) }
                     strokes.forEach { renderer.draw(targetCanvas, it, transform) }
                     requireNotNull(gallery).save(bitmap).getOrThrow()
