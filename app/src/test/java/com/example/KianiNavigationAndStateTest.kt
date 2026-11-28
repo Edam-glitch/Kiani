@@ -421,7 +421,7 @@ class KianiNavigationAndStateTest {
         assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
         // Switch room inside Pet World (Tienda)
-        composeRule.onNodeWithTag("pet_room_tienda").performClick()
+        composeRule.onNodeWithTag("pet_room_tienda").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         // Close Pet World -> must return directly to Learn tab!
