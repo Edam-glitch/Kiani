@@ -60,6 +60,13 @@ object ShopCatalog {
             consumable = true,
             effectSummary = "+35 Alimentación, +20 Energía"
         ),
+        // Original Kenney Food Kit models, not cosmetic placeholder variants.
+        ShopItem("fruta_manzana", "Manzana", "Fruta para alimentar a Mochi.", 6L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
+        ShopItem("fruta_fresa", "Fresa", "Una fresa fresca para la despensa.", 8L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
+        ShopItem("fruta_banano", "Banano", "Un banano para la merienda.", 7L,
+            ShopCategory.COMIDA, true, "+20 Alimentación, +14 Felicidad"),
         // Juguetes, Escolar, Deporte
         ShopItem(
             catalogId = "juguete_basico",
@@ -252,8 +259,8 @@ object DailyMissionsCatalog {
         ),
         DailyMission(
             id = "mision_tutor_o_repaso",
-            title = "Refuerza o pregunta al Tutor IA",
-            description = "Haz una consulta al Tutor IA o completa un repaso inteligente."
+            title = "Refuerza lo aprendido",
+            description = "Completa un repaso inteligente de un tema estudiado."
         )
     )
 }
