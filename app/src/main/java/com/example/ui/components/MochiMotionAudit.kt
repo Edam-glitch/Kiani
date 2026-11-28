@@ -18,21 +18,30 @@ internal data class MochiMotionAuditResult(
 )
 
 internal object MochiMotionAudit {
-    fun inspect(id: String): MochiMotionAuditResult {
-        val duration = MochiEmoteMotion.duration(id)
+    fun inspect(id: String): MochiMotionAuditResult =
+        inspectTimeline(MochiEmoteMotion.duration(id)) { MochiEmoteMotion.pose(id, it) }
+
+    fun inspectCare(action: String): MochiMotionAuditResult =
+        inspectTimeline(MochiCareMotion.duration(action)) { MochiCareMotion.pose(action, it) }
+
+    private fun inspectTimeline(duration: Int, poseAt: (Float) -> EmotePose): MochiMotionAuditResult {
         if (duration <= 0) {
             return MochiMotionAuditResult(0, listOf("Emote no encontrado"), 0f, 0f)
         }
         val count = ceil(duration / 16.667).toInt().coerceAtLeast(2)
         val warnings = linkedSetOf<String>()
-        var previous = MochiEmoteMotion.pose(id, 0f)
+        var previous = poseAt(0f)
         var maxRotate = 0f
         var maxLift = 0f
         var worstFrame: Float? = null
         var highestSeverity = 0f
         for (frame in 1..count) {
             val progress = frame.toFloat() / count
-            val pose = MochiEmoteMotion.pose(id, progress)
+            val pose = poseAt(progress)
+            val coordinates = listOf(pose.lift, pose.lean, pose.shift, pose.squash, pose.arm,
+                pose.stretch, pose.leftArm, pose.smile, pose.blink, pose.mouth, pose.eyeWide,
+                pose.heart, pose.wink, pose.tongue, pose.blush, pose.spin, pose.leftStep, pose.rightStep)
+            if (coordinates.any { !it.isFinite() }) warnings.add("Fotograma con valor no finito")
             val spinDelta = abs(pose.spin - previous.spin)
             // The final neutral-pose seam may reset 360° to 0° without a
             // visible jump. Inside the clip, a full turn in one frame is unsafe
@@ -74,8 +83,8 @@ internal object MochiMotionAudit {
             }
             previous = pose
         }
-        if (MochiEmoteMotion.pose(id, 0f) != EmotePose() ||
-            MochiEmoteMotion.pose(id, 1f) != EmotePose()) {
+        if (poseAt(0f) != EmotePose() ||
+            poseAt(1f) != EmotePose()) {
             warnings.add("No retorna a la posición neutral")
             if (worstFrame == null) worstFrame = 1f
             highestSeverity = maxOf(1f, highestSeverity)
