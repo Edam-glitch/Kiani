@@ -81,10 +81,11 @@ internal fun Arcade3DSection(profileId: String, guest: Boolean = false) {
         else emptyList()
     }
     var error by remember { mutableStateOf(false) }
-    if (packaged.isEmpty() || profileId.isBlank()) return
+    if (profileId.isBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Aventuras 3D · experimental", style = MaterialTheme.typography.titleLarge)
-        if (games.isEmpty()) Text("El modo 3D necesita más memoria disponible y el ahorro de batería desactivado. Puedes jugar en el arcade ligero.", style = MaterialTheme.typography.bodySmall)
+        if (packaged.isEmpty()) Text("Los juegos 3D no están incluidos en esta compilación. El arcade ligero sigue disponible.", style = MaterialTheme.typography.bodySmall)
+        else if (games.isEmpty()) Text("El modo 3D necesita más memoria disponible y el ahorro de batería desactivado. Puedes jugar en el arcade ligero.", style = MaterialTheme.typography.bodySmall)
         games.forEach { game ->
             OutlinedButton(onClick = { error = !Arcade3DLauncher.launch(context, game, profileId, guest) },
                 modifier = Modifier.fillMaxWidth()) { Text(game.title) }
