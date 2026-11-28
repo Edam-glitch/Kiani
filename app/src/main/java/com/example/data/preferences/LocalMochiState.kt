@@ -109,6 +109,8 @@ internal object LocalMochiActions {
             "feed_item" -> item?.category == ShopCategory.COMIDA.key
             "give_gift" -> item?.category == ShopCategory.REGALO.key
             "play_toy" -> item?.category == ShopCategory.JUGUETE.key
+            "study_school" -> itemId == null || item?.catalogId == "material_escolar"
+            "train_gym" -> itemId == null || item?.catalogId == "accesorio_deportivo"
             else -> action in freeActions && itemId == null
         }
         if (!allowed) return p
@@ -150,7 +152,7 @@ internal object LocalMochiActions {
         if (id in permanent && count != 0 || count >= 10000) return p
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
             petPurchaseCosts = p.petPurchaseCosts + (id to (p.purchaseCost(id) + item.price.toInt())),
-            happiness = if (id == "ampliacion_vivienda") 100 else p.happiness,
+            happiness = when(id) { "ampliacion_vivienda" -> 100; "ventaja_animacion_mascota" -> (p.happiness + 15).coerceAtMost(100); else -> p.happiness },
             mochi = if (id == "ampliacion_vivienda") p.mochi.copy(expanded = true) else p.mochi)
     }
 }
