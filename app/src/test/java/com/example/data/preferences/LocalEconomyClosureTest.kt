@@ -80,6 +80,21 @@ class LocalEconomyClosureTest {
         } finally { store.reset().getOrThrow() }
     }
 
+    @Test fun purchaseRejectionExplainsFailureWithoutCharging() {
+        val empty = GuestProgress()
+        val funded = funded()
+        val egg = funded.copy(mochi = funded.mochi.copy(hatched = false))
+        assertNotNull(LocalMochiActions.purchaseFailure(egg,"fruta_lulo"))
+        assertEquals(egg,LocalMochiActions.buy(egg,"fruta_lulo"))
+        assertNotNull(LocalMochiActions.purchaseFailure(empty,"skin_legendaria"))
+        assertEquals(empty,LocalMochiActions.buy(empty,"skin_legendaria"))
+        assertNotNull(LocalMochiActions.purchaseFailure(funded,"unknown"))
+        assertNull(LocalMochiActions.purchaseFailure(funded,"juguete_basico"))
+        val owned = LocalMochiActions.buy(funded,"juguete_basico")
+        assertNotNull(LocalMochiActions.purchaseFailure(owned,"juguete_basico"))
+        assertEquals(owned,LocalMochiActions.buy(owned,"juguete_basico"))
+    }
+
     @Test fun boundedHistoryAndBenefitTransitions() {
         val random = Random(271)
         var history = LocalCoinHistory(1000)
