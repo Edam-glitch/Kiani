@@ -122,6 +122,8 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val objectSession = remember(context, objects) { if (objects) QuickDrawRecognizer.Session(context) else null }
+    DisposableEffect(objectSession) { onDispose { objectSession?.close() } }
     val renderer = remember { CanvasStrokeRenderer.create() }
     val identity = remember { Matrix() }
     LaunchedEffect(round, recognizeRequest) {
@@ -149,7 +151,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 minOf(android.graphics.Color.red(p), android.graphics.Color.green(p), android.graphics.Color.blue(p)) < 220
             }
             if (objects) {
-                val guess = withContext(Dispatchers.Default) { QuickDrawRecognizer.guess(context, mask, 96, 96) }
+                val guess = withContext(Dispatchers.Default) { objectSession?.guess(mask, 96, 96) }
                 shapeFeedback = guess?.let { "Tu dibujo me recuerda a: $it. ¿Era lo que querías representar?" } ?: "No reconozco el objeto con suficiente seguridad. Puedes añadir detalles o intentar otro dibujo."
                 return@LaunchedEffect
             }
