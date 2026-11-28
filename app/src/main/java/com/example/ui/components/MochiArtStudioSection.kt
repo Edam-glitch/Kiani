@@ -4,6 +4,8 @@ import android.graphics.Matrix
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.withSave
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.ink.authoring.compose.InProgressStrokes
 import androidx.ink.brush.Brush
 import androidx.ink.brush.StockBrushes
@@ -67,6 +72,14 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         Brush.createWithColorIntArgb(StockBrushes.marker(), palette[colorIndex].toInt(),
             with(density) { (if(thick) 12.dp else 4.dp).toPx() }, 0.2f)
     }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, challenge) {
+        val observer = LifecycleEventObserver { _, event ->
+            if(challenge && event == Lifecycle.Event.ON_PAUSE) paused = true
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val renderer = remember { CanvasStrokeRenderer.create() }
     val identity = remember { Matrix() }
     LaunchedEffect(challenge, started, paused, finished, round) {
@@ -79,7 +92,7 @@ private fun ArtStudio(lastTopic: String?, challenge: Boolean, onExit: () -> Unit
         }
     }
 
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(Modifier.heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if(challenge) "Reto creativo" else "Mi taller", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
