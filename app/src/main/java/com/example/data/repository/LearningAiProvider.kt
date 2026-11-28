@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 
 /** Provider-independent pedagogical contract. Implementations must independently satisfy audience, privacy and safety requirements. */
 interface LearningAiProvider {
+    /** Discard unstarted lesson preview once an assessment begins. */
+    fun clearPreparedLesson() {}
     suspend fun generateNextDiagnosticQuestion(
         nickname: String,
         age: Long,
