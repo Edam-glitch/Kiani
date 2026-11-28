@@ -17,7 +17,7 @@ import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.LearningAiProvider
-import com.example.data.repository.MentiFirestoreRepository
+import com.example.data.repository.KianiProgressRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
 import com.example.domain.pedagogy.ContinuousReevaluationEngine
@@ -57,7 +57,7 @@ private data class StreamSnapshot<T>(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
-    private val repository: MentiFirestoreRepository,
+    private val repository: KianiProgressRepository,
     private val aiRepository: LearningAiProvider,
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
