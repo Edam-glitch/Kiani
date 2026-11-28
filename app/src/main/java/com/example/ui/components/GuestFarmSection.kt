@@ -21,7 +21,7 @@ internal fun GuestFarmSection(progress: GuestProgress, pet: VirtualPet, onChange
     var open by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var crop by rememberSaveable { mutableIntStateOf(0) }
-    var confirmation by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var confirmation by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
     var replay by remember { mutableIntStateOf(0) }
     val farm = progress.farm
     ElevatedCard(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag("guest_farm_open")) {
@@ -67,9 +67,9 @@ internal fun GuestFarmSection(progress: GuestProgress, pet: VirtualPet, onChange
                     Button(onClick = { onChange { it.copy(farm = it.farm.harvest(selected)) } }, enabled = planted != null && plot.growth >= planted.days, modifier = Modifier.weight(1f)) { Text("Cosechar") }
                 }
                 Button(onClick = { onChange { it.copy(farm = it.farm.nextDay()) } }, enabled = farm.day < 999, modifier = Modifier.fillMaxWidth()) { Text("Avanzar un día gratis") }
-                OutlinedButton(onClick = { confirmation = "growth" to farm.revision },
+                OutlinedButton(onClick = { confirmation = Triple("growth", farm.revision, selected) },
                     enabled = farm.canGrow(selected) && progress.koins >= GuestFarm.GROWTH_PRICE, modifier = Modifier.fillMaxWidth().testTag("guest_farm_growth")) { Text("Crecimiento +1 · 15 Koins") }
-                OutlinedButton(onClick = { confirmation = "water" to farm.revision },
+                OutlinedButton(onClick = { confirmation = Triple("water", farm.revision, selected) },
                     enabled = farm.water < 24 && progress.koins >= GuestFarm.WATER_PRICE, modifier = Modifier.fillMaxWidth().testTag("guest_farm_water")) { Text("Agua +8 · 10 Koins") }
                 Text("Los aceleradores son opcionales. No afectan notas ni dinero real.", style = MaterialTheme.typography.bodySmall)
                 if (farm.missionComplete) {
@@ -81,13 +81,12 @@ internal fun GuestFarmSection(progress: GuestProgress, pet: VirtualPet, onChange
             }
         }
     }
-    confirmation?.let { (kind, revision) ->
+    confirmation?.let { (kind, revision, target) ->
         AlertDialog(onDismissRequest = { confirmation = null },
             title = { Text(if (kind == "growth") "¿Acelerar el cultivo?" else "¿Recargar agua?") },
             text = { Text(if (kind == "growth") "15 Koins locales por una etapa de crecimiento en la parcela regada." else "10 Koins locales por hasta 8 unidades de agua.") },
             confirmButton = { TextButton(onClick = {
                 confirmation = null
-                val target = selected
                 onChange { if (kind == "growth") it.buyFarmGrowth(target, revision) else it.buyFarmWater(revision) }
             }) { Text("Confirmar") } },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Cancelar") } })
