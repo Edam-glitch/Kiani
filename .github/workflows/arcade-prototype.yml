@@ -5,6 +5,11 @@ on:
     paths:
       - 'tools/arcade/**'
       - '.github/workflows/arcade-prototype.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/arcade/**'
+      - '.github/workflows/arcade-prototype.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,11 +26,12 @@ jobs:
           persist-credentials: false
       - name: Fetch pinned public game and joystick sources
         run: bash tools/arcade/fetch-prototypes.sh "$RUNNER_TEMP/kiani-prototypes"
-      - name: Assemble three mobile prototypes
+      - name: Assemble four mobile prototypes
         run: |
           python3 tools/arcade/assemble-obby.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/assemble-city.py "$RUNNER_TEMP/kiani-prototypes"
           python3 tools/arcade/assemble-farm.py "$RUNNER_TEMP/kiani-prototypes"
+          python3 tools/arcade/assemble-tycoon.py "$RUNNER_TEMP/kiani-prototypes"
       - name: Verify official Godot editor release and run headless smoke test
         shell: bash
         run: |
@@ -44,7 +50,7 @@ jobs:
           chmod +x "$engine"
           "$engine" --version
           failed=0
-          for game in platformer city-builder farm; do
+          for game in platformer city-builder farm tycoon; do
             project="$RUNNER_TEMP/kiani-prototypes/$game"
             timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "$RUNNER_TEMP/$game-import.log" || { failed=1; continue; }
             timeout 60 "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee "$RUNNER_TEMP/$game-run.log" || failed=1
@@ -55,6 +61,7 @@ jobs:
           done
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_city_economy_test.gd 2>&1 | tee "$RUNNER_TEMP/city-economy-test.log" || failed=1
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/farm" --script res://scripts/kiani_farm_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/farm-rules-test.log" || failed=1
+          timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/tycoon" --script res://scripts/kiani_tycoon_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/tycoon-rules-test.log" || failed=1
           test "$failed" -eq 0
           bash tools/arcade/export-packs.sh "$engine" "$RUNNER_TEMP/kiani-prototypes" "$PWD/app/build/generated/arcade3d/assets/arcade"
       - name: Retain smoke-test logs
@@ -82,7 +89,7 @@ jobs:
           path: app/build/generated/arcade3d/assets/arcade/*.pck
           retention-days: 7
       - name: Package source only
-        run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/kiani-3d-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer city-builder farm
+        run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/kiani-3d-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer city-builder farm tycoon
       - uses: actions/upload-artifact@v4
         with:
           name: kiani-3d-source-experimental
