@@ -68,7 +68,8 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null,
+    onResetAccessibility: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -118,7 +119,7 @@ fun ProfileScreen(
 
         item {
             ProfileAccessibilityCard(accessibility, unlockedCustomThemes, onSetThemeMode, onSetHighContrast,
-                onSetFontStyle, onSetFontScale, onSetHaptics, onSetAccentTheme)
+                onSetFontStyle, onSetFontScale, onSetHaptics, onSetAccentTheme, onResetAccessibility)
         }
 
         // 2. Academic & Student Settings (Colombian passing grade + daily goal)
@@ -247,7 +248,8 @@ internal fun ProfileAccessibilityCard(
     onSetFontStyle: (FontStyleOption) -> Unit,
     onSetFontScale: (Float) -> Unit,
     onSetHaptics: (Boolean) -> Unit,
-    onSetAccentTheme: (String) -> Unit
+    onSetAccentTheme: (String) -> Unit,
+    onReset: (() -> Unit)? = null
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -361,6 +363,9 @@ internal fun ProfileAccessibilityCard(
                     onCheckedChange = onSetHaptics,
                     modifier = Modifier.testTag("haptics_switch")
                 )
+            }
+            if (onReset != null) OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth().testTag("reset_accessibility")) {
+                Text("Restablecer ajustes visuales")
             }
         }
     }
