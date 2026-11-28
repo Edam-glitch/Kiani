@@ -24,6 +24,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
     var correct by rememberSaveable(id) { mutableIntStateOf(0) }
+    var showHelp by rememberSaveable(id, stage) { mutableStateOf(false) }
     val total = lesson.questions.size
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,6 +55,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     Text("Reto ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
                     Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     NarrationControl(text = q.prompt + ". " + q.choices.joinToString(". "), label = "Escuchar reto")
+                    if (!checked) {
+                        TextButton(onClick = { showHelp = !showHelp }) { Text(if (showHelp) "Ocultar apoyo" else "Necesito una pista") }
+                        if (showHelp) {
+                            Text("Recuerda el concepto", fontWeight = FontWeight.Bold)
+                            Text(lesson.intro)
+                            Text(lesson.example, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
@@ -81,6 +90,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 else -> {
                     Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                    Text(if (correct == total) "Puedes explorar otro tema o volver a practicar." else "Te recomendamos repasar el ejemplo y volver a intentar las preguntas con calma.")
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                 }
             }
