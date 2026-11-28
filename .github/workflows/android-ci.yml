@@ -8,9 +8,11 @@ on:
       - chatgpt/correcciones-fase-1
       - chatgpt/invitado-local
       - 'integracion/**'
+      - 'reconstruccion/**'
   pull_request:
     branches:
       - main
+      - integracion/kiani-local-ai-v4
   workflow_dispatch:
 
 permissions:
@@ -149,6 +151,12 @@ jobs:
 
       - name: Fetch and verify pretrained QuickDraw model for internal art tests
         run: python3 tools/art/fetch-quickdraw.py
+
+      - name: Stage original Mochi Heist for internal V2 debug evaluation
+        if: github.ref == 'refs/heads/reconstruccion/kiani-v2' || github.head_ref == 'reconstruccion/kiani-v2'
+        run: |
+          python3 tools/v2/import_upstreams.py mochi-heist
+          python3 tools/v2/stage_heist.py
 
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
         run: gradle :app:testDebugUnitTest --stacktrace
