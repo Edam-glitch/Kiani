@@ -50,6 +50,13 @@ internal object TopicDiscovery {
     private fun normalize(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
 
+    fun interestsFromTitles(titles: List<String>): Set<Interest> {
+        val normalized = titles.take(50).map(::normalize)
+        return Interest.entries.filter { interest ->
+            normalized.any { title -> interest.terms.any { term -> title.contains(term) } }
+        }.toSet()
+    }
+
     fun suggest(age: Long, preferences: Set<Interest>, existingTitles: List<String>,
                 previousId: String? = null, random: Random = Random.Default): Topic? {
         val existing = existingTitles.map(::normalize).toSet()
