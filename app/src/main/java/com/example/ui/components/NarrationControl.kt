@@ -85,8 +85,9 @@ private class NarrationSession(private val context: Context) {
         if (ready) startPending()
         else {
             preparing = true
+            val initializationId = request
             engine = TextToSpeech(context) { status -> main.post {
-                if (!closed && preparing) initialized(status)
+                if (!closed && preparing && initializationId == request) initialized(status)
             } }
         }
     }
