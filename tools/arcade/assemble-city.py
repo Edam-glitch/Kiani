@@ -17,7 +17,7 @@ shutil.copy2(workspace / "virtual-joystick" / "LICENSE.md", notices / "virtual-j
 shutil.copy2(project / "LICENSE.md", notices / "kenney-mit.txt")
 shutil.copy2(project / "README.md", notices / "kenney-readme.md")
 shutil.copy2(workspace / "PROVENANCE.txt", notices / "PROVENANCE.txt")
-for name in ("city_controls.gd", "city_economy.gd"):
+for name in ("city_controls.gd", "city_economy.gd", "city_economy_test.gd"):
     shutil.copy2(overlays / name, project / "scripts" / ("kiani_" + name))
 
 def patch(path, old, new):
