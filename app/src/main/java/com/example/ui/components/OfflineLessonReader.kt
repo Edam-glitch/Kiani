@@ -44,21 +44,15 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
-                    if (preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")) {
-                        Text("Empieza por este ejemplo", style = MaterialTheme.typography.titleMedium)
-                        Text(lesson.example)
-                    }
-                    NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase")
-                    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("El concepto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(lesson.intro, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Un ejemplo cercano", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(lesson.example, style = MaterialTheme.typography.bodyLarge)
+                    val exampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
+                    val order = if (exampleFirst) listOf(true,false) else listOf(false,true)
+                    NarrationControl(text = (if (exampleFirst) lesson.example + "\n" + lesson.intro else lesson.intro + "\n" + lesson.example), label = "Escuchar clase")
+                    order.forEach { example ->
+                        Surface(shape = RoundedCornerShape(22.dp), color = if (example) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(if (example) "Un ejemplo cercano" else "El concepto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(if (example) lesson.example else lesson.intro, style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
                     }
                 }
