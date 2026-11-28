@@ -87,6 +87,7 @@ import com.example.data.preferences.ThemeMode
 import com.example.data.repository.GeminiAiRepository
 import com.example.data.ai.selectLearningGateway
 import com.example.data.ai.HybridLearningGateway
+import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
@@ -282,7 +283,11 @@ private fun AuthenticatedMentiApp(
                         gateway = selectLearningGateway(
                             endpoint = BuildConfig.KIANI_AI_GATEWAY_URL,
                             allowPrivateLegacy = BuildConfig.DEBUG && BuildConfig.KIANI_PRIVATE_LEGACY_AI
-                        )?.let { HybridLearningGateway(it) }
+                         )?.let { gateway ->
+                            HybridLearningGateway(gateway, experimentalTutor = createExperimentalLocalTutor(
+                                app, BuildConfig.KIANI_AI_GATEWAY_URL.isNotBlank()
+                            ))
+                        }
                     ),
                     currentUserId = currentUserId,
                     sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
