@@ -103,6 +103,24 @@ class GuestProgressStoreTest {
         assertEquals(bought, bought.buyFarmWater(wet.farm.revision))
     }
 
+    @Test fun emoteMilestonesUseDistinctValidLessonsWithoutSpendingKoins() {
+        var progress = GuestProgress()
+        assertEquals(setOf("v2_emote_01", "v2_emote_02"), progress.unlockedEmotes().map { it.id }.toSet())
+        assertFalse(progress.canPlayEmote("unknown"))
+        assertFalse(progress.canPlayEmote("farm_harvest_dance_v1"))
+        progress = progress.complete("fractions").complete("main-idea").complete("fractions").complete("fake")
+        assertFalse(progress.canPlayEmote("v2_emote_16"))
+        progress = progress.complete("ecosystem")
+        assertTrue(progress.canPlayEmote("v2_emote_16"))
+        assertFalse(progress.canPlayEmote("v2_emote_23"))
+        assertEquals(60, progress.koins)
+        progress = GuestProgress.ALLOWED_LESSONS.fold(progress) { state, id -> state.complete(id) }
+        assertTrue(progress.canPlayEmote("v2_emote_23"))
+        assertTrue(progress.canPlayEmote("v2_emote_05"))
+        assertEquals(180, progress.koins)
+        assertFalse(GuestProgress().canPlayEmote("v2_emote_05"))
+    }
+
     @Test fun repeatingOrInventingLessonDoesNotGrantMoreProgress() {
         val p = GuestProgress().complete("fractions")
         assertEquals(p, p.complete("fractions"))
