@@ -12,6 +12,11 @@ internal object KianiPerformancePolicy {
     const val THREE_GIB: Long = 3L * 1024L * 1024L * 1024L
     fun lightweight(lowRam: Boolean, totalRam: Long, powerSave: Boolean): Boolean =
         lowRam || (totalRam in 1..THREE_GIB) || powerSave
+    /** Native arcade is optional; never start it with unknown RAM or active memory pressure. */
+    fun allowNativeArcade(lowRam: Boolean, totalRam: Long, availableRam: Long, lowMemory: Boolean, powerSave: Boolean): Boolean =
+        totalRam > THREE_GIB && availableRam >= 768L * 1024L * 1024L &&
+            !lowMemory && !lightweight(lowRam, totalRam, powerSave)
+
     fun wardrobePageSize(lightweight: Boolean): Int = if (lightweight) 6 else 12
 }
 
