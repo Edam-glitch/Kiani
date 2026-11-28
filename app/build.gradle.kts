@@ -25,6 +25,8 @@ android {
     }
   }
   sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
+  // Allow random access to bundled Godot packs and read-only model mapping.
+  androidResources { noCompress += listOf("tflite", "pck") }
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
