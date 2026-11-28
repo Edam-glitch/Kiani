@@ -109,6 +109,8 @@ import com.example.ui.screens.MinigameScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PetWorldScreen
 import com.example.ui.screens.ProfileRevealAndHatchScreen
+import com.example.ui.screens.EggHatchingContent
+import com.example.data.preferences.LocalMochiState
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
 import com.example.ui.screens.TutorScreen
@@ -217,7 +219,7 @@ class MainActivity : ComponentActivity() {
                         text = { Text("Puedes conservar los datos actuales y volver a intentar más tarde, o iniciar de nuevo. Iniciar de nuevo eliminará el avance local anterior.\n" + guestError.orEmpty()) },
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = {
-                                val fresh = GuestProgress(active = true)
+                                val fresh = GuestProgress(active = true, mochi = LocalMochiState(hatched = false))
                                 if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess && guestStore.save(fresh).isSuccess) {
                                     guestReadFailed = false
                                     guest = fresh
@@ -232,6 +234,20 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            if (guest.active && !guest.mochi.hatched) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            TextButton(onClick = { updateGuest { it.copy(active = false) } }) { Text("Volver al inicio") }
+                            EggHatchingContent(studentNickname = guest.student.nickname.ifBlank { "estudiante" },
+                                hapticsEnabled = accessibility.hapticsEnabled,
+                                onFinishHatch = { name -> updateGuest { LocalMochiActions.hatch(it, name, System.currentTimeMillis()) } })
+                        }
+                    }
+                }
+                return@setContent
+            }
             if (guest.active) {
                 LaunchedEffect(Unit) { updateGuest { LocalMochiActions.welcome(it, System.currentTimeMillis()) } }
                 MentiTheme(accessibility = accessibility) {
@@ -239,7 +255,7 @@ class MainActivity : ComponentActivity() {
                         GuestHomeScreen(progress = guest, onChange = { change -> updateGuest(change) },
                             onExit = { updateGuest { it.copy(active = false) } },
                             onReset = {
-                                if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
+                                if (GuestGameStorage.reset(applicationContext).isSuccess && guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true, mochi = LocalMochiState(hatched = false)))
                                 else guestError = "No se pudo borrar todo el progreso local. Intenta de nuevo."
                             },
                             error = guestError,
