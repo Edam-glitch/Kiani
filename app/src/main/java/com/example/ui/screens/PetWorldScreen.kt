@@ -185,6 +185,7 @@ internal fun SharedMochiWorld(
     onLaunchMinigame: (LearningTopic) -> Unit,
     onBack: () -> Unit,
     guestStorage: Boolean = false,
+    localLedger: Boolean = guestStorage,
     onRename: ((String) -> Unit)? = null,
     availableShopIds: Set<String>? = null,
     extraRoomContent: @Composable () -> Unit = {},
@@ -353,7 +354,7 @@ internal fun SharedMochiWorld(
                         onSelectCategory = { selectedShopFilter = it },
                         onBuy = onBuyItem,
                         availableShopIds = availableShopIds,
-                        localHistory = guestStorage
+                        localHistory = localLedger
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Arcade3DSection(profileId = profileId, guest = guestStorage)
