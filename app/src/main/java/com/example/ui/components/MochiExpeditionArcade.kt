@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import org.json.JSONObject
+import org.json.JSONArray
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -15,8 +17,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}) {
-    var stage by rememberSaveable { mutableIntStateOf(0) }
+internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}, initial: JSONObject? = null, save: ((JSONObject) -> Unit)? = null) {
+    val restoredStage = initial?.optInt("stage",0)?.takeIf { it in MochiExpeditionRules.maps.indices } ?: 0
+    val restoredRun = remember(initial) { runCatching {
+        val data = requireNotNull(initial).getJSONArray("run")
+        require(data.length() in 2..5)
+        MochiExpeditionRules.decode(MochiExpeditionRules.maps[restoredStage],IntArray(data.length()) { data.getInt(it) })
+    }.getOrNull() }
+    var stage by rememberSaveable { mutableIntStateOf(restoredStage) }
+    var useSaved by rememberSaveable { mutableStateOf(true) }
     val map = MochiExpeditionRules.maps[stage]
     val runSaver = remember(stage) {
         Saver<MochiExpeditionRules.Run, IntArray>(
@@ -24,7 +33,7 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}) {
             restore = { MochiExpeditionRules.decode(map,it) }
         )
     }
-    var run by rememberSaveable(stage, stateSaver = runSaver) { mutableStateOf(MochiExpeditionRules.Run()) }
+    var run by rememberSaveable(stage, stateSaver = runSaver) { mutableStateOf(if (useSaved && stage == restoredStage) restoredRun ?: MochiExpeditionRules.Run() else MochiExpeditionRules.Run()) }
     var review by rememberSaveable(stage) { mutableStateOf(false) }
     var answer by rememberSaveable(stage) { mutableIntStateOf(-1) }
     val won = MochiExpeditionRules.won(map, run)
@@ -62,12 +71,13 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}) {
             }
         }
     }
+    if (save != null) TextButton(onClick = { save(JSONObject().put("stage",stage).put("run",JSONArray(MochiExpeditionRules.encode(run).toList()))) }, modifier = Modifier.fillMaxWidth()) { Text("Guardar partida") }
     when {
         won -> {
             if (stage == 2) LaunchedEffect(stage) { onVictory() }
             Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
-            if(stage < 2) Button(onClick = { stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
-            else OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1; stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
+            if(stage < 2) Button(onClick = { useSaved = false; stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
+            else OutlinedButton(onClick = { useSaved = false; run = MochiExpeditionRules.Run(); review = false; answer = -1; stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
         }
         run.lives == 0 -> {
             Text("Pausa de exploración", style = MaterialTheme.typography.titleLarge)
@@ -86,7 +96,7 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}) {
                     }, modifier = Modifier.fillMaxWidth()) { Text("Recuperar 3 vidas") }
                 }
             }
-            OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Reiniciar gratis") }
+            OutlinedButton(onClick = { useSaved = false; run = MochiExpeditionRules.Run(); review = false; answer = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Reiniciar gratis") }
         }
     }
 }
