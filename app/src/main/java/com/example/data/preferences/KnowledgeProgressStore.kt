@@ -19,11 +19,11 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
 
     fun load(): Result<KnowledgeProgress> = synchronized(lock) { runCatching { read() } }
 
-    fun record(id: String, choice: Int): Result<KnowledgeProgress> = synchronized(lock) {
+    fun record(id: String, choice: Int, variant: Int = 0, assisted: Boolean = false): Result<KnowledgeProgress> = synchronized(lock) {
         runCatching {
-            val exercise = requireNotNull(KnowledgePractice.exercise(id))
+            val exercise = requireNotNull(KnowledgeProgress.available(id).getOrNull(variant))
             require(choice in exercise.options.indices)
-            val next = read().record(id, choice)
+            val next = read().record(id, choice, variant, assisted = assisted)
             write(next)
             next
         }
@@ -48,13 +48,22 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
         }
         require(bytes.size <= MAX_BYTES)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
-        require(json.getInt("version") == 1)
+        val version = json.getInt("version")
+        require(version in 1..2)
         val values = json.getJSONObject("concepts")
         require(values.length() <= KnowledgePractice.exercises.size)
         val concepts = values.keys().asSequence().associateWith { id ->
             requireNotNull(KnowledgePractice.exercise(id))
             val e = values.getJSONObject(id)
-            KnowledgeProgress.Evidence(e.getInt("attempts"), e.getInt("correct"), e.getBoolean("lastCorrect"))
+            val successes = if (version == 2) e.getJSONArray("successfulVariants") else org.json.JSONArray()
+            require(successes.length() <= 3)
+            val variants = (0 until successes.length()).map { successes.getInt(it) }.toSet()
+            require(variants.size == successes.length() && variants.all { it in KnowledgeProgress.available(id).indices })
+            val last = if (version == 2) e.getInt("lastVariant") else -1
+            require(last == -1 || last in KnowledgeProgress.available(id).indices)
+            KnowledgeProgress.Evidence(e.getInt("attempts"), e.getInt("correct"), e.getBoolean("lastCorrect"),
+                if (version == 2) e.getInt("stage") else 0,
+                if (version == 2) e.getLong("dueDay") else 0L, last, variants)
         }
         return KnowledgeProgress(concepts)
     }
@@ -63,9 +72,11 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
         val values = JSONObject()
         progress.concepts.forEach { (id, e) ->
             requireNotNull(KnowledgePractice.exercise(id))
-            values.put(id, JSONObject().put("attempts", e.attempts).put("correct", e.correct).put("lastCorrect", e.lastCorrect))
+            values.put(id, JSONObject().put("attempts", e.attempts).put("correct", e.correct).put("lastCorrect", e.lastCorrect)
+                .put("stage", e.stage).put("dueDay", e.dueDay).put("lastVariant", e.lastVariant)
+                .put("successfulVariants", org.json.JSONArray(e.successfulVariants.sorted())))
         }
-        val bytes = JSONObject().put("version", 1).put("concepts", values).toString().toByteArray(Charsets.UTF_8)
+        val bytes = JSONObject().put("version", 2).put("concepts", values).toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_BYTES)
         val stream = file.startWrite()
         try {
