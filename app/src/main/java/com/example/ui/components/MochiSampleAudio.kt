@@ -26,37 +26,53 @@ internal object MochiSampleAudio {
         if (!started.compareAndSet(false, true)) return
         val app = context.applicationContext
         worker.execute {
+            var pendingPool: SoundPool? = null
             try {
                 val soundPool = SoundPool.Builder().setMaxStreams(3)
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+                pendingPool = soundPool
                 soundPool.setOnLoadCompleteListener { _, sampleId, status ->
                     if (status == 0) loaded.add(sampleId)
                 }
                 val dir = File(app.cacheDir, "mochi-cc0-audio-v1").apply { mkdirs() }
                 for (name in listOf("click_001", "confirmation_001", "select_001")) {
+                    // A missing or corrupt optional sample must not discard the other sounds.
+                    runCatching {
                     val bytes = app.assets.open("mochi/audio/$name.ogg.b64").bufferedReader().use {
                         Base64.decode(it.readText(), Base64.DEFAULT)
                     }
                     val file = File(dir, "$name.ogg")
                     file.writeBytes(bytes)
-                    samples[name] = soundPool.load(file.absolutePath, 1)
+                    val id = soundPool.load(file.absolutePath, 1)
+                    if (id > 0) samples[name] = id
+                    }
                 }
-                pool = soundPool
+                if (samples.isNotEmpty()) {
+                    pool = soundPool
+                    pendingPool = null // ownership transferred to the process-wide pool
+                }
             } catch (_: Exception) {
                 // The synthetic audio path remains available on devices unable to load samples.
+            } finally {
+                pendingPool?.let { abandoned ->
+                    runCatching { abandoned.setOnLoadCompleteListener(null) }
+                    runCatching { abandoned.release() }
+                    samples.clear()
+                    loaded.clear()
+                }
             }
         }
     }
 
     fun play(context: Context, event: String, volume: Float): Boolean {
-        preload(context)
         val name = when(event) {
             "room", "menu" -> "select_001"
             "tap", "drag_start" -> "click_001"
             "correct", "reward", "purchase" -> "confirmation_001"
             else -> return false
         }
+        preload(context)
         val id = samples[name] ?: return false
         if (id !in loaded) return false
         return runCatching {
