@@ -61,9 +61,19 @@ private val clips=listOf(
 )
 internal object MochiEmoteMotion {
     private fun index(id:String?)=id?.takeIf{it.startsWith("v2_emote_")}?.substringAfterLast('_')?.toIntOrNull()?.minus(1) ?: -1
-    fun duration(id:String?)=clips.getOrNull(index(id))?.duration ?: 0
+    fun duration(id:String?)=if(id=="farm_harvest_dance_v1") 2400 else clips.getOrNull(index(id))?.duration ?: 0
     /** Normalized time; exact neutral pose at both ends. */
     fun pose(id:String?,progress:Float):EmotePose {
+        if (id == "farm_harvest_dance_v1") {
+            if (!progress.isFinite() || progress <= 0f || progress >= 1f) return EmotePose()
+            val t = progress
+            val gate = (t / .12f).coerceIn(0f, 1f) * ((1f-t) / .12f).coerceIn(0f, 1f)
+            val beat = t * 6f * PI.toFloat()
+            val lift = abs(sin(beat)) * gate
+            return EmotePose(lift = 9f * lift, lean = 12f * sin(beat) * gate,
+                arm = .8f * gate, leftArm = .8f * gate, smile = gate,
+                blush = .5f * gate, spin = 20f * sin(beat) * gate)
+        }
         val i=index(id)
         val c=clips.getOrNull(i) ?: return EmotePose()
         if (!progress.isFinite()) return EmotePose()
