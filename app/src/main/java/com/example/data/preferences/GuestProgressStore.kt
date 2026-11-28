@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
+import java.security.MessageDigest
 import com.example.data.model.EducationLevels
 import com.example.data.ai.KnowledgeProgress
 import com.example.data.model.ShopCategory
@@ -79,7 +80,7 @@ internal data class GuestProgress(
         copy(diagnosticAnswers = GuestDiagnostic.submit(student, diagnosticAnswers, step, optionId))
 
     fun recordTutor(question: String, answer: String): GuestProgress {
-        val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), answer.take(GuestTutorTurn.MAX_ANSWER))
+        val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), PrivacySanitizer.redactPersonalData(answer).take(GuestTutorTurn.MAX_ANSWER))
         if (!turn.valid()) return this
         return copy(tutorHistory = (tutorHistory + turn).takeLast(GuestTutorTurn.MAX_TURNS))
     }
@@ -213,8 +214,10 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     fun load(): Result<GuestProgress> = synchronized(lock) { read() }
 
+    private fun hasSavedFile(): Boolean = file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()
+
     private fun read(): Result<GuestProgress> = runCatching {
-        if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return@runCatching GuestProgress(mochi = LocalMochiState(hatched = false))
+        if (!hasSavedFile()) return@runCatching GuestProgress(mochi = LocalMochiState(hatched = false))
         val bytes = file.openRead().use { input ->
             val buffer = ByteArray(maxBytes + 1)
             var size = 0
@@ -225,7 +228,11 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             }
             buffer.copyOf(size)
         }
-        require(bytes.size <= maxBytes)
+        decode(bytes)
+    }
+
+    private fun decode(bytes: ByteArray): GuestProgress {
+        require(bytes.size in 1..maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
         require(version in 1..12)
@@ -244,7 +251,8 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         val ownedAccessories = (0 until accessories.length()).map { accessories.getString(it) }.toSet()
         require(ownedAccessories.size == accessories.length())
         val equippedAccessory = if (version >= 4) json.getString("equippedAccessory") else ""
-        GuestProgress(json.getBoolean("active"), ids,
+        require(ids.size == completed.length())
+        return GuestProgress(json.getBoolean("active"), ids,
             json.getInt("happiness").also { require(it in 0..100) },
             json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm(), ownedAccessories, equippedAccessory,
             if (version >= 5) readStudent(json.getJSONObject("student")) else GuestStudentProfile(),
@@ -280,7 +288,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         }
     }
 
-    private fun write(progress: GuestProgress): Result<Unit> = runCatching {
+    private fun encode(progress: GuestProgress): ByteArray {
         validate(progress)
         val bytes = JSONObject().put("version", 12).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
@@ -312,7 +320,12 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             .put("petPurchaseCosts", JSONObject(progress.petPurchaseCosts))
             .put("coinHistory", progress.coinHistory?.let(::writeCoinHistory) ?: JSONObject.NULL)
             .toString().toByteArray(Charsets.UTF_8)
-        require(bytes.size <= maxBytes)
+        require(bytes.size in 1..maxBytes)
+        return bytes
+    }
+
+    private fun write(progress: GuestProgress): Result<Unit> = runCatching {
+        val bytes = encode(progress)
         val stream = file.startWrite()
         try {
             stream.write(bytes)
@@ -322,6 +335,46 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             throw e
         }
     }
+
+    /**
+     * Snapshot transport boundary: a Google profile may explicitly back up its own local state.
+     * Guest profiles cannot use it. This does not perform network calls, grant server Koins or
+     * represent a complete backup of game/art/knowledge files.
+     */
+    fun accountSnapshot(): Result<LocalAccountSnapshot> = synchronized(lock) { runCatching {
+        require(scope is LocalProfileScope.Google) { "El invitado no tiene copia en la nube." }
+        require(hasSavedFile()) { "Todavía no existe progreso local de esta cuenta." }
+        val current = read().getOrThrow()
+        val progress = current.copy(active = false, tutorHistory = current.tutorHistory.map { turn ->
+            turn.copy(answer = PrivacySanitizer.redactPersonalData(turn.answer).take(GuestTutorTurn.MAX_ANSWER))
+        })
+        val payload = encode(progress).toString(Charsets.UTF_8)
+        LocalAccountSnapshot(scope.knowledgeNamespace, payload, sha256(payload))
+    } }
+
+    /** Current content fingerprint for an explicit compare-and-replace operation. */
+    fun accountRestoreToken(): Result<String?> = synchronized(lock) { runCatching {
+        require(scope is LocalProfileScope.Google)
+        if (!hasSavedFile()) null else sha256(encode(read().getOrThrow()).toString(Charsets.UTF_8))
+    } }
+
+    /** A stale token, unreadable local file or malformed snapshot never overwrites saved progress. */
+    fun restoreAccountSnapshot(snapshot: LocalAccountSnapshot, expectedCurrentToken: String?): Result<GuestProgress> =
+        synchronized(lock) { runCatching {
+            require(scope is LocalProfileScope.Google && snapshot.ownerNamespace == scope.knowledgeNamespace)
+            require(snapshot.payload.length in 1..maxBytes && snapshot.checksum == sha256(snapshot.payload))
+            val bytes = snapshot.payload.toByteArray(Charsets.UTF_8)
+            val restored = decode(bytes).copy(active = false)
+            // Do not transfer raw unredacted legacy tutor text through restore.
+            require(restored.tutorHistory.all { it.answer == PrivacySanitizer.redactPersonalData(it.answer) })
+            val current = accountRestoreToken().getOrThrow()
+            require(current == expectedCurrentToken) { "El progreso local cambió desde la última revisión." }
+            write(restored).getOrThrow()
+            restored
+        } }
+
+    private fun sha256(payload: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     private fun validate(progress: GuestProgress) {
         require(progress.completed.all { it in GuestProgress.ALLOWED_LESSONS })
