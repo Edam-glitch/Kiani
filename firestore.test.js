@@ -635,3 +635,46 @@ test("Registration supports adult and independent learners without relaxing owne
     grade: "autodidacta", updatedAt: pastDate()
   }));
 });
+
+
+test("Local backup is Google-owner only, bounded and revisioned; does not write a ledger", async () => {
+  const firebase = require("firebase/compat/app");
+  require("firebase/compat/firestore");
+  const google = uid => testEnv.authenticatedContext(uid, {
+    firebase: { sign_in_provider: "google.com" },
+  }).firestore();
+  const alice = google(ALICE_UID);
+  const bob = google(BOB_UID);
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  const anonymous = testEnv.authenticatedContext(ALICE_UID, {
+    firebase: { sign_in_provider: "anonymous" },
+  }).firestore();
+  const ref = db => db.collection("users").doc(ALICE_UID).collection("local_backups").doc("progress");
+  const payload = (revision = 1) => ({
+    owner: ALICE_UID,
+    format: 1,
+    revision,
+    payload: firebase.firestore.Blob.fromUint8Array(new Uint8Array([123,125])),
+    checksum: "a".repeat(64),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  await assertFails(ref(unauth).get());
+  await assertFails(ref(anonymous).set(payload()));
+  await assertFails(ref(bob).set(payload()));
+  await assertFails(ref(alice).set(payload(2)));
+  await assertFails(ref(alice).set({ ...payload(), owner: BOB_UID }));
+  await assertFails(ref(alice).set({ ...payload(), checksum: "bad" }));
+  await assertFails(ref(alice).set({ ...payload(), payload: firebase.firestore.Blob.fromUint8Array(new Uint8Array(524289)) }));
+  await assertSucceeds(ref(alice).set(payload()));
+  await assertSucceeds(ref(alice).get());
+  await assertFails(ref(bob).get());
+  await assertFails(ref(alice).parent.get());
+  await assertFails(ref(alice).set(payload(1)));
+  await assertFails(ref(alice).set(payload(3)));
+  await assertFails(ref(alice).set({ ...payload(2), eduCoins: 5000 }));
+  await assertSucceeds(ref(alice).set(payload(2)));
+  const ledger = await assertSucceeds(alice.collection("users").doc(ALICE_UID).collection("transactions").get());
+  if (!ledger.empty) throw new Error("Backup must not create ledger entries");
+  await assertFails(ref(bob).delete());
+  await assertSucceeds(ref(alice).delete());
+});
