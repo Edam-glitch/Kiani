@@ -13,6 +13,10 @@ var cash: int = 120
 var day: int = 1
 var water: int = WATER_PER_DAY
 var harvested: int = 0
+var harvested_kinds: Array[int] = []
+var restored_soil: bool = false
+const REWARD_ID = "farm_harvest_dance_v1"
+const BOOST_COST_KOINS = 15
 var plots: Dictionary = {}
 
 func plant(tile: Vector2i, crop: int) -> String:
@@ -66,12 +70,39 @@ func harvest(tile: Vector2i) -> String:
 	if p.growth < info.days:
 		return "El cultivo aún está creciendo."
 	cash = mini(MAX_CASH, cash + int(info.price))
+	var old_soil: int = p.soil
 	p.soil = clampi(p.soil - int(info.nutrient) + (2 if p.crop == 3 else 0), 0, 6)
+	if p.crop == 3 and p.soil > old_soil:
+		restored_soil = true
+	if not harvested_kinds.has(p.crop):
+		harvested_kinds.append(p.crop)
 	p.crop = -1
 	p.growth = 0
 	p.wet = false
 	harvested = mini(harvested + 1, 9999)
 	return "Cosecha vendida por %d créditos simulados." % info.price
+
+func mission_complete() -> bool:
+	return harvested >= 5 and harvested_kinds.size() >= 3 and restored_soil
+
+func mission_report() -> String:
+	return "Cosechas %d/5 · Variedades %d/3 · Recuperar suelo %s" % [mini(harvested, 5), mini(harvested_kinds.size(), 3), "✓" if restored_soil else "pendiente"]
+
+func can_accelerate(tile: Vector2i) -> bool:
+	if not plots.has(tile):
+		return false
+	var p: Dictionary = plots[tile]
+	return p.crop >= 0 and p.wet and p.growth < CROPS[p.crop].days
+
+# Gameplay effect only. Production host must authorize/debit and commit a grant atomically.
+# Never connect this directly to a purchase button or accept a client balance as authority.
+func apply_authorized_growth(tile: Vector2i) -> bool:
+	if not can_accelerate(tile):
+		return false
+	var p: Dictionary = plots[tile]
+	p.growth = mini(p.growth + 1, CROPS[p.crop].days)
+	p.wet = false
+	return true
 
 func report() -> String:
 	return "Día %d · Agua %d/%d · Créditos %d · Cosechas %d/5" % [day, water, WATER_PER_DAY, cash, harvested]
@@ -81,7 +112,7 @@ func snapshot() -> Dictionary:
 	for tile in plots:
 		var p: Dictionary = plots[tile]
 		rows.append([tile.x, tile.y, p.crop, p.growth, p.wet, p.soil])
-	return {"version": 1, "cash": cash, "day": day, "water": water, "harvested": harvested, "plots": rows}
+	return {"version": 1, "cash": cash, "day": day, "water": water, "harvested": harvested, "harvested_kinds": harvested_kinds.duplicate(), "restored_soil": restored_soil, "plots": rows}
 
 static func integer(value, lower: int, upper: int) -> bool:
 	return (value is int or value is float) and value == floor(value) and value >= lower and value <= upper
@@ -90,6 +121,17 @@ func restore(data) -> bool:
 	if not data is Dictionary or data.get("version") != 1:
 		return false
 	if not integer(data.get("cash"), 0, MAX_CASH) or not integer(data.get("day"), 1, 999) or not integer(data.get("water"), 0, WATER_PER_DAY) or not integer(data.get("harvested"), 0, 9999):
+		return false
+	var kinds = data.get("harvested_kinds", [])
+	var recovered = data.get("restored_soil", false)
+	if not kinds is Array or kinds.size() > CROPS.size() or not recovered is bool:
+		return false
+	var validated_kinds: Array[int] = []
+	for id in kinds:
+		if not integer(id, 0, CROPS.size()-1) or validated_kinds.has(int(id)):
+			return false
+		validated_kinds.append(int(id))
+	if validated_kinds.size() > int(data.harvested) or (recovered and not validated_kinds.has(3)):
 		return false
 	var rows = data.get("plots")
 	if not rows is Array or rows.size() > LIMIT:
@@ -111,5 +153,7 @@ func restore(data) -> bool:
 	day = int(data.day)
 	water = int(data.water)
 	harvested = int(data.harvested)
+	harvested_kinds = validated_kinds
+	restored_soil = recovered
 	plots = validated
 	return true
