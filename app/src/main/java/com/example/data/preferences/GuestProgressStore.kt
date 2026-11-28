@@ -87,8 +87,16 @@ internal data class GuestProgress(
     fun reconcileAcademicRewards(evidence: KnowledgeProgress): GuestProgress =
         copy(academicRewardIds = academicRewardIds + GuestAcademicRewards.eligible(evidence))
 
-    fun earnDaily(event: Int, day: Int = LocalDailyKoins.today()): GuestProgress =
-        copy(dailyKoins = dailyKoins.earn(event, day))
+    fun earnDaily(event: Int, day: Int = LocalDailyKoins.today()): GuestProgress {
+        val id = LocalMochiActions.STREAK_PROTECTOR
+        val available = (petPurchases[id] ?: 0) - (petConsumed[id] ?: 0)
+        val protect = event in setOf(LocalDailyKoins.LESSON, LocalDailyKoins.REVIEW) &&
+            day >= dailyKoins.day && dailyKoins.lastStudyDay >= 0 && day - dailyKoins.lastStudyDay == 2 && available > 0
+        val next = dailyKoins.earn(event, day, protect)
+        if (next == dailyKoins) return this
+        return copy(dailyKoins = next, petConsumed = if (protect && next.lastStudyDay == day)
+            petConsumed + (id to ((petConsumed[id] ?: 0) + 1)) else petConsumed)
+    }
 
     // Balance is derived from unique academic evidence, daily milestones and purchases.
     val koins: Int get() = dailyKoins.total + completed.size * KOINS_PER_LESSON + academicRewardIds.sumOf { GuestAcademicRewards.values.getValue(it) } - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent - ownedAccessories.sumOf { ACCESSORIES.getValue(it).price } - sharedCosmeticCosts.values.sum() - petPurchases.entries.sumOf { (id, count) -> requireNotNull(ShopCatalog.byId(id)).price.toInt() * count }
