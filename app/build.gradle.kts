@@ -14,7 +14,16 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
   "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
 }
 
+val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() == "true"
+
 android {
+  if (arcade3d) {
+    sourceSets.getByName("debug").apply {
+      java.srcDir("src/arcade3d/java")
+      manifest.srcFile("src/arcade3d/AndroidManifest.xml")
+      assets.srcDir(layout.buildDirectory.dir("generated/arcade3d/assets"))
+    }
+  }
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
@@ -90,6 +99,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  if (arcade3d) debugImplementation("org.godotengine:godot:4.6.0.stable")
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
