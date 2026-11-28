@@ -1131,7 +1131,8 @@ class MentiFirestoreRepository(
             )
             val nextPet = transition.updatedPet
 
-            if (consumeInventoryItem != null && consumeInventoryItem.id.isNotBlank() && consumeInventoryItem.quantity > 0L) {
+            if (consumeInventoryItem != null && consumeInventoryItem.id.isNotBlank() && consumeInventoryItem.quantity > 0L &&
+                ShopCatalog.byId(consumeInventoryItem.catalogId)?.consumable == true) {
                 db.collection("users").document(uid)
                     .collection("inventory").document(consumeInventoryItem.id)
                     .update(
