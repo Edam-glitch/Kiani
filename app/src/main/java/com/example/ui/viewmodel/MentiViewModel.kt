@@ -370,14 +370,14 @@ class MentiViewModel(
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "Diagnostic question timed out", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = "La IA tardó demasiado en responder. Toca reintentar.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic question failed", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = e.localizedMessage ?: "No pudimos generar la pregunta.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
@@ -489,14 +489,14 @@ class MentiViewModel(
                     }
                 } catch (e: TimeoutCancellationException) {
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = "El análisis tardó demasiado. Intenta nuevamente.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic finalize failed", e)
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = e.localizedMessage ?: "No pudimos analizar el test.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
