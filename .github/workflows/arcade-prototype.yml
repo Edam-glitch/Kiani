@@ -1,9 +1,12 @@
 name: Kiani 3D prototype source
 on:
   push:
-    branches: [chatgpt/arcade-3d-prototipos, integracion/kiani-local-ai-v4]
+    branches: [chatgpt/arcade-3d-prototipos, integracion/kiani-local-ai-v4, integracion/kiani-invitado-paridad-v1]
     paths:
       - 'tools/arcade/**'
+      - 'app/src/arcade3d/**'
+      - 'app/src/main/java/com/example/ui/components/Arcade3DLauncher.kt'
+      - 'app/src/main/java/com/example/data/preferences/GuestGameStorage.kt'
       - 'app/src/localAiEnabled/**'
       - 'app/src/localAiDisabled/**'
       - 'app/build.gradle.kts'
