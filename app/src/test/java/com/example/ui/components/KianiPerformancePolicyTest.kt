@@ -17,4 +17,17 @@ class KianiPerformancePolicyTest {
         assertEquals(6, KianiPerformancePolicy.wardrobePageSize(true))
         assertEquals(12, KianiPerformancePolicy.wardrobePageSize(false))
     }
+
+    @Test fun nativeArcadeRequiresKnownRamAndAdequateHeadroom() {
+        val gib = 1024L * 1024L * 1024L
+        val minimumAvailable = 768L * 1024L * 1024L
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 0L, gib, false, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 2 * gib, gib, false, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 3 * gib, gib, false, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(true, 8 * gib, gib, false, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 8 * gib, minimumAvailable - 1, false, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 8 * gib, gib, true, false))
+        assertFalse(KianiPerformancePolicy.allowNativeArcade(false, 8 * gib, gib, false, true))
+        assertTrue(KianiPerformancePolicy.allowNativeArcade(false, 4 * gib, minimumAvailable, false, false))
+    }
 }
