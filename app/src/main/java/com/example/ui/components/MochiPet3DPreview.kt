@@ -8,6 +8,7 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,10 +47,16 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
     var action by remember { mutableStateOf<String?>(null) }
     var nonce by remember { mutableIntStateOf(0) }
     var foodMenu by remember { mutableStateOf(false) }
+    var room by remember { mutableStateOf("home") }
+    var foodModel by remember { mutableStateOf<String?>(null) }
     var scrubbing by remember { mutableStateOf(false) }
     var scrubProgress by remember { mutableFloatStateOf(0f) }
     fun perform(animation: String, nativeAction: String, food: InventoryItem? = null) {
         if (action != null) return
+        foodModel = if (animation == "feed") {
+            val label = food?.name.orEmpty().lowercase(java.util.Locale.ROOT)
+            when { "fresa" in label -> "strawberry"; "banano" in label || "banana" in label -> "banana"; else -> "apple" }
+        } else null
         action = animation
         nonce++
         MochiAudio.play(context, when (animation) {
@@ -65,6 +72,7 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
         if (action != null) {
             delay(3400)
             action = null
+            foodModel = null
         }
     }
     Dialog(onDismissRequest = { opened = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -84,7 +92,14 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("home" to "Casa", "bath" to "Baño", "school" to "Escuela", "park" to "Parque", "gym" to "Gimnasio", "bedroom" to "Habitación").forEach { (id,label) ->
+                        FilterChip(selected = room == id, onClick = { room = id; MochiAudio.play(context, "room") }, enabled = action == null && !scrubbing, label = { Text(label) })
+                    }
+                }
                 val payload = JSONObject().apply {
+                    put("room", room)
+                    put("food", foodModel ?: JSONObject.NULL)
                     put("needs", JSONObject().apply {
                         put("hunger", pet.food.toDouble().coerceIn(0.0,100.0))
                         put("joy", pet.happiness.toDouble().coerceIn(0.0,100.0))
@@ -94,7 +109,7 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                     })
                     put("action", action ?: JSONObject.NULL)
                     put("nonce", nonce)
-                    put("theme", if (action == "play" || action == "explore") "moss" else "sakura")
+                    put("theme", when(room) { "park" -> "moss"; "bedroom" -> "moon"; "school", "gym" -> "cyber"; else -> "sakura" })
                     put("stage", if (pet.petStage.order >= 2) "luminary" else if (pet.petStage.order >= 1) "bloom" else "seedling")
                     put("active", true)
                     put("reducedMotion", android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
@@ -132,12 +147,18 @@ fun MochiPet3DPreview(pet: VirtualPet, foods: List<InventoryItem>, onCare: (Stri
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(onClick = { foodMenu = !foodMenu }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Comer") }
-                    Button(onClick = { foodMenu = false; scrubProgress = 0f; scrubbing = true; MochiAudio.play(context, "scrub") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Baño") }
-                    Button(onClick = { perform("rest","sleep") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Dormir") }
+                    Button(onClick = { foodMenu = false; room = "bath"; scrubProgress = 0f; scrubbing = true; MochiAudio.play(context, "scrub") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Baño") }
+                    Button(onClick = { room = "bedroom"; perform("rest","sleep") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Dormir") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { perform("play","play_park") }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Jugar") }
-                    OutlinedButton(onClick = { perform("cuddle","hug") }, enabled = action == null, modifier = Modifier.weight(1f)) { Text("Abrazo") }
+                    OutlinedButton(onClick = { room = "park"; perform("play","play_park") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Jugar") }
+                    OutlinedButton(onClick = { perform("cuddle","hug") }, enabled = action == null && !scrubbing, modifier = Modifier.weight(1f)) { Text("Abrazo") }
+                }
+                if (room == "school" || room == "gym") {
+                    OutlinedButton(enabled = action == null && !scrubbing, onClick = {
+                        if (room == "school") { MochiAudio.play(context, "study"); perform("explore", "study_school") }
+                        else perform("play", "train_gym")
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (room == "school") "Estudiar juntos" else "Entrenar juntos") }
                 }
                 if (foodMenu) {
                     Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
@@ -180,15 +201,17 @@ private fun makePetView(context: Context, getPayload: () -> String): WebView = W
             val u = request.url
             val path = u.encodedPath ?: return petDenied()
             if (u.scheme != "https" || u.host != PET_HOST || u.port != -1 || u.userInfo != null || request.method != "GET") return petDenied()
-            if (path != "/kiani-pet.html" && !Regex("/assets/[a-zA-Z0-9_.-]+\\.(js|css)").matches(path)) return petDenied()
+            if (path != "/kiani-pet.html" && path != "/models/catalog.json" && !Regex("/models/[a-z]+\\.glb").matches(path) && !Regex("/assets/[a-zA-Z0-9_.-]+\\.(js|css)").matches(path)) return petDenied()
             val mime = when {
                 path.endsWith(".html") -> "text/html"
                 path.endsWith(".css") -> "text/css"
+                path.endsWith(".glb") -> "model/gltf-binary"
+                path.endsWith(".json") -> "application/json"
                 else -> "application/javascript"
             }
             return try {
                 WebResourceResponse(mime,"UTF-8",200,"OK",
-                    mapOf("Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'"),
+                    mapOf("Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"),
                     context.assets.open("mochi-pet" + path))
             } catch (_: Exception) { petDenied() }
         }
