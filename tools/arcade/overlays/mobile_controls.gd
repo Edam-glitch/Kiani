@@ -1,8 +1,8 @@
 extends CanvasLayer
 # Original Kiani integration; joystick math and multitouch jump use existing components.
 const Stick = preload("res://addons/virtual_joystick_plus/virtual_joystick_plus.gd")
-var movement: Control
-var camera_stick: Control
+var movement: Stick
+var camera_stick: Stick
 var jump_button: TouchScreenButton
 var jump_label: Label
 
@@ -33,7 +33,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
-func _stick() -> Control:
+func _stick() -> Stick:
 	var stick = Stick.new()
 	add_child(stick)
 	stick.scale_factor = 0.62
