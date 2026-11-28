@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,7 +22,7 @@ import androidx.compose.ui.window.Dialog
 
 @Composable
 internal fun MochiArcadeSection(lessons: Long, level: Long) {
-    var game by remember { mutableStateOf<MochiArcade.Game?>(null) }
+    var game by rememberSaveable { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
@@ -72,11 +73,12 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
 
 @Composable
 private fun MemoryArcade() {
-    var round by remember { mutableIntStateOf(0) }
-    val deck = remember(round) { MochiArcade.deck() }
-    var first by remember(round) { mutableIntStateOf(-1) }
-    var second by remember(round) { mutableIntStateOf(-1) }
-    var matched by remember(round) { mutableStateOf(emptySet<Int>()) }
+    var round by rememberSaveable { mutableIntStateOf(0) }
+    val deck = rememberSaveable(round) { MochiArcade.deck().toIntArray() }
+    var first by rememberSaveable(round) { mutableIntStateOf(-1) }
+    var second by rememberSaveable(round) { mutableIntStateOf(-1) }
+    var matchedMask by rememberSaveable(round) { mutableIntStateOf(0) }
+    val matched = deck.indices.filter { matchedMask and (1 shl it) != 0 }.toSet()
     val symbols = listOf("🍎", "🌙", "⭐", "🌻", "🐾", "🎈")
     val names = listOf("Manzana", "Luna", "Estrella", "Girasol", "Huella", "Globo")
     Text("${matched.size / 2} de 6 parejas", style = MaterialTheme.typography.titleMedium)
@@ -93,7 +95,7 @@ private fun MemoryArcade() {
                         else {
                             second = index
                             if (deck[first] == deck[second]) {
-                                matched = matched + first + second
+                                matchedMask = matchedMask or (1 shl first) or (1 shl second)
                                 first = -1
                                 second = -1
                             }
@@ -122,10 +124,10 @@ private fun MemoryArcade() {
 @Composable
 private fun ReasoningArcade(game: MochiArcade.Game) {
     val challenges = remember(game) { MochiArcade.challenges(game) }
-    var index by remember(game) { mutableIntStateOf(0) }
-    var selected by remember(game, index) { mutableIntStateOf(-1) }
-    var checked by remember(game, index) { mutableStateOf(false) }
-    var correct by remember(game) { mutableIntStateOf(0) }
+    var index by rememberSaveable(game) { mutableIntStateOf(0) }
+    var selected by rememberSaveable(game, index) { mutableIntStateOf(-1) }
+    var checked by rememberSaveable(game, index) { mutableStateOf(false) }
+    var correct by rememberSaveable(game) { mutableIntStateOf(0) }
     if (index >= challenges.size) {
         Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
         Text("$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo.")
