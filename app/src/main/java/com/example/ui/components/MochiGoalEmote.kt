@@ -40,7 +40,7 @@ internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean) 
                 TextButton(onClick = { reload++ }) { Text("Reintentar") }
             } else if (goals == null) {
                 Text("Consultando tus logros…")
-            } else if (goals.containsAll(LocalArcadeAchievements.GOALS)) {
+            } else if (MochiArcade.championUnlocked(goals)) {
                 Text("Salto de campeón · desbloqueado")
                 PetAvatarView(pet = pet,size = 112.dp,animateFloat = false,
                     previewEmoteId = if (replay > 0) "v2_emote_17" else null,previewReplay = replay)
