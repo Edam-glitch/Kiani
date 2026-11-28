@@ -76,6 +76,7 @@ import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.GuestProgress
 import com.example.data.preferences.GuestProgressStore
+import com.example.data.preferences.KnowledgeProgressStore
 import com.example.ui.screens.GuestHomeScreen
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
                 initialValue = AccessibilitySettings()
             )
             val guestStore = remember { GuestProgressStore(applicationContext) }
+            val guestKnowledgeStore = remember { KnowledgeProgressStore(applicationContext, null) }
             val initialGuest = remember { guestStore.load() }
             var guest by remember { mutableStateOf(initialGuest.getOrElse { GuestProgress() }) }
             var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local." else null) }
@@ -174,7 +176,7 @@ class MainActivity : ComponentActivity() {
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = {
                                 val fresh = GuestProgress(active = true)
-                                if (guestStore.save(fresh).isSuccess) {
+                                if (guestKnowledgeStore.reset().isSuccess && guestStore.save(fresh).isSuccess) {
                                     guestReadFailed = false
                                     guest = fresh
                                     guestError = null
@@ -193,7 +195,10 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize()) {
                         GuestHomeScreen(progress = guest, onChange = { change -> saveGuest(change(guest)) },
                             onExit = { saveGuest(guest.copy(active = false)) },
-                            onReset = { saveGuest(GuestProgress(active = true)) },
+                            onReset = {
+                                if (guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
+                                else guestError = "No se pudo borrar el progreso de prácticas. Intenta de nuevo."
+                            },
                             error = guestError)
                     }
                 }
