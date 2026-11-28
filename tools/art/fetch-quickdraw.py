@@ -27,4 +27,8 @@ assert len(meta["categories"]) == len(set(meta["categories"])) == 345
 (out / "labels.txt").write_bytes(labels)
 (out / "MODEL_CARD.md").write_bytes(fetch("README.md", 30000))
 (out / "NOTICE.txt").write_text("QuickDraw 345 SE-ResNet by zarqankhn / KashifKhn, Apache-2.0; https://huggingface.co/zarqankhn/quickdraw-345-tflite/tree/" + revision + "\nTraining data: Google Quick, Draw! CC BY 4.0 https://github.com/googlecreativelab/quickdraw-dataset ; https://creativecommons.org/licenses/by/4.0/\n")
+with urllib.request.urlopen("https://www.apache.org/licenses/LICENSE-2.0.txt", timeout=30) as response:
+    license_text = response.read(20000)
+assert b"Apache License" in license_text and b"Version 2.0" in license_text
+(out / "LICENSE.txt").write_bytes(license_text)
 print("Pinned model and ordered labels verified:", len(model), "bytes")
