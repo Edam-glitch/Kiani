@@ -5,8 +5,7 @@ import android.content.Intent
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.os.SystemClock
-import java.security.MessageDigest
-import com.example.data.preferences.GuestGameStorage
+import com.example.data.preferences.LocalProfileScope
 import android.os.PowerManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,9 +53,8 @@ internal object Arcade3DLauncher {
     @Synchronized
     fun launch(context: Context, game: Arcade3DGame, profileId: String, guest: Boolean = false): Boolean {
         if (profileId.isBlank()) return false
-        val scope = MessageDigest.getInstance("SHA-256")
-            .digest((if (guest) "kiani-arcade-guest-v1:" + GuestGameStorage.PROFILE_ID else "kiani-arcade-profile-v1:" + profileId).toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        val identity = if (guest) LocalProfileScope.Guest else LocalProfileScope.Google(profileId)
+        val scope = identity.arcadeNamespace
         // A rapid double tap must not instantiate a second native engine.
         val now = SystemClock.elapsedRealtime()
         if (lastLaunchAt?.let { now - it < 900L } == true) return lastGame == game && lastScope == scope
