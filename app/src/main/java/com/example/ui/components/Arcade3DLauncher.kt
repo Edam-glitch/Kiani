@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.app.ActivityManager
 import android.content.ComponentName
+import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +18,7 @@ internal enum class Arcade3DGame(val id: String, val title: String) {
 }
 
 internal object Arcade3DLauncher {
+    private var lastLaunchAt: Long? = null
     private fun component(context: Context) =
         ComponentName(context.packageName, "com.example.arcade.ArcadeActivity")
 
@@ -29,11 +31,20 @@ internal object Arcade3DLauncher {
         }.getOrDefault(false)
     }
 
+    @Synchronized
     fun launch(context: Context, game: Arcade3DGame): Boolean {
+        // A rapid double tap must not instantiate a second native engine.
+        val now = SystemClock.elapsedRealtime()
+        if (lastLaunchAt?.let { now - it < 900L } == true) return true
         if (!available(context, game)) return false
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
         return runCatching {
+            val memory = ActivityManager.MemoryInfo()
+            manager.getMemoryInfo(memory)
+            if (memory.lowMemory) return false
             context.startActivity(Intent().setComponent(component(context))
                 .putExtra("game", game.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            lastLaunchAt = now
             true
         }.getOrDefault(false)
     }
@@ -51,6 +62,6 @@ internal fun Arcade3DSection() {
             OutlinedButton(onClick = { error = !Arcade3DLauncher.launch(context, game) },
                 modifier = Modifier.fillMaxWidth()) { Text(game.title) }
         }
-        if (error) Text("No pudimos abrir el juego. Puedes usar el arcade ligero.", color = MaterialTheme.colorScheme.error)
+        if (error) Text("No pudimos abrir el juego 3D. Intenta de nuevo o usa el arcade ligero.", color = MaterialTheme.colorScheme.error)
     }
 }
