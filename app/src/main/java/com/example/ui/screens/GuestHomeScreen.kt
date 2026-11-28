@@ -26,17 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.data.model.PetStage
-import com.example.data.model.VirtualPet
+import com.example.data.model.ShopCategory
+import com.example.data.preferences.LocalMochiActions
 import com.example.data.preferences.GuestProgress
 import com.example.data.ai.KnowledgeProgress
 import com.example.data.preferences.GuestAcademicRewards
 import com.example.data.preferences.GuestCosmetics
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.ui.components.GuestFarmSection
-import com.example.ui.components.MochiArcadeSection
-import com.example.ui.components.Arcade3DSection
-import com.example.ui.components.MochiArtStudioSection
 import com.example.data.preferences.GuestGameStorage
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
@@ -108,15 +105,35 @@ private fun GuestDestination(
     profileSettings: @Composable () -> Unit,
     onOpenLesson: (String) -> Unit
 ) {
+    if (route == ROUTE_PET) {
+        SharedMochiWorld(
+            pet = progress.mochi.toPet(progress), balance = progress.koins.toLong(),
+            level = 1L + progress.completed.size, profileId = GuestGameStorage.PROFILE_ID,
+            inventory = LocalMochiActions.inventory(progress), transactions = emptyList(), topics = emptyList(),
+            completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
+            onCareAction = { action, item -> onChange { LocalMochiActions.care(it, action, item?.catalogId, System.currentTimeMillis()) } },
+            onAskPetToTalk = { onChange { it.copy(mochi = it.mochi.copy(dialogue = "¡Aprendamos juntos! Puedes visitar la escuela o jugar conmigo.")) } },
+            onBuyItem = { item -> onChange { LocalMochiActions.buy(it, item.catalogId) } },
+            onEquipItem = { item -> onChange { state ->
+                if (LocalMochiActions.inventory(state).none { it.catalogId == item.catalogId }) state
+                else if (item.category == ShopCategory.DECORACION.key) state.copy(mochi = state.mochi.copy(decor = item.catalogId))
+                else state.equipSharedCosmetic(item.catalogId)
+            } },
+            onLaunchMinigame = {}, onBack = { navigate(ROUTE_HOME) },
+            guestStorage = true,
+            availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
+            extraRoomContent = {
+                GuestFarmSection(progress, progress.mochi.toPet(progress), onChange)
+                Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
+            },
+            extraWardrobeContent = { LegacyMochiCollection(progress, onChange) }
+        )
+        return
+    }
     var tab by rememberSaveable(route) { mutableStateOf(route) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
-    var confirmColor by remember { mutableStateOf<String?>(null) }
-    var confirmAccessory by remember { mutableStateOf<String?>(null) }
-    var rewardReplay by remember { mutableIntStateOf(0) }
-    var selectedEmote by remember { mutableStateOf<String?>(null) }
-    val pet = VirtualPet(name = "Mochi", hatched = true, stage = PetStage.BEBE.key,
-        food = progress.food.toLong(), happiness = progress.happiness.toLong(), equippedSkin = progress.equippedColor, equippedAccessory = progress.equippedAccessory, equippedOutfit = progress.equippedOutfit)
+    val pet = progress.mochi.toPet(progress)
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,16 +146,10 @@ private fun GuestDestination(
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Column(Modifier.weight(1f)) {
-            if (route == ROUTE_LEARN || route == ROUTE_PET) {
+            if (route == ROUTE_LEARN) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (route == ROUTE_LEARN) {
-                        FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Clases") })
-                        FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
-                    } else {
-                        FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi") })
-                        FilterChip(selected = tab == "arcade", onClick = { tab = "arcade" }, label = { Text("Juegos y arte") }, modifier = Modifier.testTag("guest_arcade"))
-                        FilterChip(selected = tab == "shop", onClick = { tab = "shop" }, label = { Text("Tienda") }, modifier = Modifier.testTag("guest_shop"))
-                    }
+                    FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Clases") })
+                    FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -185,81 +196,85 @@ private fun GuestDestination(
                     KnowledgeLibraryPanel(preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
                     GuestLocalTutorPanel(progress, onChange)
-                } else if (tab == "arcade") {
-                    Arcade3DSection(profileId = GuestGameStorage.PROFILE_ID, guest = true)
-                    MochiArcadeSection(lessons = progress.completed.size.toLong(), level = 1L + progress.completed.size)
-                    MochiArtStudioSection(lastTopic = null, userId = GuestGameStorage.PROFILE_ID, guest = true)
-                } else if (tab == "shop") {
-                    GuestSharedShopPanel(progress, pet, onChange)
                 } else if (tab == "profile") {
                     profileSettings()
                     GuestProfilePanel(progress, onChange)
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
-                } else {
-                    PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
-                        previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
-                        previewReplay = rewardReplay, modifier = Modifier.align(Alignment.CenterHorizontally))
-                    Text("Mis emotes · ${progress.unlockedEmotes().size}/${GuestProgress.EMOTES.size}",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Colección local. Desbloquea animaciones aprendiendo o jugando, sin gastar Koins.",
-                        style = MaterialTheme.typography.bodySmall)
-                    GuestProgress.EMOTES.forEach { reward ->
-                        val unlocked = progress.canPlayEmote(reward.id)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(reward.title, fontWeight = FontWeight.Medium)
-                                Text(reward.requirement, style = MaterialTheme.typography.bodySmall)
-                            }
-                            OutlinedButton(
-                                onClick = { selectedEmote = reward.id; rewardReplay++ },
-                                enabled = unlocked,
-                                modifier = Modifier.testTag("guest_emote_${reward.id}")
-                            ) { Text(if (unlocked) "Reproducir" else "Bloqueado") }
-                        }
-                    }
-                    Text("Felicidad ${progress.happiness}% · Comida ${progress.food}%")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { onChange { it.feed() } }, modifier = Modifier.weight(1f)) { Text("Dar fruta") }
-                        Button(onClick = { onChange { it.play() } }, modifier = Modifier.weight(1f)) { Text("Jugar juntos") }
-                    }
-                    Text("Personaliza a Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. También ganas ${GuestAcademicRewards.CONCEPT_REWARD} por concepto sin ayuda y ${GuestAcademicRewards.ROUTE_REWARD} por ruta completada, una sola vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { onChange { it.equipColor("skin_default") } },
-                        enabled = progress.equippedColor != "skin_default", modifier = Modifier.fillMaxWidth()) { Text("Color original") }
-                    GuestProgress.COLORS.forEach { (id, item) ->
-                        val owned = id in progress.ownedColors
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PetAvatarView(pet = pet.copy(equippedSkin = id), size = 48.dp, animateFloat = false)
-                            Text(item.title, modifier = Modifier.weight(1f))
-                            OutlinedButton(
-                                onClick = { if (owned) onChange { it.equipColor(id) } else confirmColor = id },
-                                enabled = if (owned) progress.equippedColor != id else progress.koins >= item.price,
-                                modifier = Modifier.testTag("guest_color_$id")
-                            ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
-                        }
-                    }
-                    Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
-                        enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
-                    GuestProgress.ACCESSORIES.filterKeys { id -> id !in GuestCosmetics.legacyAliases.values || progress.ownsAccessory(id) }.forEach { (id, item) ->
-                        val owned = progress.ownsAccessory(id)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PetAvatarView(pet = pet.copy(equippedAccessory = id), size = 48.dp, animateFloat = false)
-                            Text(item.title, modifier = Modifier.weight(1f))
-                            OutlinedButton(
-                                onClick = { if (owned) onChange { it.equipAccessory(id) } else confirmAccessory = id },
-                                enabled = if (owned) progress.equippedAccessory != id else progress.koins >= item.price,
-                                modifier = Modifier.testTag("guest_accessory_$id")
-                            ) { Text(if (progress.equippedAccessory == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
-                        }
-                    }
-                    GuestFarmSection(progress, pet, onChange)
-                    OutlinedButton(onClick = { tab = "arcade" }, modifier = Modifier.fillMaxWidth()) { Text("Abrir juegos y arte") }
                 }
                 if (route == ROUTE_PROFILE) Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
                 if (route == ROUTE_PROFILE) TextButton(onClick = { confirmReset = true }) { Text("Borrar progreso de invitado") }
             }
         }
+    }
+    if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
+        title = { Text("¿Borrar tus avances locales?") },
+        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta ninguna cuenta Google.") },
+        confirmButton = { TextButton(onClick = { confirmReset = false; onReset() }) { Text("Borrar") } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
+}
+
+/** Retain earned cosmetics from earlier offline beta; not a second pet world. */
+@Composable
+private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+    var confirmColor by remember { mutableStateOf<String?>(null) }
+    var confirmAccessory by remember { mutableStateOf<String?>(null) }
+    var rewardReplay by remember { mutableIntStateOf(0) }
+    var selectedEmote by remember { mutableStateOf<String?>(null) }
+    val pet = progress.mochi.toPet(progress)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
+            previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
+            previewReplay = rewardReplay, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("Mis emotes · ${progress.unlockedEmotes().size}/${GuestProgress.EMOTES.size}",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Colección local. Desbloquea animaciones aprendiendo o jugando, sin gastar Koins.",
+            style = MaterialTheme.typography.bodySmall)
+        GuestProgress.EMOTES.forEach { reward ->
+            val unlocked = progress.canPlayEmote(reward.id)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(reward.title, fontWeight = FontWeight.Medium)
+                    Text(reward.requirement, style = MaterialTheme.typography.bodySmall)
+                }
+                OutlinedButton(
+                    onClick = { selectedEmote = reward.id; rewardReplay++ },
+                    enabled = unlocked,
+                    modifier = Modifier.testTag("guest_emote_${reward.id}")
+                ) { Text(if (unlocked) "Reproducir" else "Bloqueado") }
+            }
+        }
+        Text("Personaliza a Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. También ganas ${GuestAcademicRewards.CONCEPT_REWARD} por concepto sin ayuda y ${GuestAcademicRewards.ROUTE_REWARD} por ruta completada, una sola vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { onChange { it.equipColor("skin_default") } },
+            enabled = progress.equippedColor != "skin_default", modifier = Modifier.fillMaxWidth()) { Text("Color original") }
+        GuestProgress.COLORS.forEach { (id, item) ->
+            val owned = id in progress.ownedColors
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PetAvatarView(pet = pet.copy(equippedSkin = id), size = 48.dp, animateFloat = false)
+                Text(item.title, modifier = Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = { if (owned) onChange { it.equipColor(id) } else confirmColor = id },
+                    enabled = if (owned) progress.equippedColor != id else progress.koins >= item.price,
+                    modifier = Modifier.testTag("guest_color_$id")
+                ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
+            }
+        }
+        Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
+            enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
+        GuestProgress.ACCESSORIES.filterKeys { id -> id !in GuestCosmetics.legacyAliases.values || progress.ownsAccessory(id) }.forEach { (id, item) ->
+            val owned = progress.ownsAccessory(id)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PetAvatarView(pet = pet.copy(equippedAccessory = id), size = 48.dp, animateFloat = false)
+                Text(item.title, modifier = Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = { if (owned) onChange { it.equipAccessory(id) } else confirmAccessory = id },
+                    enabled = if (owned) progress.equippedAccessory != id else progress.koins >= item.price,
+                    modifier = Modifier.testTag("guest_accessory_$id")
+                ) { Text(if (progress.equippedAccessory == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
+            }
+        }
+
     }
     confirmColor?.let { id ->
         val item = GuestProgress.COLORS.getValue(id)
@@ -281,9 +296,4 @@ private fun GuestDestination(
                 enabled = !progress.ownsAccessory(id) && progress.koins >= item.price) { Text("Desbloquear") } },
             dismissButton = { TextButton(onClick = { confirmAccessory = null }) { Text("Cancelar") } })
     }
-    if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
-        title = { Text("¿Borrar tus avances locales?") },
-        text = { Text("Se borrarán el perfil, diagnóstico, historial del tutor, clases, prácticas, Koins, ropa, colores y accesorios desbloqueados, granja, récords de arte, partidas 3D y estado de Mochi. No afecta ninguna cuenta Google.") },
-        confirmButton = { TextButton(onClick = { confirmReset = false; selectedEmote = null; rewardReplay = 0; onReset() }) { Text("Borrar") } },
-        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } })
 }
