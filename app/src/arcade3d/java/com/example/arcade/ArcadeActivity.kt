@@ -6,8 +6,10 @@ import org.godotengine.godot.GodotActivity
 /** Internal host only. Separate process because Godot may terminate its hosting process on exit. */
 class ArcadeActivity : GodotActivity() {
     private var pack: String? = null
+    private var saveScope = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        saveScope = intent.getStringExtra("save_scope")?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }.orEmpty()
         pack = when (intent.getStringExtra("game")) {
             "obby" -> "arcade/obby.pck"
             "city" -> "arcade/city.pck"
@@ -27,5 +29,5 @@ class ArcadeActivity : GodotActivity() {
     }
 
     override fun getCommandLine(): MutableList<String> =
-        mutableListOf("--main-pack", "res://${pack ?: "arcade/obby.pck"}", "--rendering-method", "gl_compatibility")
+        mutableListOf("--main-pack", "res://${pack ?: "arcade/obby.pck"}", "--rendering-method", "gl_compatibility", "--", "--kiani-save-scope=$saveScope")
 }
