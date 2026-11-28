@@ -14,6 +14,14 @@ import com.example.data.ai.KianiKnowledgeBase
 /** Discovery only: no grades, reward writes, account requirement or model loading. */
 @Composable
 internal fun KnowledgeLibraryPanel() {
+    var showRoutes by remember { mutableStateOf(false) }
+    if (showRoutes) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TextButton(onClick = { showRoutes = false }) { Text("Volver a biblioteca") }
+            KnowledgeRoutesPanel()
+        }
+        return
+    }
     var query by remember { mutableStateOf("") }
     var level by remember { mutableStateOf<KianiKnowledgeBase.Level?>(null) }
     var subject by remember { mutableStateOf<String?>(null) }
@@ -23,6 +31,7 @@ internal fun KnowledgeLibraryPanel() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Biblioteca de conocimientos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Consulta conceptos y ejemplos sin conexión. Contenido inicial de Kiani, pendiente de revisión docente.", style = MaterialTheme.typography.bodySmall)
+        Button(onClick = { showRoutes = true }, modifier = Modifier.fillMaxWidth().testTag("knowledge_routes")) { Text("Explorar rutas y ejercicios") }
         OutlinedTextField(value = query, onValueChange = { query = it.take(200) },
             label = { Text("Buscar concepto") }, singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("knowledge_search"))
