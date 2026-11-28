@@ -22,6 +22,7 @@ val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() =
 android {
   if (providers.gradleProperty("kianiLocalAi").orNull == "true") {
     sourceSets.getByName("debug").java.srcDir("src/localAiEnabled/java")
+    sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/local-ai/assets").get().asFile)
     sourceSets.getByName("release").java.srcDir("src/localAiDisabled/java")
   } else {
     sourceSets.getByName("main").java.srcDir("src/localAiDisabled/java")
