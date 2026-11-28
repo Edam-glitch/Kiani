@@ -80,6 +80,7 @@ import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.LocalMochiActions
 import com.example.data.preferences.GuestCosmetics
 import com.example.data.preferences.GuestProgressStore
 import com.example.data.preferences.GuestGameStorage
@@ -232,6 +233,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             if (guest.active) {
+                LaunchedEffect(Unit) { updateGuest { LocalMochiActions.welcome(it, System.currentTimeMillis()) } }
                 MentiTheme(accessibility = accessibility) {
                     Surface(Modifier.fillMaxSize()) {
                         GuestHomeScreen(progress = guest, onChange = { change -> updateGuest(change) },
