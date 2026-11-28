@@ -139,7 +139,10 @@ internal object KianiKnowledgeBase {
         if (question.length > 140) return null
         val normalized = normalize(question).replaceFirst(
             Regex("""^(?:que (?:es|son) |explicame |explica |hablame de )"""), "")
-        return aliasIndex[normalized]?.distinctBy { it.id }?.singleOrNull()
+        val direct = aliasIndex[normalized]
+        if (direct != null) return direct.distinctBy { it.id }.singleOrNull()
+        val withoutArticle = normalized.replaceFirst(Regex("""^(?:el|la|los|las|un|una|unos|unas) """), "")
+        return aliasIndex[withoutArticle]?.distinctBy { it.id }?.singleOrNull()
     }
 
     private val searchTokens by lazy {
