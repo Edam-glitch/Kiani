@@ -5,7 +5,7 @@ workspace="${2:?assembled workspace required}"
 dest="${3:?generated assets directory required}"
 mkdir -p "$dest"
 dest="$(cd "$dest" && pwd)"
-for pair in platformer:obby city-builder:city farm:farm; do
+for pair in platformer:obby city-builder:city farm:farm tycoon:tycoon; do
   game="${pair%:*}"
   name="${pair#*:}"
   project="$workspace/$game"
