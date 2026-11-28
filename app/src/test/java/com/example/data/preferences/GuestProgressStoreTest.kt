@@ -158,4 +158,52 @@ class GuestProgressStoreTest {
         assertEquals(100, GuestProgress(food = 98).feed().food)
         assertEquals(100, GuestProgress(happiness = 98).play().happiness)
     }
+
+    @Test fun guestProfileAndTutorHistoryPersistWithoutChangingKoins() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            val student = GuestStudentProfile.fromInput("Aprendiz", 16, "decimo")
+            var progress = GuestProgress(active = true, student = student).complete("fractions")
+            repeat(15) { i -> progress = progress.recordTutor("Pregunta $i", "Respuesta $i") }
+            assertEquals(12, progress.tutorHistory.size)
+            assertEquals("Pregunta 3", progress.tutorHistory.first().question)
+            assertEquals(20, progress.koins)
+            store.save(progress).getOrThrow()
+            assertEquals(progress, GuestProgressStore(context).load().getOrThrow())
+            val cleared = progress.copy(tutorHistory = emptyList())
+            store.save(cleared).getOrThrow()
+            assertEquals(student, store.load().getOrThrow().student)
+            assertTrue(store.load().getOrThrow().tutorHistory.isEmpty())
+        } finally { store.reset().getOrThrow() }
+        assertEquals(GuestProgress(), store.load().getOrThrow())
+    }
+
+    @Test fun guestProfileAndQuestionsRedactPersonalData() {
+        val student = GuestStudentProfile.fromInput("test@example.com", null, null)
+        assertEquals("Estudiante", student.nickname)
+        val progress = GuestProgress(student = student).recordTutor("Mi correo es test@example.com", "Respuesta")
+        assertFalse(progress.tutorHistory.single().question.contains("test@example.com"))
+        assertTrue(progress.tutorHistory.single().question.contains("[correo protegido]"))
+        assertTrue(runCatching { GuestStudentProfile.fromInput("Alumno", 5, null) }.isFailure)
+        assertTrue(runCatching { GuestStudentProfile.fromInput("Alumno", 18, "inexistente") }.isFailure)
+    }
+
+    @Test fun oldGuestProgressMigratesToEmptyProfileAndHistory() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        val file = java.io.File(context.noBackupFilesDir, "kiani-guest-v1.json")
+        store.reset().getOrThrow()
+        try {
+            file.writeText("""{"version":1,"active":true,"completed":["fractions"],"happiness":85,"food":80}""")
+            val old = store.load().getOrThrow()
+            assertEquals(GuestStudentProfile(), old.student)
+            assertTrue(old.tutorHistory.isEmpty())
+            assertEquals(20, old.koins)
+            assertTrue(old.active)
+            store.save(old).getOrThrow()
+            assertEquals(old, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
 }
