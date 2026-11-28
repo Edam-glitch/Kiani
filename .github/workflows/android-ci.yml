@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: kiani-android-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep a reconstruction build running even when later commits arrive.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/reconstruccion/kiani-v2' && github.head_ref != 'reconstruccion/kiani-v2' }}
 
 jobs:
   android-build-and-test:
