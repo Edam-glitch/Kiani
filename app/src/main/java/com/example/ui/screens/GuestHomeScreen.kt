@@ -63,6 +63,7 @@ internal fun GuestHomeScreen(
                 FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Aprender") })
                 FilterChip(selected = tab == "pet", onClick = { tab = "pet" }, label = { Text("Mochi y juegos") })
                 FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
+                FilterChip(selected = tab == "tutor", onClick = { tab = "tutor" }, label = { Text("Tutor") }, modifier = Modifier.testTag("guest_tutor"))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -89,6 +90,8 @@ internal fun GuestHomeScreen(
                     }
                 } else if (tab == "knowledge") {
                     KnowledgeLibraryPanel()
+                } else if (tab == "tutor") {
+                    GuestLocalTutorPanel()
                 } else {
                     PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
                         previewEmoteId = selectedEmote?.takeIf { progress.canPlayEmote(it) },
