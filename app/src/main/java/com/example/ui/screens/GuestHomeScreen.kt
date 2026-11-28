@@ -50,7 +50,8 @@ internal fun GuestHomeScreen(
     onExit: () -> Unit,
     onReset: () -> Unit,
     error: String?,
-    onGuestEvidence: (KnowledgeProgress) -> Boolean = { false }
+    onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
+    profileSettings: @Composable () -> Unit = {}
 ) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -62,6 +63,7 @@ internal fun GuestHomeScreen(
     val currentReset by rememberUpdatedState(onReset)
     val currentError by rememberUpdatedState(error)
     val currentEvidence by rememberUpdatedState(onGuestEvidence)
+    val currentSettings by rememberUpdatedState(profileSettings)
     fun navigate(destination: String) {
         nav.navigateKianiTab(destination)
     }
@@ -70,7 +72,7 @@ internal fun GuestHomeScreen(
             modifier = Modifier.fillMaxSize().widthIn(max = 720.dp)) {
             listOf(ROUTE_HOME, ROUTE_LEARN, ROUTE_PET, ROUTE_TUTOR, ROUTE_PROFILE, ROUTE_PROGRESS).forEach { destination ->
                 composable(destination) {
-                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate)
+                    GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings)
                 }
             }
         }
@@ -86,7 +88,8 @@ private fun GuestDestination(
     onReset: () -> Unit,
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean,
-    navigate: (String) -> Unit
+    navigate: (String) -> Unit,
+    profileSettings: @Composable () -> Unit
 ) {
     var tab by rememberSaveable(route) { mutableStateOf(route) }
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
@@ -179,6 +182,7 @@ private fun GuestDestination(
                 } else if (tab == "shop") {
                     GuestSharedShopPanel(progress, pet, onChange)
                 } else if (tab == "profile") {
+                    profileSettings()
                     GuestProfilePanel(progress, onChange)
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 } else {
