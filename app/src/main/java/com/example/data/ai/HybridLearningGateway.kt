@@ -112,13 +112,21 @@ internal object LocalCurriculumTutor {
         "proporciones en una receta" to "recipe",
         "comprueba antes de compartir" to "sources"
     )
-    fun answer(question: String): String? {
+    fun resolve(question: String): OfflineLearningLibrary.Lesson? {
         if (question.length > 120) return null
         val normalized = Normalizer.normalize(question.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("""\p{M}+"""), "").trim().removePrefix("¿").trimEnd('?', '.', ' ')
             .replace(Regex("""\s+"""), " ")
         val topic = normalized.replaceFirst(Regex("""^(?:que (?:es|son) |explicame |explica |hablame de )"""), "")
-        val lesson = aliases[topic]?.let(OfflineLearningLibrary::open) ?: return null
+        val id = aliases[topic] ?: OfflineLearningLibrary.cards.firstOrNull { card ->
+            val title = Normalizer.normalize(card.title.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+                .replace(Regex("""\p{M}+"""), "")
+            title == topic
+        }?.id ?: return null
+        return OfflineLearningLibrary.open(id)
+    }
+    fun answer(question: String): String? {
+        val lesson = resolve(question) ?: return null
         return "**${lesson.card.title}**\n\n${lesson.intro}\n\nEjemplo: ${lesson.example}\n\nFuente: Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}."
     }
 }
