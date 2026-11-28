@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** Formative practice only: no official grades, reward writes, timers or political profiling. */
 @Composable
-internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: String? = null) {
+internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap()) {
     val context = LocalContext.current.applicationContext
     val store = remember(context, ownerId) { KnowledgeProgressStore(context, ownerId) }
     val scope = rememberCoroutineScope()
@@ -55,6 +55,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
     } else if (route == null) {
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
+        Text("Conceptos con dos o más variantes acertadas sin ayuda: ${saved.concepts.values.count { it.successfulVariants.size >= 2 }}")
         Text("Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
         saved.recommendedRoute()?.let { item ->
             Button(onClick = { start(item, saved) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("route_recommended")) {
@@ -106,7 +107,10 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
                     Text(if (showHelp) "Ocultar apoyo" else "Consultar explicación")
                 }
                 if (showHelp) {
-                    if (preferredApproach in setOf("experiencial", "significativo", "activo", "problemas", "descubrimiento")) {
+                    val approach = subjectApproaches[concept.subject]
+                        ?: subjectApproaches[com.example.domain.pedagogy.SubjectCurriculumCatalog.normalizeSubject(concept.subject)]
+                        ?: preferredApproach
+                    if (approach in setOf("experiencial", "significativo", "activo", "problemas", "descubrimiento")) {
                         Text("Ejemplo: ${concept.example}")
                         Text(concept.explanation)
                     } else {
