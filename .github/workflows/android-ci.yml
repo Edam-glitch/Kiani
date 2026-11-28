@@ -6,6 +6,7 @@ on:
       - main
       - chatgpt/diseno-kiani
       - chatgpt/correcciones-fase-1
+      - chatgpt/arte-ink-prototipo
       - 'integracion/**'
   pull_request:
     branches:
