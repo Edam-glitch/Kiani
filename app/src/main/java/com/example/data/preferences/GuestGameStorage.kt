@@ -14,6 +14,7 @@ internal object GuestGameStorage {
     fun reset(context: Context): Result<Unit> = runCatching {
         require(context.getSharedPreferences(ART_PREFS, Context.MODE_PRIVATE).edit().clear().commit())
         LocalArtGallery(context, LocalProfileScope.Guest).delete().getOrThrow()
+        LocalArcadeAchievements(context, LocalProfileScope.Guest).reset().getOrThrow()
         val dir = arcadeDirectory(context)
         require(!dir.exists() || dir.deleteRecursively())
     }
