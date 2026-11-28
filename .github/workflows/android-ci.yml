@@ -30,6 +30,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify AI gateway boundary (synthetic data only)
+        run: node --test server/learning/gateway.test.mjs
+
       - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
