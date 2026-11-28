@@ -13,13 +13,14 @@ internal data class GuestProgress(
     val happiness: Int = 85,
     val food: Int = 80,
     val ownedColors: Set<String> = emptySet(),
-    val equippedColor: String = "skin_default"
+    val equippedColor: String = "skin_default",
+    val farm: GuestFarm = GuestFarm()
 ) {
     fun complete(id: String): GuestProgress =
         if (id !in ALLOWED_LESSONS || id in completed) this
         else copy(completed = completed + id, happiness = (happiness + 5).coerceAtMost(100))
     // Balance is derived from unique completed lessons and permanent purchase IDs.
-    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price }
+    val koins: Int get() = completed.size * KOINS_PER_LESSON - ownedColors.sumOf { COLORS.getValue(it).price } - farm.spent
 
     fun purchaseColor(id: String): GuestProgress {
         val item = COLORS[id] ?: return this
@@ -28,6 +29,11 @@ internal data class GuestProgress(
     }
     fun equipColor(id: String): GuestProgress =
         if (id == "skin_default" || id in ownedColors) copy(equippedColor = id) else this
+
+    fun buyFarmGrowth(index: Int, expectedRevision: Int) =
+        copy(farm = farm.buyGrowth(index, expectedRevision, koins))
+    fun buyFarmWater(expectedRevision: Int) =
+        copy(farm = farm.buyWater(expectedRevision, koins))
 
     fun feed() = copy(food = (food + 10).coerceAtMost(100))
     fun play() = copy(happiness = (happiness + 5).coerceAtMost(100))
@@ -62,28 +68,29 @@ internal class GuestProgressStore(context: Context) {
         require(bytes.size <= 4096)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..2)
+        require(version in 1..3)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
         val ids = (0 until completed.length()).map { completed.getString(it) }.toSet()
         require(ids.all { it in GuestProgress.ALLOWED_LESSONS })
-        val colors = if (version == 2) json.getJSONArray("ownedColors") else JSONArray()
+        val colors = if (version >= 2) json.getJSONArray("ownedColors") else JSONArray()
         require(colors.length() <= GuestProgress.COLORS.size)
         val owned = (0 until colors.length()).map { colors.getString(it) }.toSet()
         require(owned.size == colors.length() && owned.all { it in GuestProgress.COLORS })
-        val equipped = if (version == 2) json.getString("equippedColor") else "skin_default"
+        val equipped = if (version >= 2) json.getString("equippedColor") else "skin_default"
         GuestProgress(json.getBoolean("active"), ids,
             json.getInt("happiness").also { require(it in 0..100) },
-            json.getInt("food").also { require(it in 0..100) }, owned, equipped).also(::validate)
+            json.getInt("food").also { require(it in 0..100) }, owned, equipped, if (version >= 3) readFarm(json.getJSONObject("farm")) else GuestFarm()).also(::validate)
     }
 
     fun save(progress: GuestProgress): Result<Unit> = runCatching {
         validate(progress)
-        val bytes = JSONObject().put("version", 2).put("active", progress.active)
+        val bytes = JSONObject().put("version", 3).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
             .put("equippedColor", progress.equippedColor)
+            .put("farm", writeFarm(progress.farm))
             .toString().toByteArray(Charsets.UTF_8)
         val stream = file.startWrite()
         try {
@@ -100,7 +107,31 @@ internal class GuestProgressStore(context: Context) {
         require(progress.happiness in 0..100 && progress.food in 0..100)
         require(progress.ownedColors.all { it in GuestProgress.COLORS })
         require(progress.equippedColor == "skin_default" || progress.equippedColor in progress.ownedColors)
+        require(progress.farm.valid())
         require(progress.koins >= 0)
+    }
+
+    private fun writeFarm(f: GuestFarm) = JSONObject()
+        .put("day", f.day).put("water", f.water).put("credits", f.credits)
+        .put("harvested", f.harvested).put("kinds", JSONArray(f.kinds.sorted()))
+        .put("restoredSoil", f.restoredSoil).put("growthPurchases", f.growthPurchases)
+        .put("waterPurchases", f.waterPurchases).put("revision", f.revision)
+        .put("plots", JSONArray(f.plots.map { p ->
+            JSONObject().put("crop", p.crop).put("growth", p.growth).put("wet", p.wet).put("soil", p.soil)
+        }))
+
+    private fun readFarm(j: JSONObject): GuestFarm {
+        val plots = j.getJSONArray("plots")
+        val kinds = j.getJSONArray("kinds")
+        require(plots.length() == 6 && kinds.length() <= GuestFarm.CROPS.size)
+        val ids = (0 until kinds.length()).map { kinds.getInt(it) }.toSet()
+        require(ids.size == kinds.length())
+        return GuestFarm(j.getInt("day"), j.getInt("water"), j.getInt("credits"),
+            (0 until plots.length()).map {
+                val p = plots.getJSONObject(it)
+                GuestFarm.Plot(p.getInt("crop"), p.getInt("growth"), p.getBoolean("wet"), p.getInt("soil"))
+            }, j.getInt("harvested"), ids, j.getBoolean("restoredSoil"),
+            j.getInt("growthPurchases"), j.getInt("waterPurchases"), j.getInt("revision"))
     }
 
     fun reset(): Result<Unit> = save(GuestProgress())
