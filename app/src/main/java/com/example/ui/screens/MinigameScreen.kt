@@ -116,14 +116,14 @@ fun MinigameScreen(
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Creando minijuego adaptado a tu estilo...",
+                            text = if (state.game == null) "Creando minijuego adaptado a tu estilo..." else "Guardando tu resultado...",
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center
                         )
                     }
                 }
 
-                state.error != null && state.game == null -> {
+                state.error != null -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -131,7 +131,7 @@ fun MinigameScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No pudimos iniciar el minijuego", style = MaterialTheme.typography.headlineMedium)
+                        Text(if (state.game == null) "No pudimos iniciar el minijuego" else "No pudimos confirmar el resultado", style = MaterialTheme.typography.headlineMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(state.error, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(16.dp))
@@ -180,7 +180,8 @@ fun MinigameScreen(
                 state.game != null -> {
                     val game = state.game
                     val round = game.rounds.getOrNull(state.currentRoundIndex) ?: return
-                    var chosen by remember(state.currentRoundIndex) { mutableStateOf<String?>(null) }
+                    var chosen by remember(game, state.currentRoundIndex) { mutableStateOf<String?>(null) }
+                    var submitted by remember(game, state.currentRoundIndex) { mutableStateOf(false) }
 
                     Column(
                         modifier = Modifier
@@ -283,7 +284,13 @@ fun MinigameScreen(
                                 )
                             }
                             Button(
-                                onClick = { onAdvanceRound(won) },
+                                enabled = !submitted,
+                                onClick = {
+                                    if (!submitted) {
+                                        submitted = true
+                                        onAdvanceRound(won)
+                                    }
+                                },
                                 shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()

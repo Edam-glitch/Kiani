@@ -17,6 +17,7 @@ import com.example.data.model.PetStage
 import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
+import com.example.data.model.EducationLevels
 import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
@@ -38,12 +39,14 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
@@ -69,7 +72,8 @@ data class AssessmentOutcome(
 
 class MentiFirestoreRepository(
     private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth = Firebase.auth,
+    private val expectedUserId: String? = null
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -78,8 +82,10 @@ class MentiFirestoreRepository(
     )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("Debes iniciar sesión con Google para continuar.")
+        check(expectedUserId == null || expectedUserId == uid) { "La sesión cambió. Vuelve a abrir tu espacio Kiani." }
+        return uid
     }
 
     private fun todayDateString(): String {
@@ -106,7 +112,8 @@ class MentiFirestoreRepository(
         val path = "users/$userId"
         emitAll(
             db.collection("users").document(userId)
-                .snapshots()
+                .snapshots(MetadataChanges.INCLUDE)
+                .filter { snap -> snap.exists() || !snap.metadata.isFromCache }
                 .map { snap ->
                     if (snap.exists()) {
                         snap.toObject(StudentProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -125,7 +132,8 @@ class MentiFirestoreRepository(
         emitAll(
             db.collection("users").document(userId)
                 .collection("pets").document("companion")
-                .snapshots()
+                .snapshots(MetadataChanges.INCLUDE)
+                .filter { snap -> snap.exists() || !snap.metadata.isFromCache }
                 .map { snap ->
                     if (snap.exists()) {
                         snap.toObject(VirtualPet::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -217,11 +225,11 @@ class MentiFirestoreRepository(
         emitAll(
             db.collection("users").document(userId)
                 .collection("tutor_messages")
-                .orderBy("createdAt", Query.Direction.ASCENDING)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(80)
                 .snapshots()
                 .map { snap ->
-                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).asReversed()
                 }
                 .catch { error ->
                     logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
@@ -258,15 +266,18 @@ class MentiFirestoreRepository(
         val path = "users/$uid"
         return try {
             val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
-            val safeAge = age.coerceIn(10, 25).toLong()
+            require(age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE) { "Edad fuera del rango admitido." }
+            val safeAge = age.toLong()
             val safeGender = if (gender in listOf("femenino", "masculino", "no_binario", "prefiero_no_responder")) {
                 gender
             } else "prefiero_no_responder"
-            val safeGrade = if (grade == "undecimo") "undecimo" else "decimo"
+            val safeGrade = EducationLevels.requireValid(grade)
             val docRef = db.collection("users").document(uid)
-            val snap = docRef.get().await()
+            db.runTransaction { transaction ->
+            val snap = transaction.get(docRef)
             if (snap.exists()) {
-                docRef.update(
+                if (snap.getBoolean("onboardingCompleted") == true) return@runTransaction Unit
+                transaction.update(docRef,
                     mapOf(
                         "nickname" to cleanNick,
                         "age" to safeAge,
@@ -275,11 +286,11 @@ class MentiFirestoreRepository(
                         "onboardingCompleted" to true,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
             } else {
                 val today = todayDateString()
                 val initialScores = LearningApproach.entries.associate { it.key to 50L }
-                docRef.set(
+                transaction.set(docRef,
                     mapOf(
                         "userId" to uid,
                         "nickname" to cleanNick,
@@ -319,8 +330,10 @@ class MentiFirestoreRepository(
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
             }
+            Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -518,8 +531,8 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
-            val cleanNick = nickname.trim().take(40).ifBlank { "Estudiante" }
-            val safeGrade = if (grade == "undecimo") "undecimo" else "decimo"
+            val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
+            val safeGrade = EducationLevels.requireValid(grade)
             val safeGoal = dailyGoalLessons.coerceIn(1, 20).toLong()
             val safePassing = passingGrade.coerceIn(1.0, 5.0)
             db.collection("users").document(uid).update(
@@ -942,11 +955,11 @@ class MentiFirestoreRepository(
 
                 // XP & Level calculation (bounded <= 500 per update to match Firestore rules)
                 val baseXp = if (passed) (30L + (safeGrade * 10.0).toLong()) else 15L
-                val hasMultiplier = liveMultiplier > 0L
+                val hasMultiplier = liveMultiplier > 0L && evaluationType == EvaluationType.QUIZ_LECCION
                 val xpEarned = min(500L, if (hasMultiplier) baseXp * 2L else baseXp)
                 val newXp = liveXp + xpEarned
                 val newLevel = (newXp / 200L) + 1L
-                val newMultiplierRemaining = if (hasMultiplier) max(0L, liveMultiplier - 1L) else 0L
+                val newMultiplierRemaining = EduCoinLedgerGuard.multiplierAfterAssessment(liveMultiplier, evaluationType == EvaluationType.QUIZ_LECCION)
                 val newCoinBalance = liveCoins + totalCoinsToAdd
 
                 // PHASE B: Commit all ledger entries and profile update atomically
@@ -1245,6 +1258,22 @@ class MentiFirestoreRepository(
                 val liveExtraHints = liveUserSnap.getLong("extraHints") ?: profile.extraHints
                 val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
                 val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
+                val capacityError = EduCoinLedgerGuard.validateBenefitCapacity(
+                    item.catalogId, liveExtraHints, liveMultiplier, liveProtectors
+                )
+                if (capacityError != null) throw IllegalStateException(capacityError)
+                if (needsPetUpdate && livePetSnap?.exists() != true) {
+                    throw IllegalStateException("Necesitas una mascota activa para comprar esta mejora.")
+                }
+                if (item.catalogId == "ampliacion_vivienda" && livePetSnap?.getBoolean("houseExpanded") == true) {
+                    throw IllegalStateException("Tu vivienda ya está ampliada.")
+                }
+                if (item.catalogId == "ventaja_animacion_mascota") {
+                    val animations = (livePetSnap?.get("unlockedAnimations") as? List<*>).orEmpty()
+                    if ("baile_estelar" in animations || animations.size >= 30) {
+                        throw IllegalStateException("No puedes añadir esta animación a tu colección.")
+                    }
+                }
 
                 // PHASE B: Atomic ledger write + EduCoins deduction + inventory upsert + pet perk
                 tx.set(
@@ -1392,12 +1421,18 @@ class MentiFirestoreRepository(
             return Result.failure(IllegalStateException("No tienes pistas extra disponibles."))
         }
         return try {
-            db.collection("users").document(uid).update(
-                mapOf(
-                    "extraHints" to max(0L, profile.extraHints - 1L),
+            val userRef = db.collection("users").document(uid)
+            db.runTransaction { tx ->
+                val snapshot = tx.get(userRef)
+                val remaining = snapshot.getLong("extraHints") ?: 0L
+                if (!snapshot.exists() || remaining <= 0L) {
+                    throw IllegalStateException("No tienes pistas extra disponibles.")
+                }
+                tx.update(userRef, mapOf(
+                    "extraHints" to remaining - 1L,
                     "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+                ))
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1457,7 +1492,8 @@ class MentiFirestoreRepository(
         missionId: String,
         reason: String
     ) {
-        val uid = auth.currentUser?.uid ?: return
+        val uid = requireUserId()
+        if (profile.userId != uid) return
         val today = todayDateString()
         val txId = EduCoinLedgerGuard.deterministicTxId("mission_${missionId}_${today}")
         val userRef = db.collection("users").document(uid)
