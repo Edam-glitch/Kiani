@@ -17,6 +17,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -110,6 +117,7 @@ import com.example.ui.viewmodel.DashboardData
 
 private enum class PetRoom(val label: String, val icon: ImageVector) {
     CASA("Casa", Icons.Rounded.Home),
+    BANO("Baño", Icons.Rounded.Shower),
     ESCUELA("Escuela", Icons.Rounded.School),
     GIMNASIO("Gimnasio", Icons.Rounded.FitnessCenter),
     PARQUE("Parque", Icons.Rounded.Park),
@@ -188,15 +196,19 @@ fun PetWorldScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PetRoom.entries.forEach { room ->
-                FilterChip(
-                    selected = currentRoom == room,
+                Surface(
                     onClick = { currentRoom = room },
-                    label = { Text(room.label) },
-                    leadingIcon = {
-                        Icon(room.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                    },
-                    modifier = Modifier.testTag("pet_room_${room.name.lowercase()}")
-                )
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (currentRoom == room) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, if (currentRoom == room) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = .25f)),
+                    modifier = Modifier.width(104.dp).height(82.dp).testTag("pet_room_${room.name.lowercase()}")
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(room.icon, contentDescription = null, modifier = Modifier.size(32.dp))
+                        Spacer(Modifier.height(5.dp))
+                        Text(room.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                    }
+                }
             }
         }
 
@@ -224,6 +236,7 @@ fun PetWorldScreen(
                         foodInventory = data.inventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
                         onCare = onCareAction
                     )
+                    PetRoom.BANO -> Text("Toca la tina para bañar a ${pet.name}.", style = MaterialTheme.typography.bodyMedium)
                     PetRoom.ESCUELA -> EscuelaRoomSection(
                         pet = pet,
                         topics = data.topics,
@@ -285,8 +298,27 @@ private fun PetStageHeroCard(
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
     var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
     var activeObject by remember(room) { mutableStateOf("") }
+    var fruitReady by remember(room) { mutableStateOf(false) }
+    var dragOffset by remember(room) { mutableStateOf(Offset.Zero) }
+    fun beginAction(action: String) {
+        if (activeObject.isNotEmpty()) return
+        activeObject = action
+        fruitReady = false
+        dragOffset = Offset.Zero
+        MochiAudio.play(audioContext, when(action) {
+            "feed_free" -> "eat"
+            "sleep" -> "sleep"
+            "bathe" -> "bath"
+            "play_park", "train_gym", "preview_play" -> "play"
+            else -> "pet"
+        })
+        if (action != "preview_play" && action != "touch") onActivity(action)
+    }
     LaunchedEffect(activeObject) {
-        if (activeObject.isNotEmpty()) { delay(2200); activeObject = "" }
+        if (activeObject.isNotEmpty()) {
+            delay(if (activeObject == "bathe") 4200L else if (activeObject == "touch") 650L else 3000L)
+            activeObject = ""
+        }
     }
     val objectMotion by animateFloatAsState(if (activeObject.isEmpty()) 0f else 1f, spring(), label = "object motion")
     val nextStage = PetStage.entries.firstOrNull { it.order == pet.petStage.order + 1 }
@@ -331,14 +363,40 @@ private fun PetStageHeroCard(
 
             val scenery = rememberInfiniteTransition(label = "scenery")
             val breeze by scenery.animateFloat(-1f,1f,infiniteRepeatable(tween(2400),RepeatMode.Reverse),label="breeze")
-            Box(
-                modifier = Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(24.dp)),
-                contentAlignment = Alignment.BottomCenter
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.TopStart
             ) {
+                val sceneW = maxWidth
+                val sceneH = maxHeight
+                val density = LocalDensity.current
+                val avatarSize = minOf(124.dp, sceneW * .42f)
+                val idleX = .5f
+                val idleY = .76f
+                val targetX = when(activeObject) {
+                    "hug" -> .205f
+                    "sleep" -> .815f
+                    "play_park" -> .80f - breeze * .085f
+                    "bathe" -> .50f
+                    else -> .50f
+                }
+                val targetY = when(activeObject) {
+                    "hug" -> .48f
+                    "sleep" -> .55f
+                    "play_park" -> .40f
+                    "bathe" -> .59f
+                    "train_gym" -> .71f
+                    "touch" -> .70f
+                    else -> idleY
+                }
+                val petX = idleX + (targetX - idleX) * objectMotion
+                val petY = idleY + (targetY - idleY) * objectMotion
+                val petSize = avatarSize * (1f - (if (activeObject in listOf("hug","sleep","play_park","bathe")) .28f else 0f) * objectMotion)
                 Canvas(Modifier.fillMaxSize()) {
                     val w = size.width
                     val h = size.height
                     val wall = when(room) {
+                        PetRoom.BANO -> Color(0xFFDDF4F8)
                         PetRoom.PARQUE -> Color(0xFFDDF4F1)
                         PetRoom.ESCUELA -> Color(0xFFFFEACB)
                         PetRoom.GIMNASIO -> Color(0xFFDDE9FF)
@@ -359,6 +417,16 @@ private fun PetStageHeroCard(
                     val mint=Color(0xFF9AD6BD)
                     val cream=Color(0xFFFFF6E6)
                     when(room) {
+                        PetRoom.BANO -> {
+                            repeat(5) { i -> line(Color.White.copy(alpha = .55f), i*.22f, 0f, i*.22f, .73f, .003f) }
+                            repeat(4) { i -> line(Color.White.copy(alpha = .55f), 0f, i*.19f, 1f, i*.19f, .003f) }
+                            furniture(Color(0xFF80C4DB),.22f,.55f,.56f,.23f)
+                            furniture(Color(0xFFB9EAF5),.20f,.52f,.60f,.09f)
+                            line(Color(0xFF8199B7),.71f,.52f,.71f,.38f,.025f)
+                            line(Color(0xFF8199B7),.71f,.38f,.62f,.38f,.025f)
+                            furniture(Color(0xFF88B4CB),.10f,.22f,.14f,.20f)
+                            furniture(Color(0xFFFFC79F),.10f,.42f,.14f,.05f)
+                        }
                         PetRoom.PARQUE -> {
                             drawRect(Color(0xFFB9E2AC),Offset(0f,h*.60f),Size(w,h*.40f))
                             drawOval(Color(0xFFF2D6AC),Offset(w*.12f,h*.76f),Size(w*.76f,h*.30f))
@@ -467,16 +535,60 @@ private fun PetStageHeroCard(
                         }
                     }
                 }
-                PetAvatarView(pet = pet, size = 152.dp, modifier = Modifier
-                    .padding(bottom = 12.dp)
-                    .offset(x = (if(activeObject == "sleep" || activeObject == "train_gym" || activeObject == "play_park") 58f*objectMotion else 0f).dp,
-                        y = (if(activeObject == "play_park") -24f*objectMotion else 0f).dp)
-                    .rotate(if(activeObject == "sleep") 65f*objectMotion else 0f))
+                Box(
+                    modifier = Modifier
+                        .offset(x = sceneW * petX - petSize / 2, y = sceneH * petY - petSize / 2)
+                        .size(petSize)
+                        .rotate(when(activeObject) {
+                            "sleep" -> 75f * objectMotion
+                            "play_park" -> breeze * 12f * objectMotion
+                            else -> 0f
+                        })
+                        .clickable(enabled = activeObject.isEmpty()) { beginAction("touch") }
+                        .testTag("mochi_interactive_avatar")
+                ) {
+                    PetAvatarView(pet = pet, size = petSize)
+                }
+                if (activeObject == "bathe" || room == PetRoom.BANO) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val w = size.width; val h = size.height
+                        drawRoundRect(Color(0xFF6FB6D1), Offset(w*.20f,h*.62f), Size(w*.60f,h*.16f), CornerRadius(w*.06f))
+                        drawRoundRect(Color(0xFFB9EAF5), Offset(w*.20f,h*.61f), Size(w*.60f,h*.045f), CornerRadius(w*.025f))
+                        if (activeObject == "bathe") repeat(14) { n ->
+                            val x = w*(.23f+(n%7)*.085f)
+                            val y = h*(.56f-(n/7)*.075f+breeze*.025f)
+                            drawCircle(Color.White.copy(alpha=.88f), w*(.025f+(n%3)*.009f), Offset(x,y))
+                            drawCircle(Color(0xFFB5E4FF), w*.011f, Offset(x-w*.006f,y-h*.008f))
+                        }
+                    }
+                }
+                if (activeObject == "train_gym") {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val w = size.width; val h = size.height
+                        val y = h*(.70f-breeze*.12f)
+                        val dark = Color(0xFF55536D)
+                        drawLine(dark, Offset(w*.25f,y), Offset(w*.75f,y), w*.024f)
+                        for(x in listOf(.25f,.75f)) {
+                            drawRoundRect(dark,Offset(w*x-w*.035f,y-h*.06f),Size(w*.07f,h*.12f),CornerRadius(w*.012f))
+                            drawRoundRect(Color(0xFF9384CE),Offset(w*x-w*.02f,y-h*.045f),Size(w*.04f,h*.09f),CornerRadius(w*.008f))
+                        }
+                    }
+                }
+                if (activeObject == "feed_free") {
+                    Text("Ñam! ✨", color = Color(0xFF824C24), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.offset(x = sceneW*.38f, y = sceneH*.36f))
+                }
+                if (activeObject == "sleep") {
+                    Text("Z z z", color = Color(0xFF6552A0), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.offset(x = sceneW*.64f, y = sceneH*.30f))
+                }
+
                 val objects = when(room) {
                     PetRoom.CASA -> listOf("Sofá" to "hug", "Cama" to "sleep")
+                    PetRoom.BANO -> listOf("Entrar a la tina" to "bathe")
                     PetRoom.HABITACION -> listOf("Cama" to "sleep")
                     PetRoom.ESCUELA -> listOf("Pupitre" to "study_school")
-                    PetRoom.GIMNASIO -> listOf("Máquinas" to "train_gym")
+                    PetRoom.GIMNASIO -> listOf("Levantar pesas" to "train_gym")
                     PetRoom.PARQUE -> listOf("Columpio" to "play_park")
                     PetRoom.SALA_JUEGOS -> listOf("Juguetes" to "preview_play")
                     PetRoom.TIENDA -> emptyList()
@@ -484,17 +596,65 @@ private fun PetStageHeroCard(
                 Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     objects.forEach { (label, action) ->
                         FilterChip(selected = activeObject == action, enabled = activeObject.isEmpty(),
-                            onClick = {
-                                activeObject = action
-                                if(action != "preview_play") onActivity(action)
-                            }, label = { Text(label) })
+                            onClick = { beginAction(action) }, label = { Text(label) },
+                            modifier = Modifier.testTag(if (action == "bathe") "pet_bathe_button" else if(action == "sleep") "pet_sleep_button" else "scene_$action"))
+                    }
+                }
+                if (room == PetRoom.CASA && activeObject.isEmpty()) {
+                    if (!fruitReady) {
+                        Surface(
+                            onClick = { fruitReady = true },
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0xFFFFF5DA),
+                            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).testTag("pet_feed_free_button")
+                        ) {
+                            Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("🍎", style = MaterialTheme.typography.headlineMedium)
+                                Text("Comida gratis", color = Color(0xFF684B2E), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    } else {
+                        val startX = sceneW*.14f
+                        val startY = sceneH*.77f
+                        val startPx = with(density) { Offset(startX.toPx(), startY.toPx()) }
+                        val mouthPx = with(density) { Offset((sceneW*.5f).toPx(), (sceneH*.79f).toPx()) }
+                        val radiusPx = with(density) { 48.dp.toPx() }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFFFF5DA),
+                            modifier = Modifier
+                                .offset(x = startX-26.dp, y = startY-26.dp)
+                                .offset { IntOffset(dragOffset.x.roundToInt(),dragOffset.y.roundToInt()) }
+                                .size(52.dp)
+                                .pointerInput(startPx, mouthPx, radiusPx) {
+                                    detectDragGestures(
+                                        onDragEnd = {
+                                            if ((startPx + dragOffset - mouthPx).getDistance() <= radiusPx) beginAction("feed_free")
+                                            else dragOffset = Offset.Zero
+                                        },
+                                        onDragCancel = { dragOffset = Offset.Zero }
+                                    ) { change, delta ->
+                                        change.consume()
+                                        dragOffset += delta
+                                    }
+                                }
+                                .testTag("mochi_draggable_fruit")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) { Text("🍎", style = MaterialTheme.typography.headlineMedium) }
+                        }
+                        TextButton(onClick = { beginAction("feed_free") },
+                            modifier = Modifier.align(Alignment.BottomEnd).testTag("mochi_feed_accessible")) {
+                            Text("Dar fruta", color = Color(0xFF513C70))
+                        }
+                        Text("Arrastra la fruta a su boca", color = Color(0xFF513C70), style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
                     }
                 }
             }
             Text("Toca a ${pet.name} para darle mimos", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Sonidos de prueba", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("Sonidos del juego", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = soundEnabled, onCheckedChange = {
                     soundEnabled = it
                     MochiAudio.setMuted(audioContext, !it)
@@ -585,42 +745,8 @@ private fun CasaRoomSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { onCare("feed_free", null) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pet_feed_free_button")
-                ) {
-                    Icon(Icons.Rounded.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Comida gratis")
-                }
-                OutlinedButton(
-                    onClick = { onCare("bathe", null) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pet_bathe_button")
-                ) {
-                    Icon(Icons.Rounded.Shower, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Bañar")
-                }
-            }
-
-            OutlinedButton(
-                onClick = { onCare("sleep", null) },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("pet_sleep_button")
-            ) {
-                Icon(Icons.Rounded.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (pet.houseExpanded) "Dormir en el Mirador (+40 Energía)" else "Acostar a dormir (+28 Energía)")
-            }
+            Text("Usa los objetos del escenario para alimentar, descansar o jugar. El baño tiene su propio espacio.",
+                style = MaterialTheme.typography.bodyMedium)
 
             if (foodInventory.isNotEmpty()) {
                 Text("Alimentos en tu despensa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
