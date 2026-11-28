@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.util.Base64
+import android.util.AtomicFile
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -16,6 +17,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * text files; their decoded bytes are the original Ogg Vorbis recordings.
  */
 internal object MochiSampleAudio {
+    // Exact decoded lengths of the three vendored v1 assets.
+    private val sampleSizes = mapOf("click_001" to 4876L, "confirmation_001" to 8968L, "select_001" to 5468L)
+
+    internal fun hasOggHeader(input: java.io.InputStream): Boolean =
+        input.read() == 0x4f && input.read() == 0x67 &&
+            input.read() == 0x67 && input.read() == 0x53
+
     private val worker = Executors.newSingleThreadExecutor()
     private val started = AtomicBoolean(false)
     private val samples = ConcurrentHashMap<String, Int>()
@@ -36,16 +44,34 @@ internal object MochiSampleAudio {
                     if (status == 0) loaded.add(sampleId)
                 }
                 val dir = File(app.cacheDir, "mochi-cc0-audio-v1").apply { mkdirs() }
-                for (name in listOf("click_001", "confirmation_001", "select_001")) {
-                    // A missing or corrupt optional sample must not discard the other sounds.
+                for ((name, expectedSize) in sampleSizes) {
+                    // Cache only these bundled samples; never touch student files.
                     runCatching {
-                    val bytes = app.assets.open("mochi/audio/$name.ogg.b64").bufferedReader().use {
-                        Base64.decode(it.readText(), Base64.DEFAULT)
-                    }
-                    val file = File(dir, "$name.ogg")
-                    file.writeBytes(bytes)
-                    val id = soundPool.load(file.absolutePath, 1)
-                    if (id > 0) samples[name] = id
+                        val file = File(dir, "$name.ogg")
+                        val atomic = AtomicFile(file)
+                        // openRead restores an interrupted prior AtomicFile transaction.
+                        val valid = runCatching {
+                            atomic.openRead().use { input ->
+                                file.length() == expectedSize && hasOggHeader(input)
+                            }
+                        }.getOrDefault(false)
+                        if (!valid) {
+                            val bytes = app.assets.open("mochi/audio/$name.ogg.b64").bufferedReader().use {
+                                Base64.decode(it.readText(), Base64.DEFAULT)
+                            }
+                            require(bytes.size.toLong() == expectedSize)
+                            require(hasOggHeader(bytes.inputStream()))
+                            val output = atomic.startWrite()
+                            try {
+                                output.write(bytes)
+                                atomic.finishWrite(output)
+                            } catch (e: Exception) {
+                                atomic.failWrite(output)
+                                throw e
+                            }
+                        }
+                        val id = soundPool.load(file.absolutePath, 1)
+                        if (id > 0) samples[name] = id
                     }
                 }
                 if (samples.isNotEmpty()) {
