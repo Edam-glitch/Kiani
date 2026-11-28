@@ -23,11 +23,12 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
     val scope = remember(uid) { LocalProfileScope.Google(uid) }
     val knowledge = remember(scope,context) { KnowledgeProgressStore(context,uid) }
     val gallery = remember(scope,context) { LocalArtGallery(context,scope) }
+    val records = remember(scope,context) { LocalArtRecords(context,scope) }
     val goals = remember(scope,context) { LocalArcadeAchievements(context,scope) }
     val arcade = remember(scope,context) { LocalArcadeCheckpoints(context,scope) }
     val labels = remember {
         mapOf(Section.KNOWLEDGE to "Prácticas de la biblioteca", Section.ART to "Dibujo guardado",
-            Section.GOALS to "Metas del arcade", Section.MEMORY to "Parejas de Mochi",
+            Section.ART_RECORDS to "Récords artísticos", Section.GOALS to "Metas del arcade", Section.MEMORY to "Parejas de Mochi",
             Section.PATTERN to "Patrones", Section.LOGIC to "Misión ingenio",
             Section.COLOR_SORT to "Taller cromático", Section.EXPEDITION to "Expedición")
     }
@@ -35,7 +36,7 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Copias adicionales",style = MaterialTheme.typography.titleLarge)
-            Text("Elige una sección. Cada copia se confirma por separado. Los mundos 3D y los récords de tiempo aún no se incluyen.")
+            Text("Elige una sección. Cada copia se confirma por separado. Los mundos 3D aún no se incluyen.")
             if (selected == null) labels.forEach { (section,label) ->
                 OutlinedButton(onClick = { selected = section },modifier = Modifier.fillMaxWidth()) { Text(label) }
             }
@@ -47,6 +48,7 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
                             when(section) {
                                 Section.KNOWLEDGE -> knowledge.accountRestoreToken().getOrThrow()
                                 Section.ART -> gallery.accountRestoreToken().getOrThrow()
+                                Section.ART_RECORDS -> records.accountRestoreToken().getOrThrow()
                                 Section.GOALS -> goals.accountRestoreToken().getOrThrow()
                                 else -> arcade.accountRestoreToken(section.documentId).getOrThrow()
                             }
@@ -55,6 +57,7 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
                             when(section) {
                                 Section.KNOWLEDGE -> knowledge.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
                                 Section.ART -> gallery.accountSnapshotForToken(expected).getOrThrow()
+                                Section.ART_RECORDS -> records.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
                                 Section.GOALS -> goals.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
                                 else -> arcade.accountSnapshotForToken(section.documentId,expected).getOrThrow()
                             }
@@ -63,6 +66,7 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
                             when(section) {
                                 Section.KNOWLEDGE -> knowledge.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
                                 Section.ART -> gallery.restoreAccountSnapshot(snapshot,expected).getOrThrow()
+                                Section.ART_RECORDS -> records.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
                                 Section.GOALS -> goals.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
                                 else -> arcade.restoreAccountSnapshot(section.documentId,snapshot,expected).getOrThrow()
                             }
