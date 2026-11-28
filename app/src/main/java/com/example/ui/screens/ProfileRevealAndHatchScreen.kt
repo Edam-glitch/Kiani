@@ -234,30 +234,11 @@ private fun ProfileRevealContent(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-                    profile.approachScores.entries
-                        .sortedByDescending { it.value }
-                        .take(5)
-                        .forEach { (key, score) ->
-                            val ap = LearningApproach.fromKey(key)
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(ap.shortTitle, style = MaterialTheme.typography.labelMedium)
-                                    Text("$score/100", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                LinearProgressIndicator(
-                                    progress = { (score / 100f).coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(CircleShape)
-                                )
-                            }
-                        }
+                    Text(
+                        "Estas son opciones para probar, no calificaciones de tu capacidad.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
