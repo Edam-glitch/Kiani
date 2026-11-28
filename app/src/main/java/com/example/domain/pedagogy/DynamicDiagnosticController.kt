@@ -55,7 +55,7 @@ class DynamicDiagnosticController(
     fun evaluateNextStep(answers: List<DiagnosticAnswerRecord>): DiagnosticStepDecision {
         val count = answers.size
         val confidence = computeEvidenceConfidence(answers)
-        val distinctApproachesObserved = answers.map { it.approachTag }.distinct().size
+        val distinctApproachesObserved = answers.flatMap { DiagnosticSelections.tags(it.approachTag) }.distinct().size
         val practicalAnswers = answers.filterNot { it.categoryLabel == "Preferencia cotidiana" }
         val practicalAccuracy = if (practicalAnswers.isEmpty()) 0.0 else practicalAnswers.count { it.solvedCorrectly }.toDouble() / practicalAnswers.size
 
@@ -67,7 +67,8 @@ class DynamicDiagnosticController(
                 ans.solvedCorrectly -> 1.35
                 else -> 0.75
             }
-            weightedTallies[ans.approachTag] = (weightedTallies[ans.approachTag] ?: 0.0) + weight
+            val tags = DiagnosticSelections.tags(ans.approachTag)
+            tags.forEach { tag -> weightedTallies[tag] = (weightedTallies[tag] ?: 0.0) + weight / tags.size }
         }
         val sortedCounts = weightedTallies.values.sortedDescending()
         val topMargin = if (sortedCounts.size >= 2) sortedCounts[0] - sortedCounts[1] else (sortedCounts.firstOrNull() ?: 0.0)
@@ -99,7 +100,7 @@ class DynamicDiagnosticController(
         }.coerceAtLeast(count + if (shouldStop) 0 else 1)
 
         // Pick under-probed strategies to ensure balanced exploration (never confirmation bias)
-        val observedApproaches = answers.map { LearningApproach.fromKey(it.approachTag) }.toSet()
+        val observedApproaches = answers.flatMap { DiagnosticSelections.tags(it.approachTag) }.map { LearningApproach.fromKey(it) }.toSet()
         val underProbedStrategies = PedagogicalStrategy.entries
             .filter { it.mappedApproach !in observedApproaches }
             .ifEmpty { PedagogicalStrategy.entries }
@@ -126,7 +127,7 @@ class DynamicDiagnosticController(
     }
 
     /**
-     * Computes real statistical confidence (35..95%) based on answer volume,
+     * Computes a heuristic evidence-coverage score (35..95%) based on answer volume,
      * consistency of top approaches, and practical task performance — NOT self-perception alone.
      */
     fun computeEvidenceConfidence(answers: List<DiagnosticAnswerRecord>): Int {
@@ -134,9 +135,12 @@ class DynamicDiagnosticController(
         val count = answers.size
         val coverageFactor = min(1.0, count.toDouble() / softTargetQuestions.toDouble()) * 42.0
 
-        val tallies = answers.groupingBy { it.approachTag }.eachCount()
-        val maxTagCount = tallies.values.maxOrNull() ?: 0
-        val concentration = maxTagCount.toDouble() / count.toDouble()
+        val tallies = mutableMapOf<String, Double>()
+        answers.forEach { answer ->
+            val tags = DiagnosticSelections.tags(answer.approachTag)
+            tags.forEach { tag -> tallies[tag] = (tallies[tag] ?: 0.0) + 1.0 / tags.size }
+        }
+        val concentration = (tallies.values.maxOrNull() ?: 0.0) / count.toDouble()
         // Healthy convergence is neither 100% noisy nor a single blind guess
         val convergenceFactor = (1.0 - abs(concentration - 0.55)).coerceIn(0.2, 1.0) * 32.0
 
