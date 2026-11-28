@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 
 /** Original vector artwork in the avatar's 100-unit coordinate system. */
 internal fun DrawScope.drawMochiWearables(u: Float, lift: Float, outfit: String?, accessory: String?, motion: Float) {
@@ -23,8 +24,10 @@ internal fun DrawScope.drawMochiWearables(u: Float, lift: Float, outfit: String?
         drawLine(color,p(x,y),p(x2,y2),width*u,StrokeCap.Round)
     }
     if (outfit == "ropa_basica" || outfit == "v2_ropa_04") {
+        // A solid-body translation avoids sleeves and jacket torso drifting apart.
+        withTransform({ translate(top = -lift*u) }) {
         val hem = 84f
-        val neck = 64f-lift*.35f
+        val neck = 64f
         shape(Brush.verticalGradient(listOf(Color(0xFF9D8CE5),Color(0xFF51428D)),startY=neck*u,endY=hem*u),navy) {
             moveTo(18f*u,neck*u)
             cubicTo(27f*u,(neck+3f)*u,38f*u,(neck+7f)*u,50f*u,(neck+8f)*u)
@@ -40,6 +43,7 @@ internal fun DrawScope.drawMochiWearables(u: Float, lift: Float, outfit: String?
         for(y in listOf(76f,80f,84f)) drawCircle(ivory,.85f*u,p(53f,y))
         drawCircle(Color(0xFFF6CE83),3f*u,p(65f,neck+9f))
         seam(63.5f,neck+9f,66.5f,neck+9f,navy)
+        }
     }
     when(accessory) {
         "accesorio_gafas_estudio", "v2_accesorio_02" -> {
