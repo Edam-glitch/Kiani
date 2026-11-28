@@ -63,6 +63,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -186,6 +187,9 @@ fun StatPill(
     }
 }
 
+// The base navigation stays mounted behind lessons; decorative motion need not run there.
+internal val LocalKianiMotionVisible = compositionLocalOf { true }
+
 @Composable
 fun PetAvatarView(
     pet: VirtualPet?,
@@ -209,7 +213,7 @@ fun PetAvatarView(
     val body = MochiPalette.body(pet?.equippedSkin)
     val studioPreview = previewEmoteId != null
     val lightweight = rememberLightweightGraphics()
-    val ambientMotion = animateFloat && !lightweight
+    val ambientMotion = animateFloat && !lightweight && LocalKianiMotionVisible.current
     val sceneControlled = sceneAction != null
     val sceneTime = remember { Animatable(0f) }
     LaunchedEffect(sceneAction, animateFloat) {
@@ -220,15 +224,14 @@ fun PetAvatarView(
         }
     }
     // Emote frames must be repeatable: no breathing offset while scrubbing or replaying.
-    val phase = if (ambientMotion && !studioPreview) {
+    val phaseState = if (ambientMotion && !studioPreview) {
         val transition = rememberInfiniteTransition(label = "mochi")
-        val value by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(if (sleepy) 2400 else 1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "breathing"
         )
-        value
-    } else 0f
+    } else null
     var delighted by remember { mutableStateOf(false) }
     var reaction by remember { mutableStateOf(0) }
     LaunchedEffect(reaction) {
@@ -388,6 +391,8 @@ fun PetAvatarView(
         else -> Modifier
     }
     Canvas(modifier = modifier.size(size).then(tapModifier).semantics { contentDescription = description }) {
+        // Read the breathing frame only in draw, not during composition.
+        val phase = phaseState?.value ?: 0f
         val u = this.size.minDimension / 100f
         fun pt(x: Float, y: Float) = Offset(x*u, y*u)
         fun oval(color: Color, x: Float, y: Float, w: Float, h: Float) =
