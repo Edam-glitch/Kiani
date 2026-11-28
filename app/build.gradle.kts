@@ -114,6 +114,9 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 }
 
 dependencies {
+  if (providers.gradleProperty("kianiLocalAi").orNull == "true") {
+    debugImplementation(project(":kiani-local-ai"))
+  }
   if (arcade3d) debugImplementation("org.godotengine:godot:4.6.0.stable")
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
