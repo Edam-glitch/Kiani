@@ -81,7 +81,8 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         val scope = if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) }
         scope?.let { com.example.data.preferences.LocalArtRecords(context,it) }
     }
-    val initialRecords = remember(records) { records?.load()?.getOrNull() }
+    var initialResult by remember(records) { mutableStateOf(records?.load()) }
+    val initialRecords = initialResult?.getOrNull()
     var completed by remember(records) { mutableIntStateOf(initialRecords?.completed ?: 0) }
     var bestTimeByStage by remember(records) { mutableStateOf(initialRecords?.best.orEmpty()) }
     var galleryMessage by remember(round) { mutableStateOf<String?>(null) }
@@ -102,7 +103,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     var paused by remember(round) { mutableStateOf(false) }
     var started by remember(round) { mutableStateOf(!challenge) }
     var checklist by remember(round) { mutableStateOf(emptySet<Int>()) }
-    val stage = if (challenge) ArtChallengeRules.stage(completed) else 0
+    val stage = remember(round,challenge) { if (challenge) ArtChallengeRules.stage(completed) else 0 }
     val limitMs = ArtChallengeRules.limitMs(stage)
     val secondsAllowed = (limitMs / 1000L).toInt()
     var remaining by remember(round) { mutableIntStateOf(secondsAllowed) }
@@ -177,7 +178,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             try {
                 val canvas = android.graphics.Canvas(bitmap)
                 canvas.drawColor(android.graphics.Color.WHITE)
-                canvas.scale(scale, scale)
+                // Ink receives the complete transform; do not scale the canvas a second time.
                 val transform = Matrix().apply { setScale(scale, scale) }
                 strokes.forEach { stroke -> renderer.draw(canvas, stroke, transform) }
                 bitmap.getPixels(pixels, 0, 96, 0, 0, 96, 96)
@@ -247,7 +248,18 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             Text("Nivel ${stage+1} · Retos superados $completed · $remaining s", style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(progress = { remaining.toFloat() / secondsAllowed }, modifier = Modifier.fillMaxWidth())
             bestTimeByStage[stage]?.let { Text("Tu mejor tiempo en este nivel: ${it / 1000}.${(it % 1000) / 100} s", style = MaterialTheme.typography.bodySmall) }
-            if(!started) Button(onClick = { resumedAtMs = SystemClock.elapsedRealtime(); started = true }) { Text("Comenzar") }
+            if (initialResult?.isFailure == true) {
+                Text("No se pudieron leer tus récords. Reintenta antes de iniciar el reto.", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = {
+                    initialResult = records?.load()
+                    initialResult?.getOrNull()?.let { saved ->
+                        completed = saved.completed
+                        bestTimeByStage = saved.best
+                        round++
+                    }
+                }) { Text("Reintentar lectura") }
+            }
+            if(!started) Button(enabled = initialResult?.isSuccess == true, onClick = { resumedAtMs = SystemClock.elapsedRealtime(); started = true }) { Text("Comenzar") }
             else if(!finished) TextButton(onClick = { if(paused) { resumedAtMs = SystemClock.elapsedRealtime(); paused = false } else pauseClock() }) { Text(if(paused) "Reanudar" else "Pausar") }
         }
         if(!finished) {
