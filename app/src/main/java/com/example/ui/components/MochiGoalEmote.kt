@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 /** Real earned emote, distinct from debug-only animation previews. */
 @Composable
-internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean) {
+internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean, starDanceUnlocked: Boolean = false) {
     val context = LocalContext.current.applicationContext
     val identity = remember(profileId,guest) {
         if (guest) LocalProfileScope.Guest
@@ -26,6 +26,7 @@ internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean) 
     var failed by remember(store) { mutableStateOf(false) }
     var reload by remember(store) { mutableIntStateOf(0) }
     var replay by remember(store) { mutableIntStateOf(0) }
+    var starReplay by remember(store) { mutableIntStateOf(0) }
     LaunchedEffect(store,reload) {
         val result = withContext(Dispatchers.IO) { store.load() }
         earned = result.getOrNull()
@@ -52,6 +53,17 @@ internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean) 
                 LinearProgressIndicator(progress = { goals.size / LocalArcadeAchievements.GOALS.size.toFloat() },
                     modifier = Modifier.fillMaxWidth())
                 Text("${goals.size} de ${LocalArcadeAchievements.GOALS.size} juegos superados")
+            }
+            HorizontalDivider()
+            if (starDanceUnlocked) {
+                Text("Baile Estelar · adquirido")
+                PetAvatarView(pet = pet,size = 112.dp,animateFloat = false,
+                    previewEmoteId = if (starReplay > 0) "v2_emote_30" else null,previewReplay = starReplay)
+                Button(onClick = { starReplay++ },modifier = Modifier.testTag("star_emote_play")) {
+                    Text("Reproducir Baile Estelar")
+                }
+            } else {
+                Text("Baile Estelar · disponible en la tienda con Koins",style = MaterialTheme.typography.bodySmall)
             }
         }
     }
