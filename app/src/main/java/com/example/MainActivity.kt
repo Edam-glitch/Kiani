@@ -82,7 +82,7 @@ import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.preferences.ThemeMode
 import com.example.data.repository.GeminiAiRepository
-import com.example.data.ai.KianiHttpsLearningGateway
+import com.example.data.ai.selectLearningGateway
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
@@ -271,8 +271,10 @@ private fun AuthenticatedMentiApp(
                 MentiViewModel(
                     repository = MentiFirestoreRepository(db),
                     aiRepository = GeminiAiRepository(
-                        gateway = BuildConfig.KIANI_AI_GATEWAY_URL.takeIf { it.isNotBlank() }
-                            ?.let(::KianiHttpsLearningGateway)
+                        gateway = selectLearningGateway(
+                            endpoint = BuildConfig.KIANI_AI_GATEWAY_URL,
+                            allowPrivateLegacy = BuildConfig.DEBUG && BuildConfig.KIANI_PRIVATE_LEGACY_AI
+                        )
                     ),
                     currentUserId = currentUserId,
                     sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
