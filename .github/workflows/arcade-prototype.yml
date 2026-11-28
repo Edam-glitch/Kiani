@@ -56,6 +56,7 @@ jobs:
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/city-builder" --script res://scripts/kiani_city_economy_test.gd 2>&1 | tee "$RUNNER_TEMP/city-economy-test.log" || failed=1
           timeout 60 "$engine" --headless --path "$RUNNER_TEMP/kiani-prototypes/farm" --script res://scripts/kiani_farm_rules_test.gd 2>&1 | tee "$RUNNER_TEMP/farm-rules-test.log" || failed=1
           test "$failed" -eq 0
+          bash tools/arcade/export-packs.sh "$engine" "$RUNNER_TEMP/kiani-prototypes" "$PWD/app/build/generated/arcade3d/assets/arcade"
       - name: Retain smoke-test logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,6 +65,22 @@ jobs:
           path: ${{ runner.temp }}/*-*.log
           retention-days: 7
           if-no-files-found: ignore
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Compile experimental Android host without production signing
+        run: |
+          gradle :app:compileDebugKotlin -PkianiArcade3d=true --stacktrace
+      - name: Retain game pack sizes and files for internal validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-3d-packs-experimental
+          path: app/build/generated/arcade3d/assets/arcade/*.pck
+          retention-days: 7
       - name: Package source only
         run: tar --exclude=.git --exclude=.godot -czf "$RUNNER_TEMP/kiani-3d-source.tar.gz" -C "$RUNNER_TEMP/kiani-prototypes" platformer city-builder farm
       - uses: actions/upload-artifact@v4
