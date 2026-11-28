@@ -24,9 +24,29 @@ internal fun createExperimentalLocalTutor(context: Context, remoteConfigured: Bo
     V4LocalTutor(context.applicationContext, remoteConfigured)
 
 /** No implicit downloads, remote retries, or token emission before the terminal result. */
+internal val localAiOperationLock = Mutex()
+
+internal fun bundledLocalAiManifest(context: Context): String =
+    context.assets.open("local-ai/kiani_models_manifest.json").use { input ->
+        val bytes = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            require(bytes.size() + count <= 262144)
+            bytes.write(buffer, 0, count)
+        }
+        require(bytes.size() > 0)
+        bytes.toString("UTF-8")
+    }
+
 private class V4LocalTutor(private val context: Context, private val remoteConfigured: Boolean) : ExperimentalLocalTutor {
     private val modelsDir get() = File(context.filesDir, "kiani_models")
-    private val manifest get() = File(modelsDir, "kiani_models_manifest.json")
+    private val catalog by lazy {
+        runCatching { ModelCatalog.applyVerifiedManifest(bundledLocalAiManifest(context)) }
+            .getOrDefault(emptyList())
+            .filter { it.expectedSha256 != null && it.exactSizeBytes != null }
+    }
 
     private fun hasLocalFile(spec: ModelSpec): Boolean {
         val file = File(modelsDir, spec.fileName)
@@ -34,8 +54,7 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
     }
 
     override fun shouldUseLocal(): Boolean {
-        if (!manifest.isFile || manifest.length() !in 1L..262144L) return false
-        if (!ModelCatalog.chatModels().any(::hasLocalFile)) return false
+        if (!catalog.any { it.role == ModelRole.CHAT_TUTOR && hasLocalFile(it) && File(modelsDir, it.fileName).length() == it.exactSizeBytes }) return false
         if (!remoteConfigured) return true
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
@@ -43,15 +62,14 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
     }
 
     override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
-        val result = nativeSession.withLock {
-            require(manifest.length() in 1L..262144L) { "Manifiesto de IA local no disponible." }
-            val catalog = ModelCatalog.applyVerifiedManifest(manifest.readText(Charsets.UTF_8)).filter { spec ->
+        val result = localAiOperationLock.withLock {
+            val availableCatalog = catalog.filter { spec ->
                 spec.expectedSha256 != null && spec.exactSizeBytes != null &&
                     hasLocalFile(spec) && File(modelsDir, spec.fileName).length() == spec.exactSizeBytes
             }
-            require(catalog.any { it.role == ModelRole.CHAT_TUTOR }) { "No hay modelos locales completos y verificados en el manifiesto." }
+            require(availableCatalog.any { it.role == ModelRole.CHAT_TUTOR }) { "No hay modelos locales completos y verificados en el manifiesto." }
             // The module still verifies SHA-256 before loading; size alone is not authentication.
-            val engine = KianiAiEngine(context, KianiAiConfig(forceOfflineOnly = true, customModelCatalog = catalog))
+            val engine = KianiAiEngine(context, KianiAiConfig(forceOfflineOnly = true, customModelCatalog = availableCatalog))
             try {
                 engine.initialize()
                 val group = when {
@@ -89,7 +107,4 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
         emit(result)
     }.flowOn(Dispatchers.IO)
 
-    private companion object {
-        val nativeSession = Mutex()
-    }
 }
