@@ -63,7 +63,9 @@ jobs:
           for game in platformer city-builder farm tycoon; do
             project="$RUNNER_TEMP/kiani-prototypes/$game"
             timeout 180 "$engine" --headless --path "$project" --import 2>&1 | tee "$RUNNER_TEMP/$game-import.log" || { failed=1; continue; }
-            timeout 60 "$engine" --headless --verbose --path "$project" --quit-after 120 2>&1 | tee "$RUNNER_TEMP/$game-run.log" || failed=1
+            cp tools/arcade/overlays/smoke_lifecycle.gd "$project/scripts/kiani_smoke_lifecycle.gd"
+            timeout 60 "$engine" --headless --verbose --path "$project" --script res://scripts/kiani_smoke_lifecycle.gd 2>&1 | tee "$RUNNER_TEMP/$game-run.log" || failed=1
+            grep -Fq "Kiani main scene lifecycle completed" "$RUNNER_TEMP/$game-run.log" || failed=1
             if grep -Ei 'SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/$game-import.log" "$RUNNER_TEMP/$game-run.log"; then
               echo "::error::Godot reported an import or runtime error in $game"
               failed=1
