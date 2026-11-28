@@ -2,6 +2,9 @@ package com.example.ui.components
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -70,6 +73,54 @@ private class NarrationSession(private val context: Context) {
     private var request = 0L
     private var pending: Pair<String, Float>? = null
     private var finalId = ""
+    private var queuedChunks: List<String> = emptyList()
+    private var currentChunk = 0
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val speechAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    private var focusHeld = false
+    private var focusGeneration = 0L
+    private var focusRequest: AudioFocusRequest? = null
+    private var focusListener: AudioManager.OnAudioFocusChangeListener? = null
+
+    @Suppress("DEPRECATION")
+    private fun acquireFocus(): Boolean {
+        releaseFocus()
+        val generation = ++focusGeneration
+        val listener = AudioManager.OnAudioFocusChangeListener { change -> main.post {
+            if (generation == focusGeneration && focusHeld && playing && change in listOf(AudioManager.AUDIOFOCUS_LOSS,
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)) {
+                pause() // Require explicit resume after calls or competing audio.
+            }
+        } }
+        focusListener = listener
+        val result = if (Build.VERSION.SDK_INT >= 26) {
+            val newRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(speechAttributes)
+                .setWillPauseWhenDucked(true)
+                .setOnAudioFocusChangeListener(listener, main).build()
+            focusRequest = newRequest
+            audioManager.requestAudioFocus(newRequest)
+        } else audioManager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (!focusHeld) { focusRequest = null; focusListener = null }
+        return focusHeld
+    }
+
+    @Suppress("DEPRECATION")
+    private fun releaseFocus() {
+        focusGeneration++
+        if (focusHeld) {
+            focusHeld = false
+            if (Build.VERSION.SDK_INT >= 26) focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+            else focusListener?.let { audioManager.abandonAudioFocus(it) }
+        }
+        focusRequest = null
+        focusListener = null
+    }
+    var paused by mutableStateOf(false)
+        private set
     var preparing by mutableStateOf(false)
         private set
     var playing by mutableStateOf(false)
@@ -103,13 +154,13 @@ private class NarrationSession(private val context: Context) {
         if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
             unavailable(); return
         }
-        tts.setAudioAttributes(AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        tts.setAudioAttributes(speechAttributes)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) = Unit
+            override fun onStart(utteranceId: String?) { main.post {
+                if (!closed && utteranceId?.startsWith("kiani-$request-") == true) currentChunk = utteranceId.substringAfterLast('-').toIntOrNull() ?: currentChunk
+            } }
             override fun onDone(utteranceId: String?) { main.post {
-                if (!closed && utteranceId == finalId) { playing = false; finalId = "" }
+                if (!closed && utteranceId == finalId) { playing = false; paused = false; queuedChunks = emptyList(); finalId = ""; releaseFocus() }
             } }
             @Deprecated("Required by Android TTS")
             override fun onError(utteranceId: String?) { main.post {
@@ -129,6 +180,12 @@ private class NarrationSession(private val context: Context) {
         val tts = engine ?: return
         val chunks = NarrationPolicy.chunks(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
         if (chunks.isEmpty()) return
+        if (!acquireFocus()) {
+            message = "El audio no está disponible. Intenta escuchar de nuevo."
+            return
+        }
+        queuedChunks = chunks
+        currentChunk = 0
         tts.setSpeechRate(speed)
         tts.setPitch(1f)
         val id = ++request
@@ -143,6 +200,23 @@ private class NarrationSession(private val context: Context) {
         }
     }
 
+    fun pause() {
+        if (!playing) return
+        request++
+        finalId = ""
+        engine?.stop()
+        releaseFocus()
+        playing = false
+        paused = true
+    }
+
+    fun resume(speed: Float) {
+        if (!paused) return
+        val remaining = queuedChunks.drop(currentChunk).joinToString(" ")
+        paused = false
+        play(remaining, speed)
+    }
+
     private fun unavailable() {
         engine?.shutdown()
         engine = null
@@ -154,7 +228,11 @@ private class NarrationSession(private val context: Context) {
 
     fun stop() {
         request++
+        releaseFocus()
         pending = null
+        paused = false
+        queuedChunks = emptyList()
+        currentChunk = 0
         finalId = ""
         playing = false
         if (preparing) {
@@ -193,14 +271,15 @@ internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed) },
+                onClick = { when { session.preparing -> session.stop(); session.playing -> session.pause(); session.paused -> session.resume(speed); else -> session.play(text, speed) } },
                 modifier = Modifier.testTag("narration_control")
             ) {
                 if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(if (session.playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp, contentDescription = null,
                     modifier = Modifier.size(20.dp))
-                Text(if (session.playing || session.preparing) "  Detener" else "  $label")
+                Text(when { session.preparing -> "  Cancelar"; session.playing -> "  Pausar"; session.paused -> "  Reanudar"; else -> "  $label" })
             }
+            if (session.paused || session.playing) OutlinedButton(onClick = { session.stop() }) { Text("Detener") }
             FilterChip(selected = false, enabled = !session.playing && !session.preparing, onClick = {
                 speed = when(speed) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
