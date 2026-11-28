@@ -52,14 +52,14 @@ func _layout() -> void:
 	movement.position = Vector2(12, viewport_size.y - 312)
 	camera_stick.size = Vector2(300, 300)
 	camera_stick.position = Vector2(viewport_size.x - 312, viewport_size.y - 312)
-	jump_button.position = Vector2(viewport_size.x - 84, viewport_size.y - 328)
+	jump_button.position = Vector2(viewport_size.x - 84, viewport_size.y - 376)
 
 func move_vector() -> Vector2:
 	if not is_instance_valid(movement):
 		return Vector2.ZERO
-	return movement.get_value() * movement.get_distance()
+	return movement.get_value()
 
 func camera_vector() -> Vector2:
 	if not is_instance_valid(camera_stick):
 		return Vector2.ZERO
-	return camera_stick.get_value() * camera_stick.get_distance()
+	return camera_stick.get_value()
