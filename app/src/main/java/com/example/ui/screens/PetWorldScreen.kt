@@ -299,7 +299,7 @@ internal fun SharedMochiWorld(
                 when (currentRoom) {
                     PetRoom.CASA -> CasaRoomSection(
                         pet = pet,
-                        foodInventory = inventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
+                        foodInventory = inventory.filter { it.category in setOf(ShopCategory.COMIDA.key, ShopCategory.REGALO.key) && it.quantity > 0L },
                         onCare = onCareAction
                     )
                     PetRoom.BANO -> Text("Toca la tina para bañar a ${pet.name}.", style = MaterialTheme.typography.bodyMedium)
@@ -853,7 +853,7 @@ private fun CasaRoomSection(
                 style = MaterialTheme.typography.bodyMedium)
 
             if (foodInventory.isNotEmpty()) {
-                Text("Alimentos en tu despensa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Alimentos y regalos disponibles", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 foodInventory.forEach { item ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -867,7 +867,7 @@ private fun CasaRoomSection(
                         ) {
                             Text("${item.name} (x${item.quantity})", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Button(
-                                onClick = { onCare("feed_item", item) },
+                                onClick = { onCare(if (item.category == ShopCategory.REGALO.key) "give_gift" else "feed_item", item) },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text("Dar")
