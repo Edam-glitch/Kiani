@@ -57,6 +57,28 @@ class SupplementalAccountBackupTest {
         } finally { a.reset().getOrThrow(); b.reset().getOrThrow(); guest.reset().getOrThrow() }
     }
 
+    @Test fun artRecordsPreserveBestTimesAndRejectStaleRestore() {
+        val a = LocalArtRecords(context,owner)
+        val b = LocalArtRecords(context,other)
+        val guest = LocalArtRecords(context,LocalProfileScope.Guest)
+        val prefs = context.getSharedPreferences(owner.artPreferences,Context.MODE_PRIVATE)
+        val otherPrefs = context.getSharedPreferences(other.artPreferences,Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        otherPrefs.edit().clear().commit()
+        try {
+            assertEquals(1,a.record(0,1000).getOrThrow().completed)
+            val token = a.accountRestoreToken().getOrThrow()
+            val saved = a.accountSnapshotForToken(token).getOrThrow()
+            assertEquals(2,a.record(1,2000).getOrThrow().completed)
+            assertTrue(a.restoreAccountSnapshot(saved,token).isFailure)
+            assertTrue(b.restoreAccountSnapshot(saved,b.accountRestoreToken().getOrThrow()).isFailure)
+            assertTrue(guest.accountRestoreToken().isFailure)
+            a.restoreAccountSnapshot(saved,a.accountRestoreToken().getOrThrow()).getOrThrow()
+            assertEquals(mapOf(0 to 1000L),a.load().getOrThrow().best)
+            assertEquals(1,a.load().getOrThrow().completed)
+        } finally { prefs.edit().clear().commit(); otherPrefs.edit().clear().commit() }
+    }
+
     @Test fun drawingAndGoalsRestoreIndependently() {
         val art = LocalArtGallery(context,owner)
         val goals = LocalArcadeAchievements(context,owner)
