@@ -240,7 +240,7 @@ fun PetWorldScreen(
 
         LazyColumn(
             state = roomListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("pet_room_scroll"),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -407,6 +407,22 @@ private fun PetStageHeroCard(
                 }
             }
 
+            if (room == PetRoom.CASA) {
+                // Keep the accessible action above the illustration so short viewports can reach it.
+                OutlinedButton(
+                    onClick = {
+                        if (fruitReady) beginAction("feed_free")
+                        else { fruitReady = true; MochiAudio.play(audioContext, "tap") }
+                    },
+                    enabled = activeObject.isEmpty(),
+                    modifier = Modifier.fillMaxWidth().testTag(if (fruitReady) "mochi_feed_accessible" else "pet_feed_free_button")
+                ) {
+                    Text(if (fruitReady) "Dar fruta" else "Preparar fruta gratis")
+                }
+                if (fruitReady && activeObject.isEmpty()) {
+                    Text("Arrastra la fruta en el escenario o usa Dar fruta.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             val lightweight = rememberLightweightGraphics()
             // Only the park uses wind; keep the swing moving during active play even in lightweight mode.
             val breeze = if (room == PetRoom.PARQUE && (!lightweight || activeObject == "play_park")) {
@@ -698,22 +714,6 @@ private fun PetStageHeroCard(
                         Text("Arrastra la fruta a su boca", color = Color(0xFF513C70), style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
                     }
-                }
-            }
-            if (room == PetRoom.CASA) {
-                // Keep the accessible action outside the clipped illustration and drag surface.
-                OutlinedButton(
-                    onClick = {
-                        if (fruitReady) beginAction("feed_free")
-                        else { fruitReady = true; MochiAudio.play(audioContext, "tap") }
-                    },
-                    enabled = activeObject.isEmpty(),
-                    modifier = Modifier.fillMaxWidth().testTag(if (fruitReady) "mochi_feed_accessible" else "pet_feed_free_button")
-                ) {
-                    Text(if (fruitReady) "Dar fruta" else "Preparar fruta gratis")
-                }
-                if (fruitReady && activeObject.isEmpty()) {
-                    Text("Arrastra la fruta en el escenario o usa Dar fruta.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             Text("Toca a ${pet.name} para darle mimos", style = MaterialTheme.typography.labelMedium,
