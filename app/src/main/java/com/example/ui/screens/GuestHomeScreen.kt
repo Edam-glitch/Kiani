@@ -50,6 +50,7 @@ internal fun GuestHomeScreen(
     onReset: () -> Unit,
     error: String?,
     onGuestEvidence: (KnowledgeProgress) -> Boolean = { false },
+    onUseHint: (() -> Boolean)? = null,
     profileSettings: @Composable () -> Unit = {}
 ) {
     val nav = rememberNavController()
@@ -86,7 +87,8 @@ internal fun GuestHomeScreen(
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
                 TextButton(onClick = { lesson = null }) { Text("Volver a clases") }
                 OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
-                    modifier = Modifier.weight(1f), onCompleted = { id -> currentChange { it.complete(id) } },
+                    modifier = Modifier.weight(1f), hintsRemaining = currentProgress.hintsRemaining, onUseHint = onUseHint,
+                    onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
                         if (reviewing) rewarded else rewarded.complete(id)
@@ -114,8 +116,8 @@ private fun GuestDestination(
     if (route == ROUTE_PET) {
         SharedMochiWorld(
             pet = progress.mochi.toPet(progress), balance = progress.koins.toLong(),
-            level = 1L + progress.completed.size, profileId = GuestGameStorage.PROFILE_ID,
-            inventory = LocalMochiActions.inventory(progress), transactions = emptyList(), topics = emptyList(),
+            level = progress.studentLevel, profileId = GuestGameStorage.PROFILE_ID,
+            inventory = LocalMochiActions.inventory(progress), transactions = LocalKoinsPresentation.transactions(progress), topics = emptyList(),
             completedLessons = progress.completed.size.toLong(), lastTopic = null, petDialogueLoading = false,
             onCareAction = { action, item -> onChange { state ->
                 val now = System.currentTimeMillis()
@@ -182,10 +184,14 @@ private fun GuestDestination(
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
+                    Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
+                    Text("Pistas adicionales: ${progress.hintsRemaining} · XP x2: ${progress.multiplierRemaining} usos")
                     LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "learn") {
+                    Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
+                    if (progress.multiplierRemaining > 0) Text("XP x2 activo: ${progress.multiplierRemaining} actividades restantes")
                     Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
                         style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
