@@ -25,6 +25,14 @@ class MochiCareMotionTest {
         assertTrue(MochiCareMotion.pose("sleep", .5f).blink > .9f)
     }
 
+    @Test fun allCareClipsPassFrameContinuityAudit() {
+        for (action in listOf("feed_free", "hug", "sleep", "bathe", "train_gym", "play_park", "study_school", "preview_play", "touch")) {
+            val report = MochiMotionAudit.inspectCare(action)
+            assertTrue("$action: ${report.warnings}", report.warnings.isEmpty())
+            assertTrue(report.samples >= 60)
+        }
+    }
+
     @Test fun unknownAndInvalidInputStayNeutral() {
         assertEquals(0, MochiCareMotion.duration("unknown"))
         assertEquals(EmotePose(), MochiCareMotion.pose("unknown", .5f))
