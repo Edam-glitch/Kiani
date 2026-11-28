@@ -35,11 +35,38 @@ internal data class GuestProgress(
     fun buyFarmWater(expectedRevision: Int) =
         copy(farm = farm.buyWater(expectedRevision, koins))
 
+    /** Local rewards derived from completed, valid lessons and the farm mission.
+     * No duplicate grants, purchases, account sync or additional persisted state. */
+    fun unlockedEmotes(): List<GuestEmote> = EMOTES.filter { canPlayEmote(it.id) }
+
+    fun canPlayEmote(id: String): Boolean {
+        val reward = EMOTES.firstOrNull { it.id == id } ?: return false
+        return if (reward.requiresFarm) farm.missionComplete
+        else completed.count { it in ALLOWED_LESSONS } >= reward.lessons
+    }
+
+    data class GuestEmote(val id: String, val title: String, val lessons: Int = 0, val requiresFarm: Boolean = false) {
+        val requirement: String get() = when {
+            requiresFarm -> "Completa Cosecha sostenible"
+            lessons == 0 -> "Disponible desde el inicio"
+            else -> "Completa $lessons clases distintas"
+        }
+    }
+
     fun feed() = copy(food = (food + 10).coerceAtMost(100))
     fun play() = copy(happiness = (happiness + 5).coerceAtMost(100))
     data class ColorItem(val title: String, val price: Int)
     companion object {
         const val KOINS_PER_LESSON = 20
+        // Guest-only milestones; independent from the authenticated shop and prices.
+        val EMOTES = listOf(
+            GuestEmote("v2_emote_01", "Saludo"),
+            GuestEmote("v2_emote_02", "Sonrisa"),
+            GuestEmote("v2_emote_16", "Aplauso", 3),
+            GuestEmote("v2_emote_23", "Victoria", 6),
+            GuestEmote("v2_emote_05", "Baile gracioso", 9),
+            GuestEmote("farm_harvest_dance_v1", "Baile de la cosecha", requiresFarm = true)
+        )
         val COLORS = linkedMapOf(
             "v2_color_02" to ColorItem("Menta", 20),
             "v2_color_03" to ColorItem("Lavanda", 30),
