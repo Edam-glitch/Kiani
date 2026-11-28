@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -47,22 +49,23 @@ import kotlinx.coroutines.delay
 internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false) {
     var mode by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    val profileScope = remember(userId, guest) { if (guest) LocalProfileScope.Guest else LocalProfileScope.Google(userId) }
-    val gallery = remember(context, profileScope) { LocalArtGallery(context, profileScope) }
+    val profileScope = remember(userId, guest) { if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) } }
+    val gallery = remember(context, profileScope) { profileScope?.let { LocalArtGallery(context, it) } }
     val objectsAvailable = remember(context) { QuickDrawRecognizer.available(context) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Estudio de arte", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Convierte lo que aprendiste en una ilustración. Dibuja gratis con el dedo o un lápiz.")
         Button(onClick = { mode = "free" }, modifier = Modifier.fillMaxWidth()) { Text("Dibujo libre") }
         if (objectsAvailable) OutlinedButton(onClick = { mode = "objects" }, modifier = Modifier.fillMaxWidth()) { Text("Adivina mi dibujo") }
+        else Text("Reconocimiento de objetos no disponible en este dispositivo o compilación. Puedes usar el laboratorio de formas sin internet.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { mode = "geometry" }, modifier = Modifier.fillMaxWidth()) { Text("Laboratorio de formas") }
         OutlinedButton(onClick = { mode = "challenge" }, modifier = Modifier.fillMaxWidth()) { Text("Competir contra mi tiempo") }
-        OutlinedButton(onClick = { mode = "gallery" }, modifier = Modifier.fillMaxWidth()) { Text("Mi dibujo guardado") }
+        if (gallery != null) OutlinedButton(onClick = { mode = "gallery" }, modifier = Modifier.fillMaxWidth()) { Text("Mi dibujo guardado") }
     }
     mode?.let { selectedMode ->
         Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
-                if (selectedMode == "gallery") SavedArtPanel(gallery, onExit = { mode = null })
+                if (selectedMode == "gallery" && gallery != null) SavedArtPanel(gallery, onExit = { mode = null })
                 else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, onExit = { mode = null })
             }
         }
@@ -70,7 +73,7 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Bo
 }
 
 @Composable
-private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery, onExit: () -> Unit) {
+private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, geometry: Boolean, objects: Boolean, guest: Boolean, gallery: LocalArtGallery?, onExit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     val context = LocalContext.current.applicationContext
     val prefs = remember(context, userId, guest) {
@@ -115,6 +118,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     }
     val prompts = listOf("Representa el concepto principal", "Dibuja un ejemplo de la vida cotidiana con un detalle explicativo", "Representa dos ideas y señala su relación", "Crea una escena o esquema con tres elementos y explica cómo se relacionan")
     val prompt = prompts[stage] + (lastTopic?.takeIf { it.isNotBlank() }?.let { ": " + it.take(120) } ?: " de un tema que conozcas.")
+    val colorNames = listOf("Negro", "Violeta", "Azul", "Verde", "Rojo", "Amarillo", "Rosa", "Blanco")
     val palette = listOf(0xFF30283E, 0xFF8062CA, 0xFF277BD0, 0xFF278D72, 0xFFDA593D, 0xFFE3A82D, 0xFFDC5793, 0xFFFFFFFF)
     val density = LocalDensity.current
     val brush = remember(colorIndex, thick, density) {
@@ -230,7 +234,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                     targetCanvas.scale(factor, factor)
                     val transform = Matrix().apply { setScale(factor, factor) }
                     strokes.forEach { renderer.draw(targetCanvas, it, transform) }
-                    gallery.save(bitmap).getOrThrow()
+                    requireNotNull(gallery).save(bitmap).getOrThrow()
                 } finally { bitmap.recycle() }
             }.fold({ "Dibujo guardado en este dispositivo." }, { "No se pudo guardar el dibujo. Puedes reintentar." })
         }) { Text("Guardar") } },
@@ -254,7 +258,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 palette.forEachIndexed { i, argb ->
                     Surface(onClick = { colorIndex = i }, shape = RoundedCornerShape(8.dp),
                         color = Color(argb), border = androidx.compose.foundation.BorderStroke(if(colorIndex == i) 3.dp else 1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.weight(1f).height(36.dp).testTag("art_color_$i")) {
+                        modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = colorNames[i] + if (colorIndex == i) ", seleccionado" else "" }.testTag("art_color_$i")) {
                         Box(contentAlignment = Alignment.Center) { if(colorIndex == i) Text("✓", color = if(i == 7) Color.Black else Color.White) }
                     }
                 }
@@ -283,7 +287,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             if(paused && !finished) Text("En pausa", Modifier.align(Alignment.Center), color = Color.Black)
         }
-        if (!challenge || finished) {
+        if (gallery != null && (!challenge || finished)) {
             OutlinedButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { confirmSave = true }, modifier = Modifier.fillMaxWidth().testTag("art_save_drawing")) { Text("Guardar dibujo") }
             galleryMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
