@@ -261,6 +261,11 @@ class MainActivity : ComponentActivity() {
                             },
                             error = guestError,
                             onGuestEvidence = { evidence -> updateGuest { it.reconcileAcademicRewards(evidence) } },
+                            onUseHint = {
+                                var consumed = false
+                                val saved = updateGuest { state -> state.useHint().also { consumed = it != state } }
+                                saved && consumed
+                            },
                             profileSettings = {
                                 ProfileAccessibilityCard(accessibility, unlockedCustomThemes = GuestCosmetics.owns(guest, GuestCosmetics.PALETTE_ID),
                                     onSetThemeMode = { mode -> settingsScope.launch { a11yPrefs.setThemeMode(mode) } },
