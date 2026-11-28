@@ -1004,6 +1004,7 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
     var slowMotion by rememberSaveable(pet.userId) { mutableStateOf(false) }
     var scrubProgress by rememberSaveable(pet.userId) { mutableStateOf(0f) }
     val emoteId = "v2_emote_" + (selected + 1).toString().padStart(2, '0')
+    val audit = remember(emoteId) { com.example.ui.components.MochiMotionAudit.inspect(emoteId) }
     val ownedClothes = inventory.filter { it.quantity > 0L && it.category == ShopCategory.ROPA.key }
     val validClothingPreview = clothingPreview?.takeIf { id -> ownedClothes.any { it.catalogId == id } }
     val previewPet = pet.copy(equippedOutfit = validClothingPreview ?: pet.equippedOutfit)
@@ -1027,6 +1028,23 @@ private fun MochiAnimationPreviewLab(pet: VirtualPet, inventory: List<InventoryI
                 )
             }
             Text(titles[selected], style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (audit.warnings.isEmpty()) "Revisión numérica: sin saltos bruscos detectados en ${audit.samples} fotogramas de referencia"
+                else "Revisión numérica: ${audit.warnings.size} alerta(s) en ${audit.samples} fotogramas de referencia",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.testTag("emote_motion_audit_summary")
+            )
+            if (audit.warnings.isNotEmpty()) {
+                Text(
+                    "Revisar: ${audit.warnings.joinToString(" · ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("emote_motion_audit_warnings")
+                )
+            }
+            Text(
+                "Esta comprobación busca saltos en datos de movimiento; no sustituye revisar la animación y el vestuario en un dispositivo.",
+                style = MaterialTheme.typography.bodySmall
+            )
             Text("Prueba de superposición con vestuario adquirido", style = MaterialTheme.typography.labelMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = validClothingPreview == null, onClick = { clothingPreview = null },
