@@ -1,0 +1,16 @@
+{
+  "method": "Vendored scanSource mobile; after final motion/audio changes",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/jetsurvey/QuestionWrapper.kt",
+      "sha": "1dc557fac00d49397eeb2ceb2480905d1752f719",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiUiAudio.kt",
+      "sha": "f6896827fad0c1dbfc1fc1d7f2f913dbf643c0ff",
+      "findings": []
+    }
+  ]
+}
