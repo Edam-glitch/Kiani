@@ -16,7 +16,7 @@ import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.model.LearningApproach
 
 @Composable
-internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null) {
+internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null, cloudBackupAvailable: Boolean = false) {
     val profile = progress.student
     var nickname by remember(profile) { mutableStateOf(profile.nickname) }
     var ageText by remember(profile) { mutableStateOf(profile.age?.toString().orEmpty()) }
@@ -25,7 +25,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
     val validAge = ageText.isBlank() || (age != null && age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Mi perfil", style = MaterialTheme.typography.titleLarge)
-        Text("Tu perfil educativo es opcional y se guarda solo en este celular. No necesitamos tu nombre real.")
+        Text(if (cloudBackupAvailable) "Tu perfil educativo se guarda en este celular. Solo se incluye en la copia de Google cuando la confirmas. No necesitamos tu nombre real." else "Tu perfil educativo es opcional y se guarda solo en este celular. No necesitamos tu nombre real.")
         OutlinedTextField(value = nickname, onValueChange = { nickname = it.take(80) },
             label = { Text("Apodo") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("guest_profile_nickname"))
         OutlinedTextField(value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) },
@@ -67,13 +67,18 @@ private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgr
     if (recommendation != null) {
         Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
             style = MaterialTheme.typography.titleMedium)
+        val practical = answers.filter { it.categoryLabel != "Preferencia cotidiana" }
+        Text("Actividades prácticas resueltas: ${practical.count { it.solvedCorrectly }} de ${practical.size}. Las preferencias se consideran por separado.", style = MaterialTheme.typography.bodySmall)
         recommendation.strengths.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         recommendation.strategies.forEach { Text("• " + it) }
         onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth()) { Text("Aplicar en mis clases") } }
         Text(recommendation.explanation, style = MaterialTheme.typography.bodySmall)
     } else if (question != null && (started || answers.isNotEmpty())) {
-        Text("Pregunta ${question.stepIndex + 1} · hasta 12", style = MaterialTheme.typography.labelLarge)
-        LinearProgressIndicator(progress = { answers.size / 12f }, modifier = Modifier.fillMaxWidth())
+        val estimated = question.totalSteps.coerceAtLeast(question.stepIndex + 1)
+        Text("Pregunta ${question.stepIndex + 1} de aproximadamente $estimated", style = MaterialTheme.typography.labelLarge)
+        LinearProgressIndicator(progress = { (answers.size.toFloat() / estimated).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        Text(if (question.categoryLabel == "Preferencia cotidiana") "Preferencias: no hay respuestas incorrectas." else "Reto práctico: responde a tu ritmo, sin límite de tiempo.", style = MaterialTheme.typography.bodySmall)
+        if (question.scenarioContext.isNotBlank()) Text(question.scenarioContext)
         Text(question.questionText, style = MaterialTheme.typography.titleMedium)
         question.options.forEach { option ->
             OutlinedButton(onClick = {
