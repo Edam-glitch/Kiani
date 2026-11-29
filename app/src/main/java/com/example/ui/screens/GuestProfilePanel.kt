@@ -44,8 +44,30 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
     var level by remember(profile) { mutableStateOf(profile.educationLevel) }
     val age = ageText.toIntOrNull()
     val validAge = age != null && age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Mi perfil", style = MaterialTheme.typography.titleLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+            Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                PetAvatarView(pet = null, size = 64.dp, animateFloat = false)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Mi perfil", style = MaterialTheme.typography.labelLarge)
+                    Text(profile.nickname.ifBlank { "Estudiante" }, style = MaterialTheme.typography.headlineSmall)
+                    Text(EducationLevels.label(profile.educationLevel.orEmpty()), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("${progress.completed.size}", style = MaterialTheme.typography.headlineMedium)
+                Text("Clases completadas", style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("${progress.koins}", style = MaterialTheme.typography.headlineMedium)
+                Text("Koins", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HorizontalDivider()
+        Text("Preferencias de la aplicación", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Sonidos de interacción", modifier = Modifier.weight(1f))
             Switch(checked = soundEnabled, onCheckedChange = { enabled ->
@@ -55,6 +77,8 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
             })
         }
         Text(if (cloudBackupAvailable) "Tu perfil educativo se guarda en este celular. Solo se incluye en la copia de Google cuando la confirmas. No necesitamos tu nombre real." else "Tu perfil educativo se guarda solo en este celular. No necesitamos tu nombre real.")
+        HorizontalDivider()
+        Text("Datos de estudio", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(value = nickname, onValueChange = { nickname = it.take(80) },
             label = { Text("Apodo") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("guest_profile_nickname"))
         OutlinedTextField(value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) },
@@ -64,17 +88,19 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
         if (!validAge) Text("Introduce una edad entre ${EducationLevels.MIN_AGE} y ${EducationLevels.MAX_AGE}.",
             color = MaterialTheme.colorScheme.error)
         Text("Nivel educativo", style = MaterialTheme.typography.titleMedium)
-        EducationLevels.labels.forEach { (key, label) ->
-            FilterChip(selected = level == key, onClick = { level = key }, label = { Text(label) },
-                modifier = Modifier.testTag("guest_profile_level_$key"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EducationLevels.labels.forEach { (key, label) ->
+                FilterChip(selected = level == key, onClick = { KianiUiAudio.play(soundContext, "select"); level = key }, label = { Text(label) },
+                    modifier = Modifier.testTag("guest_profile_level_$key"))
+            }
         }
         Button(onClick = {
+            KianiUiAudio.play(soundContext, "confirm")
             val next = GuestStudentProfile.fromInput(nickname, age, level)
             onChange { it.updateStudent(next) }
         }, enabled = validAge && nickname.trim().length >= 2 && (level?.let { it in EducationLevels.labels } == true), modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
         Text("Perfil guardado: " + profile.nickname.ifBlank { "Estudiante" } + " · " +
             EducationLevels.label(profile.educationLevel.orEmpty()), style = MaterialTheme.typography.bodySmall)
-        Text("Clases completadas: ${progress.completed.size} · Koins: ${progress.koins}")
         if (profile.age != age || profile.educationLevel != level) {
             Text("Cambiar la edad o el nivel al guardar reinicia el diagnóstico.", style = MaterialTheme.typography.bodySmall)
         }
