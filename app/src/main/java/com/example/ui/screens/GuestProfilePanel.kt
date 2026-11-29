@@ -165,6 +165,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                                         selected = option.id
                                     }).testTag("guest_diagnostic_${option.id}"),
                                 shape = MaterialTheme.shapes.large,
+                                border = androidx.compose.foundation.BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                 color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                             ) {
@@ -206,13 +207,13 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                     }
                 },
                 confirmButton = {
-                    Button(onClick = { KianiUiAudio.play(context, "confirm"); started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("guest_diagnostic_start")) { Text("Empezar") }
+                    com.example.ui.components.KianiActionButton(onClick = { KianiUiAudio.play(context, "confirm"); started = true }, modifier = Modifier.testTag("guest_diagnostic_start")) { Text("Empezar") }
                 }
             )
         } else {
             Text("Tus preferencias de aprendizaje", style = MaterialTheme.typography.headlineSmall)
             Text("Cuéntanos cómo prefieres estudiar. No es un examen.")
-            Button(onClick = { started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_start")) {
+            com.example.ui.components.KianiActionButton(onClick = { KianiUiAudio.play(context, "confirm"); started = true }, modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_start")) {
                 Text("Comenzar cuestionario")
             }
         }
