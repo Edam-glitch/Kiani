@@ -47,7 +47,8 @@ import kotlinx.coroutines.delay
 /** Local art practice, never an academic grade or estimate of artistic talent. */
 @Composable
 internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Boolean = false, specialMission: Boolean = false) {
-    var mode by remember { mutableStateOf<String?>(null) }
+    var mode by remember(userId, guest) { mutableStateOf<String?>(null) }
+    var confirmExit by remember(userId, guest) { mutableStateOf(false) }
     val context = LocalContext.current
     val profileScope = remember(userId, guest) { if (guest) LocalProfileScope.Guest else userId.takeIf { it.isNotBlank() }?.let { LocalProfileScope.Google(it) } }
     val gallery = remember(context, profileScope) { profileScope?.let { LocalArtGallery(context, it) } }
@@ -64,13 +65,19 @@ internal fun MochiArtStudioSection(lastTopic: String?, userId: String, guest: Bo
         if (gallery != null) OutlinedButton(onClick = { mode = "gallery" }, modifier = Modifier.fillMaxWidth()) { Text("Mi dibujo guardado") }
     }
     mode?.let { selectedMode ->
-        Dialog(onDismissRequest = { mode = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val requestExit: () -> Unit = { if (selectedMode == "gallery") mode = null else confirmExit = true }
+        Dialog(onDismissRequest = requestExit, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
             Surface(Modifier.fillMaxWidth().padding(10.dp), shape = RoundedCornerShape(24.dp)) {
                 if (selectedMode == "gallery" && gallery != null) SavedArtPanel(gallery, onExit = { mode = null })
-                else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, mission = selectedMode == "mission" && specialMission, onExit = { mode = null })
+                else ArtStudio(lastTopic, userId, selectedMode == "challenge", selectedMode == "geometry", selectedMode == "objects", guest = guest, gallery = gallery, mission = selectedMode == "mission" && specialMission, onExit = requestExit)
             }
         }
     }
+    if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
+        title = { Text("¿Salir del taller?") },
+        text = { Text("Los trazos que no hayas guardado como imagen se perderán. Tu dibujo guardado y tus récords se conservan.") },
+        confirmButton = { TextButton(onClick = { confirmExit = false; mode = null }) { Text("Salir del taller") } },
+        dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Seguir dibujando") } })
 }
 
 @Composable
@@ -92,6 +99,9 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
     var accumulatedMs by remember(round) { mutableLongStateOf(0L) }
     var resumedAtMs by remember(round) { mutableStateOf<Long?>(null) }
     var strokes by remember(round) { mutableStateOf(emptyList<Stroke>()) }
+    var redo by remember(round) { mutableStateOf(emptyList<Stroke>()) }
+    var confirmClear by remember(round) { mutableStateOf(false) }
+    var confirmNext by remember(round) { mutableStateOf(false) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var shapeFeedback by remember(round) { mutableStateOf<String?>(null) }
     var recognizeRequest by remember(round) { mutableIntStateOf(0) }
@@ -215,6 +225,14 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
         }
     }
 
+    if (confirmClear || confirmNext) AlertDialog(onDismissRequest = { confirmClear = false; confirmNext = false },
+        title = { Text(if (confirmNext) "¿Comenzar otro dibujo?" else "¿Limpiar el lienzo?") },
+        text = { Text("Se descartarán los trazos actuales. Tu imagen guardada no se modifica.") },
+        confirmButton = { TextButton(onClick = {
+            if (confirmNext) round++ else { strokes = emptyList(); redo = emptyList(); shapeFeedback = null }
+            confirmClear = false; confirmNext = false
+        }) { Text("Descartar") } },
+        dismissButton = { TextButton(onClick = { confirmClear = false; confirmNext = false }) { Text("Cancelar") } })
     if (confirmSave) AlertDialog(onDismissRequest = { confirmSave = false },
         title = { Text("Guardar dibujo") }, text = { Text("Se conservará esta imagen en tu perfil y reemplazará el dibujo guardado anterior. No se guardan trazos editables.") },
         confirmButton = { TextButton(onClick = {
@@ -270,8 +288,9 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { thick = !thick }) { Text(if(thick) "Grueso" else "Fino") }
-                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { strokes = strokes.dropLast(1); shapeFeedback = null }) { Text("Deshacer") }
-                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { strokes = emptyList(); shapeFeedback = null }) { Text("Borrar") }
+                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { redo = redo + strokes.last(); strokes = strokes.dropLast(1); shapeFeedback = null }) { Text("Deshacer") }
+                TextButton(enabled = redo.isNotEmpty() && strokes.size < 120 && !recognizing, onClick = { strokes = strokes + redo.last(); redo = redo.dropLast(1); shapeFeedback = null }) { Text("Rehacer") }
+                TextButton(enabled = strokes.isNotEmpty() && !recognizing, onClick = { confirmClear = true }) { Text("Borrar") }
             }
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 260.dp).height(230.dp)
@@ -287,7 +306,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
                 InProgressStrokes(
                     defaultBrush = brush,
                     nextBrush = { brush },
-                    onStrokesFinished = { new -> strokes = (strokes + new).take(120); shapeFeedback = null }
+                    onStrokesFinished = { new -> strokes = (strokes + new).take(120); redo = emptyList(); shapeFeedback = null }
                 )
             }
             if(paused && !finished) Text("En pausa", Modifier.align(Alignment.Center), color = Color.Black)
@@ -300,7 +319,7 @@ private fun ArtStudio(lastTopic: String?, userId: String, challenge: Boolean, ge
             Button(enabled = strokes.isNotEmpty() && !recognizing && (!objects || objectSession != null), onClick = { recognizeRequest++ }, modifier = Modifier.fillMaxWidth()) { Text(if(recognizing) "Analizando…" else if(objects) "Adivinar dibujo" else "Reconocer forma") }
             shapeFeedback?.let { Text(it) }
             Text(if(objects) "Modelo local de bocetos; puede equivocarse y no interpreta escenas completas. No califica tu talento." else "Reconocimiento local de cuatro figuras. No califica tu talento ni tu aprendizaje.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !recognizing, onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text(if(objects) "Nuevo dibujo" else "Siguiente figura") }
+            OutlinedButton(enabled = !recognizing, onClick = { if (strokes.isNotEmpty()) confirmNext = true else round++ }, modifier = Modifier.fillMaxWidth()) { Text(if(objects) "Nuevo dibujo" else "Siguiente figura") }
         } else if(!finished) {
             if(strokes.size >= 120) Text("Lienzo lleno. Deshaz un trazo o finaliza.")
             Button(enabled = started && strokes.isNotEmpty(), onClick = { submittedTime = if(challenge) activeTime() else 0L; resumedAtMs = null; finished = true }, modifier = Modifier.fillMaxWidth()) {
