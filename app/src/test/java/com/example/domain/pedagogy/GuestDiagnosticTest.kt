@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuestDiagnosticTest {
-    @Test fun retakesRotateContextsAndKeepAllEightApproachesBalanced() {
+    @Test fun retakesRotateContextsAndKeepAllEightApproachesCovered() {
         val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
         var progress = GuestProgress(student = student).complete("fractions")
         val initialCoins = progress.koins
@@ -14,17 +14,20 @@ class GuestDiagnosticTest {
         val firstQuestions = mutableSetOf<String>()
         repeat(3) {
             val opportunities = mutableMapOf<String, Int>()
-            repeat(8) { step ->
-                val question = requireNotNull(GuestDiagnostic.next(student, progress.diagnosticAnswers, progress.diagnosticRound))
-                if (step == 0) firstQuestions.add(question.questionText)
-                question.options.forEach { option ->
+            val seen = mutableSetOf<String>()
+            while (true) {
+                val q = GuestDiagnostic.next(student, progress.diagnosticAnswers, progress.diagnosticRound) ?: break
+                if (q.stepIndex == 0) firstQuestions.add(q.questionText)
+                assertTrue(seen.add(q.questionText))
+                q.options.forEach { option ->
                     opportunities[option.approachTag] = (opportunities[option.approachTag] ?: 0) + 1
                 }
-                progress = progress.submitDiagnostic(step, question.options.first().id)
-                assertTrue(GuestDiagnostic.valid(student, progress.diagnosticAnswers))
+                progress = progress.submitDiagnostic(q.stepIndex, q.options.first().id)
+                assertTrue(GuestDiagnostic.valid(student, progress.diagnosticAnswers, progress.diagnosticRound))
             }
             assertEquals(8, opportunities.size)
-            assertTrue(opportunities.values.all { count -> count == 4 })
+            assertTrue(opportunities.values.all { count -> count >= 3 })
+            assertTrue(progress.diagnosticAnswers.size in 8..12)
             assertNotNull(GuestDiagnostic.recommendation(progress.diagnosticAnswers))
             progress = progress.restartDiagnostic()
             assertEquals(initialCoins, progress.koins)
@@ -37,24 +40,39 @@ class GuestDiagnosticTest {
         val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
         for (choice in 0..3) {
             var progress = GuestProgress(student = student)
-            repeat(8) { step ->
-                val q = requireNotNull(GuestDiagnostic.next(student, progress.diagnosticAnswers))
+            while (true) {
+                val q = GuestDiagnostic.next(student, progress.diagnosticAnswers) ?: break
+                val step = progress.diagnosticAnswers.size
                 assertEquals(step, q.stepIndex)
-                assertEquals(8, q.totalSteps)
-                assertEquals("Preferencia cotidiana", q.categoryLabel)
+                assertEquals(12, q.totalSteps)
+                assertEquals("Preferencia adaptativa", q.categoryLabel)
                 assertEquals(4, q.options.size)
                 assertEquals(4, q.options.map { it.approachTag }.distinct().size)
-                // Legacy storage flag is neutral for all preference options.
                 assertTrue(q.options.all { it.correctForMiniTask })
                 val next = progress.submitDiagnostic(q.stepIndex, q.options[choice].id)
                 assertEquals(step + 1, next.diagnosticAnswers.size)
                 assertTrue(GuestDiagnostic.valid(student, next.diagnosticAnswers))
+                if (next.diagnosticAnswers.size < 8) assertNull(GuestDiagnostic.recommendation(next.diagnosticAnswers))
                 progress = next
             }
+            assertTrue(progress.diagnosticAnswers.size in 8..12)
             assertNotNull(GuestDiagnostic.recommendation(progress.diagnosticAnswers))
-            assertNull(GuestDiagnostic.next(student, progress.diagnosticAnswers))
             assertEquals(0, progress.koins)
         }
+    }
+
+    @Test fun firstChoiceChangesFollowupAndUnchosenOptionsAreNotGrades() {
+        val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
+        val p = GuestProgress(student = student)
+        val q = requireNotNull(GuestDiagnostic.next(student, emptyList()))
+        val nextQuestions = q.options.map { option ->
+            val answered = p.submitDiagnostic(0, option.id)
+            val next = requireNotNull(GuestDiagnostic.next(student, answered.diagnosticAnswers))
+            assertTrue(next.options.any { it.approachTag == option.approachTag })
+            assertNull(GuestDiagnostic.recommendation(answered.diagnosticAnswers))
+            next.questionText
+        }
+        assertTrue(nextQuestions.distinct().size > 1)
     }
 
     @Test fun legacyDiagnosticRemainsReadable() {
