@@ -78,6 +78,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -250,7 +251,7 @@ internal fun SharedMochiWorld(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier.testTag("pet_world_back_button")
@@ -261,7 +262,7 @@ internal fun SharedMochiWorld(
                     Text(
                         text = "Mundo de ${pet.name}",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "${pet.petStage.label} · ${if (pet.houseExpanded) "Casa con Mirador" else "Casa acogedora"}",
@@ -311,8 +312,8 @@ internal fun SharedMochiWorld(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Pet Interactive Stage Hero
-            item {
+            // The pet stage belongs to interactive rooms, not catalog or arcade browsing.
+            if (currentRoom !in setOf(PetRoom.TIENDA, PetRoom.SALA_JUEGOS)) item {
                 PetStageHeroCard(
                     pet = pet,
                     room = currentRoom,
@@ -457,10 +458,10 @@ private fun PetStageHeroCard(
 
     MentiCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -511,7 +512,7 @@ private fun PetStageHeroCard(
                 wind
             } else 0f
             BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(24.dp)),
+                modifier = Modifier.fillMaxWidth().height(350.dp).clip(MaterialTheme.shapes.extraLarge),
                 contentAlignment = Alignment.TopStart
             ) {
                 val sceneW = maxWidth
@@ -859,12 +860,9 @@ private fun PetStageHeroCard(
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { evoProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(CircleShape),
+                    modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -1050,6 +1048,7 @@ private fun TiendaRoomSection(
     catalog: List<ShopItem>,
     localHistory: Boolean = false
 ) {
+    val shopContext = LocalContext.current
     var search by rememberSaveable(pet.userId) { mutableStateOf("") }
     var onlyOwned by rememberSaveable(pet.userId) { mutableStateOf(false) }
     var onlyAffordable by rememberSaveable(pet.userId) { mutableStateOf(false) }
@@ -1070,7 +1069,7 @@ private fun TiendaRoomSection(
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
                 Text(if (owned) "En tu colección" else if (detail.price == 0L) "Recompensa: ${detail.effectSummary}" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
             }
-        }, confirmButton = { if (owned && equipable) TextButton(onClick = { ownedItem?.let(onEquip); detailId = null }) { Text("Equipar") }
+        }, confirmButton = { if (owned && equipable) TextButton(onClick = { com.example.ui.components.KianiUiAudio.play(shopContext, "select"); ownedItem?.let(onEquip); detailId = null }) { Text("Equipar") }
             else TextButton(enabled = !owned && detail.price > 0L && eduCoins >= detail.price, onClick = {
                 detailId = null; confirmId = detail.catalogId
             }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
@@ -1085,14 +1084,14 @@ private fun TiendaRoomSection(
             onDismissRequest = { confirmId = null },
             title = { Text("Confirmar compra") },
             text = { Text("${confirmation.name} · ${confirmation.price} Koins. El saldo se actualizará cuando se confirme la operación.") },
-            confirmButton = { TextButton(enabled = eligible, onClick = { confirmId = null; onBuy(confirmation) }) { Text("Comprar") } },
+            confirmButton = { TextButton(enabled = eligible, onClick = { confirmId = null; com.example.ui.components.KianiUiAudio.play(shopContext, "confirm"); onBuy(confirmation) }) { Text("Comprar") } },
             dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Cancelar") } }
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tienda Koins", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Tienda Koins", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(
                     text = "Gana Koins aprendiendo de verdad. Sin dinero real, sin cajas aleatorias y sin comprar calificaciones.",
                     style = MaterialTheme.typography.bodySmall,
@@ -1109,7 +1108,7 @@ private fun TiendaRoomSection(
                 }
                 if (wish != null) {
                     Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { if (wishOwned || wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(progress = { if (wishOwned || wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
                     Text(if (wishOwned) "¡Meta alcanzada! Ya está en tu colección." else if (eduCoins >= wish.price) "¡Ya tienes suficientes Koins!" else "Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
                     if (!wishOwned && eduCoins >= wish.price) OutlinedButton(onClick = { detailId = wish.catalogId }) { Text("Ver mi objetivo") }
                     TextButton(onClick = { wishId = null }) { Text(if (wishOwned) "Elegir otro objetivo" else "Quitar objetivo") }
@@ -1156,24 +1155,24 @@ private fun TiendaRoomSection(
                 group.forEach { item ->
                     val owned = !item.consumable && inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(Modifier.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .clickable { detailId = item.catalogId }, contentAlignment = Alignment.Center) {
-                                ShopItemArt(pet, item, Modifier.size(102.dp))
+                            Box(Modifier.fillMaxWidth().height(136.dp).clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .clickable { com.example.ui.components.KianiUiAudio.play(shopContext, "select"); detailId = item.catalogId }, contentAlignment = Alignment.Center) {
+                                ShopItemArt(pet, item, Modifier.size(124.dp))
                             }
                             Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
+                                modifier = Modifier.heightIn(min = 42.dp), textAlign = TextAlign.Center)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!owned) KoinsCoin(Modifier.size(20.dp))
                                 Text(if (owned) "Tuyo" else if (item.price == 0L) "Por logro" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
                             }
-                            Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
+                            Button(onClick = { com.example.ui.components.KianiUiAudio.play(shopContext, "select"); detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                 Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
                             }
                             if (!owned && item.price > 0L) TextButton(onClick = { wishId = item.catalogId }) {
