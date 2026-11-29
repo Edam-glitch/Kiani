@@ -187,7 +187,7 @@ private fun LocalAccountBackupPanel(
     }
     ElevatedCard(Modifier.fillMaxWidth().testTag("account_backup_panel")) {
         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Copia de seguridad de Google",style = MaterialTheme.typography.titleLarge)
+            Text("Copia de seguridad de Google",style = MaterialTheme.typography.headlineSmall)
             Text("Solo al confirmar. Incluye perfil, clases, Koins, Mochi e historial del tutor redactado. Las copias adicionales de dibujos, partidas 2D y prácticas se gestionan por separado.")
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let { Text(it) }
@@ -200,7 +200,7 @@ private fun LocalAccountBackupPanel(
                 }
             }) { Text("Consultar copia") }
             if (reviewed) {
-                Button(enabled = !busy,onClick = { action = "upload" }) { Text("Guardar copia") }
+                com.example.ui.components.KianiActionButton(enabled = !busy,onClick = { action = "upload" }) { Text("Guardar copia") }
                 OutlinedButton(enabled = !busy && revision != null,onClick = { action = "restore" }) { Text("Restaurar copia") }
             }
         }
