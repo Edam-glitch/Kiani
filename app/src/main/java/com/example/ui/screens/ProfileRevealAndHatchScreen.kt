@@ -483,12 +483,12 @@ internal fun EggHatchingContent(
                     .testTag("pet_name_input")
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Button(
+            com.example.ui.components.KianiActionButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 45L)
                     onFinishHatch(com.example.domain.pet.MochiPetEngine.normalizePetName(petName.trim().ifBlank { defaultPetName }))
                 },
-                shapes = ButtonDefaults.shapes(),
+                
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 58.dp)
