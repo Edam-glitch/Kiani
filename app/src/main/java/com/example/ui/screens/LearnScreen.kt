@@ -43,6 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.KianiUiAudio
+import com.example.ui.components.PetAvatarView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -66,6 +69,7 @@ fun LearnScreen(
     onOpenMangaStudio: (() -> Unit)? = null
 ) {
     val profile = data.profile ?: return
+    val audioContext = LocalContext.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -80,12 +84,12 @@ fun LearnScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tu ruta de aprendizaje",
+                        text = "Tus clases",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Clases adaptadas a tu enfoque ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
+                        text = "Elige un tema y avanza a tu ritmo.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -119,8 +123,16 @@ fun LearnScreen(
 
         onOpenMangaStudio?.let { openStudio ->
             item {
-                OutlinedButton(onClick = openStudio, modifier = Modifier.fillMaxWidth().testTag("google_manga_studio")) {
-                    Text("Abrir Manga Studio")
+                Surface(onClick = { KianiUiAudio.play(audioContext, "confirm"); openStudio() }, shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().testTag("google_manga_studio")) {
+                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        PetAvatarView(pet = data.pet, size = 78.dp, animateFloat = false)
+                        Column(Modifier.weight(1f)) {
+                            Text("Manga Studio", style = MaterialTheme.typography.headlineSmall)
+                            Text("Abrir Manga Studio", style = MaterialTheme.typography.labelLarge)
+                        }
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    }
                 }
             }
         }
