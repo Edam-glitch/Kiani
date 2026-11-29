@@ -1,0 +1,94 @@
+{
+  "method": "Vendored scanSource mobile; user supplied before screenshots; no after build",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalEntrySetupScreen.kt",
+      "sha": "20709dcaabb55ee9769ed5579bd0e782a6137609",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "d6ebae21766809058414aabd87cf4bf72929585e",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 346,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        },
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 379,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "1075324c0edd0821ee01d8246e750e06fd869f88",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "baa45664b551c43725f5c2e5e825c2eb00605fc9",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+          "line": 140,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "1eab5926b0e05fbd80c386458f714467ee831786",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+          "line": 239,
+          "snippet": "Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt",
+      "sha": "743a0c50bfdc21d9cd9d5882def0258a594839ce",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalDailyMissionsCard.kt",
+      "sha": "aca1a06a25687da2ddf6c91bc9f579f05b3f87ad",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiCelebration.kt",
+      "sha": "9b46f1fd8c6a87003d562858c48d177579aa0c88",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "sha": "b8a74e029b02c4e8728d73d4b4081bcd0d69654f",
+      "findings": []
+    }
+  ]
+}
