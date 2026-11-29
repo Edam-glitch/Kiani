@@ -65,6 +65,13 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.LearningApproach
 import com.example.data.model.StudentProfile
+import com.example.data.model.VirtualPet
+import com.example.data.model.PetStage
+import com.example.ui.components.PetAvatarView
+import com.example.ui.components.KianiCelebration
+import com.example.ui.components.MochiAudio
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.LinearWavyProgressIndicator
 import com.example.ui.components.MentiCard
 import com.example.ui.components.shareLearningProfileCard
 import com.example.ui.components.triggerOptionalHaptic
@@ -386,57 +393,54 @@ internal fun EggHatchingContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.tertiaryContainer
-        ) {
-            Text(
-                text = if (hatched) "¡NACIÓ TU COMPAÑERO!" else "TOCA EL HUEVO (${3 - taps} TOQUES)",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+        Text(
+            text = if (hatched) "¡Tu compañero llegó!" else "Una nueva amistad",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center
+        )
+        if (!hatched) {
+            Text("$taps de 3 toques", style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(top = 8.dp))
+            LinearWavyProgressIndicator(progress = { taps / 3f },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 8.dp))
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Surface(
-            shape = RoundedCornerShape(40.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
-            border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .size(220.dp)
-                .scale(scale)
-                .rotate(tiltAngle)
-                .clickable(enabled = !hatched) {
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier.size(244.dp)
+                .clickable(enabled = !hatched, role = Role.Button, onClickLabel = "Dar calor al huevo") {
                     taps += 1
                     triggerOptionalHaptic(context, hapticsEnabled, if (taps >= 3) 65L else 28L)
+                    MochiAudio.play(context, if (taps >= 3) "gift" else "pet")
                 }
-                .testTag("mystery_egg_tap_target")
+                .testTag("mystery_egg_tap_target"),
+            contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(
-                    id = if (hatched) R.drawable.ic_launcher_foreground else R.drawable.img_pet_egg
-                ),
-                contentDescription = stringResource(R.string.a11y_pet_avatar),
-                contentScale = if (hatched) ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .55f),
+                modifier = Modifier.size(212.dp)) {}
+            AnimatedContent(targetState = hatched, label = "Mochi birth") { born ->
+                PetAvatarView(
+                    pet = if (born) VirtualPet(name = defaultPetName, hatched = true, stage = PetStage.BEBE.key, petXp = 1L) else null,
+                    size = 218.dp,
+                    animateFloat = false,
+                    modifier = Modifier.scale(scale).rotate(tiltAngle)
+                )
+            }
+            KianiCelebration(taps, Modifier.matchParentSize(), large = hatched)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         if (!hatched) {
             Text(
-                text = "¡Un huevo misterioso apareció para ti, $studentNickname!",
+                text = "¡Hola, $studentNickname! Algo está por despertar.",
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Tócalo para darle calor y descubrir a tu nuevo compañero de estudios. Crecerá contigo cada vez que aprendas.",
+                text = "Toca el huevo para darle calor.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -449,7 +453,7 @@ internal fun EggHatchingContent(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Te acompañaré en tus clases, minijuegos y metas. Nunca moriré ni te haré sentir culpable si descansas.",
+                text = "Estaré contigo mientras aprendes, juegas y descansas. ¡Vamos a conocernos!",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
