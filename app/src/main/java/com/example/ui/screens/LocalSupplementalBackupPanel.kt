@@ -32,52 +32,123 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
             Section.PATTERN to "Patrones", Section.LOGIC to "Misión ingenio",
             Section.COLOR_SORT to "Taller cromático", Section.EXPEDITION to "Expedición")
     }
+    fun token(section: Section): String? = when(section) {
+        Section.KNOWLEDGE -> knowledge.accountRestoreToken().getOrThrow()
+        Section.ART -> gallery.accountRestoreToken().getOrThrow()
+        Section.ART_RECORDS -> records.accountRestoreToken().getOrThrow()
+        Section.GOALS -> goals.accountRestoreToken().getOrThrow()
+        else -> arcade.accountRestoreToken(section.documentId).getOrThrow()
+    }
+    fun capture(section: Section, expected: String?): LocalAccountSnapshot = when(section) {
+        Section.KNOWLEDGE -> knowledge.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
+        Section.ART -> gallery.accountSnapshotForToken(expected).getOrThrow()
+        Section.ART_RECORDS -> records.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
+        Section.GOALS -> goals.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
+        else -> arcade.accountSnapshotForToken(section.documentId,expected).getOrThrow()
+    }
+    fun restore(section: Section, snapshot: LocalAccountSnapshot, expected: String?) {
+        when(section) {
+            Section.KNOWLEDGE -> knowledge.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
+            Section.ART -> gallery.restoreAccountSnapshot(snapshot,expected).getOrThrow()
+            Section.ART_RECORDS -> records.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
+            Section.GOALS -> goals.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
+            else -> arcade.restoreAccountSnapshot(section.documentId,snapshot,expected).getOrThrow()
+        }
+    }
     var selected by remember(scope) { mutableStateOf<Section?>(null) }
+    var batchBusy by remember(scope) { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Copias adicionales",style = MaterialTheme.typography.titleLarge)
-            Text("Elige una sección. Cada copia se confirma por separado. Los mundos 3D aún no se incluyen.")
-            if (selected == null) labels.forEach { (section,label) ->
-                OutlinedButton(onClick = { selected = section },modifier = Modifier.fillMaxWidth()) { Text(label) }
+            Text("Consulta todas las secciones en un lugar. Puedes guardar juntas las revisadas o restaurar una por una. Los mundos 3D aún no se incluyen.")
+            if (selected == null) {
+                SupplementalBatchControls(scope,auth,db,labels,::token,::capture,batchBusy) { batchBusy = it }
+                HorizontalDivider()
+                labels.forEach { (section,label) ->
+                    OutlinedButton(enabled = !batchBusy,onClick = { selected = section },modifier = Modifier.fillMaxWidth()) { Text(label) }
+                }
             }
             selected?.let { section ->
                 key(section) {
                     val transport = remember(scope,section,db,auth) { LocalAccountBackupRepository(db,auth,scope,section) }
                     SectionBackupControls(labels.getValue(section),auth,uid,transport,
-                        token = {
-                            when(section) {
-                                Section.KNOWLEDGE -> knowledge.accountRestoreToken().getOrThrow()
-                                Section.ART -> gallery.accountRestoreToken().getOrThrow()
-                                Section.ART_RECORDS -> records.accountRestoreToken().getOrThrow()
-                                Section.GOALS -> goals.accountRestoreToken().getOrThrow()
-                                else -> arcade.accountRestoreToken(section.documentId).getOrThrow()
-                            }
-                        },
-                        capture = { expected ->
-                            when(section) {
-                                Section.KNOWLEDGE -> knowledge.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
-                                Section.ART -> gallery.accountSnapshotForToken(expected).getOrThrow()
-                                Section.ART_RECORDS -> records.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
-                                Section.GOALS -> goals.accountSnapshotForToken(requireNotNull(expected)).getOrThrow()
-                                else -> arcade.accountSnapshotForToken(section.documentId,expected).getOrThrow()
-                            }
-                        },
-                        restore = { snapshot,expected ->
-                            when(section) {
-                                Section.KNOWLEDGE -> knowledge.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
-                                Section.ART -> gallery.restoreAccountSnapshot(snapshot,expected).getOrThrow()
-                                Section.ART_RECORDS -> records.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
-                                Section.GOALS -> goals.restoreAccountSnapshot(snapshot,requireNotNull(expected)).getOrThrow()
-                                else -> arcade.restoreAccountSnapshot(section.documentId,snapshot,expected).getOrThrow()
-                            }
-                            Unit
-                        },
+                        token = { token(section) },
+                        capture = { expected -> capture(section,expected) },
+                        restore = { snapshot,expected -> restore(section,snapshot,expected) },
                         onClose = { selected = null })
                     if (section == Section.ART) Text("Límite del dibujo en la nube: 380 KiB. Los dibujos más grandes permanecen en el celular.",style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
     }
+}
+
+private data class ReviewedSection(val token: String?, val revision: Long?)
+
+/** Explicit review and confirmation, with independent transactions and truthful partial results. */
+@Composable
+private fun SupplementalBatchControls(
+    scope: LocalProfileScope.Google, auth: FirebaseAuth, db: FirebaseFirestore,
+    labels: Map<Section,String>, token: (Section) -> String?,
+    capture: (Section,String?) -> LocalAccountSnapshot, busy: Boolean, setBusy: (Boolean) -> Unit
+) {
+    val jobs = rememberCoroutineScope()
+    var reviewed by remember(scope) { mutableStateOf<Map<Section,ReviewedSection>>(emptyMap()) }
+    var outcomes by remember(scope) { mutableStateOf<Map<Section,String>>(emptyMap()) }
+    var confirm by remember(scope) { mutableStateOf(false) }
+    val eligible = reviewed.filterValues { it.token != null }
+    OutlinedButton(enabled = !busy,onClick = {
+        setBusy(true)
+        reviewed = emptyMap()
+        outcomes = emptyMap()
+        jobs.launch {
+            try {
+                for (section in labels.keys) {
+                    if (auth.currentUser?.uid != scope.uid) break
+                    try {
+                        val local = withContext(Dispatchers.IO) { token(section) }
+                        val remote = LocalAccountBackupRepository(db,auth,scope,section).read()
+                        reviewed = reviewed + (section to ReviewedSection(local,remote?.revision))
+                        val state = if (local == null) "Sin archivo local" else "Archivo local disponible"
+                        val cloud = if (remote == null) "Sin copia" else "Nube rev. ${remote.revision}"
+                        outcomes = outcomes + (section to "$state · $cloud")
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { outcomes = outcomes + (section to "No se pudo consultar; excluida") }
+                }
+            } finally { setBusy(false) }
+        }
+    },modifier = Modifier.fillMaxWidth()) { Text("Consultar todas las copias") }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    outcomes.forEach { (section,status) -> Text("${labels.getValue(section)}: $status",style = MaterialTheme.typography.bodySmall) }
+    if (eligible.isNotEmpty()) Button(enabled = !busy,onClick = { confirm = true },modifier = Modifier.fillMaxWidth()) {
+        Text("Guardar ${eligible.size} secciones revisadas")
+    }
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+        title = { Text("¿Guardar las secciones revisadas?") },
+        text = { Text("Se guardarán ${eligible.size} secciones con archivo local, incluidas las copias existentes que se revisaron. Si una copia o archivo cambia, esa sección se rechazará. No es una operación única: se mostrará el resultado de cada sección.") },
+        confirmButton = { TextButton(onClick = {
+            confirm = false
+            val batch = eligible.toMap()
+            reviewed = emptyMap()
+            setBusy(true)
+            jobs.launch {
+                try {
+                    for ((section,review) in batch) {
+                        if (auth.currentUser?.uid != scope.uid) {
+                            outcomes = outcomes + (section to "No enviada: sesión cambiada")
+                            continue
+                        }
+                        try {
+                            val snapshot = withContext(Dispatchers.IO) { capture(section,review.token) }
+                            val next = LocalAccountBackupRepository(db,auth,scope,section).upload(snapshot,review.revision)
+                            outcomes = outcomes + (section to "Guardada · Rev. $next")
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { outcomes = outcomes + (section to "No confirmada; consulta de nuevo") }
+                    }
+                } finally { setBusy(false) }
+            }
+        }) { Text("Confirmar") } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } })
 }
 
 @Composable
