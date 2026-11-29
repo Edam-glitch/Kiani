@@ -102,6 +102,10 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
         key(question.stepIndex, question.questionText) {
             var selected by rememberSaveable { mutableStateOf<String?>(null) }
             val estimated = question.totalSteps.coerceAtLeast(question.stepIndex + 1)
+            val willFinish = selected?.let { id ->
+                val simulated = progress.submitDiagnostic(question.stepIndex, id)
+                GuestDiagnostic.recommendation(simulated.diagnosticAnswers) != null
+            } == true
             val next: () -> Unit = {
                 selected?.let { id ->
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
@@ -151,11 +155,11 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                 }
             }
             if (entryFlow) {
-                SurveyQuestionsScreen(question.stepIndex, estimated, selected != null, onExit, previous, next, questionContent)
+                SurveyQuestionsScreen(question.stepIndex, estimated, selected != null, onExit, previous, next, willFinish, questionContent)
             } else {
                 SurveyTopAppBar(question.stepIndex, estimated)
                 questionContent()
-                SurveyBottomBar(question.stepIndex + 1 >= estimated, selected != null, previous, next)
+                SurveyBottomBar(willFinish || question.stepIndex + 1 >= estimated, selected != null, previous, next)
             }
         }
     } else if (question != null) {
