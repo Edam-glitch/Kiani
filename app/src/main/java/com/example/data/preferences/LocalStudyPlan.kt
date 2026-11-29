@@ -19,10 +19,24 @@ internal object LocalStudyPlan {
         }
     }
 
+    private fun priority(kind: ReviewKind): Int = when (kind) {
+        ReviewKind.INCOMPLETE -> 0
+        ReviewKind.GUIDED -> 1
+        ReviewKind.NO_EVIDENCE -> 2
+        ReviewKind.SPACED -> 3
+        else -> 4
+    }
+
     fun due(progress: GuestProgress, day: Int): List<OfflineLearningLibrary.Card> =
         OfflineLearningLibrary.cards.filter { status(progress, it, day) !in setOf(ReviewKind.NEW, ReviewKind.CURRENT) }
-            .sortedWith(compareBy<OfflineLearningLibrary.Card> { progress.lessonEvidence[it.id]?.lastDay ?: -1 }
+            .sortedWith(compareBy<OfflineLearningLibrary.Card> { priority(status(progress, it, day)) }
+                .thenBy { progress.lessonEvidence[it.id]?.lastDay ?: -1 }
                 .thenBy { it.id })
+
+    fun nextReview(progress: GuestProgress, day: Int): OfflineLearningLibrary.Card? {
+        val pending = due(progress, day)
+        return pending.firstOrNull { progress.lessonEvidence[it.id]?.lastDay != day } ?: pending.firstOrNull()
+    }
 
     fun reason(progress: GuestProgress, card: OfflineLearningLibrary.Card, day: Int): String =
         when (status(progress, card, day)) {
@@ -51,12 +65,13 @@ internal object LocalStudyPlan {
             ?: due.firstOrNull()
     }
 
-    fun tutorAnswer(progress: GuestProgress, question: String): String? {
+    fun tutorAnswer(progress: GuestProgress, question: String, day: Int = LocalDailyKoins.today()): String? {
         val clean = java.text.Normalizer.normalize(question.lowercase(java.util.Locale.ROOT),java.text.Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"),"").replace(Regex("[^\\p{L}\\p{N}]+")," ").trim()
         if (clean !in setOf("que estudio hoy","que me recomiendas estudiar","que clase sigue","que debo repasar","recomiendame una clase")) return null
-        val day = LocalDailyKoins.today()
-        val card = next(progress, day) ?: return "Por ahora no tienes repasos pendientes. Puedes explorar una ruta de la biblioteca o repetir una clase por interés."
+        val reviewOnly = clean == "que debo repasar"
+        val card = (if (reviewOnly) nextReview(progress, day) else next(progress, day))
+            ?: return "Por ahora no tienes repasos pendientes. Puedes explorar una ruta de la biblioteca o repetir una clase por interés."
         val review = card.id in progress.completed
         return "**${if (review) "Repaso recomendado" else "Siguiente clase"}: ${card.title}**\n\n${card.summary}\n\n" +
             reason(progress, card, day) +
