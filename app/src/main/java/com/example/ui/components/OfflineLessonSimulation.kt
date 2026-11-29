@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
+import kotlin.math.roundToInt
 
 /** Demonstrations are not assessments. No score, reward or storage writes. */
 internal object OfflineSimulationRules {
@@ -45,7 +46,7 @@ internal fun OfflineLessonSimulation(id: String) {
                         }
                     }
                     Text("Partes coloreadas: $top de $bottom")
-                    Slider(value = value.toFloat(), onValueChange = { value = it.toInt().coerceIn(1, 6) },
+                    Slider(value = value.toFloat(), onValueChange = { value = it.roundToInt().coerceIn(1, 6) },
                         valueRange = 1f..6f, steps = 4)
                 }
                 "percent" -> {
@@ -53,7 +54,7 @@ internal fun OfflineLessonSimulation(id: String) {
                     val finalPrice = OfflineSimulationRules.discounted(price, value)
                     Text("Precio original: 40.000 pesos. Cambia el porcentaje de descuento.")
                     Text("Descuento: $value %")
-                    Slider(value = value.toFloat(), onValueChange = { value = it.toInt().coerceIn(0, 50) },
+                    Slider(value = value.toFloat(), onValueChange = { value = (it / 5f).roundToInt().coerceIn(0, 10) * 5 },
                         valueRange = 0f..50f, steps = 9)
                     Text("Ahorras ${price - finalPrice} pesos")
                     Text("Pagas $finalPrice pesos", style = MaterialTheme.typography.headlineSmall)
@@ -62,7 +63,7 @@ internal fun OfflineLessonSimulation(id: String) {
                     val (flour, water) = OfflineSimulationRules.recipe(value)
                     Text("Ajusta las porciones conservando la proporción de la receta.")
                     Text("Porciones: $value", style = MaterialTheme.typography.titleMedium)
-                    Slider(value = value.toFloat(), onValueChange = { value = it.toInt().coerceIn(2, 12) },
+                    Slider(value = value.toFloat(), onValueChange = { value = it.roundToInt().coerceIn(2, 12) },
                         valueRange = 2f..12f, steps = 9)
                     Text("Harina: $flour g")
                     Text("Agua: $water ml")
