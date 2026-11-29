@@ -6,6 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.KianiUiAudio
+import com.example.ui.components.AnimatedKoinsCoin
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopCategory
 import com.example.data.model.VirtualPet
@@ -16,10 +19,16 @@ import com.example.ui.components.PetAvatarView
 @Composable
 internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
                                   onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
+    val audioContext = LocalContext.current
     var confirm by remember { mutableStateOf<String?>(null) }
     Text("Tienda de Kiani", style = MaterialTheme.typography.titleLarge)
     Text("Ropa, skins, accesorios y paletas de interfaz del catálogo de Google, con los mismos precios. Tus compras anteriores siguen siendo tuyas.")
-    Text("Saldo: ${progress.koins} Koins locales")
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AnimatedKoinsCoin(Modifier.size(48.dp))
+            Text("${progress.koins} Koins disponibles", style = MaterialTheme.typography.titleLarge)
+        }
+    }
     OutlinedButton(onClick = { onChange { it.copy(equippedOutfit = "") } },
         enabled = progress.equippedOutfit.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Quitar ropa") }
     GuestCosmetics.items.forEach { item ->
@@ -47,6 +56,7 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
                     }
                 }
                 OutlinedButton(onClick = {
+                    KianiUiAudio.play(audioContext, "select")
                     if (owned) onChange { it.equipSharedCosmetic(item.catalogId) }
                     else confirm = item.catalogId
                 }, enabled = !equipped && !(palette && owned) && (owned || progress.koins.toLong() >= item.price),
@@ -63,6 +73,7 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
             text = { Text("Usarás ${item.price} Koins locales. No es dinero real.") },
             confirmButton = { TextButton(onClick = {
                 confirm = null
+                KianiUiAudio.play(audioContext, "confirm")
                 onChange { it.purchaseSharedCosmetic(id) }
             }, enabled = !GuestCosmetics.owns(progress, id) && progress.koins.toLong() >= item.price) { Text("Comprar") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } })
