@@ -2,6 +2,9 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -69,16 +72,18 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         LinearWavyProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
+                    item(key = "format_intro") {
                     Text("Elige cómo practicar", style = MaterialTheme.typography.titleMedium)
                     Text("La sugerencia es flexible. Puedes probar otra forma sin cambiar tu diagnóstico.", style = MaterialTheme.typography.bodySmall)
-                    (listOf(
+                    }
+                    items((listOf(
                         Triple("concept", "Concepto primero", "Lee la explicación y luego aplica un ejemplo."),
                         Triple("example", "Ejemplo primero", "Comienza con una situación y después revisa la idea."),
                         Triple("recall", "Reto de memoria", "Intenta recordar el tema antes de consultar la explicación.")
-                    ) + (if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()) + presentations).forEach { (key, label, description) ->
+                    ) + (if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()) + presentations), key = { it.first }) { (key, label, description) ->
                         Surface(onClick = { KianiUiAudio.play(interactionContext, "select"); lessonFormat = key }, shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(if (lessonFormat == key) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = if (lessonFormat == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
@@ -94,6 +99,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
+                    item(key = "lesson_extras") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (BuildConfig.DEBUG && (experimentalAge ?: 0) >= 18 && lessonFormat !in setOf("recall", "comic")) {
                         key(id,lessonFormat,experimentalAge) {
                             AdaptiveDraftPanel(id,lessonFormat,requireNotNull(experimentalAge))
@@ -118,9 +125,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                     }
                     if (lessonFormat != "recall") GuidedPracticePanel(id)
+                    }
+                    }
                 }
                 stage < total -> {
                     val q = lesson.questions[questionIndices[stage]]
+                    item(key = "question_header_$stage") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${if (reviewing) "Repaso" else "Reto"} ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
                     Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     NarrationControl(text = q.prompt + ". " + q.choices.joinToString(". "), label = "Escuchar reto")
@@ -143,7 +154,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             if (hintError) Text("No se pudo utilizar la pista. Intenta de nuevo.", color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    q.choices.forEachIndexed { index, option ->
+                    }
+                    }
+                    itemsIndexed(q.choices, key = { index, _ -> "option_${stage}_$index" }) { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
                         Surface(onClick = { KianiUiAudio.play(interactionContext, "select"); selected = index }, enabled = !checked && index != eliminated,
@@ -162,12 +175,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
-                    if (checked) {
+                    if (checked) item(key = "feedback_$stage") {
                         Text(if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", style = MaterialTheme.typography.titleMedium)
                         Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 else -> {
+                    item(key = "practice_result") {
                     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,15 +194,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                     }
                     Text(if (correct == total) "Puedes explorar otro tema o volver a practicar." else "Te recomendamos repasar el ejemplo y volver a intentar las preguntas con calma.")
+                    }
                     if (missedMask != 0) {
-                        Text("Repasa estas ideas", fontWeight = FontWeight.Bold)
-                        lesson.questions.forEachIndexed { index, question ->
-                            if (missedMask and (1 shl index) != 0) {
+                        item { Text("Repasa estas ideas", fontWeight = FontWeight.Bold) }
+                        items(lesson.questions.indices.filter { missedMask and (1 shl it) != 0 }, key = { "missed_$it" }) { index ->
+                            val question = lesson.questions[index]
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(question.prompt, style = MaterialTheme.typography.titleSmall)
                                 Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        OutlinedButton(onClick = {
+                        item { OutlinedButton(onClick = {
                             retryMask = missedMask
                             missedMask = 0
                             correct = 0
@@ -200,9 +216,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             stage = 0
                         }, modifier = Modifier.fillMaxWidth().testTag("offline_targeted_review")) {
                             Text("Practicar solo las preguntas pendientes")
-                        }
+                        } }
                     }
-                    Text(if (reviewing) "Este repaso guiado refuerza los errores. Para completar una misión independiente, vuelve a abrir la clase y responde todos los retos sin ayuda." else if (onCompleted == null && onPracticeResult == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra en este dispositivo. Las misiones diarias requieren respuestas correctas sin ayuda y se premian una sola vez al día.")
+                    item { Text(if (reviewing) "Este repaso guiado refuerza los errores. Para completar una misión independiente, vuelve a abrir la clase y responde todos los retos sin ayuda." else if (onCompleted == null && onPracticeResult == null) "Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins." else "Tu primera práctica se registra en este dispositivo. Las misiones diarias requieren respuestas correctas sin ayuda y se premian una sola vez al día.") }
                 }
             }
         }
