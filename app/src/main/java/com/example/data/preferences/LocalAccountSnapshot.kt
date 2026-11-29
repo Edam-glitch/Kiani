@@ -15,7 +15,7 @@ internal data class LocalAccountSnapshot(
     fun verifiedBytes(expectedOwner: String, maxBytes: Int): ByteArray {
         require(ownerNamespace == expectedOwner && validOwner(expectedOwner))
         require(payload.length in 1..maxBytes)
-        val bytes = payload.toByteArray(Charsets.UTF_8)
+        val bytes = encodePayload(payload)
         require(bytes.size in 1..maxBytes && checksum == fingerprint(bytes))
         return bytes
     }
@@ -29,9 +29,16 @@ internal data class LocalAccountSnapshot(
 
         fun create(ownerNamespace: String, payload: String, maxBytes: Int): LocalAccountSnapshot {
             require(validOwner(ownerNamespace) && payload.length in 1..maxBytes)
-            val bytes = payload.toByteArray(Charsets.UTF_8)
+            val bytes = encodePayload(payload)
             require(bytes.size in 1..maxBytes)
             return LocalAccountSnapshot(ownerNamespace,payload,fingerprint(bytes))
+        }
+
+        // Reject malformed UTF-16 instead of silently replacing characters before hashing.
+        private fun encodePayload(payload: String): ByteArray {
+            val bytes = payload.toByteArray(Charsets.UTF_8)
+            require(bytes.toString(Charsets.UTF_8) == payload) { "La copia contiene texto inválido." }
+            return bytes
         }
 
         fun fingerprint(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
