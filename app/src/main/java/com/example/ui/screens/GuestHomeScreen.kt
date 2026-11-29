@@ -166,7 +166,7 @@ private fun GuestDestination(
                 GuestFarmSection(progress, progress.mochi.toPet(progress,profileScope), onChange)
                 Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
             },
-            extraWardrobeContent = { LegacyMochiCollection(progress, onChange, profileScope) },
+            extraWardrobeContent = { LegacyMochiCollection(progress, onChange, profileScope, onBuy) },
             storageError = error
         )
         return
@@ -307,7 +307,7 @@ private fun GuestDestination(
 
 /** Retain earned cosmetics from earlier offline beta; not a second pet world. */
 @Composable
-private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, profileScope: LocalProfileScope) {
+private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, profileScope: LocalProfileScope, onBuy: (ShopItem) -> Unit) {
     var colorPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
     var accessoryPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
     var ownedAccessoriesOnly by rememberSaveable(profileScope.profileId) { mutableStateOf(false) }
@@ -429,9 +429,7 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             onDismissRequest = { confirmOutfit = null },
             title = { Text("¿Desbloquear ${item.name}?") },
             text = { Text("Usarás ${item.price} Koins locales una sola vez. La prenda se guardará en tu colección.") },
-            confirmButton = { TextButton(onClick = { confirmOutfit = null; onChange { state ->
-                LocalMochiActions.buy(state, id)
-            } }, enabled = progress.mochi.hatched && !GuestCosmetics.owns(progress, id) && progress.koins.toLong() >= item.price) { Text("Desbloquear") } },
+            confirmButton = { TextButton(onClick = { confirmOutfit = null; LocalMochiActions.byId(id)?.let(onBuy) }, enabled = progress.mochi.hatched && !GuestCosmetics.owns(progress, id) && progress.koins.toLong() >= item.price) { Text("Desbloquear") } },
             dismissButton = { TextButton(onClick = { confirmOutfit = null }) { Text("Cancelar") } }
         )
     }
@@ -441,7 +439,7 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             onDismissRequest = { confirmColor = null },
             title = { Text("¿Desbloquear ${item.title}?") },
             text = { Text("Usarás ${item.price} Koins locales. El color será tuyo en este dispositivo. No es dinero real.") },
-            confirmButton = { TextButton(onClick = { confirmColor = null; onChange { LocalMochiActions.buy(it, id) } },
+            confirmButton = { TextButton(onClick = { confirmColor = null; LocalMochiActions.byId(id)?.let(onBuy) },
                 enabled = progress.koins >= item.price && id !in progress.ownedColors) { Text("Desbloquear") } },
             dismissButton = { TextButton(onClick = { confirmColor = null }) { Text("Cancelar") } }
         )
@@ -451,7 +449,7 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
         AlertDialog(onDismissRequest = { confirmAccessory = null },
             title = { Text("¿Desbloquear ${item.title}?") },
             text = { Text("Usarás ${item.price} Koins locales una sola vez. No es dinero real.") },
-            confirmButton = { TextButton(onClick = { confirmAccessory = null; onChange { LocalMochiActions.buy(it, id) } },
+            confirmButton = { TextButton(onClick = { confirmAccessory = null; LocalMochiActions.byId(id)?.let(onBuy) },
                 enabled = !progress.ownsAccessory(id) && progress.koins >= item.price) { Text("Desbloquear") } },
             dismissButton = { TextButton(onClick = { confirmAccessory = null }) { Text("Cancelar") } })
     }
