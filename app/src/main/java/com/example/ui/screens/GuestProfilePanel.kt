@@ -93,7 +93,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
     val context = LocalContext.current
     if (recommendation != null) {
         Text("Tus preferencias de aprendizaje", style = MaterialTheme.typography.headlineSmall)
-        Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
+        Text("Primera estrategia para probar: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
             style = MaterialTheme.typography.titleMedium)
         recommendation.strategies.forEach { Text(it) }
         onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text("Aplicar en mis clases") } }
