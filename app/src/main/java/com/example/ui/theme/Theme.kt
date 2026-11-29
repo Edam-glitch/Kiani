@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.ThemeMode
@@ -155,20 +156,29 @@ internal fun resolveKianiColors(accessibility: AccessibilitySettings, isDark: Bo
         else -> MentiLightColorScheme
     }
 
+    // Explicit tonal surfaces use the approved neutral palette rather than Material defaults.
+    val tonalScheme = baseScheme.copy(
+        surfaceContainerLowest = baseScheme.background,
+        surfaceContainerLow = lerp(baseScheme.background, baseScheme.surface, .55f),
+        surfaceContainer = baseScheme.surface,
+        surfaceContainerHigh = lerp(baseScheme.surface, baseScheme.surfaceVariant, .48f),
+        surfaceContainerHighest = baseScheme.surfaceVariant,
+        outlineVariant = baseScheme.outline.copy(alpha = 1f)
+    )
     return when (accessibility.accentTheme) {
-        "emerald" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
+        "emerald" -> if (accessibility.highContrast) tonalScheme else tonalScheme.copy(
             primary = if (isDark) MentiMintLight else MentiMint,
             onPrimary = if (isDark) Color(0xFF002D28) else Color.White,
             secondary = if (isDark) MentiIndigoLight else MentiIndigo,
             onSecondary = if (isDark) Color(0xFF0F0D3D) else Color.White
         )
-        "sunset" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
+        "sunset" -> if (accessibility.highContrast) tonalScheme else tonalScheme.copy(
             primary = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48),
             onPrimary = if (isDark) Color(0xFF4C0519) else Color.White,
             secondary = if (isDark) Color(0xFFFBBF24) else MentiAmber,
             onSecondary = Color(0xFF2B1900)
         )
-        else -> baseScheme
+        else -> tonalScheme
     }
 
 }
