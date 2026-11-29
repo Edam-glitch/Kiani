@@ -21,8 +21,11 @@ import androidx.compose.ui.unit.dp
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     val recommendedExampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
-    val recommendedFormat = suggestedFormat?.takeIf { it in setOf("concept", "example", "recall") }
-        ?: if (recommendedExampleFirst) "example" else "concept"
+    val supportsSimulation = id in OfflineSimulationRules.supported
+    val formats = if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")
+    val recommendedFormat = suggestedFormat?.takeIf { it in formats }
+        ?: if (supportsSimulation && preferredApproach in setOf("experiencial", "descubrimiento", "activo")) "simulation"
+        else if (recommendedExampleFirst) "example" else "concept"
     var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -44,17 +47,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             Text("Disponible sin internet", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total }, modifier = Modifier.fillMaxWidth())
+        LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
                     Text("Elige cómo practicar", style = MaterialTheme.typography.titleMedium)
                     Text("La sugerencia es flexible. Puedes probar otra forma sin cambiar tu diagnóstico.", style = MaterialTheme.typography.bodySmall)
-                    listOf(
+                    (listOf(
                         Triple("concept", "Concepto primero", "Lee la explicación y luego aplica un ejemplo."),
                         Triple("example", "Ejemplo primero", "Comienza con una situación y después revisa la idea."),
                         Triple("recall", "Reto de memoria", "Intenta recordar el tema antes de consultar la explicación.")
-                    ).forEach { (key, label, description) ->
+                    ) + if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()).forEach { (key, label, description) ->
                         Surface(onClick = { lessonFormat = key }, shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(if (lessonFormat == key) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = if (lessonFormat == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
@@ -70,10 +73,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
-                    val exampleFirst = lessonFormat == "example"
+                    if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
+                    val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
                     val order = when (lessonFormat) {
                         "recall" -> emptyList()
-                        "example" -> listOf(true,false)
+                        "example", "simulation" -> listOf(true,false)
                         else -> listOf(false,true)
                     }
                     if (lessonFormat == "recall") Text("Comienza el reto sin ver la explicación. Si necesitas ayuda, puedes abrirla en cualquier pregunta.")
