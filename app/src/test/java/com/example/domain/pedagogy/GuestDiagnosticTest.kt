@@ -6,6 +6,49 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuestDiagnosticTest {
+    @Test fun onboardingIsPreferenceOnlyAndEveryOptionIsAccepted() {
+        val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
+        for (choice in 0..3) {
+            var progress = GuestProgress(student = student)
+            repeat(8) { step ->
+                val q = requireNotNull(GuestDiagnostic.next(student, progress.diagnosticAnswers))
+                assertEquals(step, q.stepIndex)
+                assertEquals(8, q.totalSteps)
+                assertEquals("Preferencia cotidiana", q.categoryLabel)
+                assertEquals(4, q.options.size)
+                assertEquals(4, q.options.map { it.approachTag }.distinct().size)
+                // Legacy storage flag is neutral for all preference options.
+                assertTrue(q.options.all { it.correctForMiniTask })
+                val next = progress.submitDiagnostic(q.stepIndex, q.options[choice].id)
+                assertEquals(step + 1, next.diagnosticAnswers.size)
+                assertTrue(GuestDiagnostic.valid(student, next.diagnosticAnswers))
+                progress = next
+            }
+            assertNotNull(GuestDiagnostic.recommendation(progress.diagnosticAnswers))
+            assertNull(GuestDiagnostic.next(student, progress.diagnosticAnswers))
+            assertEquals(0, progress.koins)
+        }
+    }
+
+    @Test fun legacyDiagnosticRemainsReadable() {
+        val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
+        val controller = DynamicDiagnosticController()
+        var answers = emptyList<com.example.data.model.DiagnosticAnswerRecord>()
+        repeat(12) {
+            val question = com.example.data.repository.LocalDiagnosticQuestions.select(
+                17L, "decimo", controller.evaluateNextStep(answers), answers, emptyList()
+            ) ?: return@repeat
+            val option = question.options.first()
+            answers = answers + com.example.data.model.DiagnosticAnswerRecord(
+                stepIndex = question.stepIndex, categoryLabel = question.categoryLabel,
+                questionText = question.questionText, selectedOptionText = option.text,
+                approachTag = option.approachTag, solvedCorrectly = option.correctForMiniTask
+            )
+            assertTrue(GuestDiagnostic.valid(student, answers))
+        }
+        assertNotNull(GuestDiagnostic.recommendation(answers))
+    }
+
     @Test fun completeLocalDiagnosticAndRejectStaleAnswers() {
         var p = GuestProgress(student = GuestStudentProfile.fromInput("Alumno", 17, "decimo"))
         for (i in 0 until 12) {
