@@ -50,7 +50,9 @@ class UnifiedLocalShopTest {
             assertEquals(bought, reopened.load().getOrThrow())
             assertEquals(bought, reopened.update { LocalMochiActions.buy(it, "v2_color_06") }.getOrThrow())
             val snapshot = reopened.accountSnapshot().getOrThrow()
-            assertEquals(identity.knowledgeNamespace, snapshot.owner)
+            assertEquals(identity.knowledgeNamespace, snapshot.ownerNamespace)
+            assertTrue(snapshot.verifiedBytes(identity.knowledgeNamespace, 512 * 1024).isNotEmpty())
+            assertTrue(runCatching { snapshot.verifiedBytes(LocalProfileScope.Google("other-test-account").knowledgeNamespace, 512 * 1024) }.isFailure)
         } finally {
             store.reset().getOrThrow()
         }
