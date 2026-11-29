@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.Shower
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -938,7 +939,7 @@ private fun EscuelaRoomSection(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = onStudyTogether,
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("pet_school_study_button")
@@ -985,7 +986,7 @@ private fun GimnasioRoomSection(
             )
             Button(
                 onClick = onTrain,
-                shape = RoundedCornerShape(16.dp),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("pet_gym_train_button")
@@ -1016,7 +1017,7 @@ private fun ParqueRoomSection(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = onPlay,
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("pet_park_play_button")
