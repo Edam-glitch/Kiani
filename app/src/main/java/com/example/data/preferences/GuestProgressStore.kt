@@ -506,7 +506,9 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
     private fun movementReason(before: GuestProgress, after: GuestProgress): String {
         val bought = after.petPurchases.keys.firstOrNull { (after.petPurchases[it] ?: 0) > (before.petPurchases[it] ?: 0) }
             ?: (after.sharedCosmeticCosts.keys - before.sharedCosmeticCosts.keys).firstOrNull()
-        if (after.koins < before.koins) return if (bought != null) ("Compra: " + (ShopCatalog.byId(bought)?.name ?: GuestCosmetics.byId(bought)?.name ?: bought)).take(135) else "Compra o mejora local"
+            ?: (after.ownedColors - before.ownedColors).firstOrNull()
+            ?: (after.ownedAccessories - before.ownedAccessories).firstOrNull()
+        if (after.koins < before.koins) return if (bought != null) ("Compra: " + (LocalMochiActions.byId(bought)?.name ?: GuestProgress.ACCESSORIES[bought]?.title ?: bought)).take(135) else "Compra o mejora local"
         return when {
             after.completed != before.completed && after.dailyKoins != before.dailyKoins -> "Práctica y misión diaria"
             after.completed != before.completed -> "Primera práctica"
