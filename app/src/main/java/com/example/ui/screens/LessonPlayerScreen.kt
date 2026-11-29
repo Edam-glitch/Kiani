@@ -36,10 +36,12 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -129,12 +131,10 @@ fun LessonPlayerScreen(
                     else -> ((state.currentActivityIndex + 1).toFloat() / total.toFloat()).coerceIn(0.1f, 1f)
                 }
                 val animatedProgress by animateFloatAsState(progress, tween(450), label = "lesson progress")
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(10.dp)
-                        .clip(CircleShape),
+                        .weight(1f),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -195,7 +195,7 @@ fun LessonPlayerScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(20.dp))
-                        Button(onClick = onClose, shape = RoundedCornerShape(16.dp)) {
+                        Button(onClick = onClose, shapes = ButtonDefaults.shapes()) {
                             Text("Volver a mi ruta")
                         }
                     }
@@ -342,7 +342,7 @@ private fun LessonMicroIntroView(
 
         Button(
             onClick = onStartPractice,
-            shape = RoundedCornerShape(20.dp),
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
@@ -968,7 +968,7 @@ private fun LessonOutcomeView(
 
         Button(
             onClick = onDone,
-            shape = RoundedCornerShape(20.dp),
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
