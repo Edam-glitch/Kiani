@@ -1,0 +1,125 @@
+{
+  "method": "Vendored scanSource, mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "sourceCommit": "5fd41c89086e268c5a4e38f0341d139a24525278",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonSimulation.kt",
+      "sha": "d89d1012b139b96e19d66bc50c8179ca73808083",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineStudyPresentations.kt",
+      "sha": "67777a070caac441d406482f15e6f18050e29ddc",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/PointsRewardPreview.kt",
+      "sha": "756581298afcdeb2c42bc2185323554e788d3d94",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuickDrawRecognizer.kt",
+      "sha": "8bee4273f17d09ac51c224af19a753ee07fc5e48",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/TopicDiscovery.kt",
+      "sha": "ab923855ef437dd3eecbf2cb32e5e4b930c7f17b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/TopicDiscoveryCard.kt",
+      "sha": "3f1637c7b8044f28ff26a228facb28e0e206d898",
+      "findings": [
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/TopicDiscoveryCard.kt",
+          "line": 6,
+          "snippet": "import androidx.compose.material.icons.rounded.AutoAwesome",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/TopicDiscoveryCard.kt",
+          "line": 30,
+          "snippet": "Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/WaterJourneyComic.kt",
+      "sha": "706f3646482dfefcb605d1b2b97af746d2b0e822",
+      "findings": [
+        {
+          "rule": "slop-gradient",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/WaterJourneyComic.kt",
+          "line": 122,
+          "snippet": "drawOval(Brush.radialGradient(listOf(Color(0xFFFFF1F9),Color(0xFFD7C0F0),Color(0xFFB39AD4)),p(cx-3f,cy-6f),20*u),",
+          "message": "Purple, indigo, or pink gradient: the default AI palette.",
+          "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that in .unslop-anything/decisions.md."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+      "sha": "e3583d80a40bdca81f564860027e6af87cdee56c",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+          "line": 494,
+          "snippet": "Column(modifier.fillMaxWidth().testTag(\"studio_assessment\").verticalScroll(rememberScrollState()).padding(20.dp),",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/StudioArtwork.kt",
+      "sha": "a8393cc09ffa5a72bedbbcf61d4ad4dfcf5eac91",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/StudioLibrary.kt",
+      "sha": "fa77fe04d269e604d05ecee1f50b06ce9782c244",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Color.kt",
+      "sha": "5dd4e7cbea8af49aa3f82d56d6ebd05e0f35cc39",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Type.kt",
+      "sha": "b5b6a186573d59be9616d99364c2e1e5efe8f357",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/viewmodel/MentiUiState.kt",
+      "sha": "0175e6147e3e83cf85449bca22b6d36f89004dbb",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/viewmodel/MentiViewModel.kt",
+      "sha": "5a99c82e9e91657302bdb491889beea934c2aebc",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 2,
+    "minor": 2
+  }
+}
