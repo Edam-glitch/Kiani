@@ -85,7 +85,7 @@ internal object LocalMochiActions {
         "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
     fun inventory(progress: GuestProgress, scope: LocalProfileScope = LocalProfileScope.Guest): List<InventoryItem> =
-        ShopCatalog.items.mapNotNull { item ->
+        (ShopCatalog.items + GuestCosmetics.items).distinctBy { it.catalogId }.mapNotNull { item ->
             val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) { if (item.catalogId in progress.petPurchases) progress.hintsRemaining else 0 }
             else if (item.catalogId == LocalStudyBenefits.XP_PACK) progress.multiplierRemaining
             else if (item.catalogId in consumables)
