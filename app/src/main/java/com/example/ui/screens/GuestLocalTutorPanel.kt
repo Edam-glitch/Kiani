@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
@@ -46,16 +48,40 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     var job by remember { mutableStateOf<Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
+    Column(Modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(36.dp))
+                com.example.ui.components.PetAvatarView(pet = null, size = 56.dp, animateFloat = false)
                 Column(Modifier.weight(1f)) {
                     Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
-                    Text("Conceptos y ejercicios sin conexión. Tu historial se guarda aquí.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Disponible sin conexión", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        items(turns.asReversed()) { (question, answer) ->
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(modifier = Modifier.align(Alignment.End).widthIn(max = 320.dp), shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(question, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(14.dp))
+                }
+                Text("Kiani", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Box(Modifier.fillMaxWidth().padding(14.dp)) { LearningRichText(content = answer) }
+                }
+            }
+        }
+            if (turns.isEmpty()) item {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.example.ui.components.PetAvatarView(pet = null, size = 96.dp, animateFloat = false)
+                    Text("¿Qué descubrimos hoy?", style = MaterialTheme.typography.headlineSmall)
+                    Text("Pregunta por un concepto, un ejemplo o tu próxima práctica.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (experimental != null) {
             if ((progress.student.age ?: 0) >= 18) {
                 Text("Modelo generativo experimental · solo pruebas privadas de adultos.", style = MaterialTheme.typography.bodySmall)
@@ -64,6 +90,24 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                 Text("La IA generativa experimental está reservada a pruebas privadas de adultos. Puedes seguir usando el tutor educativo local.", style = MaterialTheme.typography.bodySmall)
             }
         }
+                }
+            }
+        }
+        HorizontalDivider()
+        if (!busy) AssistChip(onClick = { input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
+        if (!busy && turns.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(onClick = { input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
+                AssistChip(onClick = { input = "Dame un ejercicio" }, label = { Text("Practicar") })
+                AssistChip(onClick = { input = "Explícalo de nuevo" }, label = { Text("Repasar") })
+            }
+        }
+        if (busy) {
+            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { job?.cancel() }) { Text("Cancelar consulta") }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (turns.isNotEmpty()) TextButton(enabled = !busy, onClick = { confirmClear = true }) { Text("Borrar historial") }
         OutlinedTextField(value = input, onValueChange = { input = it.take(220) },
             enabled = !busy, label = { Text("¿Qué quieres aprender?") },
             modifier = Modifier.fillMaxWidth().testTag("guest_tutor_input"), maxLines = 3)
@@ -103,33 +147,8 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
             Spacer(Modifier.width(8.dp))
             Text(if (busy) "Preparando respuesta…" else "Consultar")
         }
-        if (!busy) AssistChip(onClick = { input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
-        if (!busy && turns.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = { input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
-                AssistChip(onClick = { input = "Dame un ejercicio" }, label = { Text("Practicar") })
-                AssistChip(onClick = { input = "Explícalo de nuevo" }, label = { Text("Repasar") })
-            }
-        }
-        if (busy) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { job?.cancel() }) { Text("Cancelar consulta") }
-        }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (turns.isNotEmpty()) TextButton(enabled = !busy, onClick = { confirmClear = true }) { Text("Borrar historial") }
-        turns.asReversed().forEach { (question, answer) ->
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(modifier = Modifier.align(Alignment.End).widthIn(max = 320.dp), shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(question, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(14.dp))
-                }
-                Text("Kiani", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Box(Modifier.fillMaxWidth().padding(14.dp)) { LearningRichText(content = answer) }
-                }
-            }
-        }
     }
+
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false },
         title = { Text("¿Borrar el historial del tutor?") },
         text = { Text("Se eliminarán las consultas guardadas en este dispositivo.") },
