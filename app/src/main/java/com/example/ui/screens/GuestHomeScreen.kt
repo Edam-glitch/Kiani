@@ -109,6 +109,7 @@ internal fun GuestHomeScreen(
                 OfflineLessonReader(id = activeLesson, onExit = { lesson = null },
                     modifier = Modifier.weight(1f), hintsRemaining = currentProgress.hintsRemaining, onUseHint = onUseHint,
                     onPracticeResult = onPracticeResult, preferredApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.primaryApproach,
+                    suggestedFormat = LocalStudyPlan.suggestedFormat(currentProgress, activeLesson, LocalDailyKoins.today()),
                     onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
@@ -175,6 +176,8 @@ private fun GuestDestination(
     var tab by rememberSaveable(route) { mutableStateOf(route) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
+    var onlyDue by rememberSaveable { mutableStateOf(false) }
+    var selectedArea by rememberSaveable { mutableStateOf<String?>(null) }
     var lessonQuery by rememberSaveable { mutableStateOf("") }
     val pet = progress.mochi.toPet(progress,profileScope)
     Column(Modifier.fillMaxSize().padding(16.dp),
@@ -227,24 +230,29 @@ private fun GuestDestination(
                     LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
                     val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
                     val today = LocalDailyKoins.today()
-                    val due = OfflineLearningLibrary.cards.filter { card ->
-                        val count = OfflineLearningLibrary.open(card.id)?.questions?.size ?: 0
-                        card.id in progress.completed && (progress.lessonEvidence[card.id]?.needsReview(today,count) ?: true)
-                    }
+                    val due = LocalStudyPlan.due(progress, today)
                     val recommended = LocalStudyPlan.next(progress,today)
                     recommended?.let { card ->
                         ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(if (card in due) "Repaso recomendado" else "Siguiente clase recomendada", style = MaterialTheme.typography.labelLarge)
                                 Text(card.title, style = MaterialTheme.typography.titleMedium)
-                                Text(if (card in due) "Refuerza lo practicado antes de avanzar." else card.summary)
+                                Text(LocalStudyPlan.reason(progress, card, today))
                             }
                         }
                     }
                     Button(onClick = { onOpenLesson((pending.ifEmpty { OfflineLearningLibrary.cards }).random().id) },
                         modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
-                    FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending },
-                        label = { Text("Solo pendientes") })
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending; onlyDue = false }, label = { Text("Sin completar (${pending.size})") })
+                        FilterChip(selected = onlyDue, onClick = { onlyDue = !onlyDue; onlyPending = false }, label = { Text("Repasos (${due.size})") })
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = selectedArea == null, onClick = { selectedArea = null }, label = { Text("Todas las materias") })
+                        OfflineLearningLibrary.cards.map { it.area }.distinct().forEach { area ->
+                            FilterChip(selected = selectedArea == area, onClick = { selectedArea = area }, label = { Text(area) })
+                        }
+                    }
                     OutlinedTextField(
                         value = lessonQuery,
                         onValueChange = { lessonQuery = it.take(160) },
@@ -256,13 +264,15 @@ private fun GuestDestination(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("guest_lesson_search")
                     )
-                    val candidates = if (onlyPending) pending else OfflineLearningLibrary.cards
+                    val candidates = (when { onlyPending -> pending; onlyDue -> due; else -> OfflineLearningLibrary.cards })
+                        .filter { selectedArea == null || it.area == selectedArea }
                     val visibleCards = remember(lessonQuery, candidates) {
                         OfflineLearningLibrary.searchCards(lessonQuery, candidates)
                     }
                     if (lessonQuery.isNotBlank()) Text("Coincidencias: ${visibleCards.size}", style = MaterialTheme.typography.labelMedium)
                     if (visibleCards.isEmpty()) Text(
-                        if (lessonQuery.isNotBlank()) "No encontramos clases con esa búsqueda. Prueba otro tema o desactiva Solo pendientes."
+                        if (lessonQuery.isNotBlank() || selectedArea != null) "No encontramos clases con estos filtros. Prueba otra búsqueda o materia."
+                        else if (onlyDue) "No tienes repasos pendientes por ahora."
                         else "¡Has completado todas las clases! Puedes repetirlas cuando quieras."
                     )
                     visibleCards.forEach { card ->
@@ -272,7 +282,7 @@ private fun GuestDestination(
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
                                 Text(card.summary)
                                 progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
-                                Text(if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
+                                Text(if (card.id in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
