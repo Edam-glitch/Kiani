@@ -19,7 +19,7 @@ internal object GuestDiagnostic {
     private fun item(question: String, vararg options: Pair<String, LearningApproach>) = Preference(question, options.toList())
     private val preferences = listOf(
         item("Imagina que quieres aprender a preparar algo nuevo. ¿Qué te apetecería hacer primero?",
-            "Ver cómo lo prepara otra persona" to OBSERVACIONAL, "Probar los ingredientes y los pasos" to EXPERIENCIAL, "Relacionarlo con una receta que conozco" to SIGNIFICATIVO, "Explorar distintas combinaciones" to DESCUBRIMIENTO),
+            "Intentar un primer paso por mi cuenta" to ACTIVO, "Prepararla paso a paso mientras pruebo los ingredientes" to EXPERIENCIAL, "Relacionarlo con una receta que conozco" to SIGNIFICATIVO, "Explorar distintas combinaciones" to DESCUBRIMIENTO),
         item("Te presentan un tema que nunca has estudiado. ¿Qué inicio te atrae más?",
             "Un ejemplo resuelto" to OBSERVACIONAL, "Una historia o un dibujo con explicación" to MULTISENSORIAL, "Una pregunta que me haga pensar" to REFLEXIVO, "Un problema para intentar resolver" to PROBLEMAS),
         item("Tienes un rato para estudiar a tu manera. ¿Qué actividad elegirías?",
