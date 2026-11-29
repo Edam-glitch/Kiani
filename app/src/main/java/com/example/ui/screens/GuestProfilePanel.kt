@@ -56,12 +56,12 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
 }
 
 @Composable
-private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?) {
+internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?, startImmediately: Boolean = false) {
     var confirmRestart by remember { mutableStateOf(false) }
     val answers = progress.diagnosticAnswers
     val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
     val question = remember(progress.student, answers) { GuestDiagnostic.next(progress.student, answers) }
-    var started by rememberSaveable { mutableStateOf(false) }
+    var started by rememberSaveable(startImmediately) { mutableStateOf(startImmediately) }
     Text("Orientación de aprendizaje", style = MaterialTheme.typography.titleLarge)
     Text("Explora actividades que podrían ayudarte a aprender. No mide tu inteligencia, no te asigna un estilo fijo y no modifica tus Koins.")
     if (recommendation != null) {
@@ -93,13 +93,16 @@ private fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgr
             Text("Comenzar diagnóstico")
         }
     }
-    if (answers.isNotEmpty()) TextButton(onClick = { confirmRestart = true }) { Text("Reiniciar diagnóstico") }
+    if (question == null && recommendation == null) {
+        Text("No pudimos continuar el cuestionario. Reinícialo para volver a intentarlo.", color = MaterialTheme.colorScheme.error)
+    }
+    if (answers.isNotEmpty() || (question == null && recommendation == null)) TextButton(onClick = { confirmRestart = true }) { Text("Reiniciar diagnóstico") }
     if (confirmRestart) AlertDialog(onDismissRequest = { confirmRestart = false },
         title = { Text("¿Reiniciar diagnóstico?") },
         text = { Text("Se borrarán las respuestas de orientación. No se perderán tus clases, Koins ni accesorios.") },
         confirmButton = { TextButton(onClick = {
             confirmRestart = false
-            started = false
+            started = startImmediately
             onChange { it.copy(diagnosticAnswers = emptyList()) }
         }) { Text("Reiniciar") } },
         dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Cancelar") } })
