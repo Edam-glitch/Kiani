@@ -1,0 +1,195 @@
+{
+  "method": "Vendored scanSource, mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "sourceCommit": "5fd41c89086e268c5a4e38f0341d139a24525278",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/LocalTopicArcade.kt",
+      "sha": "c6b1e082c8007bd6f05c6ad3b68f0357ace7dd8e",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MangaBankPresentation.kt",
+      "sha": "101958b9bec5d6dfe01033fc3531062c3f719a03",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MangaDiagnosticReader.kt",
+      "sha": "925475903f1524797aae5007b164b9ae601bd612",
+      "findings": [
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MangaDiagnosticReader.kt",
+          "line": 16,
+          "snippet": "import androidx.compose.material.icons.rounded.AutoAwesome",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MangaDiagnosticReader.kt",
+          "line": 230,
+          "snippet": "Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MangaDiagnosticReader.kt",
+          "line": 160,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+      "sha": "d3f27771f56b95d776fd8fd04da365b143f75974",
+      "findings": [
+        {
+          "rule": "slop-gradient",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 504,
+          "snippet": "drawOval(Brush.verticalGradient(listOf(Color(0xFF33253F),Color(0xFF71508C),Color(0xFFB28ACD)), startY=(eyeY-6.5f*opennes",
+          "message": "Purple, indigo, or pink gradient: the default AI palette.",
+          "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that in .unslop-anything/decisions.md."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 53,
+          "snippet": "import androidx.compose.material.icons.rounded.AutoAwesome",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 130,
+          "snippet": "appendLine(\"✨ ¡Descubrí mi perfil de aprendizaje en Kiani!\")",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 131,
+          "snippet": "appendLine(\"🧠 Enfoque predominante actual: ${primary.title}\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 132,
+          "snippet": "appendLine(\"🌟 Enfoques complementarios: $complementary\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 134,
+          "snippet": "appendLine(\"💪 Fortalezas:\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 137,
+          "snippet": "appendLine(\"📈 Confianza de evaluación: ${profile.confidencePercent}%\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiAccessoryArt.kt",
+      "sha": "25925d5c14b6413cf71dcd0408dea76841324e01",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiArcade.kt",
+      "sha": "d5e2815e478a1f08c4f7171ae0ece1d0ee213f0d",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiArcadeSection.kt",
+      "sha": "d2e2f4b52e938a23c37cd4cbce3a07f8492c0fed",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiArtStudioSection.kt",
+      "sha": "489e0638994f3cdf6cc395919d8fb10c8b0b0b6e",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MochiArtStudioSection.kt",
+          "line": 254,
+          "snippet": "Column(Modifier.heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arran",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiAudio.kt",
+      "sha": "752168f07e7d9233cd55576e7374df1512221e14",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiCareMotion.kt",
+      "sha": "95eaca151ad4ef691478b7096643eb4a5b20d4c6",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiEmoteMotion.kt",
+      "sha": "82c9ea30b8955eebc7fccb0c63d48621410413f0",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiEmoteParticles.kt",
+      "sha": "0f66b2f8b2dd4cb7d6566467f102d835b1e67ca9",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiExpeditionArcade.kt",
+      "sha": "4f593dec9eb844c6b90316b1b08e7476ae632f93",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiExpeditionRules.kt",
+      "sha": "721d7ce4b9bdea845a4ee03d6cb95c1117cbdbe5",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 3,
+    "minor": 8
+  }
+}
