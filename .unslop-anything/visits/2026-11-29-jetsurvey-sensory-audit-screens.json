@@ -1,0 +1,109 @@
+{
+  "method": "Original vendored scanSource mobile; exact source blobs; no new running APK",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/MainActivity.kt",
+      "sha": "db2490b448f912a31df2ee165908b4040db1f111",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/AuthScreen.kt",
+      "sha": "f728f30c8c927f3730f5859dad6def79a8d57180",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "6c739dc411b02d7892f82c46188d07f27a3a102e",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 358,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        },
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 391,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalEntrySetupScreen.kt",
+      "sha": "a662c4abc0c7b856e6fe793791fd2725705e208a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "f4a2f001cd3e912747279d3539d712f27def1e72",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "3a60e8da9b1f3b99ed31fa5f4e5c5f9956b3bc56",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+          "line": 140,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "08d705b9bd50cd0a35af2cb04f4cb98663b1302c",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+          "line": 243,
+          "snippet": "Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt",
+      "sha": "77d9c104c3939f4927bc23d260b0cb615d636c12",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalDailyMissionsCard.kt",
+      "sha": "aca1a06a25687da2ddf6c91bc9f579f05b3f87ad",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+      "sha": "d5eeb5411fc322f3b969c6eac355b752b2bee066",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestSharedShopPanel.kt",
+      "sha": "323d43df7f91c90d8c9136563cd6c8b88bc66c54",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MinigameScreen.kt",
+      "sha": "374191449065819fbdb69d764b01858ab654d7ca",
+      "findings": []
+    }
+  ]
+}
