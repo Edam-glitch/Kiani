@@ -67,9 +67,38 @@ internal object GuestCosmetics {
         ShopItem("v2_skin_02", "Estelar", "Recompensa por constancia.", 0L, ShopCategory.SKIN, false, "Racha de 100 días"),
         ShopItem("v2_skin_03", "Aniversario", "Recompensa por constancia.", 0L, ShopCategory.SKIN, false, "Racha de 365 días")
     )
+    const val FREE_HAIR = "v2_cabello_01"
+    private val localHair = listOf(
+        ShopItem("v2_cabello_01", "Cabello · Básico", "Peinado para personalizar a Mochi.", 0L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_02", "Cabello · Mechón", "Peinado para personalizar a Mochi.", 15L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_03", "Cabello · Rizos cortos", "Peinado para personalizar a Mochi.", 25L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_04", "Cabello · Rizos largos", "Peinado para personalizar a Mochi.", 40L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_05", "Cabello · Flequillo recto", "Peinado para personalizar a Mochi.", 20L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_06", "Cabello · Flequillo lateral", "Peinado para personalizar a Mochi.", 20L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_07", "Cabello · Coleta", "Peinado para personalizar a Mochi.", 25L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_08", "Cabello · Dos coletas", "Peinado para personalizar a Mochi.", 35L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_09", "Cabello · Puntas anime", "Peinado para personalizar a Mochi.", 60L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_10", "Cabello · Ondas", "Peinado para personalizar a Mochi.", 30L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_11", "Cabello · Trenza", "Peinado para personalizar a Mochi.", 35L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_12", "Cabello · Moño", "Peinado para personalizar a Mochi.", 25L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_13", "Cabello · Mohicano", "Peinado para personalizar a Mochi.", 45L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_14", "Cabello · Corte tazón", "Peinado para personalizar a Mochi.", 20L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_15", "Cabello · Cabello nube", "Peinado para personalizar a Mochi.", 80L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_16", "Cabello · Cabello fuego", "Peinado para personalizar a Mochi.", 150L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_17", "Cabello · Cabello hielo", "Peinado para personalizar a Mochi.", 150L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_18", "Cabello · Cabello estrella", "Peinado para personalizar a Mochi.", 180L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_19", "Cabello · Puntas doradas", "Peinado para personalizar a Mochi.", 120L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_20", "Cabello · Rizos arcoíris", "Peinado para personalizar a Mochi.", 200L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_21", "Cabello · Melena", "Peinado para personalizar a Mochi.", 55L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_22", "Cabello · Trenzas dobles", "Peinado para personalizar a Mochi.", 50L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_23", "Cabello · Cabello cristal", "Peinado para personalizar a Mochi.", 250L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_24", "Cabello · Cabello lunar", "Peinado para personalizar a Mochi.", 350L, ShopCategory.ACCESORIO, false, "Peinado equipable"),
+        ShopItem("v2_cabello_25", "Cabello · Cabello galaxia", "Peinado para personalizar a Mochi.", 500L, ShopCategory.ACCESORIO, false, "Peinado equipable")
+    )
+    fun isHair(id: String) = localHair.any { it.catalogId == id }
     val items: List<ShopItem> = ShopCatalog.items.filter {
         !it.consumable && (it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO) || it.catalogId == PALETTE_ID)
-    } + localClothes + localSkins + milestoneSkins + ShopItem(FREE_SHIRT, "Camiseta básica", "Prenda inicial gratuita.", 0L, ShopCategory.ROPA, false, "Disponible desde el inicio")
+    } + localClothes + localSkins + milestoneSkins + localHair + ShopItem(FREE_SHIRT, "Camiseta básica", "Prenda inicial gratuita.", 0L, ShopCategory.ROPA, false, "Disponible desde el inicio")
     fun byId(id: String): ShopItem? = items.firstOrNull { it.catalogId == id }
 
     // Preserve earlier guest purchases for equivalent accessories without charging twice.
@@ -79,6 +108,6 @@ internal object GuestCosmetics {
     )
 
     fun owns(progress: GuestProgress, id: String): Boolean =
-        byId(id) != null && (id == FREE_SHIRT || streakSkins[id]?.let { progress.dailyKoins.longest >= it } == true || id in progress.sharedCosmeticCosts ||
+        byId(id) != null && (id == FREE_SHIRT || id == FREE_HAIR || streakSkins[id]?.let { progress.dailyKoins.longest >= it } == true || id in progress.sharedCosmeticCosts ||
             legacyAliases[id]?.let { it in progress.ownedAccessories } == true)
 }
