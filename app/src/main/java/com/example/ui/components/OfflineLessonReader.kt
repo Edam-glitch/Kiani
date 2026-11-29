@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -65,6 +66,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             onExit = { studioOpen = false }, modifier = modifier)
         return
     }
+    val lessonScroll = rememberLazyListState()
+    LaunchedEffect(id, stage, reviewing) { lessonScroll.scrollToItem(0) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -72,7 +75,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         LinearWavyProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = lessonScroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
                     item(key = "format_intro") {
