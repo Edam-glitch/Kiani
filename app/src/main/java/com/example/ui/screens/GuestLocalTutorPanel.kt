@@ -56,6 +56,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                 Column(Modifier.weight(1f)) {
                     Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
                     Text("Disponible sin conexión", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("${progress.koins} Koins", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -109,10 +110,11 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (turns.isNotEmpty()) TextButton(enabled = !busy, onClick = { confirmClear = true }) { Text("Borrar historial") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(value = input, onValueChange = { input = it.take(220) },
             enabled = !busy, label = { Text("¿Qué quieres aprender?") },
-            modifier = Modifier.fillMaxWidth().testTag("guest_tutor_input"), maxLines = 3)
-        Button(shapes = ButtonDefaults.shapes(), onClick = {
+            modifier = Modifier.weight(1f).testTag("guest_tutor_input"), maxLines = 3)
+        FilledIconButton(onClick = {
             if (!busy) {
                 val question = PrivacySanitizer.redactPersonalData(input)
                 if (question.isNotBlank()) {
@@ -143,10 +145,9 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                     }
                 }
             }
-        }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
-            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(if (busy) "Preparando respuesta…" else "Consultar")
+        }, enabled = !busy && input.isNotBlank(), modifier = Modifier.size(56.dp).testTag("guest_tutor_send")) {
+            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = if (busy) "Preparando respuesta" else "Consultar")
+        }
         }
     }
 
