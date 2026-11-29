@@ -71,6 +71,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
             if (!busy) {
                 val question = PrivacySanitizer.redactPersonalData(input)
                 if (question.isNotBlank()) {
+                    com.example.ui.components.KianiUiAudio.play(context, "confirm")
                     busy = true
                     error = null
                     val age = progress.student.age
