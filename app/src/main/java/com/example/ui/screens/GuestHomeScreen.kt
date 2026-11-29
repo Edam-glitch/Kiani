@@ -326,48 +326,20 @@ private fun GuestDestination(
                         }
                     }
                 }
+            } else if (tab == "tutor") {
+                Box(Modifier.weight(1f).fillMaxWidth()) { GuestLocalTutorPanel(progress, onChange, onTutorResult) }
             } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (route == ROUTE_HOME) {
-                    Text("Tu próxima clase", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     val today = LocalDailyKoins.today()
                     val nextLesson = LocalStudyPlan.next(progress, today)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Rounded.School, contentDescription = null)
-                                Text("Siguiente paso", style = MaterialTheme.typography.labelLarge)
-                            }
-                            Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(nextLesson?.let { LocalStudyPlan.reason(progress, it, today) }
-                                ?: "Elige un tema de tu biblioteca.", style = MaterialTheme.typography.bodyMedium)
-                            Button(onClick = { navigate(ROUTE_LEARN) },
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_discover")) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Continuar aprendiendo")
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Tu compañero", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(pet.name, style = MaterialTheme.typography.bodyLarge)
-                            FilledTonalButton(onClick = { navigate(ROUTE_PET) }) { Text("Visitar a Mochi") }
-                        }
-                        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.tertiaryContainer) {
-                            PetAvatarView(pet = pet, size = 116.dp, animateFloat = true)
-                        }
-                    }
+                    com.example.ui.components.KianiStudyJourney(
+                        pet = pet, title = nextLesson?.title ?: "Explora tus clases",
+                        detail = nextLesson?.let { LocalStudyPlan.reason(progress, it, today) } ?: "Elige un tema de tu biblioteca.",
+                        completed = progress.completed.size, total = OfflineLearningLibrary.cards.size,
+                        onContinue = { KianiUiAudio.play(audioContext, "confirm"); navigate(ROUTE_LEARN) },
+                        onVisit = { KianiUiAudio.play(audioContext, "select"); navigate(ROUTE_PET) }
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -394,8 +366,6 @@ private fun GuestDestination(
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "knowledge") {
                     KnowledgeLibraryPanel(ownerId = profileScope.ownerId, preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
-                } else if (tab == "tutor") {
-                    GuestLocalTutorPanel(progress, onChange, onTutorResult)
                 } else if (tab == "profile") {
                     profileSettings()
                     GuestProfilePanel(progress, onChange, onOpenLearning = { navigate(ROUTE_LEARN) }, cloudBackupAvailable = profileScope.mayUseCloudBackup)
