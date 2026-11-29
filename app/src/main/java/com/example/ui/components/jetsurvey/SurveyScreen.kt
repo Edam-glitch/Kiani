@@ -38,6 +38,7 @@ internal fun SurveyQuestionsScreen(
     onClosePressed: (() -> Unit)?,
     onPreviousPressed: (() -> Unit)?,
     onNextPressed: () -> Unit,
+    willFinish: Boolean,
     content: @Composable () -> Unit
 ) {
     Scaffold(
@@ -45,7 +46,7 @@ internal fun SurveyQuestionsScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = { SurveyTopAppBar(questionIndex, totalQuestionsCount, onClosePressed) },
         bottomBar = {
-            SurveyBottomBar(questionIndex + 1 >= totalQuestionsCount, isNextEnabled,
+            SurveyBottomBar(willFinish || questionIndex + 1 >= totalQuestionsCount, isNextEnabled,
                 onPreviousPressed, onNextPressed)
         }
     ) { innerPadding ->
