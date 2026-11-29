@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
-import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.R
 import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
@@ -98,7 +97,6 @@ fun AuthScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            )
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -161,8 +159,8 @@ fun AuthScreen(
             }
 
             if (onGuest != null) {
-                JetsnackButton(onClick = onGuest, enabled = !isLoading,
-                    shape = RoundedCornerShape(20.dp),
+                Button(onClick = onGuest, enabled = !isLoading,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
                     Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
@@ -192,7 +190,7 @@ fun AuthScreen(
                     )
                 },
                 enabled = canUseGoogle && !isLoading && !checkingAutoSignIn,
-                shape = RoundedCornerShape(20.dp),
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (onGuest != null) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
                     contentColor = if (onGuest != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
