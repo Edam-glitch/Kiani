@@ -1,0 +1,46 @@
+{
+  "method": "Original detector scanSource mobile; source-only follow-up to 8 previous warnings; not device profiling",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "d40ce3d2fc531f25b0d336fa00eb9429ca3d8dae",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "20a9545309f38673e48b97423d490f0179780d71",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "35973aeccc68fee95329b5a28a0e51b408eff46c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "7d257b6b414b048ffe416e43d8582678e843cbde",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "dcf351217729b2cd845b273ba6de1f381c93adcb",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+      "sha": "819746b7a57988771411c30c876141aeade2d672",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "d56585008c227e3e6cc04cda041150b16ee8335b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/jetsurvey/SurveyScreen.kt",
+      "sha": "f7a4e8e1a6720f078153db03e26a29abb84725db",
+      "findings": []
+    }
+  ]
+}
