@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
@@ -207,7 +207,7 @@ fun LearnScreen(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.testTag("learn_empty_go_home_button")
                         ) {
-                            Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Agregar temas ahora")
                         }
