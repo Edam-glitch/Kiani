@@ -221,7 +221,8 @@ internal data class GuestProgress(
             "v2_color_04" to ColorItem("Rosa", 30),
             "v2_color_05" to ColorItem("Cielo", 40)
         )
-        val ALLOWED_LESSONS = setOf("fractions", "main-idea", "ecosystem", "budget", "percent", "business", "water", "recipe", "sources")
+        // The catalog is the single source of truth; retained lesson IDs remain stable.
+        val ALLOWED_LESSONS = OfflineLearningLibrary.cards.map { it.id }.toSet()
     }
 }
 
