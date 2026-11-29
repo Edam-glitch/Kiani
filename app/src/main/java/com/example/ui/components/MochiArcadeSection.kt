@@ -87,8 +87,8 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
     }
     game?.let { selected ->
         val id = selected.name.lowercase(java.util.Locale.ROOT)
-        val loaded = remember(checkpoints,selected) { checkpoints?.load(id) }
-        var saveMessage by remember(selected) { mutableStateOf(if (loaded?.isFailure == true) "No pudimos leer tu partida. Puedes guardar una nueva manualmente." else null) }
+        var loaded by remember(checkpoints,selected) { mutableStateOf(checkpoints?.load(id)) }
+        var saveMessage by remember(checkpoints,selected) { mutableStateOf<String?>(null) }
         val save: ((JSONObject) -> Unit)? = checkpoints?.let { store -> { state ->
             saveMessage = if (store.save(id,state).isSuccess) "Partida guardada en este dispositivo." else "No se pudo guardar. Intenta de nuevo."
         } }
@@ -101,7 +101,10 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
                         TextButton(onClick = { game = null }) { Text("Salir") }
                     }
                     val onVictory = { record(selected.name.lowercase(java.util.Locale.ROOT)) }
-                    when (selected) {
+                    if (loaded?.isFailure == true) {
+                        Text("No pudimos leer la partida guardada. No se reemplazará por una partida vacía.", color = MaterialTheme.colorScheme.error)
+                        OutlinedButton(onClick = { loaded = checkpoints?.load(id) }) { Text("Reintentar lectura") }
+                    } else when (selected) {
                         MochiArcade.Game.MEMORY -> MemoryArcade(onVictory,loaded?.getOrNull(),save)
                         MochiArcade.Game.COLOR_SORT -> ColorSortArcade(onVictory,loaded?.getOrNull(),save)
                         MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(onVictory,loaded?.getOrNull(),save)
