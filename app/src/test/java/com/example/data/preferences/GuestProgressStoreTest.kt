@@ -271,6 +271,25 @@ class GuestProgressStoreTest {
         assertEquals(GuestProgress(), GuestProgress().purchaseColor(id))
     }
 
+    @Test fun expandedAccessoriesAndEmotesUseExistingArtAndPreserveOwnership() {
+        assertEquals(40, GuestProgress.ACCESSORIES.size)
+        assertEquals(20, GuestProgress.ACCESSORIES.getValue("v2_accesorio_02").price)
+        assertEquals(40, GuestProgress.ACCESSORIES.getValue("v2_accesorio_15").price)
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val id = "v2_accesorio_03"
+        val bought = initial.purchaseAccessory(id)
+        assertEquals(initial.koins - 20, bought.koins)
+        assertEquals(id, bought.equippedAccessory)
+        assertEquals(bought, bought.purchaseAccessory(id))
+        assertEquals(bought.koins, bought.equipAccessory("").koins)
+        assertEquals(GuestProgress(), GuestProgress().purchaseAccessory(id))
+        for (emote in GuestProgress.EMOTES) {
+            assertTrue(com.example.ui.components.MochiEmoteMotion.duration(emote.id) > 0)
+        }
+        assertFalse(GuestProgress().canPlayEmote("v2_emote_29"))
+        assertTrue(initial.canPlayEmote("v2_emote_29"))
+    }
+
     @Test fun academicRewardClaimsPersistAcrossPracticeReset() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = GuestProgressStore(context)
