@@ -22,9 +22,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     val recommendedExampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
     val supportsSimulation = id in OfflineSimulationRules.supported
-    val formats = if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")
+    val presentations = remember(id) { OfflineStudyPresentations.available(id) }
+    val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
     val recommendedFormat = suggestedFormat?.takeIf { it in formats }
         ?: if (supportsSimulation && preferredApproach in setOf("experiencial", "descubrimiento", "activo")) "simulation"
+        else if ("debate" in formats && preferredApproach == "reflexivo") "debate"
+        else if ("visual" in formats && preferredApproach in setOf("observacional", "multisensorial")) "visual"
+        else if ("comic" in formats && preferredApproach == "multisensorial") "comic"
         else if (recommendedExampleFirst) "example" else "concept"
     var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
@@ -57,7 +61,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Triple("concept", "Concepto primero", "Lee la explicación y luego aplica un ejemplo."),
                         Triple("example", "Ejemplo primero", "Comienza con una situación y después revisa la idea."),
                         Triple("recall", "Reto de memoria", "Intenta recordar el tema antes de consultar la explicación.")
-                    ) + if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()).forEach { (key, label, description) ->
+                    ) + (if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()) + presentations).forEach { (key, label, description) ->
                         Surface(onClick = { lessonFormat = key }, shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(if (lessonFormat == key) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = if (lessonFormat == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
@@ -74,9 +78,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                     }
                     if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
+                    if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat)
                     val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
                     val order = when (lessonFormat) {
-                        "recall" -> emptyList()
+                        "recall", "reading" -> emptyList()
                         "example", "simulation" -> listOf(true,false)
                         else -> listOf(false,true)
                     }
