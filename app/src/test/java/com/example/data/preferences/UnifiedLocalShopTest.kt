@@ -12,11 +12,48 @@ class UnifiedLocalShopTest {
     @Test fun catalogUsesSingleIdsAndKeepsHistoricalAliases() {
         val items = LocalMochiActions.catalog
         assertEquals(items.size, items.map { it.catalogId }.toSet().size)
-        assertEquals(115, items.size)
+        assertEquals(124, items.size)
         assertNull(LocalMochiActions.byId("v2_accesorio_02"))
         assertNull(LocalMochiActions.byId("v2_accesorio_15"))
         assertNotNull(LocalMochiActions.byId("accesorio_gafas_estudio"))
         assertNotNull(LocalMochiActions.byId("accesorio_brote_mochi"))
+    }
+
+    @Test fun freeShirtAndPaidSkinUseOneInventoryWithoutInventedDebits() {
+        val start = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { p, id -> p.complete(id) }
+        val shirt = GuestCosmetics.FREE_SHIRT
+        val dressed = LocalMochiActions.equip(start, shirt)
+        assertEquals(shirt, dressed.equippedOutfit)
+        assertEquals(start.koins, dressed.koins)
+        assertFalse(shirt in dressed.sharedCosmeticCosts)
+        assertEquals(dressed, LocalMochiActions.buy(dressed, shirt))
+        val skin = "v2_skin_04"
+        val bought = LocalMochiActions.buy(dressed, skin)
+        assertEquals(dressed.koins - 250, bought.koins)
+        assertEquals(skin, bought.equippedColor)
+        assertEquals(bought, LocalMochiActions.buy(bought, skin))
+        assertNull(LocalMochiActions.byId("v2_skin_15"))
+    }
+
+    @Test fun purchasesCommitAtomicallyAndSurviveAccountReopen() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val identity = LocalProfileScope.Google("test-atomic-shop-v2")
+        val store = LocalProgressStore(context, identity)
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { p, id -> p.complete(id) }
+        store.reset().getOrThrow()
+        try {
+            store.save(initial).getOrThrow()
+            val bought = store.update { LocalMochiActions.buy(it, "v2_color_06") }.getOrThrow()
+            assertEquals(initial.koins - 20, bought.koins)
+            assertNotNull(bought.coinHistory)
+            val reopened = LocalProgressStore(context, identity)
+            assertEquals(bought, reopened.load().getOrThrow())
+            assertEquals(bought, reopened.update { LocalMochiActions.buy(it, "v2_color_06") }.getOrThrow())
+            val snapshot = reopened.accountSnapshot().getOrThrow()
+            assertEquals(identity.knowledgeNamespace, snapshot.owner)
+        } finally {
+            store.reset().getOrThrow()
+        }
     }
 
     @Test fun commonPurchasesUseOneBalanceAndCannotChargeAgain() {
