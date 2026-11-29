@@ -75,7 +75,7 @@ fun ProgressScreen(
     ) {
         item {
             Text(
-                text = "Tu progreso académico",
+                text = "Tus logros",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -101,7 +101,7 @@ fun ProgressScreen(
                         ) {
                             Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = MentiCoral, modifier = Modifier.size(28.dp))
                             Column {
-                                Text("${profile.streakDays} días de racha", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text("${profile.streakDays} días de racha", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                 Text("Mejor racha: ${profile.longestStreak} días", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
