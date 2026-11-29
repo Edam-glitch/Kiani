@@ -82,7 +82,7 @@ internal data class GuestProgress(
     fun submitDiagnostic(step: Int, optionId: String): GuestProgress =
         copy(diagnosticAnswers = GuestDiagnostic.submit(student, diagnosticAnswers, step, optionId, diagnosticRound))
 
-    fun restartDiagnostic(): GuestProgress = copy(diagnosticAnswers = emptyList(), diagnosticRound = (diagnosticRound + 1) % 3)
+    fun restartDiagnostic(): GuestProgress = copy(diagnosticAnswers = emptyList(), diagnosticRound = (diagnosticRound + 1) % GuestDiagnostic.retakeCount)
 
     fun recordTutor(question: String, answer: String): GuestProgress {
         val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), PrivacySanitizer.redactPersonalData(answer).take(GuestTutorTurn.MAX_ANSWER))
@@ -510,7 +510,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
-        require(progress.diagnosticRound in 0..2)
+        require(progress.diagnosticRound in 0 until GuestDiagnostic.retakeCount)
         require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers, progress.diagnosticRound))
     }
 
