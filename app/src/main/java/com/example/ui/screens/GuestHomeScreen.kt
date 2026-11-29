@@ -281,7 +281,7 @@ private fun GuestDestination(
                     GuestLocalTutorPanel(progress, onChange, onTutorResult)
                 } else if (tab == "profile") {
                     profileSettings()
-                    GuestProfilePanel(progress, onChange, onOpenLearning = { navigate(ROUTE_LEARN) })
+                    GuestProfilePanel(progress, onChange, onOpenLearning = { navigate(ROUTE_LEARN) }, cloudBackupAvailable = profileScope.mayUseCloudBackup)
                     OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Ver mi progreso") }
                 }
                 if (route == ROUTE_PROFILE) Text(if (profileScope.mayUseCloudBackup) "El progreso se guarda en este dispositivo. Consulta y confirma las copias desde tu perfil." else "Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("guest_storage_warning"))
