@@ -36,6 +36,8 @@ import com.example.data.model.LearningApproach
 
 @Composable
 internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null, cloudBackupAvailable: Boolean = false) {
+    val soundContext = LocalContext.current
+    var soundEnabled by remember { mutableStateOf(!com.example.ui.components.MochiAudio.muted(soundContext)) }
     val profile = progress.student
     var nickname by remember(profile) { mutableStateOf(profile.nickname) }
     var ageText by remember(profile) { mutableStateOf(profile.age?.toString().orEmpty()) }
@@ -44,6 +46,14 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
     val validAge = age != null && age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Mi perfil", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Sonidos de interacción", modifier = Modifier.weight(1f))
+            Switch(checked = soundEnabled, onCheckedChange = { enabled ->
+                soundEnabled = enabled
+                com.example.ui.components.MochiAudio.setMuted(soundContext, !enabled)
+                if (enabled) KianiUiAudio.preload(soundContext)
+            })
+        }
         Text(if (cloudBackupAvailable) "Tu perfil educativo se guarda en este celular. Solo se incluye en la copia de Google cuando la confirmas. No necesitamos tu nombre real." else "Tu perfil educativo se guarda solo en este celular. No necesitamos tu nombre real.")
         OutlinedTextField(value = nickname, onValueChange = { nickname = it.take(80) },
             label = { Text("Apodo") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("guest_profile_nickname"))
