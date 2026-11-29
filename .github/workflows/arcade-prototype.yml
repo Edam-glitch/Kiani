@@ -103,7 +103,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.5.0'
       - name: Configure secure credentials from GitHub Secrets
         shell: bash
         env:
@@ -184,7 +184,7 @@ jobs:
           fi
 
       - name: Install Android SDK platform
-        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-36.1"
+        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-37.1"
       - name: Prepare combined validation candidate
         if: (github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4')
         shell: bash
