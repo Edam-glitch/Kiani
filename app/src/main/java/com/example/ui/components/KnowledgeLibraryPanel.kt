@@ -42,7 +42,7 @@ internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: S
                     Text("Biblioteca de conocimientos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
                 Text("Conceptos y ejemplos sin conexión. Contenido inicial, pendiente de revisión docente.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { KianiUiAudio.play(audioContext, "confirm"); showRoutes = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().testTag("knowledge_routes")) { Text("Explorar rutas y ejercicios") }
+                KianiActionButton(onClick = { KianiUiAudio.play(audioContext, "confirm"); showRoutes = true }, modifier = Modifier.fillMaxWidth().testTag("knowledge_routes")) { Text("Explorar rutas y ejercicios") }
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it.take(200) },
