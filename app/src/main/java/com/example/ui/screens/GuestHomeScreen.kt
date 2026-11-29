@@ -6,6 +6,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.KianiNavigationFrame
 import com.example.ui.components.LocalKianiMotionVisible
+import com.example.ui.components.LocalEquippedMochiHair
 import com.example.navigateKianiTab
 import com.example.ROUTE_HOME
 import com.example.ROUTE_LEARN
@@ -85,7 +86,7 @@ internal fun GuestHomeScreen(
         nav.navigateKianiTab(destination)
     }
     Box(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null)) {
+    CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null), LocalEquippedMochiHair provides (profileScope.profileId to currentProgress.equippedHair)) {
     KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
         KianiRouteHost(nav) { destination ->
             GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope, allowReset = allowReset,
