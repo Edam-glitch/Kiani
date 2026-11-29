@@ -136,11 +136,18 @@ internal object LocalMochiActions {
 
     /** Same purchase validation used by the cloud shop; expose an explicit rejection to the UI. */
     fun purchaseFailure(p: GuestProgress, id: String): String? {
-        val item = ShopCatalog.byId(id) ?: return "Artículo no disponible."
+        val item = ShopCatalog.byId(id) ?: GuestCosmetics.byId(id) ?: return "Artículo no disponible."
         if (!p.mochi.hatched) return "Necesitas una mascota activa."
         if (GuestCosmetics.byId(id) == null && id !in consumables && id !in permanent) return "Artículo no disponible."
         val owned = inventory(p).firstOrNull { it.catalogId == id }?.quantity ?: 0L
-        EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned)?.let { return it }
+        if (ShopCatalog.byId(id) != null) {
+            EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned)?.let { return it }
+        } else {
+            // Only the trusted local cosmetic catalog; never accept caller-provided prices.
+            if (item.consumable || item.price !in 1L..EduCoinLedgerGuard.MAX_SINGLE_TX_AMOUNT) return "Artículo no disponible."
+            if (owned > 0L) return "Ya tienes ${item.name} en tu colección."
+            if (p.koins.toLong() < item.price) return "No tienes suficientes Koins."
+        }
         val protectors = (p.petPurchases[STREAK_PROTECTOR] ?: 0) - (p.petConsumed[STREAK_PROTECTOR] ?: 0)
         EduCoinLedgerGuard.validateBenefitCapacity(id,p.hintsRemaining.toLong(),p.multiplierRemaining.toLong(),protectors.toLong())?.let { return it }
         if ((p.petPurchases[id] ?: 0) >= 10000) return "Alcanzaste el límite de compras de este artículo."
@@ -149,7 +156,7 @@ internal object LocalMochiActions {
 
     fun buy(p: GuestProgress, id: String): GuestProgress {
         if (purchaseFailure(p,id) != null) return p
-        val item = requireNotNull(ShopCatalog.byId(id))
+        val item = requireNotNull(ShopCatalog.byId(id) ?: GuestCosmetics.byId(id))
         if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
         val count = p.petPurchases[id] ?: 0
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
