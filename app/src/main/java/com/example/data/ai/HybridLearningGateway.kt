@@ -58,6 +58,7 @@ internal object LocalTutorAnswers {
     fun answer(question: String): String? =
         LocalMathTutor.answer(question)
             ?: LocalPercentageTutor.answer(question)
+            ?: LocalScienceTutor.answer(question)
             ?: LocalArithmeticTutor.answer(question)
             ?: LocalCurriculumTutor.answer(question)
             ?: KianiKnowledgeBase.answer(question)
