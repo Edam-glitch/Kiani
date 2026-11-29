@@ -283,7 +283,7 @@ fun MinigameScreen(
                                     modifier = Modifier.padding(14.dp)
                                 )
                             }
-                            Button(
+                            com.example.ui.components.KianiActionButton(
                                 enabled = !submitted,
                                 onClick = {
                                     if (!submitted) {
@@ -291,7 +291,6 @@ fun MinigameScreen(
                                         onAdvanceRound(won)
                                     }
                                 },
-                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp)
