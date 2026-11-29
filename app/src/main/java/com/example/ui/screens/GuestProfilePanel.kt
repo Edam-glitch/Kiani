@@ -112,7 +112,9 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
             val previous: (() -> Unit)? = if (answers.isEmpty()) null else {
                 {
                     KianiUiAudio.play(context, "tap")
-                    onChange { it.copy(diagnosticAnswers = it.diagnosticAnswers.dropLast(1)) }
+                    onChange { current ->
+                        if (current.diagnosticAnswers.size == question.stepIndex) current.copy(diagnosticAnswers = current.diagnosticAnswers.dropLast(1)) else current
+                    }
                 }
             }
             val questionContent: @Composable () -> Unit = {
@@ -146,7 +148,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                             }
                         }
                     }
-                        }
+                }
             }
             if (entryFlow) {
                 SurveyQuestionsScreen(question.stepIndex, estimated, selected != null, onExit, previous, next, questionContent)
