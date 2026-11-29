@@ -43,6 +43,35 @@ if ! java -version 2>&1 | grep -Eq 'version "21([.]|")'; then
   export PATH="$JAVA_HOME/bin:$PATH"
 fi
 java -version
+stage="Firma debug privada"
+# Preserve the configured signingConfigs and any existing debug key.
+# GitHub Actions secrets are not automatically present in Codespaces.
+if [[ ! -f debug.keystore ]]; then
+  (
+    umask 077
+    tmp_key_dir="$(mktemp -d "$tools/debug-key.XXXXXX")"
+    trap 'rm -rf -- "$tmp_key_dir"' EXIT
+    tmp_key="$tmp_key_dir/debug.keystore"
+    if [[ -n "${DEBUG_KEYSTORE_B64:-}" ]]; then
+      printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > "$tmp_key"
+      echo "Restaurando la firma debug desde el secreto de Codespaces."
+    else
+      echo "No se encontró la firma debug original."
+      echo "Una clave nueva puede impedir actualizar la APK anterior y usar Google Sign-In con el certificado previo."
+      echo "No desinstales la APK anterior ni borres sus datos. La firma de producción no se modifica."
+      read -r -p "¿Crear una firma NUEVA solo para la prueba privada? Escribe SI para aceptar: " debug_consent
+      [[ "${debug_consent^^}" == "SI" ]] || { echo "Cancelado. Recupera la firma debug original para continuar."; exit 1; }
+      keytool -genkeypair -keystore "$tmp_key" -storetype JKS -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Kiani Private Test,C=CO"
+    fi
+    keytool -list -keystore "$tmp_key" -storepass android -alias androiddebugkey >/dev/null
+    test ! -e debug.keystore
+    mv "$tmp_key" debug.keystore
+    chmod 600 debug.keystore
+  )
+fi
+keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null
+echo "Firma debug disponible. No se han alterado los signingConfigs."
+
 stage="Gradle"
 if [[ ! -x "$gradle_dir/bin/gradle" ]]; then
   curl -fL --retry 3 https://services.gradle.org/distributions/gradle-9.5.0-bin.zip -o "$tools/gradle.zip"
@@ -97,8 +126,11 @@ stage="Compilación Kotlin y metadatos AAR"
 # Ordinary host configuration, followed by the private local-account pilot.
 gradle --no-daemon --no-configuration-cache --max-workers=2 :app:checkDebugAarMetadata :app:compileDebugKotlin --stacktrace --console=plain 2>&1 | tee -a "$log"
 gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAccountPilot=true :app:compileDebugKotlin --stacktrace --console=plain 2>&1 | tee -a "$log"
-stage="Pruebas unitarias y APK privada"
-gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:testDebugUnitTest :app:assembleDebug --stacktrace --console=plain 2>&1 | tee -a "$log"
+stage="Pruebas unitarias"
+gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:testDebugUnitTest --stacktrace --console=plain 2>&1 | tee -a "$log"
+echo "PRUEBAS UNITARIAS COMPLETADAS"
+stage="APK privada"
+gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:assembleDebug --stacktrace --console=plain 2>&1 | tee -a "$log"
 apk="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$apk"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
