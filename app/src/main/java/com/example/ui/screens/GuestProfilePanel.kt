@@ -34,6 +34,7 @@ import com.example.data.preferences.GuestStudentProfile
 import com.example.domain.pedagogy.GuestDiagnostic
 import com.example.data.model.LearningApproach
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null, cloudBackupAvailable: Boolean = false) {
     val soundContext = LocalContext.current
