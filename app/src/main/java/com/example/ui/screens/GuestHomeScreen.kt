@@ -111,6 +111,8 @@ internal fun GuestHomeScreen(
                     modifier = Modifier.weight(1f), hintsRemaining = currentProgress.hintsRemaining, onUseHint = onUseHint,
                     onPracticeResult = onPracticeResult, preferredApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.primaryApproach,
                     suggestedFormat = LocalStudyPlan.suggestedFormat(currentProgress, activeLesson, LocalDailyKoins.today()),
+                    secondaryApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.secondaryApproaches?.firstOrNull(),
+                    experimentalAge = currentProgress.student.age,
                     onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
