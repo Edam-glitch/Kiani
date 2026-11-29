@@ -296,8 +296,14 @@ class GuestProgressStoreTest {
         assertNull(com.example.data.model.ShopCatalog.byId(item.catalogId))
         assertNull(GuestCosmetics.byId("v2_ropa_04")) // Equivalent legacy jacket, not a second purchase.
         val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
-        val bought = initial.purchaseSharedCosmetic(item.catalogId)
+        assertNotNull(LocalMochiActions.purchaseFailure(GuestProgress(), item.catalogId))
+        assertNotNull(LocalMochiActions.purchaseFailure(initial.copy(mochi = initial.mochi.copy(hatched = false)), item.catalogId))
+        assertNull(LocalMochiActions.purchaseFailure(initial, item.catalogId))
+        val bought = LocalMochiActions.buy(initial, item.catalogId)
         assertEquals(initial.koins - item.price.toInt(), bought.koins)
+        assertEquals(bought, LocalMochiActions.buy(bought, item.catalogId))
+        assertNotNull(LocalMochiActions.purchaseFailure(bought, item.catalogId))
+        assertEquals(initial, LocalMochiActions.buy(initial, "v2_ropa_unknown"))
         assertEquals(item.catalogId, bought.equippedOutfit)
         assertEquals(bought, bought.purchaseSharedCosmetic(item.catalogId))
         assertTrue(LocalMochiActions.inventory(bought).any { it.catalogId == item.catalogId && it.quantity == 1L })
