@@ -163,9 +163,8 @@ fun ProfileScreen(
                         steps = 14
                     )
 
-                    Button(
+                    com.example.ui.components.KianiActionButton(
                         onClick = { onSaveProfileSettings(nickname, grade, dailyGoal, passingGrade) },
-                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_save_button")
