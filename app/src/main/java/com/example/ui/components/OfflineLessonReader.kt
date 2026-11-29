@@ -14,21 +14,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.BuildConfig
+import com.example.data.ai.AdaptiveLessonDraft
+import com.example.data.ai.createExperimentalLocalTutor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
-    val recommendedExampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
+    val approaches = listOfNotNull(preferredApproach, secondaryApproach)
+    val recommendedExampleFirst = approaches.any { it in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional") }
     val supportsSimulation = id in OfflineSimulationRules.supported
     val presentations = remember(id) { OfflineStudyPresentations.available(id) }
     val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
     val recommendedFormat = suggestedFormat?.takeIf { it in formats }
-        ?: if (supportsSimulation && preferredApproach in setOf("experiencial", "descubrimiento", "activo")) "simulation"
-        else if ("debate" in formats && preferredApproach == "reflexivo") "debate"
-        else if ("visual" in formats && preferredApproach in setOf("observacional", "multisensorial")) "visual"
-        else if ("comic" in formats && preferredApproach == "multisensorial") "comic"
+        ?: if (supportsSimulation && approaches.any { it in setOf("experiencial", "descubrimiento", "activo") }) "simulation"
+        else if ("debate" in formats && "reflexivo" in approaches) "debate"
+        else if ("visual" in formats && approaches.any { it in setOf("observacional", "multisensorial") }) "visual"
+        else if ("comic" in formats && "multisensorial" in approaches) "comic"
         else if (recommendedExampleFirst) "example" else "concept"
     var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
@@ -75,6 +84,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                         Text("Sugerido", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
+                        }
+                    }
+                    if (BuildConfig.DEBUG && (experimentalAge ?: 0) >= 18 && lessonFormat != "recall") {
+                        key(id,lessonFormat,experimentalAge) {
+                            AdaptiveDraftPanel(id,lessonFormat,requireNotNull(experimentalAge))
                         }
                     }
                     if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
@@ -211,6 +225,50 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 checked -> "Continuar"
                 else -> "Comprobar"
             })
+        }
+    }
+}
+
+
+/** Uses the existing local model; original lesson, quiz and reward logic remain independent. */
+@Composable
+private fun AdaptiveDraftPanel(id: String, format: String, age: Int) {
+    val context = LocalContext.current.applicationContext
+    val model = remember(context) { createExperimentalLocalTutor(context,remoteConfigured = false) }
+    if (model == null) return
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf<AdaptiveLessonDraft.Draft?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Clase adaptada con IA local · experimental",style = MaterialTheme.typography.titleMedium)
+            Text("Genera una explicación y una actividad sobre este tema y formato. Solo para pruebas privadas de adultos; no sustituye el material base ni cambia tus resultados.",style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !busy,onClick = {
+                busy = true
+                draft = null
+                message = null
+                job = scope.launch {
+                    try {
+                        draft = withContext(Dispatchers.Default) { AdaptiveLessonDraft.generate(model,age,id,format) }
+                        if (draft == null) message = "No hay un borrador válido. Comprueba el modelo en Tutor Kiani o continúa con la clase original."
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { message = "No se pudo generar el borrador local. La clase original sigue disponible." }
+                    finally { busy = false }
+                }
+            },modifier = Modifier.fillMaxWidth()) { Text("Generar explicación adaptada") }
+            if (busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(onClick = { job?.cancel() }) { Text("Cancelar generación") }
+            }
+            message?.let { Text(it,style = MaterialTheme.typography.bodySmall) }
+            draft?.let {
+                Text("Borrador generado · comprueba la información",style = MaterialTheme.typography.labelMedium)
+                Text(it.explanation)
+                Text("Actividad sin calificación",fontWeight = FontWeight.Bold)
+                Text(it.activity)
+            }
         }
     }
 }
