@@ -59,13 +59,14 @@ internal object LocalLearningRecommendation {
     fun analyzeAdaptive(answers: List<DiagnosticAnswerRecord>, ranking: List<Pair<String, Double>>): LearningProfileAnalysis {
         val primary = LearningApproach.fromKey(ranking.first().first)
         val alternatives = ranking.drop(1).take(2).map { LearningApproach.fromKey(it.first) }
+        val mixed = ranking.size > 1 && ranking[0].second - ranking[1].second < .25
         return LearningProfileAnalysis(
             primaryApproach = primary.key,
             secondaryApproaches = alternatives.map { it.key },
             approachScores = ranking.associate { (key, mean) -> key to ((mean + 1.0) * 50.0).toLong().coerceIn(0L, 100L) },
             strengths = listOf("Exploraste ${answers.size} situaciones de aprendizaje.", "Comparamos preferencias en diferentes contextos."),
             strategies = (listOf(primary) + alternatives).map(::activity),
-            explanation = "Estas son preferencias provisionales, no un tipo fijo ni una evaluación psicológica. Las clases servirán para comprobar qué recursos te ayudan de verdad.",
+            explanation = if (mixed) "Tus elecciones muestran preferencias variadas. Probaremos una combinación de estrategias sin asignarte un tipo dominante." else "Hay una preferencia inicial que merece probarse. No define un tipo fijo ni tu capacidad; las clases comprobarán qué recursos te ayudan.",
             confidencePercent = 0L
         )
     }
