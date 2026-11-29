@@ -174,6 +174,7 @@ private fun GuestDestination(
     var tab by rememberSaveable(route) { mutableStateOf(route) }
     var confirmReset by remember { mutableStateOf(false) }
     var onlyPending by rememberSaveable { mutableStateOf(false) }
+    var lessonQuery by rememberSaveable { mutableStateOf("") }
     val pet = progress.mochi.toPet(progress,profileScope)
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -243,8 +244,26 @@ private fun GuestDestination(
                         modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
                     FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending },
                         label = { Text("Solo pendientes") })
-                    val visibleCards = if (onlyPending) pending else OfflineLearningLibrary.cards
-                    if (visibleCards.isEmpty()) Text("¡Has completado todas las clases! Puedes repetirlas cuando quieras.")
+                    OutlinedTextField(
+                        value = lessonQuery,
+                        onValueChange = { lessonQuery = it.take(160) },
+                        label = { Text("Buscar clases") },
+                        placeholder = { Text("Ej. matemáticas, agua, porcentajes") },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (lessonQuery.isNotEmpty()) TextButton(onClick = { lessonQuery = "" }) { Text("Borrar") }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_lesson_search")
+                    )
+                    val candidates = if (onlyPending) pending else OfflineLearningLibrary.cards
+                    val visibleCards = remember(lessonQuery, candidates) {
+                        OfflineLearningLibrary.searchCards(lessonQuery, candidates)
+                    }
+                    if (lessonQuery.isNotBlank()) Text("Coincidencias: ${visibleCards.size}", style = MaterialTheme.typography.labelMedium)
+                    if (visibleCards.isEmpty()) Text(
+                        if (lessonQuery.isNotBlank()) "No encontramos clases con esa búsqueda. Prueba otro tema o desactiva Solo pendientes."
+                        else "¡Has completado todas las clases! Puedes repetirlas cuando quieras."
+                    )
                     visibleCards.forEach { card ->
                         ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
