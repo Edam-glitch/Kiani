@@ -48,7 +48,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.ui.components.PetAvatarView
@@ -91,14 +90,13 @@ fun OnboardingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .imePadding(),
+            .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .widthIn(max = 560.dp)
+                .fillMaxSize()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             // Top bar + smooth progress indicator
@@ -282,7 +280,7 @@ private fun NicknameStep(
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
         Text(
             text = "¿Cómo te gustaría que te llamemos?",
@@ -314,7 +312,7 @@ private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
     val valid = ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
         Text("¿Cuántos años tienes?", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(12.dp))
