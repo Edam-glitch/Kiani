@@ -1,6 +1,19 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import com.example.ui.components.PetAvatarView
+import com.example.ui.components.triggerOptionalHaptic
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -55,47 +68,94 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
 }
 
 @Composable
-internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?, startImmediately: Boolean = false) {
+internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?, startImmediately: Boolean = false, hapticsEnabled: Boolean = true, entryFlow: Boolean = false) {
     var confirmRestart by remember { mutableStateOf(false) }
     val answers = progress.diagnosticAnswers
     val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
     val question = remember(progress.student, answers) { GuestDiagnostic.next(progress.student, answers) }
     var started by rememberSaveable(startImmediately) { mutableStateOf(startImmediately) }
-    Text("Orientación de aprendizaje", style = MaterialTheme.typography.titleLarge)
-    Text("Explora actividades que podrían ayudarte a aprender. No mide tu inteligencia, no te asigna un estilo fijo y no modifica tus Koins.")
+    val context = LocalContext.current
     if (recommendation != null) {
+        Text("Tus preferencias de aprendizaje", style = MaterialTheme.typography.headlineSmall)
         Text("Propuesta inicial: " + LearningApproach.fromKey(recommendation.primaryApproach).shortTitle,
             style = MaterialTheme.typography.titleMedium)
-        val practical = answers.filter { it.categoryLabel != "Preferencia cotidiana" }
-        Text("Actividades prácticas resueltas: ${practical.count { it.solvedCorrectly }} de ${practical.size}. Las preferencias se consideran por separado.", style = MaterialTheme.typography.bodySmall)
-        recommendation.strengths.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-        recommendation.strategies.forEach { Text("• " + it) }
-        onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth()) { Text("Aplicar en mis clases") } }
-        Text(recommendation.explanation, style = MaterialTheme.typography.bodySmall)
+        recommendation.strategies.forEach { Text(it) }
+        onOpenLearning?.let { open -> Button(onClick = open, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text("Aplicar en mis clases") } }
+        Text("Es un punto de partida, no una calificación. Iremos ajustando tus clases según lo que te funcione.", style = MaterialTheme.typography.bodyMedium)
     } else if (question != null && (started || answers.isNotEmpty())) {
-        val estimated = question.totalSteps.coerceAtLeast(question.stepIndex + 1)
-        Text("Pregunta ${question.stepIndex + 1} de aproximadamente $estimated", style = MaterialTheme.typography.labelLarge)
-        LinearProgressIndicator(progress = { (answers.size.toFloat() / estimated).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-        Text(if (question.categoryLabel == "Preferencia cotidiana") "Preferencias: no hay respuestas incorrectas." else "Reto práctico: responde a tu ritmo, sin límite de tiempo.", style = MaterialTheme.typography.bodySmall)
-        if (question.scenarioContext.isNotBlank()) Text(question.scenarioContext)
-        Text(question.questionText, style = MaterialTheme.typography.titleMedium)
-        question.options.forEach { option ->
-            OutlinedButton(onClick = {
-                onChange { it.submitDiagnostic(question.stepIndex, option.id) }
-            }, modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_${option.id}")) {
-                Text(option.text)
+        key(question.stepIndex, question.questionText) {
+            var selected by rememberSaveable { mutableStateOf<String?>(null) }
+            val estimated = question.totalSteps.coerceAtLeast(question.stepIndex + 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LinearWavyProgressIndicator(progress = { (answers.size.toFloat() / estimated).coerceIn(0f, 1f) },
+                    modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                Text("${question.stepIndex + 1}/$estimated", style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(8.dp))
+            if (question.scenarioContext.isNotBlank()) Text(question.scenarioContext, style = MaterialTheme.typography.bodyMedium)
+            Text(question.questionText, style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                question.options.forEach { option ->
+                    val chosen = selected == option.id
+                    val scale by animateFloatAsState(if (chosen) 1.015f else 1f, spring(), label = "preference selection")
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().scale(scale).selectable(
+                            selected = chosen, role = Role.RadioButton, onClick = {
+                                if (!chosen) triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                                selected = option.id
+                            }).testTag("guest_diagnostic_${option.id}"),
+                        shape = MaterialTheme.shapes.large,
+                        color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 32.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            RadioButton(selected = chosen, onClick = null)
+                            Text(option.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            Button(onClick = {
+                selected?.let { id ->
+                    triggerOptionalHaptic(context, hapticsEnabled, 25L)
+                    onChange { it.submitDiagnostic(question.stepIndex, id) }
+                }
+            }, enabled = selected != null, shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("guest_diagnostic_next")) {
+                Text(if (question.stepIndex + 1 >= estimated) "Finalizar" else "Siguiente")
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
             }
         }
-        Text("Tu avance se guarda después de cada respuesta.", style = MaterialTheme.typography.bodySmall)
     } else if (question != null) {
-        Button(onClick = { started = true }, modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_start")) {
-            Text("Comenzar diagnóstico")
+        if (entryFlow) {
+            AlertDialog(
+                onDismissRequest = { started = true },
+                icon = { Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                title = { Text("¡Perfil listo!") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PetAvatarView(pet = null, size = 100.dp, animateFloat = false)
+                        Text("Ahora queremos conocer cómo prefieres aprender. Elige lo que harías tú: no hay respuestas correctas o incorrectas, ni calificación.")
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("guest_diagnostic_start")) { Text("Empezar") }
+                }
+            )
+        } else {
+            Text("Tus preferencias de aprendizaje", style = MaterialTheme.typography.headlineSmall)
+            Text("Cuéntanos cómo prefieres estudiar. No es un examen.")
+            Button(onClick = { started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().testTag("guest_diagnostic_start")) {
+                Text("Comenzar cuestionario")
+            }
         }
     }
     if (question == null && recommendation == null) {
         Text("No pudimos continuar el cuestionario. Reinícialo para volver a intentarlo.", color = MaterialTheme.colorScheme.error)
     }
-    if (answers.isNotEmpty() || (question == null && recommendation == null)) TextButton(onClick = { confirmRestart = true }) { Text("Reiniciar diagnóstico") }
+    if ((!entryFlow && answers.isNotEmpty()) || (question == null && recommendation == null)) TextButton(onClick = { confirmRestart = true }) { Text("Reiniciar diagnóstico") }
     if (confirmRestart) AlertDialog(onDismissRequest = { confirmRestart = false },
         title = { Text("¿Reiniciar diagnóstico?") },
         text = { Text("Se borrarán las respuestas de orientación. No se perderán tus clases, Koins ni accesorios.") },
