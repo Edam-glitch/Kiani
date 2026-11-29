@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null, studioProfile: String? = null, studioEvidence: LocalLessonEvidence? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
+    val interactionContext = LocalContext.current
     val supportsSimulation = id in OfflineSimulationRules.supported
     val presentations = remember(id) { OfflineStudyPresentations.available(id) }
     val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
@@ -67,7 +68,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             Text("Disponible sin internet", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+        LinearWavyProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
@@ -78,7 +79,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Triple("example", "Ejemplo primero", "Comienza con una situación y después revisa la idea."),
                         Triple("recall", "Reto de memoria", "Intenta recordar el tema antes de consultar la explicación.")
                     ) + (if (supportsSimulation) listOf(Triple("simulation", "Simulación interactiva", "Cambia valores y observa qué sucede.")) else emptyList()) + presentations).forEach { (key, label, description) ->
-                        Surface(onClick = { lessonFormat = key }, shape = RoundedCornerShape(16.dp),
+                        Surface(onClick = { KianiUiAudio.play(interactionContext, "select"); lessonFormat = key }, shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(if (lessonFormat == key) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = if (lessonFormat == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                             modifier = Modifier.fillMaxWidth().testTag("offline_format_$key")) {
@@ -145,7 +146,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
-                        Surface(onClick = { selected = index }, enabled = !checked && index != eliminated,
+                        Surface(onClick = { KianiUiAudio.play(interactionContext, "select"); selected = index }, enabled = !checked && index != eliminated,
                             shape = RoundedCornerShape(18.dp),
                             border = BorderStroke(if(selected == index) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = when {
@@ -167,8 +168,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                 }
                 else -> {
-                    Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
-                    Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(52.dp))
+                                Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
+                                Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                            }
+                            KianiCelebration(1, Modifier.matchParentSize(), large = true)
+                        }
+                    }
                     Text(if (correct == total) "Puedes explorar otro tema o volver a practicar." else "Te recomendamos repasar el ejemplo y volver a intentar las preguntas con calma.")
                     if (missedMask != 0) {
                         Text("Repasa estas ideas", fontWeight = FontWeight.Bold)
@@ -199,6 +209,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         if (resultError) Text("No se pudo guardar el resultado. Reintenta para conservar tu avance y tus recompensas.", color = MaterialTheme.colorScheme.error)
         Button(
             onClick = {
+                KianiUiAudio.play(interactionContext, "confirm")
                 when {
                     stage < 0 -> stage = 0
                     stage >= total -> onExit()
@@ -212,6 +223,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (stage + 1 == total && onPracticeResult != null) {
                             if (onPracticeResult(id,correct,total,usedHelp,reviewing)) {
                                 stage++
+                                KianiUiAudio.play(interactionContext, "celebrate")
                                 resultError = false
                             } else resultError = true
                         } else {
