@@ -51,10 +51,19 @@ class ExperimentalTutorRoutingTest {
 
     @Test fun minorNeverInvokesExperimentalGeneration() = runTest {
         val local = Local()
-        val gateway = HybridLearningGateway(UnavailableLearningGateway, experimentalTutor = local)
-        val result = runCatching { gateway.tutorForStudent("",emptyList(),unknown,12L,null).toList() }
-        assertTrue(result.isFailure)
-        assertEquals(0,local.calls)
+        val remote = Remote()
+        val expected = "Todavía no tengo una respuesta local para esta consulta. Prueba un concepto concreto o consulta la biblioteca. No se enviará a internet."
+
+        // An unsupported question must produce a safe local notice, even when
+        // both experimental inference and a remote transport are available.
+        for (transport in listOf<LearningTextGateway>(UnavailableLearningGateway, remote)) {
+            val gateway = HybridLearningGateway(transport, experimentalTutor = local)
+            for (age in listOf(null, 0L, 12L, 17L)) {
+                assertEquals(listOf(expected), gateway.tutorForStudent("", emptyList(), unknown, age, null).toList())
+                assertEquals(0, local.calls)
+                assertEquals(0, remote.calls)
+            }
+        }
     }
 
     @Test fun localFailureNeverRetriesOnRemote() = runTest {
