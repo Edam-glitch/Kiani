@@ -203,7 +203,7 @@ fun OnboardingScreen(
             if (saveError != null) {
                 Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
             }
-            Button(
+            com.example.ui.components.KianiActionButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     KianiUiAudio.play(context, "confirm")
@@ -214,7 +214,7 @@ fun OnboardingScreen(
                     }
                 },
                 enabled = canProceed && !submitting,
-                shapes = ButtonDefaults.shapes(),
+                
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 58.dp)
