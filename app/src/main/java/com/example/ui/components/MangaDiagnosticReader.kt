@@ -205,7 +205,7 @@ fun MangaDiagnosticReader(
 }
 
 @Composable
-private fun MangaPanelCard(panel: MangaPanelUi, imageFor: @Composable (String) -> Painter?, customArt: (@Composable (MangaPanelUi) -> Unit)?) {
+internal fun MangaPanelCard(panel: MangaPanelUi, imageFor: @Composable (String) -> Painter?, customArt: (@Composable (MangaPanelUi) -> Unit)?) {
     val art = if (panel.imageKey != null) imageFor(panel.imageKey) else null
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("manga_panel_${panel.number}"),
