@@ -93,13 +93,7 @@ fun KoinsWalletDialog(balance: Long, onDismiss: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
-                    if (lightweight) KoinsCoin(Modifier.size(88.dp))
-                    else {
-                        val composition by rememberLottieComposition(LottieCompositionSpec.Asset("mochi/koins_spin.json"))
-                        val progress by animateLottieCompositionAsState(composition, iterations = 1)
-                        if (composition == null) KoinsCoin(Modifier.size(88.dp))
-                        else LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(100.dp))
-                    }
+                    AnimatedKoinsCoin(Modifier.size(100.dp))
                 }
                 Text("${balanceText(balance)} Koins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -118,4 +112,19 @@ fun KoinsWalletDialog(balance: Long, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Entendido") } }
     )
+}
+
+/** The existing, bundled Koins Lottie asset. Finite motion and a static fallback. */
+@Composable
+internal fun AnimatedKoinsCoin(modifier: Modifier = Modifier) {
+    val lightweight = rememberLightweightGraphics()
+    val motionAllowed = android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
+    if (lightweight || !motionAllowed) {
+        KoinsCoin(modifier)
+    } else {
+        val composition by rememberLottieComposition(LottieCompositionSpec.Asset("mochi/koins_spin.json"))
+        val progress by animateLottieCompositionAsState(composition, iterations = 1)
+        if (composition == null) KoinsCoin(modifier)
+        else LottieAnimation(composition = composition, progress = { progress }, modifier = modifier)
+    }
 }
