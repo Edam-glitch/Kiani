@@ -67,11 +67,12 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
 
     private fun eligibleModel(): ModelSpec? {
         val memory = currentInferenceMemory(context) ?: return null
-        return catalog.asSequence().filter { spec ->
+        val installed = catalog.filter { spec ->
             spec.role == ModelRole.CHAT_TUTOR && hasLocalFile(spec) &&
-                File(modelsDir,spec.fileName).length() == spec.exactSizeBytes &&
-                LocalInferenceBudget.allows(memory,spec.exactSizeBytes ?: 0L,spec.minTotalRamMb.toLong())
-        }.minByOrNull { it.exactSizeBytes ?: Long.MAX_VALUE }
+                File(modelsDir,spec.fileName).length() == spec.exactSizeBytes
+        }
+        return LocalInferenceBudget.bestInstalled(memory,installed,
+            { it.exactSizeBytes ?: 0L }, { it.minTotalRamMb.toLong() }, { it.fileName })
     }
 
     override fun shouldUseLocal(): Boolean {
