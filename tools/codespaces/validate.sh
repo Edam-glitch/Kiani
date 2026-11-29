@@ -15,7 +15,8 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo "Hay cambios locales. No se sobrescribirá tu trabajo."
   exit 1
 fi
-git pull --ff-only origin integracion/kiani-invitado-paridad-v1
+git fetch origin refs/heads/integracion/kiani-invitado-paridad-v1:refs/remotes/origin/integracion/kiani-invitado-paridad-v1
+git merge --ff-only refs/remotes/origin/integracion/kiani-invitado-paridad-v1
 
 # Keep downloaded tools outside the Git repository.
 tools="$HOME/.kiani-codespaces"
