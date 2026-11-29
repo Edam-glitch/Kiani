@@ -95,7 +95,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
                     modifier = Modifier.testTag("guest_profile_level_$key"))
             }
         }
-        Button(onClick = {
+        com.example.ui.components.KianiActionButton(onClick = {
             KianiUiAudio.play(soundContext, "confirm")
             val next = GuestStudentProfile.fromInput(nickname, age, level)
             onChange { it.updateStudent(next) }
