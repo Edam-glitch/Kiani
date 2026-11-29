@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.example.BuildConfig
 import com.example.data.ai.AdaptiveLessonDraft
+import com.example.data.ai.LocalGuidedLesson
 import com.example.data.ai.LocalLessonFormatPolicy
 import com.example.data.ai.createExperimentalLocalTutor
 import kotlinx.coroutines.CancellationException
@@ -103,6 +104,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
+                    if (lessonFormat != "recall") GuidedPracticePanel(id)
                 }
                 stage < total -> {
                     val q = lesson.questions[questionIndices[stage]]
@@ -269,6 +271,30 @@ private fun AdaptiveDraftPanel(id: String, format: String, age: Int) {
                 Text(it.activity)
                 Text("Repaso",fontWeight = FontWeight.Bold)
                 Text(it.review)
+            }
+        }
+    }
+}
+
+
+/** Optional ungraded practice stays available independently of any generative model. */
+@Composable
+private fun GuidedPracticePanel(id: String) {
+    val plan = remember(id) { LocalGuidedLesson.open(id) } ?: return
+    var expanded by rememberSaveable(id) { mutableStateOf(false) }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Práctica guiada sin internet", style = MaterialTheme.typography.titleMedium)
+            Text(plan.objective, style = MaterialTheme.typography.bodyMedium)
+            Text("Actividad opcional, sin calificación ni Koins.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().testTag("offline_guided_practice")) {
+                Text(if (expanded) "Ocultar actividad" else "Abrir actividad")
+            }
+            if (expanded) {
+                Text(plan.activity, style = MaterialTheme.typography.bodyLarge)
+                Text("Comprueba tu comprensión", fontWeight = FontWeight.Bold)
+                Text(plan.review, style = MaterialTheme.typography.bodyMedium)
+                NarrationControl(text = plan.activity + ". " + plan.review, label = "Escuchar actividad")
             }
         }
     }
