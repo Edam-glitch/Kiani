@@ -283,7 +283,7 @@ private fun GuestDestination(
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
                                 Text(card.summary)
                                 progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
-                                Text(if (card.id in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
+                                Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

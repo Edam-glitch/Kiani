@@ -188,27 +188,28 @@
 @@ -394 +429 @@
 -                                                trySend(GenerationEvent.Token(step.safeChunk))
 +                                                if (!config.requireNativeGeneration) trySend(GenerationEvent.Token(step.safeChunk))
-@@ -431,0 +467,5 @@
-+                                        if (abortedByLoop.get() || generatedTokens <= 0) {
+@@ -431,0 +467,6 @@
++                                        val reachedLessonLimit = isLessonDraft && generatedTokens >= sampling.maxTokens
++                                        if (abortedByLoop.get() || generatedTokens <= 0 || reachedLessonLimit) {
 +                                            trySend(GenerationEvent.Error("La inferencia local se detuvo antes de completar la respuesta."))
 +                                            close()
 +                                            return
 +                                        }
-@@ -440 +480 @@
+@@ -440 +481 @@
 -                                                trySend(GenerationEvent.Token(tail.safeChunk))
 +                                                if (!config.requireNativeGeneration) trySend(GenerationEvent.Token(tail.safeChunk))
-@@ -457 +497,2 @@
+@@ -457 +498,2 @@
 -                                                wasSanitizedOrRepaired = validation.wasRepaired || abortedByLoop.get()
 +                                                wasSanitizedOrRepaired = validation.wasRepaired,
 +                                                nativeInference = true
-@@ -463,0 +505,4 @@
+@@ -463,0 +506,4 @@
 +                                        if (abortedBySafety.get() || !job.isActive) {
 +                                            close()
 +                                            return
 +                                        }
-@@ -473,0 +519 @@
+@@ -473,0 +520 @@
 +                            generationContext.set(0L)
-@@ -480,4 +526 @@
+@@ -480,4 +527 @@
 -        awaitClose {
 -            cancelActiveGeneration()
 -        }
