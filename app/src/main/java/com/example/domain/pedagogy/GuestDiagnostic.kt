@@ -89,6 +89,7 @@ internal object GuestDiagnostic {
         item("En una actividad sin nota, ¿qué parte te gustaría disfrutar?", "Buscar conexiones nuevas" to DESCUBRIMIENTO, "Plantear una explicación propia" to REFLEXIVO, "Relacionar lo aprendido con mi entorno" to SIGNIFICATIVO, "Resolver un desafío a mi ritmo" to PROBLEMAS)
     )
     private val bank = preferences.indices.flatMap(::variants) + contrasts
+    val retakeCount: Int get() = bank.size
     private val keys = LearningApproach.entries.map { it.key }
     private val probes = bank.mapIndexed { i, item ->
         PreferenceInferenceEngine.Probe(i.toString(), item.options.map { it.second.key })
