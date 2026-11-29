@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -137,13 +139,12 @@ private fun ProfileRevealContent(
 ) {
     val primary = LearningApproach.fromKey(profile.primaryApproach)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item {
         // Hero Reveal Card
         Surface(
             shape = RoundedCornerShape(28.dp),
@@ -193,6 +194,8 @@ private fun ProfileRevealContent(
             }
         }
 
+        }
+        item {
         // Explanation Card
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -210,6 +213,8 @@ private fun ProfileRevealContent(
             }
         }
 
+        }
+        item {
         // Complementary Approaches + Scores
         if (profile.secondaryApproaches.isNotEmpty() || profile.approachScores.isNotEmpty()) {
             MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -251,6 +256,8 @@ private fun ProfileRevealContent(
             }
         }
 
+        }
+        item {
         // Strengths & Strategies
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -300,6 +307,8 @@ private fun ProfileRevealContent(
             }
         }
 
+        }
+        item {
         // Non-limiting evolution disclaimer
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -325,6 +334,8 @@ private fun ProfileRevealContent(
             }
         }
 
+        }
+        item {
         // Share + Receive Mystery Egg buttons
         OutlinedButton(
             onClick = onShare,
@@ -354,6 +365,7 @@ private fun ProfileRevealContent(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+        }
         }
     }
 }
