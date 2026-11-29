@@ -1185,7 +1185,7 @@ private fun TiendaRoomSection(
                                 if (!owned) KoinsCoin(Modifier.size(20.dp))
                                 Text(if (owned) "Tuyo" else if (item.price == 0L) "Por logro" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
                             }
-                            Button(onClick = { com.example.ui.components.KianiUiAudio.play(shopContext, "select"); detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
+                            com.example.ui.components.KianiActionButton(onClick = { com.example.ui.components.KianiUiAudio.play(shopContext, "select"); detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                 Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
                             }
                             if (!owned && item.price > 0L) TextButton(onClick = { wishId = item.catalogId }) {
