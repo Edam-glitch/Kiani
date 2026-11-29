@@ -2,6 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -17,10 +21,12 @@ internal fun LocalDailyMissionsCard(daily: LocalDailyKoins, protectors: Int = 0)
     val missions = listOf(LocalDailyKoins.LESSON, LocalDailyKoins.CARE, LocalDailyKoins.REVIEW)
     val completed = missions.count { daily.completed(it,today) }
     val activeStreak = if (daily.lastStudyDay in (today - 1)..today) daily.streak else 0
-    ElevatedCard(Modifier.fillMaxWidth().testTag("local_daily_missions")) {
+    Card(Modifier.fillMaxWidth().testTag("local_daily_missions"), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Misiones diarias · $completed/3", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            LinearProgressIndicator(progress = { completed / 3f },modifier = Modifier.fillMaxWidth())
+            LinearWavyProgressIndicator(progress = { completed / 3f },modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
             DailyMissionsCatalog.missions.zip(missions).forEach { (mission,event) ->
                 val done = daily.completed(event,today)
                 val title = when(event) {
@@ -28,7 +34,16 @@ internal fun LocalDailyMissionsCard(daily: LocalDailyKoins, protectors: Int = 0)
                     LocalDailyKoins.REVIEW -> "Supera un repaso sin ayuda"
                     else -> mission.title
                 }
-                Text(if (done) "✓ $title · +${mission.rewardCoins} cobrados" else "$title · +${mission.rewardCoins} Koins")
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = if (done) "Completada" else "Pendiente", tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.bodyLarge)
+                        Text(if (done) "+${mission.rewardCoins} Koins cobrados" else "+${mission.rewardCoins} Koins",
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             Text("Racha actual: $activeStreak días · récord: ${daily.longest}")
             Text("Protectores disponibles: $protectors · cubren un día de descanso.", style = MaterialTheme.typography.bodySmall)
