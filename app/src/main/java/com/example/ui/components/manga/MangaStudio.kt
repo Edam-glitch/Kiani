@@ -491,25 +491,37 @@ private fun StudioAssessment(
     answer: (String, String) -> Unit, next: () -> Unit, restart: () -> Unit, onExit: () -> Unit,
 ) {
     val question = chapter.assessment.getOrNull(progress.assessmentIndex)
-    Column(modifier.fillMaxWidth().testTag("studio_assessment").verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        StudioArtwork(art, chapter.id, panel, StudioMode.VERTICAL, Modifier.fillMaxWidth().aspectRatio(1.70f),
-            progress.paper, economy, progress.reducedMotion, progress.rtl)
+    LazyColumn(modifier.fillMaxWidth().testTag("studio_assessment"),
+        contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "art") {
+            StudioArtwork(art, chapter.id, panel, StudioMode.VERTICAL, Modifier.fillMaxWidth().aspectRatio(1.70f),
+                progress.paper, economy, progress.reducedMotion, progress.rtl)
+        }
         if (question != null) {
-            Text("Evaluación · ${progress.assessmentIndex + 1} de ${chapter.assessment.size}",
-                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-            key(question.id) { StudioQuestionUi(question, progress.answers[question.id], progress.fontScale, false, answer) }
-            Button(onClick = next, enabled = question.id in progress.answers, modifier = Modifier.testTag("studio_assessment_next")) {
-                Text(if (progress.assessmentIndex == chapter.assessment.lastIndex) "Ver resultado" else "Siguiente reto")
+            item(key = "question_${question.id}") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Evaluación · ${progress.assessmentIndex + 1} de ${chapter.assessment.size}",
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    StudioQuestionUi(question, progress.answers[question.id], progress.fontScale, false, answer)
+                    Button(onClick = next, enabled = question.id in progress.answers, modifier = Modifier.testTag("studio_assessment_next")) {
+                        Text(if (progress.assessmentIndex == chapter.assessment.lastIndex) "Ver resultado" else "Siguiente reto")
+                    }
+                }
             }
         } else {
             val score = chapter.assessment.count { progress.answers[it.id] == it.correct }
-            Text("Fin del capítulo", fontFamily = FontFamily.Serif, fontSize = 39.sp, fontWeight = FontWeight.Bold)
-            Text("$score de ${chapter.assessment.size} correctas", style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.testTag("studio_score"))
-            chapter.assessment.filter { progress.answers[it.id] != it.correct }.forEach { Text(it.feedback) }
-            Button(onClick = restart) { Text("Explorar otra ruta") }
-            TextButton(onClick = onExit) { Text("Volver") }
+            item(key = "result") {
+                Text("Fin del capítulo", fontFamily = FontFamily.Serif, fontSize = 39.sp, fontWeight = FontWeight.Bold)
+                Text("$score de ${chapter.assessment.size} correctas", style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.testTag("studio_score"))
+            }
+            items(chapter.assessment.filter { progress.answers[it.id] != it.correct }, key = { it.id }) { missed ->
+                Text(missed.feedback)
+            }
+            item(key = "actions") {
+                Button(onClick = restart) { Text("Explorar otra ruta") }
+                TextButton(onClick = onExit) { Text("Volver") }
+            }
         }
     }
 }
