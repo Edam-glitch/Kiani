@@ -25,6 +25,33 @@ internal object OfflineLearningLibrary {
         Card("sources", "Ciudadanía digital", "Comprueba antes de compartir", "Reconoce información dudosa y protege tus datos.")
     )
 
+    /** Offline, accent-insensitive suggestions over real catalog entries only. */
+    fun searchCards(query: String, candidates: List<Card> = cards): List<Card> {
+        fun normalized(value: String): String =
+            java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{M}+"), "")
+                .lowercase(java.util.Locale.ROOT)
+                .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+                .trim()
+        val phrase = normalized(query.take(160))
+        if (phrase.isBlank()) return candidates
+        val terms = phrase.split(' ').distinct()
+        return candidates.mapNotNull { card ->
+            val title = normalized(card.title)
+            val area = normalized(card.area)
+            val summary = normalized(card.summary)
+            val corpus = "$"+"title $"+"area $"+"summary"
+            if (!terms.all { it in corpus }) null
+            else card to when {
+                title == phrase -> 0
+                title.startsWith(phrase) -> 1
+                terms.all { it in title } -> 2
+                terms.all { it in area } -> 3
+                else -> 4
+            }
+        }.sortedBy { it.second }.map { it.first }
+    }
+
     fun open(id: String): Lesson? {
         val card = cards.firstOrNull { it.id == id } ?: return null
         return when (id) {
