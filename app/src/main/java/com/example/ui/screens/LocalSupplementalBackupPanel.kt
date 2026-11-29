@@ -59,7 +59,7 @@ internal fun LocalSupplementalBackupPanel(uid: String, auth: FirebaseAuth, db: F
     var batchBusy by remember(scope) { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Copias adicionales",style = MaterialTheme.typography.titleLarge)
+            Text("Copias adicionales",style = MaterialTheme.typography.headlineSmall)
             Text("Consulta todas las secciones en un lugar. Puedes guardar juntas las revisadas o restaurar una por una. Los mundos 3D aún no se incluyen.")
             if (selected == null) {
                 SupplementalBatchControls(scope,auth,db,labels,::token,::capture,batchBusy) { batchBusy = it }
@@ -120,7 +120,7 @@ private fun SupplementalBatchControls(
     },modifier = Modifier.fillMaxWidth()) { Text("Consultar todas las copias") }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     outcomes.forEach { (section,status) -> Text("${labels.getValue(section)}: $status",style = MaterialTheme.typography.bodySmall) }
-    if (eligible.isNotEmpty()) Button(enabled = !busy,onClick = { confirm = true },modifier = Modifier.fillMaxWidth()) {
+    if (eligible.isNotEmpty()) com.example.ui.components.KianiActionButton(enabled = !busy,onClick = { confirm = true },modifier = Modifier.fillMaxWidth()) {
         Text("Guardar ${eligible.size} secciones revisadas")
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
