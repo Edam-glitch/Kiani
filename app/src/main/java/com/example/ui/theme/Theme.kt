@@ -2,7 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -136,7 +136,7 @@ fun MentiTheme(
 
     val finalScheme = resolveKianiColors(accessibility, isDark)
 
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = finalScheme,
         typography = buildMentiTypography(
             fontStyle = accessibility.fontStyle,
