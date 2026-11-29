@@ -59,11 +59,11 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.5.0'
       - name: Install Android native build prerequisites
         shell: bash
         run: |
-          bash tools/local-ai/install_android_sdk.sh "platforms;android-36.1" "ndk;27.1.12297006" "cmake;3.22.1"
+          bash tools/local-ai/install_android_sdk.sh "platforms;android-37.1" "ndk;27.1.12297006" "cmake;3.22.1"
           bash kiani-local-ai/scripts/setup_llama_cpp.sh
           git -C kiani-local-ai/src/main/cpp/third_party/llama.cpp describe --tags --exact-match HEAD | grep -Fx b4855
       - name: Compile and test real native module
