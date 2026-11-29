@@ -50,9 +50,20 @@ internal object GuestCosmetics {
         ShopItem("v2_ropa_39", "Capa galaxia", "Prenda para personalizar a Mochi.", 900L, ShopCategory.ROPA, false, "Prenda equipable"),
         ShopItem("v2_ropa_40", "Traje celestial", "Prenda para personalizar a Mochi.", 1200L, ShopCategory.ROPA, false, "Prenda equipable")
     )
+    const val FREE_SHIRT = "v2_ropa_01"
+    private val localSkins = listOf(
+        ShopItem("v2_skin_04", "Cristal", "Apariencia especial para Mochi.", 250L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_05", "Fuego", "Apariencia especial para Mochi.", 350L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_06", "Hielo", "Apariencia especial para Mochi.", 350L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_07", "Fantasma", "Apariencia especial para Mochi.", 400L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_08", "Dragón", "Apariencia especial para Mochi.", 750L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_09", "Celestial", "Apariencia especial para Mochi.", 1200L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_10", "Galaxia", "Apariencia especial para Mochi.", 1500L, ShopCategory.SKIN, false, "Skin equipable"),
+        ShopItem("v2_skin_14", "Aurora", "Apariencia especial para Mochi.", 2500L, ShopCategory.SKIN, false, "Skin equipable")
+    )
     val items: List<ShopItem> = ShopCatalog.items.filter {
         !it.consumable && (it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO) || it.catalogId == PALETTE_ID)
-    } + localClothes
+    } + localClothes + localSkins + ShopItem(FREE_SHIRT, "Camiseta básica", "Prenda inicial gratuita.", 0L, ShopCategory.ROPA, false, "Disponible desde el inicio")
     fun byId(id: String): ShopItem? = items.firstOrNull { it.catalogId == id }
 
     // Preserve earlier guest purchases for equivalent accessories without charging twice.
@@ -62,6 +73,6 @@ internal object GuestCosmetics {
     )
 
     fun owns(progress: GuestProgress, id: String): Boolean =
-        byId(id) != null && (id in progress.sharedCosmeticCosts ||
+        byId(id) != null && (id == FREE_SHIRT || id in progress.sharedCosmeticCosts ||
             legacyAliases[id]?.let { it in progress.ownedAccessories } == true)
 }
