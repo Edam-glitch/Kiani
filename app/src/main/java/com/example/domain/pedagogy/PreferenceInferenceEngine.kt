@@ -68,7 +68,7 @@ internal object PreferenceInferenceEngine {
             // Real branch: probe the preceding choice against credible alternatives,
             // while reserving capacity for under-exposed axes.
             val information = targets.sumOf { axes.getValue(it).informationGain() }
-            val coverage = targets.count { axes.getValue(it).exposures < 3 } * .55
+            val coverage = targets.count { axes.getValue(it).exposures < 3 } * if (choices.size >= 6) 2.5 else .55
             val followup = if (last in targets) 1.25 else 0.0
             val contrast = if (leaders.all { it in targets }) .65 else 0.0
             information + coverage + followup + contrast
