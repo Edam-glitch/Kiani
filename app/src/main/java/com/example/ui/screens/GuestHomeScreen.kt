@@ -240,8 +240,8 @@ private fun GuestDestination(
         Column(Modifier.weight(1f)) {
             if (route == ROUTE_LEARN) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = tab == "learn", onClick = { tab = "learn" }, label = { Text("Clases") })
-                    FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
+                    FilterChip(selected = tab == "learn", onClick = { KianiUiAudio.play(audioContext, "select"); tab = "learn" }, label = { Text("Clases") })
+                    FilterChip(selected = tab == "knowledge", onClick = { KianiUiAudio.play(audioContext, "select"); tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 }
             }
             if (route == ROUTE_LEARN && tab == "learn") {
@@ -344,7 +344,7 @@ private fun GuestDestination(
                     }
                 }
             } else if (tab == "tutor") {
-                Box(Modifier.weight(1f).fillMaxWidth()) { GuestLocalTutorPanel(progress, onChange, onTutorResult) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { GuestLocalTutorPanel(progress, onChange, onTutorResult, pet = pet) }
             } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (route == ROUTE_HOME) {
