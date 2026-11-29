@@ -290,6 +290,27 @@ class GuestProgressStoreTest {
         assertTrue(initial.canPlayEmote("v2_emote_29"))
     }
 
+    @Test fun localGarmentsArePurchasedOnceAndRestoredWithoutCloudCatalogChanges() {
+        val item = requireNotNull(GuestCosmetics.byId("v2_ropa_02"))
+        assertEquals(39, GuestCosmetics.items.count { it.category == com.example.data.model.ShopCategory.ROPA })
+        assertNull(com.example.data.model.ShopCatalog.byId(item.catalogId))
+        assertNull(GuestCosmetics.byId("v2_ropa_04")) // Equivalent legacy jacket, not a second purchase.
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val bought = initial.purchaseSharedCosmetic(item.catalogId)
+        assertEquals(initial.koins - item.price.toInt(), bought.koins)
+        assertEquals(item.catalogId, bought.equippedOutfit)
+        assertEquals(bought, bought.purchaseSharedCosmetic(item.catalogId))
+        assertTrue(LocalMochiActions.inventory(bought).any { it.catalogId == item.catalogId && it.quantity == 1L })
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(bought).getOrThrow()
+            assertEquals(bought, GuestProgressStore(context).load().getOrThrow())
+            assertEquals(bought.koins, bought.copy(equippedOutfit = "").koins)
+        } finally { store.reset().getOrThrow() }
+    }
+
     @Test fun academicRewardClaimsPersistAcrossPracticeReset() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = GuestProgressStore(context)
