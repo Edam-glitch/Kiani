@@ -299,6 +299,7 @@ private fun GuestDestination(
 /** Retain earned cosmetics from earlier offline beta; not a second pet world. */
 @Composable
 private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, profileScope: LocalProfileScope) {
+    var colorPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
     var confirmColor by remember { mutableStateOf<String?>(null) }
     var confirmAccessory by remember { mutableStateOf<String?>(null) }
     var rewardReplay by remember { mutableIntStateOf(0) }
@@ -330,7 +331,12 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
         Text("Koins locales: ${progress.koins}. Gana ${GuestProgress.KOINS_PER_LESSON} al completar cada clase por primera vez. También ganas ${GuestAcademicRewards.CONCEPT_REWARD} por concepto sin ayuda y ${GuestAcademicRewards.ROUTE_REWARD} por ruta completada, una sola vez. No se transfieren a cuentas Google.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { onChange { it.equipColor("skin_default") } },
             enabled = progress.equippedColor != "skin_default", modifier = Modifier.fillMaxWidth()) { Text("Color original") }
-        GuestProgress.COLORS.forEach { (id, item) ->
+        val colorEntries = GuestProgress.COLORS.entries.toList()
+        val colorPageSize = 6
+        val colorPageCount = ((colorEntries.size - 1).coerceAtLeast(0) / colorPageSize) + 1
+        val visibleColorPage = colorPage.coerceIn(0, colorPageCount - 1)
+        Text("Colores disponibles: ${colorEntries.size + 1} · Incluye el original", style = MaterialTheme.typography.bodySmall)
+        colorEntries.drop(visibleColorPage * colorPageSize).take(colorPageSize).forEach { (id, item) ->
             val owned = id in progress.ownedColors
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PetAvatarView(pet = pet.copy(equippedSkin = id), size = 48.dp, animateFloat = false)
@@ -341,6 +347,11 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
                     modifier = Modifier.testTag("guest_color_$id")
                 ) { Text(if (progress.equippedColor == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
             }
+        }
+        if (colorPageCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = visibleColorPage > 0, onClick = { colorPage = visibleColorPage - 1 }) { Text("Anterior") }
+            Text("${visibleColorPage + 1}/$colorPageCount")
+            TextButton(enabled = visibleColorPage + 1 < colorPageCount, onClick = { colorPage = visibleColorPage + 1 }) { Text("Siguiente") }
         }
         Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
