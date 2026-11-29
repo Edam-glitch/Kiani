@@ -302,6 +302,9 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
     var colorPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
     var accessoryPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
     var ownedAccessoriesOnly by rememberSaveable(profileScope.profileId) { mutableStateOf(false) }
+    var outfitPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
+    var ownedOutfitsOnly by rememberSaveable(profileScope.profileId) { mutableStateOf(false) }
+    var confirmOutfit by remember(profileScope) { mutableStateOf<String?>(null) }
     var confirmColor by remember(profileScope) { mutableStateOf<String?>(null) }
     var confirmAccessory by remember(profileScope) { mutableStateOf<String?>(null) }
     var rewardReplay by remember(profileScope) { mutableIntStateOf(0) }
@@ -355,6 +358,32 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             Text("${visibleColorPage + 1}/$colorPageCount")
             TextButton(enabled = visibleColorPage + 1 < colorPageCount, onClick = { colorPage = visibleColorPage + 1 }) { Text("Siguiente") }
         }
+        Text("Vestuario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        OutlinedButton(onClick = { onChange { it.copy(equippedOutfit = "") } },
+            enabled = progress.equippedOutfit.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin ropa adicional") }
+        FilterChip(selected = ownedOutfitsOnly, onClick = { ownedOutfitsOnly = !ownedOutfitsOnly; outfitPage = 0 }, label = { Text("Solo mis prendas") })
+        val outfits = GuestCosmetics.items.filter { it.category == ShopCategory.ROPA && (!ownedOutfitsOnly || GuestCosmetics.owns(progress, it.catalogId)) }
+        val outfitPageCount = ((outfits.size - 1).coerceAtLeast(0) / 6) + 1
+        val visibleOutfitPage = outfitPage.coerceIn(0, outfitPageCount - 1)
+        Text("${outfits.size} prendas", style = MaterialTheme.typography.bodySmall)
+        outfits.drop(visibleOutfitPage * 6).take(6).forEach { item ->
+            val owned = GuestCosmetics.owns(progress, item.catalogId)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PetAvatarView(pet = pet.copy(equippedOutfit = item.catalogId), size = 48.dp, animateFloat = false)
+                Text(item.name, modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = {
+                    if (owned) onChange { it.equipSharedCosmetic(item.catalogId) } else confirmOutfit = item.catalogId
+                }, enabled = if (owned) progress.equippedOutfit != item.catalogId else progress.mochi.hatched && progress.koins.toLong() >= item.price,
+                    modifier = Modifier.testTag("local_outfit_${item.catalogId}")) {
+                    Text(if (progress.equippedOutfit == item.catalogId) "Equipado" else if (owned) "Equipar" else "${item.price} Koins")
+                }
+            }
+        }
+        if (outfitPageCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = visibleOutfitPage > 0, onClick = { outfitPage = visibleOutfitPage - 1 }) { Text("Anterior") }
+            Text("${visibleOutfitPage + 1}/$outfitPageCount")
+            TextButton(enabled = visibleOutfitPage + 1 < outfitPageCount, onClick = { outfitPage = visibleOutfitPage + 1 }) { Text("Siguiente") }
+        }
         Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
             enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
@@ -384,6 +413,18 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             Text("${visibleAccessoryPage + 1}/$accessoryPageCount")
             TextButton(enabled = visibleAccessoryPage + 1 < accessoryPageCount, onClick = { accessoryPage = visibleAccessoryPage + 1 }) { Text("Siguiente") }
         }
+    }
+    confirmOutfit?.let { id ->
+        val item = GuestCosmetics.byId(id)
+        if (item != null && item.category == ShopCategory.ROPA) AlertDialog(
+            onDismissRequest = { confirmOutfit = null },
+            title = { Text("¿Desbloquear ${item.name}?") },
+            text = { Text("Usarás ${item.price} Koins locales una sola vez. La prenda se guardará en tu colección.") },
+            confirmButton = { TextButton(onClick = { confirmOutfit = null; onChange { state ->
+                if (state.mochi.hatched) state.purchaseSharedCosmetic(id) else state
+            } }, enabled = progress.mochi.hatched && !GuestCosmetics.owns(progress, id) && progress.koins.toLong() >= item.price) { Text("Desbloquear") } },
+            dismissButton = { TextButton(onClick = { confirmOutfit = null }) { Text("Cancelar") } }
+        )
     }
     confirmColor?.let { id ->
         val item = GuestProgress.COLORS.getValue(id)
