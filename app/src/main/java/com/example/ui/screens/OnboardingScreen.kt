@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -64,7 +65,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.R
 import com.example.data.model.EducationLevels
 import com.example.ui.components.triggerOptionalHaptic
@@ -195,7 +195,7 @@ fun OnboardingScreen(
             if (saveError != null) {
                 Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
             }
-            JetsnackButton(
+            Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
@@ -205,7 +205,7 @@ fun OnboardingScreen(
                     }
                 },
                 enabled = canProceed && !submitting,
-                shape = RoundedCornerShape(20.dp),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 58.dp)
