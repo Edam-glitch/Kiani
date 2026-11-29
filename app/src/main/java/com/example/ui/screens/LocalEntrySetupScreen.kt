@@ -48,13 +48,12 @@ internal fun LocalEntrySetupScreen(
         }
     } else if (phase == LocalEntryPhase.DIAGNOSTIC) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)
+            Modifier.fillMaxSize().safeDrawingPadding()
                 .testTag("local_entry_diagnostic"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(onClick = onExit) { Text("Volver al inicio") }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            GuestDiagnosticPanel(progress, onChange, null, hapticsEnabled = hapticsEnabled, entryFlow = true)
+            GuestDiagnosticPanel(progress, onChange, null, hapticsEnabled = hapticsEnabled, entryFlow = true, onExit = onExit)
         }
     }
 }
