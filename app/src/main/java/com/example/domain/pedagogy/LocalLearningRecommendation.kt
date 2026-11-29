@@ -48,7 +48,9 @@ internal object LocalLearningRecommendation {
             approachScores = scores,
             strengths = strengths,
             strategies = strategies,
-            explanation = "Esta es una propuesta inicial para combinar actividades según tus elecciones y los retos que realizaste. No define tu inteligencia ni un estilo fijo. Vamos a probar recursos distintos y ajustar la enseñanza según tu comprensión, retención y desempeño en cada materia.",
+            explanation = if (tasks.isEmpty())
+                "Esta es una propuesta inicial basada en tus preferencias. No define tu inteligencia ni un estilo fijo. Probaremos recursos distintos y ajustaremos tus clases según tu comprensión y retención."
+            else "Esta es una propuesta inicial para combinar actividades según tus elecciones y los retos que realizaste. No define tu inteligencia ni un estilo fijo. Vamos a probar recursos distintos y ajustar la enseñanza según tu comprensión, retención y desempeño en cada materia.",
             confidencePercent = coverage
         )
     }
