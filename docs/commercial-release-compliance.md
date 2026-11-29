@@ -13,6 +13,7 @@ Revisión inicial: 2026-11-27. Estado: NO APROBADO para lanzamiento público. No
 |---|---|---|---|
 | Lottie Compose | 6.6.7; https://github.com/airbnb/lottie-android | Apache-2.0 | Licencia empaquetada en assets/licenses/lottie-apache-2.0.txt; avisos transitivos pendientes |
 | Jetsurvey (adapted survey source) | android/compose-samples v2024.05.00 | Apache-2.0 | Original copyright notices retained; license in assets/licenses/jetsurvey-apache-2.0.txt; not the standalone sample app |
+| Adaptive personality engine (Kotlin specialization) | davidcagoh/mbti-quiz-adaptive-engine at 543d94e7eb62359f3ee51429dc3ec184c2843d17 | MIT | Upstream Bayesian math and variance/information selection adapted for local preference probes; original MIT notice in assets/licenses/adaptive-engine-mit.txt; no original questions, MBTI labels, Python or remote runtime; not calibrated psychometrics |
 | Konfetti Compose | 2.2.0; DanielMartinus/Konfetti | ISC | License in assets/licenses/konfetti-2.2.0.txt; dependency resolution and transitive audit pending |
 | Kenney UI Audio | click4.wav, rollover2.wav, switch12.wav from Calinou/kenney-ui-audio | CC0 | Original Git blob hashes verified; bundled WAV and license; playback/official pack listening review pending |
 | CommonMark Java | 0.24.0; https://github.com/commonmark/commonmark-java | BSD-2-Clause | Licencia empaquetada en assets/licenses/commonmark-bsd-2-clause.txt |
