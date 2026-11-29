@@ -55,6 +55,21 @@ internal object LocalLearningRecommendation {
         )
     }
 
+    // Posterior means rank suggested activities, not academic ability or a clinical score.
+    fun analyzeAdaptive(answers: List<DiagnosticAnswerRecord>, ranking: List<Pair<String, Double>>): LearningProfileAnalysis {
+        val primary = LearningApproach.fromKey(ranking.first().first)
+        val alternatives = ranking.drop(1).take(2).map { LearningApproach.fromKey(it.first) }
+        return LearningProfileAnalysis(
+            primaryApproach = primary.key,
+            secondaryApproaches = alternatives.map { it.key },
+            approachScores = ranking.associate { (key, mean) -> key to ((mean + 1.0) * 50.0).toLong().coerceIn(0L, 100L) },
+            strengths = listOf("Exploraste ${answers.size} situaciones de aprendizaje.", "Comparamos preferencias en diferentes contextos."),
+            strategies = (listOf(primary) + alternatives).map(::activity),
+            explanation = "Estas son preferencias provisionales, no un tipo fijo ni una evaluación psicológica. Las clases servirán para comprobar qué recursos te ayudan de verdad.",
+            confidencePercent = 0L
+        )
+    }
+
     private fun activity(approach: LearningApproach): String = when (approach) {
         LearningApproach.EXPERIENCIAL -> "Aprende con situaciones reales, casos y simulaciones."
         LearningApproach.SIGNIFICATIVO -> "Relaciona conceptos nuevos con ejemplos que ya conoces."
