@@ -18,6 +18,7 @@ import com.example.data.ai.GuestTutorRouter
 import com.example.data.ai.LocalAiInstallSection
 import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.GuestProgress
+import com.example.data.model.VirtualPet
 import com.example.data.preferences.LocalStudyPlan
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 /** Local educational answers only. Optional model installation requires a separate user action. */
 @Composable
-internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onTutorResult: ((String,String) -> Boolean)? = null) {
+internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onTutorResult: ((String,String) -> Boolean)? = null, pet: VirtualPet? = null) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val experimental = remember(context) {
@@ -51,7 +52,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     Column(Modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.example.ui.components.PetAvatarView(pet = null, size = 56.dp, animateFloat = false)
+                com.example.ui.components.PetAvatarView(pet = pet, size = 56.dp, animateFloat = false)
                 Column(Modifier.weight(1f)) {
                     Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
                     Text("Disponible sin conexión", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -75,7 +76,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
             if (turns.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    com.example.ui.components.PetAvatarView(pet = null, size = 96.dp, animateFloat = false)
+                    com.example.ui.components.PetAvatarView(pet = pet, size = 96.dp, animateFloat = false)
                     Text("¿Qué descubrimos hoy?", style = MaterialTheme.typography.headlineSmall)
                     Text("Pregunta por un concepto, un ejemplo o tu próxima práctica.", style = MaterialTheme.typography.bodyMedium)
                 }
@@ -94,12 +95,12 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
             }
         }
         HorizontalDivider()
-        if (!busy) AssistChip(onClick = { input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
-        if (!busy && turns.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = { input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
-                AssistChip(onClick = { input = "Dame un ejercicio" }, label = { Text("Practicar") })
-                AssistChip(onClick = { input = "Explícalo de nuevo" }, label = { Text("Repasar") })
+        if (!busy) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AssistChip(onClick = { com.example.ui.components.KianiUiAudio.play(context); input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
+            if (turns.isNotEmpty()) {
+                AssistChip(onClick = { com.example.ui.components.KianiUiAudio.play(context); input = "Dame un ejemplo" }, label = { Text("Ejemplo") })
+                AssistChip(onClick = { com.example.ui.components.KianiUiAudio.play(context); input = "Dame un ejercicio" }, label = { Text("Practicar") })
+                AssistChip(onClick = { com.example.ui.components.KianiUiAudio.play(context); input = "Explícalo de nuevo" }, label = { Text("Repasar") })
             }
         }
         if (busy) {
