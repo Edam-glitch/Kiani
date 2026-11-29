@@ -29,6 +29,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.AnimatedKoinsCoin
+import com.example.ui.components.KianiUiAudio
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopCategory
@@ -203,6 +206,7 @@ private fun GuestDestination(
     var selectedArea by rememberSaveable { mutableStateOf<String?>(null) }
     var lessonQuery by rememberSaveable { mutableStateOf("") }
     val pet = progress.mochi.toPet(progress,profileScope)
+    val audioContext = LocalContext.current
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -222,7 +226,7 @@ private fun GuestDestination(
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.MonetizationOn, contentDescription = null, modifier = Modifier.size(20.dp))
+                    AnimatedKoinsCoin(Modifier.size(26.dp))
                     Text("${progress.koins} Koins", style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -293,7 +297,7 @@ private fun GuestDestination(
                     TextButton(onClick = { navigate(ROUTE_PROFILE) }) { Text("Volver al perfil") }
                     Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Clases completadas: ${progress.completed.size} de ${OfflineLearningLibrary.cards.size}")
-                    LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
                     Text("Clases con todas las preguntas acertadas sin ayuda: " + progress.lessonEvidence.count { (id,e) -> e.bestIndependent == OfflineLearningLibrary.open(id)?.questions?.size })
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
@@ -303,20 +307,30 @@ private fun GuestDestination(
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "learn") {
-                    OutlinedButton(onClick = onOpenStudio, modifier = Modifier.fillMaxWidth().testTag("guest_manga_studio")) {
-                        Text("Abrir Manga Studio")
+                    Card(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenStudio() },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_manga_studio"), shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            PetAvatarView(pet = pet, size = 76.dp, animateFloat = false)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Manga Studio", style = MaterialTheme.typography.headlineSmall)
+                                Text("Explora clases en formato de historia", style = MaterialTheme.typography.bodyMedium)
+                                Text("Abrir Manga Studio", style = MaterialTheme.typography.labelLarge)
+                            }
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                        }
                     }
                     Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
                     if (progress.multiplierRemaining > 0) Text("XP x2 activo: ${progress.multiplierRemaining} actividades restantes")
                     Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
                         style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
                     val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
                     val today = LocalDailyKoins.today()
                     val due = LocalStudyPlan.due(progress, today)
                     val recommended = LocalStudyPlan.next(progress,today)
                     recommended?.let { card ->
-                        ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(if (card in due) "Repaso recomendado" else "Siguiente clase recomendada", style = MaterialTheme.typography.labelLarge)
                                 Text(card.title, style = MaterialTheme.typography.titleMedium)
@@ -359,7 +373,7 @@ private fun GuestDestination(
                         else "¡Has completado todas las clases! Puedes repetirlas cuando quieras."
                     )
                     visibleCards.forEach { card ->
-                        ElevatedCard(onClick = { onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
+                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(card.area, style = MaterialTheme.typography.labelMedium)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
