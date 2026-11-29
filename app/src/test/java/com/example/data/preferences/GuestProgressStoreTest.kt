@@ -292,7 +292,7 @@ class GuestProgressStoreTest {
 
     @Test fun localGarmentsArePurchasedOnceAndRestoredWithoutCloudCatalogChanges() {
         val item = requireNotNull(GuestCosmetics.byId("v2_ropa_02"))
-        assertEquals(39, GuestCosmetics.items.count { it.category == com.example.data.model.ShopCategory.ROPA })
+        assertEquals(40, GuestCosmetics.items.count { it.category == com.example.data.model.ShopCategory.ROPA })
         assertNull(com.example.data.model.ShopCatalog.byId(item.catalogId))
         assertNull(GuestCosmetics.byId("v2_ropa_04")) // Equivalent legacy jacket, not a second purchase.
         val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
