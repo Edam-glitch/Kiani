@@ -66,6 +66,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.EducationLevels
 import com.example.ui.components.triggerOptionalHaptic
+import com.example.ui.components.KianiUiAudio
+import com.example.ui.components.MochiAudio
+import androidx.compose.material3.TextButton
 
 @Composable
 fun OnboardingScreen(
@@ -76,6 +79,7 @@ fun OnboardingScreen(
     includeGender: Boolean = true
 ) {
     val context = LocalContext.current
+    var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(context)) }
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
     var nickname by rememberSaveable { mutableStateOf("") }
     var ageText by rememberSaveable { mutableStateOf("") }
@@ -107,7 +111,7 @@ fun OnboardingScreen(
             ) {
                 if (step > 0) {
                     IconButton(
-                        onClick = { step -= 1 },
+                        onClick = { KianiUiAudio.play(context); step -= 1 },
                         enabled = !submitting,
                         modifier = Modifier.testTag("onboarding_back_button")
                     ) {
@@ -135,7 +139,12 @@ fun OnboardingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            if (step == 0) TextButton(onClick = {
+                soundEnabled = !soundEnabled
+                MochiAudio.setMuted(context, !soundEnabled)
+                if (soundEnabled) { KianiUiAudio.preload(context); KianiUiAudio.play(context, "select") }
+            }) { Text(if (soundEnabled) "Sonidos activados" else "Activar sonidos") }
+            Spacer(modifier = Modifier.height(16.dp))
 
             AnimatedContent(
                 targetState = step,
@@ -166,6 +175,7 @@ fun OnboardingScreen(
                         onSelectGender = {
                             gender = it
                             triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                            KianiUiAudio.play(context, "select")
                         }
                     )
                     else -> GradeStep(
@@ -173,6 +183,7 @@ fun OnboardingScreen(
                         onSelectGrade = {
                             grade = it
                             triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                            KianiUiAudio.play(context, "select")
                         }
                     )
                 }
@@ -193,6 +204,7 @@ fun OnboardingScreen(
             Button(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
+                    KianiUiAudio.play(context, "confirm")
                     if (step < totalSteps - 1) {
                         step += 1
                     } else if (!submitting) {
