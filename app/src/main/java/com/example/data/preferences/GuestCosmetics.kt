@@ -61,9 +61,15 @@ internal object GuestCosmetics {
         ShopItem("v2_skin_10", "Galaxia", "Apariencia especial para Mochi.", 1500L, ShopCategory.SKIN, false, "Skin equipable"),
         ShopItem("v2_skin_14", "Aurora", "Apariencia especial para Mochi.", 2500L, ShopCategory.SKIN, false, "Skin equipable")
     )
+    private val streakSkins = linkedMapOf("v2_skin_01" to 30, "v2_skin_02" to 100, "v2_skin_03" to 365)
+    private val milestoneSkins = listOf(
+        ShopItem("v2_skin_01", "Estudiante ejemplar", "Recompensa por constancia.", 0L, ShopCategory.SKIN, false, "Racha de 30 días"),
+        ShopItem("v2_skin_02", "Estelar", "Recompensa por constancia.", 0L, ShopCategory.SKIN, false, "Racha de 100 días"),
+        ShopItem("v2_skin_03", "Aniversario", "Recompensa por constancia.", 0L, ShopCategory.SKIN, false, "Racha de 365 días")
+    )
     val items: List<ShopItem> = ShopCatalog.items.filter {
         !it.consumable && (it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO) || it.catalogId == PALETTE_ID)
-    } + localClothes + localSkins + ShopItem(FREE_SHIRT, "Camiseta básica", "Prenda inicial gratuita.", 0L, ShopCategory.ROPA, false, "Disponible desde el inicio")
+    } + localClothes + localSkins + milestoneSkins + ShopItem(FREE_SHIRT, "Camiseta básica", "Prenda inicial gratuita.", 0L, ShopCategory.ROPA, false, "Disponible desde el inicio")
     fun byId(id: String): ShopItem? = items.firstOrNull { it.catalogId == id }
 
     // Preserve earlier guest purchases for equivalent accessories without charging twice.
@@ -73,6 +79,6 @@ internal object GuestCosmetics {
     )
 
     fun owns(progress: GuestProgress, id: String): Boolean =
-        byId(id) != null && (id == FREE_SHIRT || id in progress.sharedCosmeticCosts ||
+        byId(id) != null && (id == FREE_SHIRT || streakSkins[id]?.let { progress.dailyKoins.longest >= it } == true || id in progress.sharedCosmeticCosts ||
             legacyAliases[id]?.let { it in progress.ownedAccessories } == true)
 }
