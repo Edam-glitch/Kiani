@@ -44,8 +44,6 @@ import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
-import com.example.jetsnack.ui.components.JetsnackCard
-import com.example.jetsnack.ui.components.JetsnackDivider
 import com.example.ui.components.manga.MangaStudioShelf
 import com.example.ui.components.manga.StudioLearningContext
 import com.example.ui.components.manga.StudioLibrary
@@ -224,11 +222,13 @@ private fun GuestDestination(
                     Text("Tu próxima clase", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     val today = LocalDailyKoins.today()
                     val nextLesson = LocalStudyPlan.next(progress, today)
-                    JetsnackCard(
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        elevation = 0.dp
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     ) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -250,7 +250,7 @@ private fun GuestDestination(
                         }
                         PetAvatarView(pet = pet, size = 100.dp, animateFloat = false)
                     }
-                    JetsnackDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Tu avance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
