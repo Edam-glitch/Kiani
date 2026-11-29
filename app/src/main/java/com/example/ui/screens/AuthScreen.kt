@@ -158,8 +158,8 @@ fun AuthScreen(
             }
 
             if (onGuest != null) {
-                Button(onClick = { com.example.ui.components.KianiUiAudio.play(context, "confirm"); onGuest() }, enabled = !isLoading,
-                    shapes = ButtonDefaults.shapes(),
+                com.example.ui.components.KianiActionButton(onClick = { com.example.ui.components.KianiUiAudio.play(context, "confirm"); onGuest() }, enabled = !isLoading,
+                    
                     modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
                     Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
