@@ -68,7 +68,8 @@ internal data class GuestProgress(
     val benefits: LocalStudyBenefits = LocalStudyBenefits(),
     val petPurchaseCosts: Map<String, Int> = emptyMap(),
     val coinHistory: LocalCoinHistory? = null,
-    val lessonEvidence: Map<String, LocalLessonEvidence> = emptyMap()
+    val lessonEvidence: Map<String, LocalLessonEvidence> = emptyMap(),
+    val equippedHair: String = ""
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -143,6 +144,7 @@ internal data class GuestProgress(
 
     fun equipSharedCosmetic(id: String): GuestProgress {
         if (!GuestCosmetics.owns(this, id)) return this
+        if (GuestCosmetics.isHair(id)) return copy(equippedHair = id)
         return when (GuestCosmetics.byId(id)?.category) {
             ShopCategory.SKIN -> copy(equippedColor = id)
             ShopCategory.ROPA -> copy(equippedOutfit = id)
@@ -159,7 +161,7 @@ internal data class GuestProgress(
     fun equipColor(id: String): GuestProgress =
         if (id == "skin_default" || id in ownedColors) copy(equippedColor = id) else this
 
-    fun ownsAccessory(id: String): Boolean = ACCESSORIES[id]?.let { it.price == 0 || id in ownedAccessories } ?: (GuestCosmetics.byId(id)?.category == ShopCategory.ACCESORIO && GuestCosmetics.owns(this, id))
+    fun ownsAccessory(id: String): Boolean = ACCESSORIES[id]?.let { it.price == 0 || id in ownedAccessories } ?: (!GuestCosmetics.isHair(id) && GuestCosmetics.byId(id)?.category == ShopCategory.ACCESORIO && GuestCosmetics.owns(this, id))
 
     fun purchaseAccessory(id: String): GuestProgress {
         val item = ACCESSORIES[id] ?: return this
@@ -307,7 +309,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(bytes.size in 1..maxBytes)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
-        require(version in 1..13)
+        require(version in 1..14)
         if (version < 5) require(bytes.size <= 4096)
         val completed = json.getJSONArray("completed")
         require(completed.length() <= GuestProgress.ALLOWED_LESSONS.size)
@@ -340,7 +342,8 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             if (version >= 12) readBenefits(json.getJSONObject("benefits")) else LocalStudyBenefits(),
             if (version >= 12) readPetItems(json.getJSONObject("petPurchaseCosts")) else emptyMap(),
             if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null,
-            if (version >= 13) readLessonEvidence(json.getJSONObject("lessonEvidence")) else emptyMap()).let { progress ->
+            if (version >= 13) readLessonEvidence(json.getJSONObject("lessonEvidence")) else emptyMap(),
+            if (version >= 14) json.getString("equippedHair") else "").let { progress ->
             // Legacy files did not retain individual receipt prices; freeze the balance at migration.
             if (version < 12) progress.copy(petPurchaseCosts = progress.petPurchases.keys.associateWith { progress.purchaseCost(it) }) else progress
         }.also(::validate)
@@ -363,7 +366,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
 
     private fun encode(progress: GuestProgress): ByteArray {
         validate(progress)
-        val bytes = JSONObject().put("version", 13).put("active", progress.active)
+        val bytes = JSONObject().put("version", 14).put("active", progress.active)
             .put("completed", JSONArray(progress.completed.sorted()))
             .put("happiness", progress.happiness).put("food", progress.food)
             .put("ownedColors", JSONArray(progress.ownedColors.sorted()))
@@ -393,6 +396,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             .put("petPurchaseCosts", JSONObject(progress.petPurchaseCosts))
             .put("coinHistory", progress.coinHistory?.let(::writeCoinHistory) ?: JSONObject.NULL)
             .put("lessonEvidence", writeLessonEvidence(progress.lessonEvidence))
+            .put("equippedHair", progress.equippedHair)
             .toString().toByteArray(Charsets.UTF_8)
         require(bytes.size in 1..maxBytes)
         return bytes
@@ -472,6 +476,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             (GuestCosmetics.byId(progress.equippedColor)?.category == ShopCategory.SKIN && GuestCosmetics.owns(progress, progress.equippedColor)))
         require(progress.ownedAccessories.all { (GuestProgress.ACCESSORIES[it]?.price ?: 0) > 0 })
         require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
+        require(progress.equippedHair.isEmpty() || GuestCosmetics.isHair(progress.equippedHair) && GuestCosmetics.owns(progress, progress.equippedHair))
         require(progress.sharedCosmeticCosts.size <= GuestCosmetics.items.size)
         require(progress.sharedCosmeticCosts.all { (id, cost) ->
             GuestCosmetics.byId(id)?.price?.let { it > 0L } == true && cost in 1..100000 &&
