@@ -511,7 +511,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
         require(progress.diagnosticRound in 0..2)
-        require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
+        require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers, progress.diagnosticRound))
     }
 
     private fun movementReason(before: GuestProgress, after: GuestProgress): String {
