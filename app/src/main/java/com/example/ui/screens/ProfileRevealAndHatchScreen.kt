@@ -412,7 +412,7 @@ internal fun EggHatchingContent(
                 .clickable(enabled = !hatched, role = Role.Button, onClickLabel = "Dar calor al huevo") {
                     taps += 1
                     triggerOptionalHaptic(context, hapticsEnabled, if (taps >= 3) 65L else 28L)
-                    MochiAudio.play(context, if (taps >= 3) "gift" else "pet")
+                    com.example.ui.components.KianiUiAudio.play(context, if (taps >= 3) "celebrate" else "select")
                 }
                 .testTag("mystery_egg_tap_target"),
             contentAlignment = Alignment.Center
