@@ -1,0 +1,115 @@
+{
+  "method": "Vendored scanSource, mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "sourceCommit": "5fd41c89086e268c5a4e38f0341d139a24525278",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiGoalEmote.kt",
+      "sha": "c0359b56a76795f895b370d23bb026afb35f428c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiHairArt.kt",
+      "sha": "620d56e9ebbcb1d14e1760148784881babe6ad4a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiMotionAudit.kt",
+      "sha": "380517f43a2b694f015b852516ca8e10046273e9",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiPalette.kt",
+      "sha": "f9cf71ef1e43248d43db74d555459433e0b960c3",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiSampleAudio.kt",
+      "sha": "95a458e251ae57a6b29814aeb4180b8b72be71d1",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiSkinArt.kt",
+      "sha": "1f816837747da61ccec7d34a77af544b87bea612",
+      "findings": [
+        {
+          "rule": "slop-gradient",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MochiSkinArt.kt",
+          "line": 46,
+          "snippet": "14 -> {val path=Path().apply{moveTo(p(10f,15f).x,p(10f,15f).y);cubicTo(p(30f,0f).x,p(30f,0f).y,p(65f,25f).x,p(65f,25f).y",
+          "message": "Purple, indigo, or pink gradient: the default AI palette.",
+          "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that in .unslop-anything/decisions.md."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiSleeveArt.kt",
+      "sha": "c0b37c9ff683807f233a6c8c22a72bdae9e0c1ba",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiWardrobeArt.kt",
+      "sha": "c47ecf6d04bfc8bb1cc6f18dd0af6476be8fda8c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiWardrobeGallery.kt",
+      "sha": "27052b254a65f6a42f4ec518aa2f068cae41a72b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiWearables.kt",
+      "sha": "e8e99d79a726ec5e6bc347afa8f6f10b7962322d",
+      "findings": [
+        {
+          "rule": "slop-gradient",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MochiWearables.kt",
+          "line": 31,
+          "snippet": "shape(Brush.verticalGradient(listOf(Color(0xFF9D8CE5),Color(0xFF51428D)),startY=neck*u,endY=hem*u),navy) {",
+          "message": "Purple, indigo, or pink gradient: the default AI palette.",
+          "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that in .unslop-anything/decisions.md."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/NarrationControl.kt",
+      "sha": "8832f9e85eb4c66e5dec719db2a05a587d6e933d",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ObjectiveAnswerRules.kt",
+      "sha": "5b7924556686a832c650d11300a6433f59b359a1",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLearningLibrary.kt",
+      "sha": "4955cbcaa917be3040b2629b0c77ac5363f4a116",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "9b5870bedcfbc1d63627afb637e161447884ae43",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+          "line": 71,
+          "snippet": "Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 3,
+    "minor": 0
+  }
+}
