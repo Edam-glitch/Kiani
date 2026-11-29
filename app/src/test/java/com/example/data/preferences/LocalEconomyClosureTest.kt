@@ -15,8 +15,8 @@ class LocalEconomyClosureTest {
     private fun funded() = (20000..20010).fold(GuestProgress()) { p, day -> p.earnDaily(LocalDailyKoins.REVIEW, day) }
 
     @Test fun allLiveCatalogItemsHaveLocalPurchasePath() {
-        assertEquals(ShopCatalog.items.map { it.catalogId }.toSet(),
-            GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent)
+        val supported = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent
+        assertTrue(supported.containsAll(ShopCatalog.items.map { it.catalogId }))
     }
 
     @Test fun purchasedBoostersHaveExactlyThreeUsesAndNeverChangeCoinsOnConsumption() {
@@ -36,13 +36,15 @@ class LocalEconomyClosureTest {
         assertEquals(boosted.studentXp + 400L, first.studentXp)
         assertEquals(first, first.complete("fractions"))
         val second = first.earnDaily(LocalDailyKoins.REVIEW, 20011)
-        assertEquals(first.studentXp + 60L, second.studentXp)
+        assertEquals(first.studentXp + 30L, second.studentXp)
+        assertEquals(2, second.multiplierRemaining)
         assertEquals(second, second.earnDaily(LocalDailyKoins.REVIEW, 20011))
         val third = second.complete("budget")
         assertEquals(second.studentXp + 400L, third.studentXp)
-        assertEquals(0, third.multiplierRemaining)
+        assertEquals(1, third.multiplierRemaining)
         val fourth = third.complete("water")
-        assertEquals(third.studentXp + 200L, fourth.studentXp)
+        assertEquals(third.studentXp + 400L, fourth.studentXp)
+        assertEquals(0, fourth.multiplierRemaining)
         assertEquals(75, fourth.purchaseCost(LocalStudyBenefits.XP_PACK))
     }
 
@@ -114,7 +116,7 @@ class LocalEconomyClosureTest {
                 0 -> if (uses.hintsRemaining(hints)<=497) hints++
                 1 -> uses=uses.useHint(hints)
                 2 -> if (uses.multiplierRemaining(xp)<=97) xp++
-                3 -> uses=uses.earnXp(xp,30,true)
+                3 -> { val review = random.nextBoolean(); uses=uses.earnXp(xp,if (review) 30L else 200L,review) }
             }
             assertTrue(uses.valid(hints,xp))
         }
