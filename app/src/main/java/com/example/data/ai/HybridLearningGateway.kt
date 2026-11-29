@@ -86,7 +86,10 @@ internal class HybridLearningGateway(
     internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
         val localAnswer = LocalTutorAnswers.answer(question) ?: LocalTutorConversation.answer(question,history.filter { it.role == "user" }.map { it.text })
         if (localAnswer != null) emit(localAnswer)
-        else if (age != null && age >= 18 && experimentalTutor?.shouldUseLocal() == true) {
+        else if (age == null || age < 18) {
+            // No generative fallback for minors or unknown age, even with a configured endpoint.
+            emit("Todavía no tengo una respuesta local para esta consulta. Prueba un concepto concreto o consulta la biblioteca. No se enviará a internet.")
+        } else if (experimentalTutor?.shouldUseLocal() == true) {
             emitAll(experimentalTutor.answer(age, subject, history, question))
         } else {
             val references = KianiKnowledgeBase.retrievalContext(question)
