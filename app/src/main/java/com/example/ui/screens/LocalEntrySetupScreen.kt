@@ -33,8 +33,8 @@ internal fun LocalEntrySetupScreen(
 ) {
     val phase = localEntryPhase(progress)
     if (phase == LocalEntryPhase.PROFILE) {
-        Column(Modifier.fillMaxSize()) {
-            TextButton(onClick = onExit, modifier = Modifier.safeDrawingPadding()) { Text("Volver al inicio") }
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            TextButton(onClick = onExit) { Text("Volver al inicio") }
             Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = hapticsEnabled,
@@ -53,10 +53,8 @@ internal fun LocalEntrySetupScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TextButton(onClick = onExit) { Text("Volver al inicio") }
-            Text("Tu punto de partida", style = MaterialTheme.typography.headlineSmall)
-            Text("Antes de comenzar, completa estos retos para orientar tus primeras clases. Sin límite de tiempo.")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            GuestDiagnosticPanel(progress, onChange, null, startImmediately = true)
+            GuestDiagnosticPanel(progress, onChange, null, hapticsEnabled = hapticsEnabled, entryFlow = true)
         }
     }
 }
