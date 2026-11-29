@@ -238,7 +238,7 @@ private fun AdaptiveDraftPanel(id: String, format: String, age: Int) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Clase adaptada con IA local · experimental",style = MaterialTheme.typography.titleMedium)
-            Text("Genera una explicación y una actividad sobre este tema y formato. Solo para pruebas privadas de adultos; no sustituye el material base ni cambia tus resultados.",style = MaterialTheme.typography.bodySmall)
+            Text("Genera un objetivo, explicación, ejemplo, actividad y repaso sobre este tema y formato. Solo para pruebas privadas de adultos; no sustituye el material base ni cambia tus resultados.",style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = !busy,onClick = {
                 busy = true
                 draft = null
@@ -251,7 +251,7 @@ private fun AdaptiveDraftPanel(id: String, format: String, age: Int) {
                     catch (_: Exception) { message = "No se pudo generar el borrador local. La clase original sigue disponible." }
                     finally { busy = false }
                 }
-            },modifier = Modifier.fillMaxWidth()) { Text("Generar explicación adaptada") }
+            },modifier = Modifier.fillMaxWidth()) { Text("Generar clase adaptada") }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 TextButton(onClick = { job?.cancel() }) { Text("Cancelar generación") }
@@ -259,9 +259,16 @@ private fun AdaptiveDraftPanel(id: String, format: String, age: Int) {
             message?.let { Text(it,style = MaterialTheme.typography.bodySmall) }
             draft?.let {
                 Text("Borrador generado · comprueba la información",style = MaterialTheme.typography.labelMedium)
+                Text("Objetivo de aprendizaje",fontWeight = FontWeight.Bold)
+                Text(it.objective)
+                Text("Explicación",fontWeight = FontWeight.Bold)
                 Text(it.explanation)
+                Text("Ejemplo",fontWeight = FontWeight.Bold)
+                Text(it.example)
                 Text("Actividad sin calificación",fontWeight = FontWeight.Bold)
                 Text(it.activity)
+                Text("Repaso",fontWeight = FontWeight.Bold)
+                Text(it.review)
             }
         }
     }
