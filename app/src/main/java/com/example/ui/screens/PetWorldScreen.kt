@@ -196,7 +196,7 @@ internal fun SharedMochiWorld(
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
-    var renameOpen by rememberSaveable { mutableStateOf(false) }
+    var renameOpen by rememberSaveable(pet.userId) { mutableStateOf(false) }
     var draftName by rememberSaveable(pet.userId) { mutableStateOf(pet.name) }
     if (renameOpen && onRename != null) {
         val clean = PrivacySanitizer.redactPersonalData(draftName).trim().take(30)
@@ -208,10 +208,10 @@ internal fun SharedMochiWorld(
             }) { Text("Guardar") } },
             dismissButton = { TextButton(onClick = { renameOpen = false }) { Text("Cancelar") } })
     }
-    var walletOpen by rememberSaveable { mutableStateOf(false) }
+    var walletOpen by rememberSaveable(pet.userId) { mutableStateOf(false) }
     if (walletOpen) KoinsWalletDialog(balance) { walletOpen = false }
-    var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
-    var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
+    var currentRoom by rememberSaveable(pet.userId) { mutableStateOf(PetRoom.CASA) }
+    var selectedShopFilter by rememberSaveable(pet.userId) { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
     val roomListState = rememberLazyListState()
@@ -1041,13 +1041,13 @@ private fun TiendaRoomSection(
     availableShopIds: Set<String>? = null,
     localHistory: Boolean = false
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
-    var onlyOwned by rememberSaveable { mutableStateOf(false) }
-    var onlyAffordable by rememberSaveable { mutableStateOf(false) }
-    var wishId by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
-    var detailId by rememberSaveable { mutableStateOf<String?>(null) }
-    var page by rememberSaveable { mutableStateOf(0) }
+    var search by rememberSaveable(pet.userId) { mutableStateOf("") }
+    var onlyOwned by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var onlyAffordable by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var wishId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var confirmId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var detailId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var page by rememberSaveable(pet.userId) { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
     val catalog = ShopCatalog.items.filter { availableShopIds == null || it.catalogId in availableShopIds }
     val detail = catalog.firstOrNull { it.catalogId == detailId }
@@ -1064,7 +1064,7 @@ private fun TiendaRoomSection(
             detailId = null; confirmId = detail.catalogId
         }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
-    val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
+    val wish = catalog.firstOrNull { it.catalogId == wishId }
     val confirmation = catalog.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
         val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
@@ -1087,7 +1087,7 @@ private fun TiendaRoomSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text("Saldo disponible: $eduCoins Koins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = search, onValueChange = { search = it.take(120) }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = onlyOwned, onClick = { onlyOwned = !onlyOwned }, label = { Text("Mis artículos") })
                     FilterChip(selected = onlyAffordable, onClick = { onlyAffordable = !onlyAffordable }, label = { Text("A mi alcance") })
@@ -1121,9 +1121,12 @@ private fun TiendaRoomSection(
         }
 
 
+        fun normalized(value: String): String = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        val terms = normalized(search).split(Regex("\\s+")).filter { it.isNotBlank() }
         val filtered = catalog.filter { item ->
             (selectedCategory == null || item.category == selectedCategory) &&
-                (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
+                (terms.all { it in normalized(listOf(item.name, item.category.label, item.description, item.effectSummary).joinToString(" ")) }) &&
                 (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
                 (!onlyAffordable || eduCoins >= item.price)
         }
