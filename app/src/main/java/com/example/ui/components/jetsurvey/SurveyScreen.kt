@@ -95,11 +95,10 @@ internal fun SurveyBottomBar(
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                 onClick = onPreviousPressed
             ) { Text("Anterior") }
-            Button(
+            com.example.ui.components.KianiActionButton(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("guest_diagnostic_next"),
                 onClick = onNextPressed,
-                enabled = isNextButtonEnabled,
-                shapes = ButtonDefaults.shapes()
+                enabled = isNextButtonEnabled
             ) { Text(if (shouldShowDoneButton) "Finalizar" else "Siguiente") }
         }
     }
