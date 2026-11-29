@@ -87,6 +87,9 @@ import com.example.data.preferences.GuestProgressStore
 import com.example.data.preferences.GuestGameStorage
 import com.example.data.preferences.KnowledgeProgressStore
 import com.example.ui.screens.GuestHomeScreen
+import com.example.ui.screens.LocalEntryPhase
+import com.example.ui.screens.localEntryPhase
+import com.example.ui.screens.LocalEntrySetupScreen
 import com.example.ui.screens.LocalAccountPilot
 import com.example.ui.screens.ProfileAccessibilityCard
 import com.example.data.preferences.AccessibilitySettings
@@ -235,6 +238,16 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+            }
+            if (guest.active && localEntryPhase(guest) in setOf(LocalEntryPhase.PROFILE, LocalEntryPhase.DIAGNOSTIC)) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(Modifier.fillMaxSize()) {
+                        LocalEntrySetupScreen(guest, accessibility.hapticsEnabled, guestError,
+                            onChange = { change -> updateGuest(change) },
+                            onExit = { updateGuest { it.copy(active = false) } })
+                    }
+                }
+                return@setContent
             }
             if (guest.active && !guest.mochi.hatched) {
                 MentiTheme(accessibility = accessibility) {
