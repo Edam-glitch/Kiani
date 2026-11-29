@@ -9,9 +9,50 @@ import com.example.data.model.ShopItem
  */
 internal object GuestCosmetics {
     const val PALETTE_ID = "ventaja_tema_interfaz"
-    val items: List<ShopItem> get() = ShopCatalog.items.filter {
+    // Local pilot only: use the existing vector garments, not the legacy cloud ledger.
+    private val localClothes = listOf(
+        ShopItem("v2_ropa_02", "Pijama nube", "Prenda para personalizar a Mochi.", 30L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_03", "Sudadera menta", "Prenda para personalizar a Mochi.", 40L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_05", "Uniforme escolar", "Prenda para personalizar a Mochi.", 50L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_06", "Kimono floral", "Prenda para personalizar a Mochi.", 100L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_07", "Traje ninja", "Prenda para personalizar a Mochi.", 150L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_08", "Capa aventurera", "Prenda para personalizar a Mochi.", 80L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_09", "Abrigo invierno", "Prenda para personalizar a Mochi.", 90L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_10", "Overol", "Prenda para personalizar a Mochi.", 45L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_11", "Camiseta deportiva", "Prenda para personalizar a Mochi.", 30L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_12", "Pantalón corto", "Prenda para personalizar a Mochi.", 25L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_13", "Traje espacial", "Prenda para personalizar a Mochi.", 250L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_14", "Traje elegante", "Prenda para personalizar a Mochi.", 120L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_15", "Vestido floral", "Prenda para personalizar a Mochi.", 80L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_16", "Poncho", "Prenda para personalizar a Mochi.", 60L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_17", "Impermeable", "Prenda para personalizar a Mochi.", 50L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_18", "Pijama estrellas", "Prenda para personalizar a Mochi.", 70L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_19", "Chaleco explorador", "Prenda para personalizar a Mochi.", 85L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_20", "Traje robot", "Prenda para personalizar a Mochi.", 300L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_21", "Uniforme marinero", "Prenda para personalizar a Mochi.", 75L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_22", "Ropa festival", "Prenda para personalizar a Mochi.", 100L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_23", "Capa lunar", "Prenda para personalizar a Mochi.", 350L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_24", "Traje detective", "Prenda para personalizar a Mochi.", 110L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_25", "Bata científica", "Prenda para personalizar a Mochi.", 80L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_26", "Delantal chef", "Prenda para personalizar a Mochi.", 40L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_27", "Traje pirata", "Prenda para personalizar a Mochi.", 150L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_28", "Capa mago", "Prenda para personalizar a Mochi.", 180L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_29", "Traje samurái", "Prenda para personalizar a Mochi.", 220L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_30", "Ropa urbana", "Prenda para personalizar a Mochi.", 65L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_31", "Sudadera gato", "Prenda para personalizar a Mochi.", 55L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_32", "Pijama dinosaurio", "Prenda para personalizar a Mochi.", 90L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_33", "Chaqueta denim", "Prenda para personalizar a Mochi.", 70L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_34", "Traje jardín", "Prenda para personalizar a Mochi.", 60L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_35", "Traje astronauta dorado", "Prenda para personalizar a Mochi.", 650L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_36", "Armadura cristal", "Prenda para personalizar a Mochi.", 800L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_37", "Traje príncipe", "Prenda para personalizar a Mochi.", 200L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_38", "Traje princesa", "Prenda para personalizar a Mochi.", 200L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_39", "Capa galaxia", "Prenda para personalizar a Mochi.", 900L, ShopCategory.ROPA, false, "Prenda equipable"),
+        ShopItem("v2_ropa_40", "Traje celestial", "Prenda para personalizar a Mochi.", 1200L, ShopCategory.ROPA, false, "Prenda equipable")
+    )
+    val items: List<ShopItem> = ShopCatalog.items.filter {
         !it.consumable && (it.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO) || it.catalogId == PALETTE_ID)
-    }
+    } + localClothes
     fun byId(id: String): ShopItem? = items.firstOrNull { it.catalogId == id }
 
     // Preserve earlier guest purchases for equivalent accessories without charging twice.
