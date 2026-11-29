@@ -251,10 +251,24 @@ class GuestProgressStoreTest {
     @Test fun sharedAccessoryCannotBePurchasedAgainThroughLegacyId() {
         val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
         val bought = initial.purchaseSharedCosmetic("accesorio_gafas_estudio")
-        assertEquals(70, bought.koins)
+        assertEquals(initial.koins - 110, bought.koins)
         assertEquals(bought, bought.purchaseAccessory("v2_accesorio_02"))
         assertTrue(GuestCosmetics.owns(bought, "accesorio_gafas_estudio"))
         assertFalse(GuestCosmetics.owns(bought, "unknown"))
+    }
+
+    @Test fun expandedColorsRetainLegacyPricesAndDebitOnlyOnce() {
+        assertEquals(19, GuestProgress.COLORS.size)
+        assertEquals(20, GuestProgress.COLORS.getValue("v2_color_02").price)
+        assertEquals(40, GuestProgress.COLORS.getValue("v2_color_05").price)
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val id = "v2_color_19"
+        val purchased = initial.purchaseColor(id)
+        assertEquals(initial.koins - 75, purchased.koins)
+        assertEquals(id, purchased.equippedColor)
+        assertEquals(purchased, purchased.purchaseColor(id))
+        assertEquals(purchased.koins, purchased.equipColor("skin_default").koins)
+        assertEquals(GuestProgress(), GuestProgress().purchaseColor(id))
     }
 
     @Test fun academicRewardClaimsPersistAcrossPracticeReset() {
