@@ -17,6 +17,11 @@
 // Modified for Kiani: dynamic question text and larger accessible title.
 package com.example.ui.components.jetsurvey
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +39,8 @@ internal fun QuestionWrapper(
     scrollable: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val visible = remember(title) { MutableTransitionState(false).apply { targetState = true } }
+    AnimatedVisibility(visibleState = visible, enter = fadeIn() + slideInHorizontally { it / 12 }) {
     Column(
         modifier = modifier.fillMaxWidth().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -44,5 +51,6 @@ internal fun QuestionWrapper(
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
         content()
+    }
     }
 }
