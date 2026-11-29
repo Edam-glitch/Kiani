@@ -18,6 +18,15 @@ internal object LocalInferenceBudget {
         return memory.availableMiB - memory.reserveMiB >= requiredMiB
     }
 
+    /** Prefer larger verified installed chat weights only when current RAM permits.
+     * Size is a resource tier, not a measured quality ranking. Stable tie by ID.
+     */
+    fun <T> bestInstalled(memory: Memory, candidates: List<T>, bytes: (T) -> Long,
+                          minimumRam: (T) -> Long, id: (T) -> String): T? =
+        candidates.filter { allows(memory,bytes(it),minimumRam(it)) }
+            .sortedWith(compareByDescending<T> { bytes(it) }.thenBy { id(it) })
+            .firstOrNull()
+
     fun allowsDownload(freeBytes: Long, modelBytes: Long): Boolean =
         modelBytes in 1..MAX_MODEL_BYTES && freeBytes >= modelBytes * 2 + 256 * MIB
 }
