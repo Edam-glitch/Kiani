@@ -70,12 +70,19 @@ if [[ ! -f "$ANDROID_HOME/platforms/android-37.1/package.xml" && ! -f "$ANDROID_
   "$manager" --sdk_root="$ANDROID_HOME" --licenses
 fi
 bash tools/local-ai/install_android_sdk.sh "platforms;android-37.1" "platform-tools" "build-tools;36.0.0"
+stage="Auditoría UX Unslop"
+: > "$log"
+command -v node >/dev/null || { echo "Node 18+ es obligatorio para la auditoría UX"; exit 1; }
+audit="$tools/ux-audit.json"
+rc=0
+node tools/ux/unslop-anything/scripts/detect.js app/src/main/java/com/example/ui app/src/main/java/com/example/MainActivity.kt app/src/main/res --platform mobile --json > "$audit" || rc=$?
+[[ "$rc" == 0 || "$rc" == 2 ]] || { echo "Auditoría incompleta: $audit"; exit 1; }
+echo "Auditoría estática: $audit (revisar hallazgos; no es certificación visual)"
 if [[ "$mode" == "--preview-apk" ]]; then
   stage="APK privada de prueba"
   # Never enable remote generation, native experimental AI or the 3D/account pilots for this preview.
   unset KIANI_AI_GATEWAY_URL KIANI_PRIVATE_LEGACY_AI
-  : > "$log"
-  gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:assembleDebug --stacktrace --console=plain 2>&1 | tee -a "$log"
+  gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:checkDebugAarMetadata :app:assembleDebug --stacktrace --console=plain 2>&1 | tee -a "$log"
   apk="app/build/outputs/apk/debug/app-debug.apk"
   test -s "$apk"
   verifier="$ANDROID_HOME/build-tools/36.0.0/apksigner"
@@ -86,14 +93,6 @@ if [[ "$mode" == "--preview-apk" ]]; then
   echo "Detén Codespaces después de descargar para ahorrar cuota."
   exit 0
 fi
-stage="Auditoría UX Unslop"
-: > "$log"
-command -v node >/dev/null || { echo "Node 18+ es obligatorio para la auditoría UX"; exit 1; }
-audit="$tools/ux-audit.json"
-rc=0
-node tools/ux/unslop-anything/scripts/detect.js app/src/main/java/com/example/ui app/src/main/java/com/example/MainActivity.kt app/src/main/res --platform mobile --json > "$audit" || rc=$?
-[[ "$rc" == 0 || "$rc" == 2 ]] || { echo "Auditoría incompleta: $audit"; exit 1; }
-echo "Auditoría estática: $audit (revisar hallazgos; no es certificación visual)"
 stage="Compilación Kotlin y metadatos AAR"
 # Ordinary host configuration, followed by the private local-account pilot.
 gradle --no-daemon --no-configuration-cache --max-workers=2 :app:checkDebugAarMetadata :app:compileDebugKotlin --stacktrace --console=plain 2>&1 | tee -a "$log"
