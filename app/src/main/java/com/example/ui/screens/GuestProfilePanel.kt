@@ -22,20 +22,19 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
     var ageText by remember(profile) { mutableStateOf(profile.age?.toString().orEmpty()) }
     var level by remember(profile) { mutableStateOf(profile.educationLevel) }
     val age = ageText.toIntOrNull()
-    val validAge = ageText.isBlank() || (age != null && age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE)
+    val validAge = age != null && age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Mi perfil", style = MaterialTheme.typography.titleLarge)
-        Text(if (cloudBackupAvailable) "Tu perfil educativo se guarda en este celular. Solo se incluye en la copia de Google cuando la confirmas. No necesitamos tu nombre real." else "Tu perfil educativo es opcional y se guarda solo en este celular. No necesitamos tu nombre real.")
+        Text(if (cloudBackupAvailable) "Tu perfil educativo se guarda en este celular. Solo se incluye en la copia de Google cuando la confirmas. No necesitamos tu nombre real." else "Tu perfil educativo se guarda solo en este celular. No necesitamos tu nombre real.")
         OutlinedTextField(value = nickname, onValueChange = { nickname = it.take(80) },
             label = { Text("Apodo") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("guest_profile_nickname"))
         OutlinedTextField(value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) },
-            label = { Text("Edad (opcional)") }, singleLine = true, isError = !validAge,
+            label = { Text("Edad") }, singleLine = true, isError = !validAge,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().testTag("guest_profile_age"))
-        if (!validAge) Text("Introduce una edad entre ${EducationLevels.MIN_AGE} y ${EducationLevels.MAX_AGE}, o deja el campo vacío.",
+        if (!validAge) Text("Introduce una edad entre ${EducationLevels.MIN_AGE} y ${EducationLevels.MAX_AGE}.",
             color = MaterialTheme.colorScheme.error)
         Text("Nivel educativo", style = MaterialTheme.typography.titleMedium)
-        FilterChip(selected = level == null, onClick = { level = null }, label = { Text("No especificado") })
         EducationLevels.labels.forEach { (key, label) ->
             FilterChip(selected = level == key, onClick = { level = key }, label = { Text(label) },
                 modifier = Modifier.testTag("guest_profile_level_$key"))
@@ -43,7 +42,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
         Button(onClick = {
             val next = GuestStudentProfile.fromInput(nickname, age, level)
             onChange { it.updateStudent(next) }
-        }, enabled = validAge, modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
+        }, enabled = validAge && nickname.trim().length >= 2 && level in EducationLevels.labels.keys, modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
         Text("Perfil guardado: " + profile.nickname.ifBlank { "Estudiante" } + " · " +
             EducationLevels.label(profile.educationLevel.orEmpty()), style = MaterialTheme.typography.bodySmall)
         Text("Clases completadas: ${progress.completed.size} · Koins: ${progress.koins}")
