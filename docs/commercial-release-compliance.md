@@ -12,6 +12,9 @@ Revisión inicial: 2026-11-27. Estado: NO APROBADO para lanzamiento público. No
 | Componente | Versión/origen | Licencia o régimen | Estado |
 |---|---|---|---|
 | Lottie Compose | 6.6.7; https://github.com/airbnb/lottie-android | Apache-2.0 | Licencia empaquetada en assets/licenses/lottie-apache-2.0.txt; avisos transitivos pendientes |
+| Jetsurvey (adapted survey source) | android/compose-samples v2024.05.00 | Apache-2.0 | Original copyright notices retained; license in assets/licenses/jetsurvey-apache-2.0.txt; not the standalone sample app |
+| Konfetti Compose | 2.2.0; DanielMartinus/Konfetti | ISC | License in assets/licenses/konfetti-2.2.0.txt; dependency resolution and transitive audit pending |
+| Kenney UI Audio | click4.wav, rollover2.wav, switch12.wav from Calinou/kenney-ui-audio | CC0 | Original Git blob hashes verified; bundled WAV and license; playback/official pack listening review pending |
 | CommonMark Java | 0.24.0; https://github.com/commonmark/commonmark-java | BSD-2-Clause | Licencia empaquetada en assets/licenses/commonmark-bsd-2-clause.txt |
 | Kenney Interface Sounds | 3 Ogg; docs/mochi-asset-licenses.md | CC0 declarado por origen y manifiesto | Procedencia y huellas blob registradas; revalidar con paquete oficial antes de publicar |
 | Compose/AndroidX, coroutines Kotlin | gradle/libs.versions.toml | Principalmente Apache-2.0 | Inventario de artefactos resueltos y avisos pendiente |
