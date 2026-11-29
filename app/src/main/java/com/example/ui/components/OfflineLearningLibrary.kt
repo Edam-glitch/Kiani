@@ -40,7 +40,7 @@ internal object OfflineLearningLibrary {
             val title = normalized(card.title)
             val area = normalized(card.area)
             val summary = normalized(card.summary)
-            val corpus = "$"+"title $"+"area $"+"summary"
+            val corpus = listOf(title, area, summary).joinToString(" ")
             if (!terms.all { it in corpus }) null
             else card to when {
                 title == phrase -> 0
