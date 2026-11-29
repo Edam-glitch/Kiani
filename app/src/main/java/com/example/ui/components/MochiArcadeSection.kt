@@ -1,6 +1,11 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,23 +76,33 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
             }
             pending?.let { id -> Text("No se pudo guardar tu logro.", color = MaterialTheme.colorScheme.error); TextButton(onClick = { record(id) }) { Text("Reintentar") } }
         }
+        Text("Elige un juego", style = MaterialTheme.typography.titleLarge)
         MochiArcade.Game.entries.forEach { item ->
             val unlocked = MochiArcade.unlocked(item, lessons, level)
             val canOpen = unlocked && pending == null && loadedAchievements?.isFailure != true
+            val achieved = item.name.lowercase(java.util.Locale.ROOT) in earned
             Surface(
                 onClick = { if (canOpen) { KianiUiAudio.play(context, "confirm"); game = item } },
                 enabled = canOpen,
-                color = if (unlocked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth().testTag("arcade_${item.name.lowercase()}")
             ) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (unlocked) Icons.Rounded.SportsEsports else Icons.Rounded.Lock,
-                        contentDescription = if (unlocked) "Disponible" else "Por desbloquear", modifier = Modifier.size(28.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(item.title, fontWeight = FontWeight.Bold)
-                        Text(item.description, style = MaterialTheme.typography.bodySmall)
-                        Text(if (item.name.lowercase(java.util.Locale.ROOT) in earned) "Meta superada · volver a jugar" else if (unlocked) "Jugar sin internet" else item.unlockText, style = MaterialTheme.typography.labelMedium)
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = if (unlocked)
+                        MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                        Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                            ArcadePreview(item.name, unlocked, Modifier.fillMaxSize())
+                            if (!unlocked) Icon(Icons.Rounded.Lock, contentDescription = "Por desbloquear",
+                                modifier = Modifier.size(28.dp))
+                        }
+                    }
+                    Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(item.description, style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (achieved) "Meta superada" else if (unlocked) "Jugar sin internet" else item.unlockText,
+                            style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        if (canOpen) Icon(Icons.Rounded.PlayArrow, contentDescription = "Jugar")
                     }
                 }
             }
@@ -238,5 +253,41 @@ private fun ReasoningArcade(game: MochiArcade.Game, onVictory: () -> Unit, initi
         }
     }, enabled = selected >= 0, modifier = Modifier.fillMaxWidth().testTag("arcade_check")) {
         Text(if (checked) "Continuar" else "Comprobar")
+    }
+}
+
+
+/** Small original previews based on the actual game mechanics, not screenshots or mock scores. */
+@Composable
+private fun ArcadePreview(game: String, unlocked: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val alpha = if (unlocked) 1f else .30f
+        val colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+        when (game) {
+            "MEMORY" -> repeat(6) { i ->
+                val x = w * (.22f + (i % 3) * .20f)
+                val y = h * (.12f + (i / 3) * .42f)
+                drawRoundRect(colors[i % 3].copy(alpha = alpha), Offset(x,y),
+                    Size(w * .16f,h * .33f), CornerRadius(8.dp.toPx()))
+            }
+            "COLOR_SORT" -> repeat(3) { i ->
+                val x = w * (.24f + i * .22f)
+                drawRoundRect(colors[i].copy(alpha = alpha), Offset(x,h*.54f),
+                    Size(w*.12f,h*.35f), CornerRadius(6.dp.toPx()))
+                drawCircle(colors[i].copy(alpha = alpha), h*.12f, Offset(x+w*.06f,h*.29f))
+            }
+            "EXPEDITION" -> repeat(4) { i ->
+                val x = w * (.18f + i * .20f)
+                val y = h * (if (i % 2 == 0) .65f else .34f)
+                if (i > 0) drawLine(scheme.onSecondaryContainer.copy(alpha = .30f), Offset(x-w*.20f,h*(if(i%2==0).34f else .65f)), Offset(x,y), 3.dp.toPx())
+                drawCircle(colors[i%3].copy(alpha = alpha), h*.11f, Offset(x,y))
+            }
+            else -> repeat(4) { i ->
+                drawCircle(colors[i%3].copy(alpha = alpha), h*.12f, Offset(w*(.20f+i*.20f), h*.5f))
+            }
+        }
     }
 }
