@@ -1,0 +1,66 @@
+{
+  "method": "Original detector, source-only",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiPlayfulControls.kt",
+      "sha": "7a20616751b01deeff58258d553a76045bf0788b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiJourney.kt",
+      "sha": "2204bb2ed501834ff8ab4aa5bf93a0253fce2df1",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "47e1705cab47e49701519dbd235ccf521e792162",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/AuthScreen.kt",
+      "sha": "ab8d44f1558dbc7a4165658a5f45aa7c44892b6d",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "8ad1c894b4135b45f83595e230b83487d002d899",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/jetsurvey/SurveyScreen.kt",
+      "sha": "530196ec8acb4942e6cdc266505898f3c310e09e",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "bd88c839995beb43e4f90a9f2c448aa1fc67017d",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "bd928efc21faf1df64571e33f31463f7020bfe1c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "56cf1c6f7662beb80f6f9d1da6006c01bed5aead",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+      "sha": "4c691a964cabe955f2573b14f6a4c88e4d24fa6e",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiArcadeSection.kt",
+      "sha": "9b76a52e533be4f955f4e24aeda2379057fdbb28",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LearningTestScreen.kt",
+      "sha": "a9b575363fdc23bc255f3bf57ab4704c5aad974d",
+      "findings": []
+    }
+  ]
+}
