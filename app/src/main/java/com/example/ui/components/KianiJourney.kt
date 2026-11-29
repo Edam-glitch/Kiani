@@ -49,6 +49,7 @@ internal fun KianiStudyJourney(
                 }
                 PetAvatarView(pet = pet, size = 130.dp, animateFloat = true)
             }
+            if (pet != null) Text("Aprende junto a ${pet.name}", style = MaterialTheme.typography.labelLarge)
             Text("$completed de $total clases completadas", style = MaterialTheme.typography.labelLarge)
             LinearWavyProgressIndicator(progress = { (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.surface)
