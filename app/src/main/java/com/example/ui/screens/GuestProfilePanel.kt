@@ -36,7 +36,7 @@ import com.example.data.model.LearningApproach
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null, cloudBackupAvailable: Boolean = false) {
+internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)? = null, cloudBackupAvailable: Boolean = false, pet: com.example.data.model.VirtualPet? = null) {
     val soundContext = LocalContext.current
     var soundEnabled by remember { mutableStateOf(!com.example.ui.components.MochiAudio.muted(soundContext)) }
     val profile = progress.student
@@ -49,7 +49,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PetAvatarView(pet = null, size = 64.dp, animateFloat = false)
+                PetAvatarView(pet = pet, size = 64.dp, animateFloat = false)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Mi perfil", style = MaterialTheme.typography.labelLarge)
                     Text(profile.nickname.ifBlank { "Estudiante" }, style = MaterialTheme.typography.headlineSmall)
