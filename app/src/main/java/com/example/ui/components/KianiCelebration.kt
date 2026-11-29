@@ -4,6 +4,10 @@ import android.animation.ValueAnimator
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -17,7 +21,8 @@ import java.util.concurrent.TimeUnit
 /** Finite feedback for a meaningful milestone, never a random reward or a flashing loop. */
 @Composable
 internal fun KianiCelebration(event: Int, modifier: Modifier = Modifier, large: Boolean = false) {
-    if (event <= 0 || !kianiAmbientMotionVisible()) return
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (event <= 0 || !lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) return
     if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return
     val scheme = MaterialTheme.colorScheme
     val colors = listOf(scheme.primary.toArgb(), scheme.tertiary.toArgb(), scheme.secondary.toArgb())
