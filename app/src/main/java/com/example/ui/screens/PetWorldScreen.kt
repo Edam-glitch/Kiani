@@ -389,6 +389,19 @@ internal fun SharedMochiWorld(
                 }
             }
 
+            if (currentRoom in setOf(PetRoom.TIENDA, PetRoom.SALA_JUEGOS)) item {
+                PetStageHeroCard(
+                    pet = pet,
+                    room = currentRoom,
+                    dialogueLoading = petDialogueLoading,
+                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
+                    onActivity = { action -> onCareAction(action, equipment(action)) },
+                    requestedActivity = requestedActivity,
+                    activityRequestId = activityRequestId,
+                    onActivityRequestConsumed = { requestedActivity = null }
+                )
+            }
+
             // All 8 Care Needs + 5 Attributes Overview
             if (currentRoom != PetRoom.TIENDA) {
                 item {
