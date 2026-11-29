@@ -406,9 +406,9 @@ private fun PetStageHeroCard(
     val audioContext = LocalContext.current
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
     var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
-    var activeObject by remember(room) { mutableStateOf("") }
-    var fruitReady by rememberSaveable(room) { mutableStateOf(false) }
-    var dragOffset by remember(room) { mutableStateOf(Offset.Zero) }
+    var activeObject by remember(pet.userId, room) { mutableStateOf("") }
+    var fruitReady by rememberSaveable(pet.userId, room) { mutableStateOf(false) }
+    var dragOffset by remember(pet.userId, room) { mutableStateOf(Offset.Zero) }
     fun beginAction(action: String) {
         if (activeObject.isNotEmpty()) return
         activeObject = action
@@ -431,7 +431,7 @@ private fun PetStageHeroCard(
             beginAction(it)
         }
     }
-    LaunchedEffect(activeObject) {
+    LaunchedEffect(pet.userId, room, activeObject) {
         if (activeObject.isNotEmpty()) {
             delay(MochiCareMotion.duration(activeObject).coerceAtLeast(1).toLong())
             activeObject = ""
@@ -1065,6 +1065,7 @@ private fun TiendaRoomSection(
         }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
     val wish = catalog.firstOrNull { it.catalogId == wishId }
+    val wishOwned = wish?.let { item -> !item.consumable && inventory.any { it.catalogId == item.catalogId && it.quantity > 0L } } == true
     val confirmation = catalog.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
         val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
@@ -1094,9 +1095,10 @@ private fun TiendaRoomSection(
                 }
                 if (wish != null) {
                     Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { if (wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
-                    Text("Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
-                    TextButton(onClick = { wishId = null }) { Text("Quitar objetivo") }
+                    LinearProgressIndicator(progress = { if (wishOwned || wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
+                    Text(if (wishOwned) "¡Meta alcanzada! Ya está en tu colección." else if (eduCoins >= wish.price) "¡Ya tienes suficientes Koins!" else "Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
+                    if (!wishOwned && eduCoins >= wish.price) OutlinedButton(onClick = { detailId = wish.catalogId }) { Text("Ver mi objetivo") }
+                    TextButton(onClick = { wishId = null }) { Text(if (wishOwned) "Elegir otro objetivo" else "Quitar objetivo") }
                 }
                 Row(
                     modifier = Modifier
