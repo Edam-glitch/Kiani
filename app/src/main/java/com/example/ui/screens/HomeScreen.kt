@@ -38,6 +38,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -201,12 +202,9 @@ fun HomeScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(
+                        LinearWavyProgressIndicator(
                             progress = { dailyProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(CircleShape),
+                            modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.secondary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
@@ -220,50 +218,15 @@ fun HomeScreen(
         if (nextTopic != null) {
             item {
                 val nextLessonIdx = nextTopic.completedLessons.toInt().coerceAtMost((nextTopic.totalLessons - 1L).coerceAtLeast(0L).toInt())
-                MentiCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.primaryContainer) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "TU PRÓXIMA LECCIÓN",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = nextTopic.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${nextTopic.subject} · ${nextTopic.completedLessons}/${nextTopic.totalLessons} lecciones",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = { onStartLesson(nextTopic, nextLessonIdx, EvaluationType.QUIZ_LECCION) },
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("home_continue_lesson_button")
-                            ) {
-                                Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Estudiar")
-                            }
-                            OutlinedButton(
-                                onClick = { onStartMinigame(nextTopic) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.testTag("home_play_minigame_button")
-                            ) {
-                                Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Minijuego")
-                            }
-                        }
-                    }
-                }
+                com.example.ui.components.KianiStudyJourney(
+                    pet = pet, title = nextTopic.title, detail = nextTopic.subject,
+                    completed = nextTopic.completedLessons.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+                    total = nextTopic.totalLessons.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt(),
+                    onContinue = { onStartLesson(nextTopic, nextLessonIdx, EvaluationType.QUIZ_LECCION) },
+                    onVisit = { onStartMinigame(nextTopic) },
+                    continueTag = "home_continue_lesson_button", continueLabel = "Estudiar",
+                    visitTag = "home_play_minigame_button", visitLabel = "Minijuego"
+                )
             }
         }
 
