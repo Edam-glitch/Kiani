@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MenuBook
@@ -388,12 +390,19 @@ private fun LessonActivityView(
         activity.matchPairs.map { it.right }.shuffled()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    val openGrade = state.latestOpenGrade
+    val feedbackContext = LocalContext.current
+    val feedbackVisible = checked || openGrade != null
+    val feedbackPositive = openGrade?.understood ?: isCorrect
+    LaunchedEffect(activity.id, stepNumber, feedbackVisible, feedbackPositive) {
+        if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item(key = "prompt") {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -452,6 +461,10 @@ private fun LessonActivityView(
         }.joinToString("\n\n")
         NarrationControl(text = speech, label = "Escuchar reto")
 
+            }
+        }
+        item(key = "answer_controls") {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Render interactive control according to ActivityKind
         when (activity.kind) {
             ActivityKind.MULTIPLE_CHOICE,
@@ -676,6 +689,10 @@ private fun LessonActivityView(
             }
         }
 
+            }
+        }
+        item(key = "study_support") {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Pedagogical Hint + Alternative Example controls
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -727,14 +744,11 @@ private fun LessonActivityView(
             }
         }
 
-        // Immediate Feedback Card
-        val openGrade = state.latestOpenGrade
-        val feedbackContext = LocalContext.current
-        val feedbackVisible = checked || openGrade != null
-        val feedbackPositive = openGrade?.understood ?: isCorrect
-        LaunchedEffect(activity.id, stepNumber, feedbackVisible, feedbackPositive) {
-            if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
+            }
         }
+        item(key = "feedback") {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Immediate Feedback Card
         AnimatedVisibility(visible = feedbackVisible) {
             val positive = openGrade?.understood ?: isCorrect
             Surface(
@@ -801,6 +815,9 @@ private fun LessonActivityView(
 
         Spacer(modifier = Modifier.height(6.dp))
 
+            }
+        }
+        item(key = "check_or_advance") {
         // Primary Action Button: Verify or Continue
         val readyToCheck = when (activity.kind) {
             ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE -> selectedChoice.isNotBlank()
@@ -871,6 +888,7 @@ private fun LessonActivityView(
                 )
             }
         }
+        }
     }
 }
 
@@ -881,23 +899,21 @@ private fun LessonOutcomeView(
     passingGrade: Double,
     onDone: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-        PetAvatarView(pet = pet, size = 120.dp)
-
+        item(key = "pet") { PetAvatarView(pet = pet, size = 120.dp) }
+        item(key = "title") {
         Text(
             text = if (outcome.passed) "¡Una meta más juntos!" else "Cada intento cuenta",
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
 
-        Row(
+        }
+        item(key = "grade") { Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -905,7 +921,8 @@ private fun LessonOutcomeView(
             MasteryBadge(status = outcome.newMasteryStatus)
         }
 
-        MentiCard(modifier = Modifier.fillMaxWidth()) {
+        }
+        item(key = "rewards") { MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -931,24 +948,6 @@ private fun LessonOutcomeView(
                     }
                 }
 
-                if (outcome.rewardDetails.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    outcome.rewardDetails.forEach { line ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(text = line, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-
                 if (outcome.petEvolvedTo != null) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -966,7 +965,14 @@ private fun LessonOutcomeView(
             }
         }
 
-        Button(
+        }
+        itemsIndexed(outcome.rewardDetails, key = { index, _ -> "reward_$index" }) { _, line ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        item(key = "done") { Button(
             onClick = onDone,
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
@@ -975,6 +981,7 @@ private fun LessonOutcomeView(
                 .testTag("lesson_outcome_done_button")
         ) {
             Text("Continuar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
         }
     }
 }
