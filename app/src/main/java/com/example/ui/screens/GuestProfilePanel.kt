@@ -13,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import com.example.ui.components.PetAvatarView
+import com.example.ui.components.KianiCelebration
+import com.example.ui.components.MochiAudio
 import com.example.ui.components.triggerOptionalHaptic
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -101,17 +103,23 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                     Surface(
                         modifier = Modifier.fillMaxWidth().scale(scale).selectable(
                             selected = chosen, role = Role.RadioButton, onClick = {
-                                if (!chosen) triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                                if (!chosen) {
+                                    triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                                    MochiAudio.play(context, "pet")
+                                }
                                 selected = option.id
                             }).testTag("guest_diagnostic_${option.id}"),
                         shape = MaterialTheme.shapes.large,
                         color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                     ) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 32.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            RadioButton(selected = chosen, onClick = null)
-                            Text(option.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Box {
+                            Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 32.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                RadioButton(selected = chosen, onClick = null)
+                                Text(option.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            }
+                            KianiCelebration(if (chosen) 1 else 0, Modifier.matchParentSize())
                         }
                     }
                 }
@@ -136,7 +144,10 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                 title = { Text("¡Perfil listo!") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PetAvatarView(pet = null, size = 100.dp, animateFloat = false)
+                        Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+                            PetAvatarView(pet = null, size = 110.dp, animateFloat = false)
+                            KianiCelebration(1, Modifier.matchParentSize(), large = true)
+                        }
                         Text("Ahora queremos conocer cómo prefieres aprender. Elige lo que harías tú: no hay respuestas correctas o incorrectas, ni calificación.")
                     }
                 },
