@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -342,12 +343,11 @@ private fun LessonMicroIntroView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
+        com.example.ui.components.KianiActionButton(
             onClick = onStartPractice,
-            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .testTag("lesson_start_practice_button")
         ) {
             Text(
@@ -828,7 +828,7 @@ private fun LessonActivityView(
         }
 
         if (!checked && openGrade == null) {
-            Button(
+            com.example.ui.components.KianiActionButton(
                 onClick = {
                     if (activity.kind == ActivityKind.OPEN_ENDED) {
                         onEvaluateOpenAnswer(textAnswer.trim())
@@ -854,10 +854,9 @@ private fun LessonActivityView(
                     }
                 },
                 enabled = readyToCheck && !state.evaluatingOpenAnswer,
-                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = 56.dp)
                     .testTag("lesson_check_button")
             ) {
                 Text(
@@ -867,7 +866,7 @@ private fun LessonActivityView(
                 )
             }
         } else {
-            Button(
+            com.example.ui.components.KianiActionButton(
                 onClick = {
                     val passedAct = openGrade?.understood ?: isCorrect
                     val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }
@@ -875,10 +874,9 @@ private fun LessonActivityView(
                     val weak = if (!passedAct) activity.prompt.take(80) else null
                     onAdvance(passedAct, scoreFrac, weak)
                 },
-                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = 56.dp)
                     .testTag("lesson_next_button")
             ) {
                 Text(
