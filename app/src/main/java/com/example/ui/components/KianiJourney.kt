@@ -53,7 +53,7 @@ internal fun KianiStudyJourney(
             Text("$completed de $total clases completadas", style = MaterialTheme.typography.labelLarge)
             LinearWavyProgressIndicator(progress = { (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.surface)
-            Button(onClick = onContinue, shapes = ButtonDefaults.shapes(),
+            KianiActionButton(onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(continueTag)) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
