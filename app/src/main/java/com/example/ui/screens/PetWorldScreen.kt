@@ -358,6 +358,7 @@ internal fun SharedMochiWorld(
                         selectedCategory = selectedShopFilter,
                         onSelectCategory = { selectedShopFilter = it },
                         onBuy = onBuyItem,
+                        onEquip = onEquipItem,
                         catalog = visibleCatalog,
                         localHistory = localLedger
                     )
@@ -1043,6 +1044,7 @@ private fun TiendaRoomSection(
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
     onBuy: (ShopItem) -> Unit,
+    onEquip: (InventoryItem) -> Unit,
     catalog: List<ShopItem>,
     localHistory: Boolean = false
 ) {
@@ -1056,24 +1058,27 @@ private fun TiendaRoomSection(
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
     val detail = catalog.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
-        val owned = !detail.consumable && inventory.any { it.catalogId == detail.catalogId && it.quantity > 0L }
+        val ownedItem = inventory.firstOrNull { it.catalogId == detail.catalogId && it.quantity > 0L }
+        val owned = !detail.consumable && ownedItem != null
+        val equipable = detail.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
-                Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
+                Text(if (owned) "En tu colección" else if (detail.price == 0L) "Recompensa: ${detail.effectSummary}" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
             }
-        }, confirmButton = { TextButton(enabled = !owned && eduCoins >= detail.price, onClick = {
-            detailId = null; confirmId = detail.catalogId
-        }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
+        }, confirmButton = { if (owned && equipable) TextButton(onClick = { ownedItem?.let(onEquip); detailId = null }) { Text("Equipar") }
+            else TextButton(enabled = !owned && detail.price > 0L && eduCoins >= detail.price, onClick = {
+                detailId = null; confirmId = detail.catalogId
+            }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
     val wish = catalog.firstOrNull { it.catalogId == wishId }
     val wishOwned = wish?.let { item -> !item.consumable && inventory.any { it.catalogId == item.catalogId && it.quantity > 0L } } == true
     val confirmation = catalog.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
         val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
-        val eligible = eduCoins >= confirmation.price && (confirmation.consumable || !owned)
+        val eligible = confirmation.price > 0L && eduCoins >= confirmation.price && (confirmation.consumable || !owned)
         AlertDialog(
             onDismissRequest = { confirmId = null },
             title = { Text("Confirmar compra") },
@@ -1134,7 +1139,7 @@ private fun TiendaRoomSection(
             (selectedCategory == null || item.category == selectedCategory) &&
                 (terms.all { it in normalized(listOf(item.name, item.category.label, item.description, item.effectSummary).joinToString(" ")) }) &&
                 (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
-                (!onlyAffordable || eduCoins >= item.price)
+                (!onlyAffordable || item.price > 0L && eduCoins >= item.price || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L })
         }
         if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
 
@@ -1161,12 +1166,12 @@ private fun TiendaRoomSection(
                                 maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!owned) KoinsCoin(Modifier.size(20.dp))
-                                Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
+                                Text(if (owned) "Tuyo" else if (item.price == 0L) "Por logro" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
                             }
                             Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                 Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
                             }
-                            if (!owned) TextButton(onClick = { wishId = item.catalogId }) {
+                            if (!owned && item.price > 0L) TextButton(onClick = { wishId = item.catalogId }) {
                                 Text(if (wishId == item.catalogId) "Guardado" else "Guardar objetivo", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -1300,7 +1305,7 @@ private fun HabitacionRoomSection(
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(item.name, fontWeight = FontWeight.Bold)
-                            Text(if (equipped == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
+                            Text(if (equipped == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else if (item.price == 0L) item.effectSummary else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
                         }
                         Text("Probar")
                     }
@@ -1316,7 +1321,7 @@ private fun HabitacionRoomSection(
                     OutlinedButton(onClick = { previewId = null }) { Text("Cancelar prueba") }
                     Button(enabled = selectedOwned != null && equipped != previewId, onClick = { selectedOwned?.let(onEquip); previewId = null }) { Text("Equipar") }
                 }
-                if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
+                if (selectedOwned == null) Text(if (preview.price == 0L) preview.effectSummary else "Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }
             Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
         }
