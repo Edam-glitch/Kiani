@@ -9,6 +9,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -355,52 +357,31 @@ private fun GenderStep(
         "no_binario" to "No binario",
         "prefiero_no_responder" to "Prefiero no responder"
     )
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "¿Con qué género te identificas?",
-            style = MaterialTheme.typography.displaySmall
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "Totalmente opcional: lo usamos solo para que los mensajes suenen naturales para ti.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            options.forEach { (key, label) ->
-                SelectableBigCard(
-                    title = label,
-                    subtitle = null,
-                    selected = selectedGender == key,
-                    onClick = { onSelectGender(key) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("gender_option_$key")
-                )
-            }
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("¿Con qué género te identificas?", style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(10.dp))
+            Text("Totalmente opcional: lo usamos solo para que los mensajes suenen naturales para ti.",
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(options, key = { it.first }) { (key, label) ->
+            SelectableBigCard(title = label, subtitle = null, selected = selectedGender == key,
+                onClick = { onSelectGender(key) }, modifier = Modifier.fillMaxWidth().testTag("gender_option_$key"))
         }
     }
 }
 
 @Composable
 private fun GradeStep(selectedGrade: String, onSelectGrade: (String) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-        Text("¿Cuál es tu nivel educativo?", style = MaterialTheme.typography.displaySmall)
-        Text("No necesitas estar matriculado. Puedes estudiar por tu cuenta y cambiar tu nivel más adelante.", style = MaterialTheme.typography.bodyLarge)
-        EducationLevels.labels.forEach { (key, label) ->
-            SelectableBigCard(
-                title = label, subtitle = null, selected = selectedGrade == key,
-                onClick = { onSelectGrade(key) },
-                modifier = Modifier.fillMaxWidth().testTag("grade_$key")
-            )
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+            Text("¿Cuál es tu nivel educativo?", style = MaterialTheme.typography.displaySmall)
+            Text("No necesitas estar matriculado. Puedes estudiar por tu cuenta y cambiar tu nivel más adelante.", style = MaterialTheme.typography.bodyLarge)
+        }
+        items(EducationLevels.labels.toList(), key = { it.first }) { (key, label) ->
+            SelectableBigCard(title = label, subtitle = null, selected = selectedGrade == key,
+                onClick = { onSelectGrade(key) }, modifier = Modifier.fillMaxWidth().testTag("grade_$key"))
         }
     }
 }
