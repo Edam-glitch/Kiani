@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -164,7 +165,7 @@ fun LearnScreen(
                         }
                         Button(
                             onClick = { onStartLesson(targetTopic, 0, EvaluationType.SEMANAL) },
-                            shape = RoundedCornerShape(14.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("start_weekly_eval_button")
                         ) {
                             Text("Iniciar")
@@ -204,7 +205,7 @@ fun LearnScreen(
                         )
                         Button(
                             onClick = onGoHomeToAddTopics,
-                            shape = RoundedCornerShape(16.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("learn_empty_go_home_button")
                         ) {
                             Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
@@ -396,7 +397,7 @@ private fun TopicPathCard(
                 }
                 Button(
                     onClick = { onStartMinigame(topic) },
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.testTag("topic_minigame_button_${topic.id}")
                 ) {
                     Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(16.dp))
