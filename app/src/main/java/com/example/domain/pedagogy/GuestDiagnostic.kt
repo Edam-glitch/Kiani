@@ -77,6 +77,52 @@ internal object GuestDiagnostic {
     private fun variants(index: Int): List<Preference> =
         preferences.getOrNull(index)?.let { listOf(it) + alternatePreferences[index] }.orEmpty()
 
+    private const val ADAPTIVE = "Preferencia adaptativa"
+    private val contrasts = listOf(
+        item("Ya intentaste aprender algo nuevo. ¿Qué te gustaría hacer ahora?", "Ensayar de nuevo por mi cuenta" to ACTIVO, "Ver cómo lo hace alguien con experiencia" to OBSERVACIONAL, "Conversar sobre lo que descubrí" to REFLEXIVO, "Aplicarlo en un proyecto" to EXPERIENCIAL),
+        item("Si pudieras escoger el formato de una explicación, ¿cuál abrirías?", "Un ejemplo de mi vida diaria" to SIGNIFICATIVO, "Un esquema con narración" to MULTISENSORIAL, "Un reto para resolver" to PROBLEMAS, "Una exploración con pistas" to DESCUBRIMIENTO),
+        item("Cuando te entusiasma una idea, ¿cómo te gusta profundizar?", "Probarla en una actividad real" to EXPERIENCIAL, "Mirar una demostración" to OBSERVACIONAL, "Explorar otras posibilidades" to DESCUBRIMIENTO, "Explicar por qué funciona" to REFLEXIVO),
+        item("Si tienes que preparar una actividad que te interesa, ¿qué recurso prefieres?", "Ejercicios breves para practicar" to ACTIVO, "Un caso con un objetivo claro" to PROBLEMAS, "Un mapa visual con audio" to MULTISENSORIAL, "Ejemplos que conecten con mis intereses" to SIGNIFICATIVO),
+        item("Después de una explicación, ¿qué te gustaría elegir para seguir?", "Hacer un proyecto pequeño" to EXPERIENCIAL, "Resolver un caso concreto" to PROBLEMAS, "Ver una segunda demostración" to OBSERVACIONAL, "Relacionarlo con algo familiar" to SIGNIFICATIVO),
+        item("En un tema que despierta tu curiosidad, ¿qué actividad escogerías?", "Explorar pistas por mi cuenta" to DESCUBRIMIENTO, "Practicar una técnica" to ACTIVO, "Dibujar o escuchar una explicación" to MULTISENSORIAL, "Pensar y comentar las ideas" to REFLEXIVO),
+        item("Cuando tienes varias maneras de repasar, ¿cuál te apetece más?", "Intentar una tarea breve" to ACTIVO, "Crear una representación de la idea" to EXPERIENCIAL, "Revisar un ejemplo completo" to OBSERVACIONAL, "Combinar imágenes y explicaciones" to MULTISENSORIAL),
+        item("En una actividad sin nota, ¿qué parte te gustaría disfrutar?", "Buscar conexiones nuevas" to DESCUBRIMIENTO, "Plantear una explicación propia" to REFLEXIVO, "Relacionar lo aprendido con mi entorno" to SIGNIFICATIVO, "Resolver un desafío a mi ritmo" to PROBLEMAS)
+    )
+    private val bank = preferences.indices.flatMap(::variants) + contrasts
+    private val keys = LearningApproach.entries.map { it.key }
+    private val probes = bank.mapIndexed { i, item ->
+        PreferenceInferenceEngine.Probe(i.toString(), item.options.map { it.second.key })
+    }
+    private fun adaptive(answers: List<DiagnosticAnswerRecord>) = answers.isEmpty() || answers.first().categoryLabel == ADAPTIVE
+    private fun evidence(answers: List<DiagnosticAnswerRecord>): List<PreferenceInferenceEngine.Choice> =
+        answers.mapNotNull { record ->
+            val index = bank.indexOfFirst { it.question == record.questionText }
+            val probe = probes.getOrNull(index) ?: return@mapNotNull null
+            if (record.approachTag !in probe.approaches) return@mapNotNull null
+            PreferenceInferenceEngine.Choice(probe, record.approachTag)
+        }
+
+    private fun adaptiveNext(answers: List<DiagnosticAnswerRecord>, round: Int): DiagnosticQuestion? {
+        val choices = evidence(answers)
+        if (choices.size != answers.size) return null
+        val probe = PreferenceInferenceEngine.select(keys, probes, choices, round) ?: return null
+        val item = bank[probe.id.toInt()]
+        val step = answers.size
+        val shift = (step + round) % item.options.size
+        return DiagnosticQuestion(stepIndex = step, totalSteps = PreferenceInferenceEngine.MAX,
+            categoryLabel = ADAPTIVE, questionText = item.question, scenarioContext = "",
+            liveInsightBanner = "", options = item.options.indices.map { i ->
+                val (label, approach) = item.options[(i + shift) % item.options.size]
+                DiagnosticOption(id = "adaptive_${step}_${probe.id}_$i", text = label,
+                    approachTag = approach.key, correctForMiniTask = true)
+            })
+    }
+
+    internal fun adaptiveRanking(answers: List<DiagnosticAnswerRecord>): List<Pair<String, Double>> {
+        val axes = PreferenceInferenceEngine.posterior(keys, evidence(answers))
+        return PreferenceInferenceEngine.ranked(axes).map { it to axes.getValue(it).mean }
+    }
+
     private fun isLegacy(answers: List<DiagnosticAnswerRecord>): Boolean =
         answers.firstOrNull()?.questionText?.let { variants(0).none { item -> item.question == it } } == true
 
@@ -98,16 +144,16 @@ internal object GuestDiagnostic {
             controller.evaluateNextStep(answers), answers, emptyList())
 
     fun next(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>, round: Int = 0): DiagnosticQuestion? =
-        if (isLegacy(answers)) legacyNext(student, answers) else {
+        if (adaptive(answers)) adaptiveNext(answers, round) else if (isLegacy(answers)) legacyNext(student, answers) else {
             val index = answers.size
             val seed = answers.fold(student.age ?: 10) { acc, answer -> 31 * acc + answer.approachTag.hashCode() }
             preferenceQuestion(index, Math.floorMod(seed + round, 3))
         }
 
-    fun valid(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>): Boolean {
+    fun valid(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>, round: Int = 0): Boolean {
         if (answers.size > controller.maxQuestions) return false
         return answers.withIndex().all { (index, record) ->
-            val question = if (isLegacy(answers)) legacyNext(student, answers.take(index)) else {
+            val question = if (adaptive(answers)) adaptiveNext(answers.take(index), round) else if (isLegacy(answers)) legacyNext(student, answers.take(index)) else {
                 val variant = variants(index).indexOfFirst { it.question == record.questionText }
                 preferenceQuestion(index, variant)
             }
@@ -131,7 +177,11 @@ internal object GuestDiagnostic {
     }
 
     fun recommendation(answers: List<DiagnosticAnswerRecord>): LearningProfileAnalysis? =
-        if (answers.isNotEmpty() && (if (isLegacy(answers)) controller.evaluateNextStep(answers).shouldFinalize else answers.size == preferences.size))
-            LocalLearningRecommendation.analyze(answers)
-        else null
+        if (answers.isEmpty()) null
+        else if (adaptive(answers)) {
+            val choices = evidence(answers)
+            if (choices.size == answers.size && PreferenceInferenceEngine.shouldStop(keys, choices))
+                LocalLearningRecommendation.analyzeAdaptive(answers, adaptiveRanking(answers)) else null
+        } else if (if (isLegacy(answers)) controller.evaluateNextStep(answers).shouldFinalize else answers.size == preferences.size)
+            LocalLearningRecommendation.analyze(answers) else null
 }
