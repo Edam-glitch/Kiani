@@ -21,6 +21,27 @@ import org.robolectric.annotation.Config
 class KianiStudyJourneyUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun trailOpensActualClassAndDisabledActionCannotFire() {
+        var opens = 0
+        compose.setContent {
+            MentiTheme {
+                androidx.compose.foundation.layout.Column {
+                    com.example.ui.components.KianiTrailNode(
+                        title = "Fracciones", category = "Matemáticas", detail = "Partes de un todo",
+                        status = "Repaso recomendado", completed = true, recommended = true, index = 0,
+                        onClick = { opens++ }
+                    )
+                    com.example.ui.components.KianiActionButton(onClick = { opens += 100 }, enabled = false) {
+                        androidx.compose.material3.Text("Siguiente")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Fracciones").performClick()
+        compose.onNodeWithText("Siguiente").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(1, opens) }
+    }
+
     @Test fun journeyPreservesRealProgressAndBothActions() {
         var continued = 0
         var visited = 0
