@@ -44,6 +44,9 @@ import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
+import com.example.ui.components.manga.MangaStudioShelf
+import com.example.ui.components.manga.StudioLearningContext
+import com.example.ui.components.manga.StudioLibrary
 
 /** Local learning shell. Identity selects a private storage namespace, not a different UI. */
 @Composable
@@ -70,6 +73,7 @@ internal fun GuestHomeScreen(
     val purchaseScope = rememberCoroutineScope()
     val currentPurchase by rememberUpdatedState(onPurchase)
     var lesson by rememberSaveable { mutableStateOf<String?>(null) }
+    var studioOpen by rememberSaveable { mutableStateOf(false) }
     val currentProgress by rememberUpdatedState(progress)
     val currentChange by rememberUpdatedState(onChange)
     val currentExit by rememberUpdatedState(onExit)
@@ -81,16 +85,16 @@ internal fun GuestHomeScreen(
     var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigate(destination: String) {
         val from = nav.currentDestination?.route ?: ROUTE_HOME
-        if (from == destination || lesson != null) return
+        if (from == destination || lesson != null || studioOpen) return
         if (destination == ROUTE_PET) petReturnRoute = from
         nav.navigateKianiTab(destination)
     }
     Box(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null), LocalEquippedMochiHair provides (profileScope.profileId to currentProgress.equippedHair)) {
-    KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null) {
+    CompositionLocalProvider(LocalKianiMotionVisible provides (lesson == null && !studioOpen), LocalEquippedMochiHair provides (profileScope.profileId to currentProgress.equippedHair)) {
+    KianiNavigationFrame(route, ::navigate, snackbar, overlayVisible = lesson != null || studioOpen) {
         KianiRouteHost(nav) { destination ->
             GuestDestination(destination, currentProgress, currentChange, currentExit, currentReset, currentError, currentEvidence, ::navigate, currentSettings, profileScope = profileScope, allowReset = allowReset,
-                onOpenLesson = { lesson = it }, onPetBack = { navigate(petReturnRoute) }, onTutorResult = currentTutorResult,
+                onOpenLesson = { lesson = it }, onOpenStudio = { studioOpen = true }, onPetBack = { navigate(petReturnRoute) }, onTutorResult = currentTutorResult,
                 onBuy = { item ->
                     val handler = currentPurchase
                     if (handler == null) currentChange { LocalMochiActions.buy(it,item.catalogId) }
@@ -101,6 +105,17 @@ internal fun GuestHomeScreen(
                 })
         }
     }
+    }
+    if (studioOpen) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            MangaStudioShelf(profileScope.profileId, { studioOpen = false }, Modifier.safeDrawingPadding()) { chapter ->
+                val id = OfflineLearningLibrary.cards.firstOrNull { StudioLibrary.forLesson(it.id) == chapter }?.id
+                val recommendation = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)
+                StudioLearningContext(id, recommendation?.primaryApproach, recommendation?.secondaryApproaches?.firstOrNull(),
+                    id?.let { LocalStudyPlan.suggestedFormat(currentProgress, it, LocalDailyKoins.today()) },
+                    id?.let { currentProgress.lessonEvidence[it] }, currentProgress.student.age)
+            }
+        }
     }
     lesson?.let { activeLesson ->
         BackHandler { lesson = null }
@@ -113,6 +128,7 @@ internal fun GuestHomeScreen(
                     suggestedFormat = LocalStudyPlan.suggestedFormat(currentProgress, activeLesson, LocalDailyKoins.today()),
                     secondaryApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.secondaryApproaches?.firstOrNull(),
                     experimentalAge = currentProgress.student.age,
+                    studioProfile = profileScope.profileId, studioEvidence = currentProgress.lessonEvidence[activeLesson],
                     onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
@@ -137,6 +153,7 @@ private fun GuestDestination(
     navigate: (String) -> Unit,
     profileSettings: @Composable () -> Unit,
     onOpenLesson: (String) -> Unit,
+    onOpenStudio: () -> Unit,
     onPetBack: () -> Unit,
     onBuy: (ShopItem) -> Unit,
     onTutorResult: ((String,String) -> Boolean)?,
@@ -224,6 +241,9 @@ private fun GuestDestination(
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
                 } else if (tab == "learn") {
+                    OutlinedButton(onClick = onOpenStudio, modifier = Modifier.fillMaxWidth().testTag("guest_manga_studio")) {
+                        Text("Abrir Manga Studio")
+                    }
                     Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
                     if (progress.multiplierRemaining > 0) Text("XP x2 activo: ${progress.multiplierRemaining} actividades restantes")
                     Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
@@ -283,7 +303,7 @@ private fun GuestDestination(
                                 Text(card.title, style = MaterialTheme.typography.titleLarge)
                                 Text(card.summary)
                                 progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
-                                Text(if (due.any { it.id == card.id }) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
+                                Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

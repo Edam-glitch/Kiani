@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "id": "agua",
+  "title": "La ruta de una gota",
+  "subject": "Ciencias naturales",
+  "topic": "Ciclo del agua",
+  "synopsis": "Un cielo cambiante lleva a los amigos del embalse a la nube y de vuelta a la tierra.",
+  "level": "Introducción · secundaria",
+  "objectives": [
+    "Relacionar evaporación, condensación y precipitación.",
+    "Explicar cómo el agua regresa a lagos, ríos y suelo."
+  ],
+  "strategies": [
+    "Aprendizaje basado en problemas",
+    "Recuperación activa",
+    "Metacognición"
+  ],
+  "characters": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "description": "Estudiante curiosa, de cabello negro corto, gancho en forma de luna y buzo turquesa."
+    },
+    {
+      "id": "simon",
+      "name": "Simón",
+      "description": "Compañero observador, con gafas redondas y chaqueta terracota."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "embalse",
+      "name": "Embalse",
+      "description": "Luz sobre el agua rodeada de montañas."
+    },
+    {
+      "id": "cima",
+      "name": "Mirador",
+      "description": "Una colina para observar cómo cambian las nubes."
+    },
+    {
+      "id": "bosque",
+      "name": "Bosque de montaña",
+      "description": "Hojas, suelo húmedo y un arroyo en temporada de lluvia."
+    }
+  ],
+  "pages": 2,
+  "start": "inicio",
+  "panels": [
+    {
+      "id": "inicio",
+      "page": 1,
+      "scenario": "embalse",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Los dos amigos miran la luz del sol reflejada en un embalse.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "La energía del Sol ayuda a que parte del agua líquida pase al aire como vapor."
+        },
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "El vapor de agua es invisible. La niebla visible contiene gotitas."
+        }
+      ],
+      "next": "borrador",
+      "choices": [],
+      "activity": null
+    },
+    {
+      "id": "borrador",
+      "page": 1,
+      "scenario": "cima",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Luna y Simón señalan una nube sobre la montaña.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Si el aire húmedo se enfría lo suficiente, parte del vapor se condensa en gotitas."
+        },
+        {
+          "speaker": "luna",
+          "kind": "THOUGHT",
+          "text": "La nube crece. ¿Seguimos la gota por el arroyo o por el suelo?"
+        }
+      ],
+      "next": null,
+      "choices": [
+        {
+          "id": "ruta-1",
+          "label": "Seguir el arroyo",
+          "target": "consulta"
+        },
+        {
+          "id": "ruta-2",
+          "label": "Explorar el suelo",
+          "target": "reparacion"
+        }
+      ],
+      "activity": null
+    },
+    {
+      "id": "consulta",
+      "page": 2,
+      "scenario": "bosque",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "La lluvia resbala por las hojas hacia un arroyo entre las rocas.",
+      "effect": "RAIN",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Las gotas caen como lluvia. Parte del agua corre hacia el arroyo y después al embalse."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-arroyo",
+        "prompt": "¿Cómo se llama el agua que corre por la superficie?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Evaporación"
+          },
+          {
+            "id": "b",
+            "text": "Escorrentía"
+          },
+          {
+            "id": "c",
+            "text": "Condensación"
+          }
+        ],
+        "correct": "b",
+        "feedback": "La escorrentía mueve agua sobre la superficie hacia quebradas, lagos y ríos.",
+        "hint": "Mira el movimiento del agua sobre el terreno."
+      }
+    },
+    {
+      "id": "reparacion",
+      "page": 2,
+      "scenario": "bosque",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna observa la lluvia sobre la tierra y las hojas de un sendero.",
+      "effect": "RAIN",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Parte de la lluvia entra en el suelo. Ese movimiento se llama infiltración."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-suelo",
+        "prompt": "¿En qué caso hay infiltración?",
+        "options": [
+          {
+            "id": "a",
+            "text": "El agua pasa del aire al suelo y penetra en él"
+          },
+          {
+            "id": "b",
+            "text": "El vapor forma pequeñas gotas al enfriarse"
+          },
+          {
+            "id": "c",
+            "text": "Un arroyo corre sobre rocas"
+          }
+        ],
+        "correct": "a",
+        "feedback": "La infiltración ocurre cuando el agua penetra el suelo.",
+        "hint": "La palabra clave es entrar en el suelo."
+      }
+    },
+    {
+      "id": "cierre",
+      "page": 2,
+      "scenario": "embalse",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "El sol reaparece sobre el embalse mientras algunas gotas brillan a la orilla.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "La vuelta al embalse no termina el viaje."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "La energía del Sol y la gravedad mantienen el agua en movimiento."
+        }
+      ],
+      "next": null,
+      "choices": [],
+      "activity": null
+    }
+  ],
+  "assessment": [
+    {
+      "id": "e-nube",
+      "prompt": "¿Qué proceso forma gotitas cuando el vapor se enfría?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Precipitación"
+        },
+        {
+          "id": "b",
+          "text": "Condensación"
+        },
+        {
+          "id": "c",
+          "text": "Escorrentía"
+        }
+      ],
+      "correct": "b",
+      "feedback": "En la condensación, parte del vapor se convierte en agua líquida.",
+      "hint": "Recuerda lo que observaron desde el mirador."
+    },
+    {
+      "id": "e-ciclo",
+      "prompt": "¿Qué puede pasar con el agua después de llover?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Toda se evapora en el acto"
+        },
+        {
+          "id": "b",
+          "text": "Solo se queda en la nube"
+        },
+        {
+          "id": "c",
+          "text": "Una parte corre por la superficie y otra penetra en el suelo"
+        }
+      ],
+      "correct": "c",
+      "feedback": "El agua precipitada toma distintos caminos, según el suelo y el terreno.",
+      "hint": "Recuerda los dos caminos que exploraron los personajes."
+    }
+  ]
+}
