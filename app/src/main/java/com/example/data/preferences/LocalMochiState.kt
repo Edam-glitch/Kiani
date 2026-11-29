@@ -4,6 +4,7 @@ import com.example.data.model.InventoryItem
 import com.example.data.model.PetStage
 import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
+import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
 import com.example.domain.pet.MochiPetEngine
 import com.example.domain.pet.MochiEmotionalState
@@ -84,12 +85,34 @@ internal object LocalMochiActions {
     val permanent = setOf("juguete_basico","material_escolar","accesorio_deportivo",
         "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
+    // Keep historical ownership fields and prices; expose a single read model.
+    val catalog: List<ShopItem> get() = (ShopCatalog.items.filter {
+        GuestCosmetics.byId(it.catalogId) != null || it.catalogId in consumables || it.catalogId in permanent
+    } + GuestCosmetics.items + GuestProgress.COLORS.map { (id, item) ->
+        ShopItem(id, item.title, "Color para personalizar a Mochi.", item.price.toLong(), ShopCategory.SKIN, false, "Color equipable")
+    } + GuestProgress.ACCESSORIES.filterKeys { it !in GuestCosmetics.legacyAliases.values }.map { (id, item) ->
+        ShopItem(id, item.title, "Accesorio para personalizar a Mochi.", item.price.toLong(), ShopCategory.ACCESORIO, false, "Accesorio equipable")
+    }).distinctBy { it.catalogId }
+
+    fun byId(id: String): ShopItem? = catalog.firstOrNull { it.catalogId == id }
+
+    fun equip(p: GuestProgress, id: String): GuestProgress {
+        if (!p.mochi.hatched || inventory(p).none { it.catalogId == id }) return p
+        return when {
+            id in GuestProgress.COLORS -> p.equipColor(id)
+            id in GuestProgress.ACCESSORIES -> p.equipAccessory(id)
+            id == "decoracion_habitacion" -> p.copy(mochi = p.mochi.copy(decor = id))
+            else -> p.equipSharedCosmetic(id)
+        }
+    }
+
     fun inventory(progress: GuestProgress, scope: LocalProfileScope = LocalProfileScope.Guest): List<InventoryItem> =
-        (ShopCatalog.items + GuestCosmetics.items).distinctBy { it.catalogId }.mapNotNull { item ->
+        catalog.mapNotNull { item ->
             val count = if (item.catalogId == LocalStudyBenefits.HINT_PACK) { if (item.catalogId in progress.petPurchases) progress.hintsRemaining else 0 }
             else if (item.catalogId == LocalStudyBenefits.XP_PACK) progress.multiplierRemaining
             else if (item.catalogId in consumables)
                 (progress.petPurchases[item.catalogId] ?: 0) - (progress.petConsumed[item.catalogId] ?: 0)
+            else if (item.catalogId in progress.ownedColors || item.catalogId in GuestProgress.ACCESSORIES && progress.ownsAccessory(item.catalogId)) 1
             else if (item.catalogId in permanent && item.catalogId in progress.petPurchases ||
                 GuestCosmetics.owns(progress,item.catalogId)) 1 else 0
             if (count <= 0) null else InventoryItem(id = item.catalogId, userId = scope.profileId,
@@ -136,9 +159,9 @@ internal object LocalMochiActions {
 
     /** Same purchase validation used by the cloud shop; expose an explicit rejection to the UI. */
     fun purchaseFailure(p: GuestProgress, id: String): String? {
-        val item = ShopCatalog.byId(id) ?: GuestCosmetics.byId(id) ?: return "Artículo no disponible."
+        val item = byId(id) ?: return "Artículo no disponible."
         if (!p.mochi.hatched) return "Necesitas una mascota activa."
-        if (GuestCosmetics.byId(id) == null && id !in consumables && id !in permanent) return "Artículo no disponible."
+
         val owned = inventory(p).firstOrNull { it.catalogId == id }?.quantity ?: 0L
         if (ShopCatalog.byId(id) != null) {
             EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned)?.let { return it }
@@ -156,7 +179,9 @@ internal object LocalMochiActions {
 
     fun buy(p: GuestProgress, id: String): GuestProgress {
         if (purchaseFailure(p,id) != null) return p
-        val item = requireNotNull(ShopCatalog.byId(id) ?: GuestCosmetics.byId(id))
+        val item = requireNotNull(byId(id))
+        if (id in GuestProgress.COLORS) return p.purchaseColor(id)
+        if (id in GuestProgress.ACCESSORIES) return p.purchaseAccessory(id)
         if (GuestCosmetics.byId(id) != null) return p.purchaseSharedCosmetic(id)
         val count = p.petPurchases[id] ?: 0
         return p.copy(petPurchases = p.petPurchases + (id to (count + 1)),
