@@ -21,6 +21,7 @@ internal data class LocalCoinHistory(val opening: Int, val entries: List<LocalCo
 
     fun record(after: Int, reason: String, now: Long): LocalCoinHistory {
         require(after >= 0 && reason.isNotBlank() && reason.length <= 135 && now >= 0)
+        require(valid(balance)) { "El historial de Koins no coincide con sus movimientos." }
         if (after == balance) return this
         val updated = entries + LocalCoinMovement(after - balance, after, reason, now)
         val removed = (updated.size - LIMIT).coerceAtLeast(0)
