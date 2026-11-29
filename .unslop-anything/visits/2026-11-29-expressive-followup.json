@@ -1,0 +1,82 @@
+{
+  "method": "Vendored scanSource mobile, follow-up after visual fixes",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+      "sha": "b75c043c126855a1c7e0d2968eb79bc74602f03f",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/TopicDiscoveryCard.kt",
+      "sha": "7ce8fd47d0cafc09bb5df6f5ed5451a4e8347586",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+      "sha": "1ffe81c712d40fc648f43cb6990bdfddefeb67c7",
+      "findings": [
+        {
+          "rule": "slop-gradient",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 503,
+          "snippet": "drawOval(Brush.verticalGradient(listOf(Color(0xFF33253F),Color(0xFF71508C),Color(0xFFB28ACD)), startY=(eyeY-6.5f*opennes",
+          "message": "Purple, indigo, or pink gradient: the default AI palette.",
+          "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that in .unslop-anything/decisions.md."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 129,
+          "snippet": "appendLine(\"✨ ¡Descubrí mi perfil de aprendizaje en Kiani!\")",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 130,
+          "snippet": "appendLine(\"🧠 Enfoque predominante actual: ${primary.title}\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 131,
+          "snippet": "appendLine(\"🌟 Enfoques complementarios: $complementary\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 133,
+          "snippet": "appendLine(\"💪 Fortalezas:\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        },
+        {
+          "rule": "emoji-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/components/MentiSharedComponents.kt",
+          "line": 136,
+          "snippet": "appendLine(\"📈 Confianza de evaluación: ${profile.confidencePercent}%\")",
+          "message": "Emoji in interface text, often standing in for an icon.",
+          "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+        }
+      ]
+    }
+  ]
+}
