@@ -6,6 +6,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -15,6 +19,7 @@ import com.example.data.ai.KnowledgeProgress
 /** Discovery only: no grades, reward writes, account requirement or model loading. */
 @Composable
 internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap(), onGuestEvidence: ((KnowledgeProgress) -> Boolean)? = null) {
+    val audioContext = LocalContext.current
     var showRoutes by remember(ownerId) { mutableStateOf(false) }
     if (showRoutes) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -30,9 +35,16 @@ internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: S
     val subjects = remember { KianiKnowledgeBase.concepts.map { it.subject }.distinct().sorted() }
     val results = remember(query, level, subject) { KianiKnowledgeBase.search(query, subject, level) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Biblioteca de conocimientos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Consulta conceptos y ejemplos sin conexión. Contenido inicial de Kiani, pendiente de revisión docente.", style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { showRoutes = true }, modifier = Modifier.fillMaxWidth().testTag("knowledge_routes")) { Text("Explorar rutas y ejercicios") }
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(32.dp))
+                    Text("Biblioteca de conocimientos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                Text("Conceptos y ejemplos sin conexión. Contenido inicial, pendiente de revisión docente.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { KianiUiAudio.play(audioContext, "confirm"); showRoutes = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().testTag("knowledge_routes")) { Text("Explorar rutas y ejercicios") }
+            }
+        }
         OutlinedTextField(value = query, onValueChange = { query = it.take(200) },
             label = { Text("Buscar concepto") }, singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("knowledge_search"))
@@ -59,7 +71,7 @@ internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: S
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("${concept.subject} · ${concept.level.label}", style = MaterialTheme.typography.labelMedium)
                         Text(concept.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Cerrar concepto" else "Leer concepto") }
+                        TextButton(onClick = { KianiUiAudio.play(audioContext); expanded = !expanded }) { Text(if (expanded) "Cerrar concepto" else "Leer concepto") }
                         if (expanded) {
                             Text(concept.explanation)
                             Text("Ejemplo", fontWeight = FontWeight.Bold)
