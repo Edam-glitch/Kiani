@@ -44,7 +44,6 @@ import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
-import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.jetsnack.ui.components.JetsnackCard
 import com.example.jetsnack.ui.components.JetsnackDivider
 import com.example.ui.components.manga.MangaStudioShelf
@@ -235,7 +234,8 @@ private fun GuestDestination(
                             Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(nextLesson?.let { LocalStudyPlan.reason(progress, it, today) }
                                 ?: "Elige un tema de tu biblioteca.", style = MaterialTheme.typography.bodyMedium)
-                            JetsnackButton(onClick = { navigate(ROUTE_LEARN) },
+                            Button(onClick = { navigate(ROUTE_LEARN) },
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_discover")) {
                                 Text("Continuar aprendiendo")
                             }
