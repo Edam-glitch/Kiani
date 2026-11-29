@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -315,13 +317,28 @@ private fun GuestDestination(
                         }
                     }
                     items(visibleCards, key = { it.id }) { card ->
-                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(card.area, style = MaterialTheme.typography.labelMedium)
-                                Text(card.title, style = MaterialTheme.typography.titleLarge)
-                                Text(card.summary)
-                                progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
-                                Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
+                        val completed = card.id in progress.completed
+                        Surface(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) },
+                            modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}"),
+                            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = Alignment.Top) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text(card.area, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text(card.summary, style = MaterialTheme.typography.bodyMedium)
+                                    progress.lessonEvidence[card.id]?.let { e ->
+                                        Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                }
+                                Surface(shape = MaterialTheme.shapes.medium,
+                                    color = if (completed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer) {
+                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                        Icon(if (completed) Icons.Rounded.CheckCircle else Icons.Rounded.MenuBook,
+                                            contentDescription = if (completed) "Completada" else "Abrir clase")
+                                    }
+                                }
                             }
                         }
                     }
@@ -353,9 +370,15 @@ private fun GuestDestination(
                     LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                 } else if (route == ROUTE_PROGRESS) {
                     TextButton(onClick = { navigate(ROUTE_PROFILE) }) { Text("Volver al perfil") }
-                    Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Clases completadas: ${progress.completed.size} de ${OfflineLearningLibrary.cards.size}")
-                    LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+                    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("${progress.completed.size}", style = MaterialTheme.typography.displayMedium)
+                            Text("Clases completadas de ${OfflineLearningLibrary.cards.size}")
+                            LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+                            Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     Text("Clases con todas las preguntas acertadas sin ayuda: " + progress.lessonEvidence.count { (id,e) -> e.bestIndependent == OfflineLearningLibrary.open(id)?.questions?.size })
                     Text("Recompensas educativas desbloqueadas: ${progress.academicRewardIds.size}")
                     Text("Saldo disponible: ${progress.koins} Koins")
