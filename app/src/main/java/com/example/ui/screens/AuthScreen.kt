@@ -158,7 +158,7 @@ fun AuthScreen(
             }
 
             if (onGuest != null) {
-                Button(onClick = onGuest, enabled = !isLoading,
+                Button(onClick = { com.example.ui.components.KianiUiAudio.play(context, "confirm"); onGuest() }, enabled = !isLoading,
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
                     Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -169,6 +169,7 @@ fun AuthScreen(
             Button(
                 onClick = {
                     if (isLoading || checkingAutoSignIn || credentialManager == null) return@Button
+                    com.example.ui.components.KianiUiAudio.play(context, "confirm")
                     errorMessage = null
                     isLoading = true
                     onGoogleSignInClicked(
