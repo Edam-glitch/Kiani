@@ -54,7 +54,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Chair
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -712,7 +713,7 @@ private fun PetStageHeroCard(
                         .clickable { beginAction("bathe") }.testTag("mochi_tub"))
                 }
                 if (activeObject == "feed_free") {
-                    Text("Ñam! ✨", color = Color(0xFF824C24), style = MaterialTheme.typography.titleLarge,
+                    Text("¡Ñam!", color = Color(0xFF824C24), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.offset(x = sceneW*.38f, y = sceneH*.36f))
                 }
                 if (activeObject == "sleep") {
@@ -833,7 +834,7 @@ private fun PetStageHeroCard(
                         modifier = Modifier.testTag("pet_talk_ai_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
+                            imageVector = Icons.Rounded.RecordVoiceOver,
                             contentDescription = "Escuchar diálogo IA de tu mascota",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -1206,7 +1207,7 @@ private fun ShopItemArt(pet: VirtualPet, item: ShopItem, modifier: Modifier = Mo
         else Icon(when(item.category) {
             ShopCategory.COMIDA -> Icons.Rounded.Restaurant
             ShopCategory.DECORACION -> Icons.Rounded.Chair
-            else -> Icons.Rounded.AutoAwesome
+            else -> Icons.Rounded.Category
         }, contentDescription = item.name, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
     }
 }
