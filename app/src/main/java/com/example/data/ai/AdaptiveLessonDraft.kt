@@ -19,11 +19,13 @@ internal object AdaptiveLessonDraft {
         "comic" to "relato breve"
     )
 
-    fun prompt(lesson: OfflineLearningLibrary.Lesson, format: String): String {
+    fun prompt(lesson: OfflineLearningLibrary.Lesson, format: String): String = prompt(lesson.intro, format)
+
+    private fun prompt(curriculum: String, format: String): String {
         val strategy = strategies[format] ?: strategies.getValue("concept")
         // Fixed curriculum, no student identity, free text, previous conversation or answer keys.
         val instruction = "Adapta ($strategy) sin inventar hechos. 5 líneas: OBJETIVO:, EXPLICACION:, EJEMPLO:, ACTIVIDAD: reto sin respuesta, REPASO:. Base: "
-        return (instruction + lesson.intro).also { require(it.length <= 512) }
+        return (instruction + curriculum).also { require(it.length <= 512) }
     }
 
     fun parse(raw: String): Draft? {
@@ -47,10 +49,16 @@ internal object AdaptiveLessonDraft {
     }
 
     suspend fun generate(model: ExperimentalLocalTutor?, age: Int?, id: String, format: String): Draft? {
-        if (age == null || age < 18 || model?.shouldUseLocal() != true) return null
         val lesson = OfflineLearningLibrary.open(id) ?: return null
-        val question = prompt(lesson,format)
-        val result = model.answer(age.toLong(),lesson.card.title,emptyList(),question).single()
+        return generateFromCurriculum(model, age, lesson.card.title, lesson.intro, format)
+    }
+
+    /** The caller supplies an authored curriculum basis, independent of learner text or evaluation. */
+    suspend fun generateFromCurriculum(model: ExperimentalLocalTutor?, age: Int?, subject: String,
+                                       curriculum: String, format: String): Draft? {
+        if (age == null || age < 18 || model?.shouldUseLocal() != true) return null
+        val question = prompt(curriculum,format)
+        val result = model.answer(age.toLong(),subject,emptyList(),question).single()
         return parse(result)
     }
 }

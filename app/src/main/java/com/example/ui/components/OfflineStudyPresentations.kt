@@ -3,9 +3,9 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import com.example.ui.components.manga.StudioLibrary
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,7 +17,7 @@ internal object OfflineStudyPresentations {
         }
         if (id == "arguments-evidence") add(Triple("debate", "Debate guiado", "Contrasta argumentos y evidencias."))
         if (id == "ecosystem") add(Triple("visual", "Exploración visual", "Explora las relaciones de una cadena alimentaria."))
-        if (id == "matter-changes") add(Triple("comic", "Manga educativo", "Acompaña a Mochi en el ciclo del agua."))
+        if (StudioLibrary.forLesson(id) != null) add(Triple("comic", "Manga educativo", "Explora el tema en un capítulo ilustrado con decisiones."))
     }
 
     private fun obj(vararg fields: Pair<String, Any>): JSONObject =
@@ -77,24 +77,16 @@ internal object OfflineStudyPresentations {
 }
 
 @Composable
-internal fun OfflineStudyPresentation(lesson: OfflineLearningLibrary.Lesson, format: String) {
+internal fun OfflineStudyPresentation(lesson: OfflineLearningLibrary.Lesson, format: String, onOpenComic: () -> Unit) {
     val key = "local-study:${lesson.card.id}:$format"
     when (format) {
         "reading" -> ReadingStudy(remember(key) { OfflineStudyPresentations.reading(lesson) }, key)
         "debate" -> if (lesson.card.id == "arguments-evidence") DebateStudy(remember(key) { OfflineStudyPresentations.debate() }, key)
         "visual" -> if (lesson.card.id == "ecosystem") VisualStudy(remember(key) { OfflineStudyPresentations.visual() }, key)
-        "comic" -> if (lesson.card.id == "matter-changes") {
-            val panels = WaterJourneyComic.content.panels
-            var index by rememberSaveable(key) { mutableIntStateOf(0) }
-            val panel = panels[index.coerceIn(panels.indices)]
-            Text("El viaje de una gota · viñeta ${panel.number}/${panels.size}", style = MaterialTheme.typography.titleMedium)
-            MangaPanelCard(panel, imageFor = { null }, customArt = { WaterJourneyArt(it) })
-            NarrationControl(listOfNotNull(panel.narration).plus(panel.dialogues.map { it.text }).joinToString(". "), label = "Escuchar viñeta")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(enabled = index > 0, onClick = { index-- }) { Text("Anterior") }
-                OutlinedButton(enabled = index < panels.lastIndex, onClick = { index++ }) { Text("Siguiente") }
+        "comic" -> if (StudioLibrary.forLesson(lesson.card.id) != null) {
+            Button(onClick = onOpenComic, modifier = Modifier.fillMaxWidth().testTag("open_manga_studio_lesson")) {
+                Text("Leer capítulo en Manga Studio")
             }
-            Text("En el ciclo del agua, los cambios de estado conservan su identidad química. Compáralos con una reacción química.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

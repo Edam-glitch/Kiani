@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "id": "ecuaciones",
+  "title": "El secreto de la balanza",
+  "subject": "Matemáticas",
+  "topic": "Ecuaciones lineales",
+  "synopsis": "Una balanza oculta la combinación de un cajón. El reto es hallar el valor que mantiene ambos lados en equilibrio.",
+  "level": "Introducción · secundaria",
+  "objectives": [
+    "Aplicar la misma operación a los dos miembros.",
+    "Verificar la solución por sustitución."
+  ],
+  "strategies": [
+    "Aprendizaje basado en problemas",
+    "Recuperación activa",
+    "Metacognición"
+  ],
+  "characters": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "description": "Estudiante curiosa, de cabello negro corto, gancho en forma de luna y buzo turquesa."
+    },
+    {
+      "id": "simon",
+      "name": "Simón",
+      "description": "Compañero observador, con gafas redondas y chaqueta terracota."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "taller",
+      "name": "Taller de ciencias",
+      "description": "Cajas idénticas, pesas y un cajón con cerradura."
+    },
+    {
+      "id": "feria",
+      "name": "Feria escolar",
+      "description": "Luces de colores y una maqueta que espera su llave."
+    }
+  ],
+  "pages": 2,
+  "start": "inicio",
+  "panels": [
+    {
+      "id": "inicio",
+      "page": 1,
+      "scenario": "taller",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna y Simón observan una balanza con cajas iguales y pesas de metal.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "El profesor dejó una pista: dos cajas iguales y tres pesas equilibran once pesas."
+        },
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Si una caja vale x, podemos escribir 2x + 3 = 11."
+        }
+      ],
+      "next": "borrador",
+      "choices": [],
+      "activity": null
+    },
+    {
+      "id": "borrador",
+      "page": 1,
+      "scenario": "taller",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Las manos de los dos personajes acercan pesas iguales a los platillos.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Cada cambio debe conservar la igualdad."
+        },
+        {
+          "speaker": "simon",
+          "kind": "THOUGHT",
+          "text": "Puedo mover las pesas o ensayar un valor y comprobarlo."
+        }
+      ],
+      "next": null,
+      "choices": [
+        {
+          "id": "ruta-1",
+          "label": "Equilibrar los platillos paso a paso",
+          "target": "consulta"
+        },
+        {
+          "id": "ruta-2",
+          "label": "Ensayar una clave y comprobarla",
+          "target": "reparacion"
+        }
+      ],
+      "activity": null
+    },
+    {
+      "id": "consulta",
+      "page": 2,
+      "scenario": "taller",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna comprueba el valor de una caja, junto a un cajón que comienza a abrirse.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Retiro tres de cada lado. Queda 2x = 8. Si divido ambos lados entre dos, x = 4."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-balanza",
+        "prompt": "¿Qué cambio conserva la igualdad 2x + 3 = 11?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Restar tres solamente del lado izquierdo"
+          },
+          {
+            "id": "b",
+            "text": "Restar tres en ambos lados"
+          },
+          {
+            "id": "c",
+            "text": "Dividir solamente la caja de la izquierda"
+          }
+        ],
+        "correct": "b",
+        "feedback": "Restar tres en ambos miembros conserva la igualdad y deja 2x = 8.",
+        "hint": "La balanza debe recibir el mismo cambio en ambos lados."
+      }
+    },
+    {
+      "id": "reparacion",
+      "page": 2,
+      "scenario": "taller",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Simón acerca la mano al cajón mientras Luna verifica el resultado con la balanza.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Probé con 5: 2 × 5 + 3 da 13. Con 4 obtengo 11, así que 4 es la clave."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-prueba",
+        "prompt": "¿Cómo compruebas que x = 4 resuelve la ecuación?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Sustituir x por 4 y verificar 2 × 4 + 3 = 11"
+          },
+          {
+            "id": "b",
+            "text": "Comparar 4 y 11 sin operar"
+          },
+          {
+            "id": "c",
+            "text": "Restar 4 solo al resultado"
+          }
+        ],
+        "correct": "a",
+        "feedback": "La sustitución comprueba que ambos miembros toman el mismo valor.",
+        "hint": "Reemplaza la letra por el valor encontrado."
+      }
+    },
+    {
+      "id": "cierre",
+      "page": 2,
+      "scenario": "feria",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Los amigos usan la llave del taller para encender una maqueta en la feria.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "La llave libera el interruptor. La maqueta enciende todas sus luces."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Nuestra pista fue mantener la igualdad, incluso cuando cambiamos su forma."
+        }
+      ],
+      "next": null,
+      "choices": [],
+      "activity": null
+    }
+  ],
+  "assessment": [
+    {
+      "id": "e-lineal",
+      "prompt": "Si 3x + 2 = 14, ¿cuánto vale x?",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "4"
+        },
+        {
+          "id": "c",
+          "text": "12"
+        }
+      ],
+      "correct": "b",
+      "feedback": "Resta dos a ambos lados y divide los 12 restantes entre tres.",
+      "hint": "Primero quita la cantidad que se suma a 3x."
+    },
+    {
+      "id": "e-verifica",
+      "prompt": "¿Qué número hace verdadera 5 + x = 9?",
+      "options": [
+        {
+          "id": "a",
+          "text": "14"
+        },
+        {
+          "id": "b",
+          "text": "5"
+        },
+        {
+          "id": "c",
+          "text": "4"
+        }
+      ],
+      "correct": "c",
+      "feedback": "Con x = 4, el lado izquierdo vale 9, igual que el derecho.",
+      "hint": "Prueba cuánto falta para pasar de 5 a 9."
+    }
+  ]
+}

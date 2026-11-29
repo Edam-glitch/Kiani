@@ -19,6 +19,10 @@ import com.example.BuildConfig
 import com.example.data.ai.AdaptiveLessonDraft
 import com.example.data.ai.LocalLessonFormatPolicy
 import com.example.data.ai.createExperimentalLocalTutor
+import com.example.data.preferences.LocalLessonEvidence
+import com.example.ui.components.manga.MangaStudioReader
+import com.example.ui.components.manga.StudioLearningContext
+import com.example.ui.components.manga.StudioLibrary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,13 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null, studioProfile: String? = null, studioEvidence: LocalLessonEvidence? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     val supportsSimulation = id in OfflineSimulationRules.supported
     val presentations = remember(id) { OfflineStudyPresentations.available(id) }
     val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
     val recommendedFormat = LocalLessonFormatPolicy.choose(formats,preferredApproach,secondaryApproach,suggestedFormat)
     var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
+    var studioOpen by rememberSaveable(id) { mutableStateOf(false) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
@@ -48,6 +53,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var resultError by rememberSaveable(id) { mutableStateOf(false) }
     val questionIndices = if (reviewing) lesson.questions.indices.filter { retryMask and (1 shl it) != 0 } else lesson.questions.indices.toList()
     val total = questionIndices.size
+    val studioId = StudioLibrary.forLesson(id)
+    if (studioOpen && studioId != null) {
+        MangaStudioReader(studioId, studioProfile,
+            StudioLearningContext(id, preferredApproach, secondaryApproach, suggestedFormat, studioEvidence, experimentalAge),
+            onExit = { studioOpen = false }, modifier = modifier)
+        return
+    }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -80,13 +92,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
-                    if (BuildConfig.DEBUG && (experimentalAge ?: 0) >= 18 && lessonFormat != "recall") {
+                    if (BuildConfig.DEBUG && (experimentalAge ?: 0) >= 18 && lessonFormat !in setOf("recall", "comic")) {
                         key(id,lessonFormat,experimentalAge) {
                             AdaptiveDraftPanel(id,lessonFormat,requireNotNull(experimentalAge))
                         }
                     }
                     if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
-                    if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat)
+                    if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat) { studioOpen = true }
                     val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
                     val order = when (lessonFormat) {
                         "recall", "reading" -> emptyList()

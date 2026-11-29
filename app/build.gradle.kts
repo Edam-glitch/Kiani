@@ -146,6 +146,8 @@ dependencies {
   implementation("com.airbnb.android:lottie-compose:6.6.7")
   // BSD-2-Clause offline Markdown parser for native learning content.
   implementation("org.commonmark:commonmark:0.24.0")
+  // Ink narrative runtime. See the bundled Blade Ink source and Maven notices.
+  implementation("com.bladecoder.ink:blade-ink:1.3.3")
   implementation("androidx.ink:ink-authoring-compose:1.0.0")
   implementation("androidx.ink:ink-brush:1.0.0")
   implementation("androidx.ink:ink-rendering:1.0.0")
