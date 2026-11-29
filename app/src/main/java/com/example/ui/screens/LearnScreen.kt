@@ -175,9 +175,8 @@ fun LearnScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Button(
+                        com.example.ui.components.KianiActionButton(
                             onClick = { onStartLesson(targetTopic, 0, EvaluationType.SEMANAL) },
-                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("start_weekly_eval_button")
                         ) {
                             Text("Iniciar")
@@ -215,9 +214,8 @@ fun LearnScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Button(
+                        com.example.ui.components.KianiActionButton(
                             onClick = onGoHomeToAddTopics,
-                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("learn_empty_go_home_button")
                         ) {
                             Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
@@ -407,9 +405,8 @@ private fun TopicPathCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Repaso IA")
                 }
-                Button(
+                com.example.ui.components.KianiActionButton(
                     onClick = { onStartMinigame(topic) },
-                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.testTag("topic_minigame_button_${topic.id}")
                 ) {
                     Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(16.dp))
