@@ -9,8 +9,15 @@ internal object ArcadeMissionPlan {
 
     fun create(routeId: String, progress: KnowledgeProgress, day: Long = KnowledgeProgress.today()): List<Item> {
         val route = KnowledgePractice.routes.firstOrNull { it.id == routeId } ?: return emptyList()
-        // Prioritize due or incorrect concepts but include the whole route.
-        val ordered = route.steps.distinct().sortedBy { if (progress.needsReview(it, day)) 0 else 1 }
+        // Review due or incorrect concepts first, then new concepts, then completed ones not yet due.
+        // Stable sorting preserves the original route order within each priority.
+        val ordered = route.steps.distinct().sortedBy { id ->
+            when {
+                progress.needsReview(id, day) -> 0
+                id !in progress.concepts -> 1
+                else -> 2
+            }
+        }
         return ordered.mapNotNull { id -> progress.challenge(id)?.let { Item(id, it.variant) } }
     }
 
