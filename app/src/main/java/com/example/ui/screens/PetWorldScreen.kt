@@ -188,10 +188,15 @@ internal fun SharedMochiWorld(
     localLedger: Boolean = guestStorage,
     onRename: ((String) -> Unit)? = null,
     availableShopIds: Set<String>? = null,
+    extraShopItems: List<ShopItem> = emptyList(),
     extraRoomContent: @Composable () -> Unit = {},
     extraWardrobeContent: @Composable () -> Unit = {},
     storageError: String? = null
 ) {
+    val visibleCatalog = remember(availableShopIds, extraShopItems) {
+        (ShopCatalog.items + extraShopItems).distinctBy { it.catalogId }
+            .filter { availableShopIds == null || it.catalogId in availableShopIds }
+    }
     BackHandler { onBack() }
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
@@ -353,7 +358,7 @@ internal fun SharedMochiWorld(
                         selectedCategory = selectedShopFilter,
                         onSelectCategory = { selectedShopFilter = it },
                         onBuy = onBuyItem,
-                        availableShopIds = availableShopIds,
+                        catalog = visibleCatalog,
                         localHistory = localLedger
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -370,7 +375,7 @@ internal fun SharedMochiWorld(
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (onRename != null) OutlinedButton(onClick = { draftName = pet.name; renameOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Cambiar nombre") }
-                        HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem)
+                        HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem, catalog = visibleCatalog)
                         MochiWardrobeGallery(pet = pet)
                         com.example.ui.components.MochiGoalEmote(pet,profileId,guestStorage,
                             starDanceUnlocked = inventory.any { it.catalogId == "ventaja_animacion_mascota" && it.quantity > 0L })
@@ -1038,7 +1043,7 @@ private fun TiendaRoomSection(
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
     onBuy: (ShopItem) -> Unit,
-    availableShopIds: Set<String>? = null,
+    catalog: List<ShopItem>,
     localHistory: Boolean = false
 ) {
     var search by rememberSaveable(pet.userId) { mutableStateOf("") }
@@ -1049,7 +1054,6 @@ private fun TiendaRoomSection(
     var detailId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     var page by rememberSaveable(pet.userId) { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
-    val catalog = ShopCatalog.items.filter { availableShopIds == null || it.catalogId in availableShopIds }
     val detail = catalog.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
         val owned = !detail.consumable && inventory.any { it.catalogId == detail.catalogId && it.quantity > 0L }
@@ -1251,13 +1255,18 @@ private fun SalaJuegosRoomSection(
 private fun HabitacionRoomSection(
     pet: VirtualPet,
     inventory: List<InventoryItem>,
-    onEquip: (InventoryItem) -> Unit
+    onEquip: (InventoryItem) -> Unit,
+    catalog: List<ShopItem>
 ) {
     val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
     var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
     var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var wardrobePage by rememberSaveable(pet.userId, category) { mutableStateOf(0) }
+    val categoryItems = catalog.filter { it.category == category && !it.consumable }
+    val pageCount = ((categoryItems.size - 1).coerceAtLeast(0) / 6) + 1
+    val visiblePage = wardrobePage.coerceIn(0, pageCount - 1)
     val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
-    val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
+    val preview = catalog.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
     val previewPet = when (preview?.category) {
         ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
         ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
@@ -1285,7 +1294,7 @@ private fun HabitacionRoomSection(
                 }
             }
             if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)
-            ShopCatalog.items.filter { it.category == category && !it.consumable }.forEach { item ->
+            categoryItems.drop(visiblePage * 6).take(6).forEach { item ->
                 val isOwned = owned.any { it.catalogId == item.catalogId }
                 Surface(onClick = { previewId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1296,6 +1305,11 @@ private fun HabitacionRoomSection(
                         Text("Probar")
                     }
                 }
+            }
+            if (pageCount > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = visiblePage > 0, onClick = { wardrobePage = visiblePage - 1 }) { Text("Anterior") }
+                Text("${visiblePage + 1}/$pageCount")
+                TextButton(enabled = visiblePage + 1 < pageCount, onClick = { wardrobePage = visiblePage + 1 }) { Text("Siguiente") }
             }
             if (preview != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
