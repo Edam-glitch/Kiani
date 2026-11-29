@@ -12,7 +12,7 @@ class UnifiedLocalShopTest {
     @Test fun catalogUsesSingleIdsAndKeepsHistoricalAliases() {
         val items = LocalMochiActions.catalog
         assertEquals(items.size, items.map { it.catalogId }.toSet().size)
-        assertEquals(127, items.size)
+        assertEquals(152, items.size)
         assertNull(LocalMochiActions.byId("v2_accesorio_02"))
         assertNull(LocalMochiActions.byId("v2_accesorio_15"))
         assertNotNull(LocalMochiActions.byId("accesorio_gafas_estudio"))
@@ -33,6 +33,30 @@ class UnifiedLocalShopTest {
         assertEquals(skin, bought.equippedColor)
         assertEquals(bought, LocalMochiActions.buy(bought, skin))
         assertNull(LocalMochiActions.byId("v2_skin_15"))
+    }
+
+    @Test fun hairIsAnIndependentPersistedSlotAndChargesOnlyOnce() {
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { p, id -> p.complete(id) }
+        val accessory = LocalMochiActions.buy(initial, "v2_accesorio_03")
+        val dressed = LocalMochiActions.buy(accessory, "v2_cabello_02")
+        assertEquals(accessory.koins - 15, dressed.koins)
+        assertEquals(accessory.equippedAccessory, dressed.equippedAccessory)
+        assertEquals("v2_cabello_02", dressed.equippedHair)
+        assertEquals(dressed, LocalMochiActions.buy(dressed, "v2_cabello_02"))
+        val basic = LocalMochiActions.equip(dressed, GuestCosmetics.FREE_HAIR)
+        assertEquals(dressed.koins, basic.koins)
+        assertEquals(GuestCosmetics.FREE_HAIR, basic.equippedHair)
+        assertFalse(GuestCosmetics.FREE_HAIR in basic.sharedCosmeticCosts)
+        assertEquals(basic, LocalMochiActions.equip(basic, "v2_cabello_25"))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalProgressStore(context, LocalProfileScope.Google("test-hair-slot"))
+        store.reset().getOrThrow()
+        try {
+            store.save(dressed).getOrThrow()
+            assertEquals(dressed, store.load().getOrThrow())
+            assertTrue(store.save(dressed.copy(equippedHair = "v2_cabello_25")).isFailure)
+            assertEquals(dressed, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
     }
 
     @Test fun streakRewardsNeverDebitCoinsOrDisappearAfterAnAbsence() {
