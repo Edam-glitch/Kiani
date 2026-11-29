@@ -1,0 +1,294 @@
+--- a/src/main/cpp/kiani_llama_jni.cpp
++++ b/src/main/cpp/kiani_llama_jni.cpp
+@@ -13 +12,0 @@
+-#include <type_traits>
+@@ -38,21 +36,0 @@
+-#if KIANI_HAS_LLAMA_CPP
+-// C++17 SFINAE adapter so KV cache clearing compiles cleanly against both
+-// llama.cpp b4855 (llama_kv_self_clear) and newer llama.cpp releases (llama_memory_clear).
+-template <typename Ctx, typename = void>
+-struct HasLlamaGetMemory : std::false_type {};
+-
+-template <typename Ctx>
+-struct HasLlamaGetMemory<Ctx, std::void_t<decltype(llama_get_memory(std::declval<Ctx *>()))>>
+-    : std::true_type {};
+-
+-template <typename Ctx>
+-void clear_kv_cache_compat(Ctx *ctx) {
+-    if (ctx == nullptr) return;
+-    if constexpr (HasLlamaGetMemory<Ctx>::value) {
+-        llama_memory_clear(llama_get_memory(ctx), true);
+-    } else {
+-        llama_kv_self_clear(ctx);
+-    }
+-}
+-#endif
+-
+@@ -216,0 +195,34 @@
++}
++
++// Follow llama.cpp's common sampler: apply the grammar to the chosen token first
++// and filter the full vocabulary only when the unconstrained choice is invalid.
++llama_token sample_with_grammar(
++        llama_sampler *sampler, llama_sampler *grammar, llama_context *ctx,
++        std::vector<llama_token_data> &candidates) {
++    const float *logits = llama_get_logits_ith(ctx, -1);
++    if (!logits) return -1;
++
++    const auto reset_candidates = [&]() {
++        for (size_t i = 0; i < candidates.size(); ++i) {
++            candidates[i] = {static_cast<llama_token>(i), logits[i], 0.0f};
++        }
++        return llama_token_data_array{candidates.data(), candidates.size(), -1, false};
++    };
++
++    auto distribution = reset_candidates();
++    llama_sampler_apply(sampler, &distribution);
++    if (distribution.selected < 0) return -1;
++    llama_token_data candidate = distribution.data[distribution.selected];
++    llama_token_data_array single{&candidate, 1, -1, false};
++    llama_sampler_apply(grammar, &single);
++    if (!std::isfinite(candidate.logit)) {
++        distribution = reset_candidates();
++        llama_sampler_apply(grammar, &distribution);
++        llama_sampler_apply(sampler, &distribution);
++        if (distribution.selected < 0) return -1;
++        candidate = distribution.data[distribution.selected];
++        if (!std::isfinite(candidate.logit)) return -1;
++    }
++    llama_sampler_accept(grammar, candidate.id);
++    llama_sampler_accept(sampler, candidate.id);
++    return candidate.id;
+@@ -365,0 +378,2 @@
++        // b4855 requires flash attention for quantized V. Keep the portable CPU V cache
++        // at its default F16 precision and still save memory on the K cache.
+@@ -367 +380,0 @@
+-        cparams.type_v = GGML_TYPE_Q8_0;
+@@ -420 +433 @@
+-        clear_kv_cache_compat(session->ctx);
++        llama_kv_cache_clear(session->ctx);
+@@ -448,0 +462 @@
++        jstring grammar,
+@@ -500 +514 @@
+-    clear_kv_cache_compat(session->ctx);
++    llama_kv_cache_clear(session->ctx);
+@@ -555,0 +570,16 @@
++    std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> constraint(nullptr, llama_sampler_free);
++    std::vector<llama_token_data> candidates;
++    if (grammar != nullptr) {
++        const char *rules = env->GetStringUTFChars(grammar, nullptr);
++        if (rules) constraint.reset(llama_sampler_init_grammar(vocab, rules, "root"));
++        if (rules) env->ReleaseStringUTFChars(grammar, rules);
++        if (!constraint) {
++            llama_sampler_free(smpl);
++            jstring err = env->NewStringUTF("Invalid generation grammar");
++            env->CallVoidMethod(callback, onErrorMid, -6, err);
++            env->DeleteLocalRef(err);
++            env->DeleteLocalRef(cbClass);
++            return;
++        }
++        candidates.resize(llama_vocab_n_tokens(vocab));
++    }
+@@ -567,0 +598 @@
++    bool decode_failed = false;
+@@ -577 +608,7 @@
+-        llama_token new_token = llama_sampler_sample(smpl, session->ctx, -1);
++        llama_token new_token = constraint
++            ? sample_with_grammar(smpl, constraint.get(), session->ctx, candidates)
++            : llama_sampler_sample(smpl, session->ctx, -1);
++        if (new_token < 0) {
++            decode_failed = true;
++            break;
++        }
+@@ -617,0 +655 @@
++            decode_failed = true;
+@@ -623,6 +660,0 @@
+-    }
+-
+-    if (!pending_utf8.empty() && !session->disposed.load()) {
+-        jstring jpiece = env->NewStringUTF(pending_utf8.c_str());
+-        env->CallVoidMethod(callback, onTokenMid, jpiece);
+-        env->DeleteLocalRef(jpiece);
+@@ -636 +668,7 @@
+-    env->CallVoidMethod(callback, onCompletedMid, generated_tokens, prefill_ms, decode_ms);
++    if (decode_failed || session->cancel_requested.load() || session->disposed.load()) {
++        jstring err = env->NewStringUTF(decode_failed ? "llama_decode failed during generation" : "Generation cancelled");
++        env->CallVoidMethod(callback, onErrorMid, decode_failed ? -7 : -8, err);
++        env->DeleteLocalRef(err);
++    } else {
++        env->CallVoidMethod(callback, onCompletedMid, generated_tokens, prefill_ms, decode_ms);
++    }
+@@ -648 +686 @@
+-    (void)temperature; (void)topP; (void)topK; (void)minP; (void)repeatPenalty; (void)stopSequences;
++    (void)temperature; (void)topP; (void)topK; (void)minP; (void)repeatPenalty; (void)stopSequences; (void)grammar;
+@@ -671 +709 @@
+-    clear_kv_cache_compat(session->ctx);
++    llama_kv_cache_clear(session->ctx);
+--- a/src/main/cpp/kiani_llama_jni.h
++++ b/src/main/cpp/kiani_llama_jni.h
+@@ -78,0 +79 @@
++        jstring grammar,
+--- a/src/main/kotlin/com/kiani/ai/api/KianiAiEngine.kt
++++ b/src/main/kotlin/com/kiani/ai/api/KianiAiEngine.kt
+@@ -40,0 +41 @@
++import kotlinx.coroutines.channels.ProducerScope
+@@ -45,0 +47,2 @@
++import kotlinx.coroutines.job
++import kotlinx.coroutines.launch
+@@ -61 +64,2 @@
+-    val customModelCatalog: List<ModelSpec> = ModelCatalog.ALL_MODELS
++    val customModelCatalog: List<ModelSpec> = ModelCatalog.ALL_MODELS,
++    val requireNativeGeneration: Boolean = false
+@@ -223,0 +228,13 @@
++        val generationContext = AtomicLong(0L)
++        val generation = launch { produceResponse(request, generationContext) }
++        awaitClose {
++            generation.cancel()
++            val handle = generationContext.get()
++            if (handle > 0L) backend.requestCancel(handle)
++        }
++    }.flowOn(Dispatchers.IO)
++
++    private suspend fun ProducerScope<GenerationEvent>.produceResponse(
++        request: PedagogicalRequest,
++        generationContext: AtomicLong
++    ) {
+@@ -229 +246 @@
+-                return@callbackFlow
++                return
+@@ -264,0 +282,5 @@
++                    if (config.requireNativeGeneration && route.target != RouteTarget.LOCAL_ON_DEVICE) {
++                        trySend(GenerationEvent.Error("No hay un contexto nativo disponible para generar."))
++                        close()
++                        return@withPermit
++                    }
+@@ -352,0 +375 @@
++                            val isLessonDraft = safeRequest.mode == PedagogicalMode.STRUCTURED_LESSON_DRAFT
+@@ -361,3 +384,8 @@
+-                                maxTokens = selection.maxOutputTokens,
+-                                temperature = if (safeRequest.mode == PedagogicalMode.EVALUATION_GENERATOR) 0.2f else 0.45f,
+-                                stopSequences = currentChatModel?.stopSequences ?: listOf("<|im_end|>", "<|endoftext|>")
++                                maxTokens = if (isLessonDraft) minOf(224, selection.maxOutputTokens) else selection.maxOutputTokens,
++                                temperature = when (safeRequest.mode) {
++                                    PedagogicalMode.STRUCTURED_LESSON_DRAFT -> 0f
++                                    PedagogicalMode.EVALUATION_GENERATOR -> 0.2f
++                                    else -> 0.45f
++                                },
++                                stopSequences = currentChatModel?.stopSequences ?: listOf("<|im_end|>", "<|endoftext|>"),
++                                grammar = SpanishPromptBuilder.LESSON_GRAMMAR.takeIf { isLessonDraft }
+@@ -373,0 +402,3 @@
++                            val job = kotlin.coroutines.coroutineContext.job
++                            generationContext.set(ctxHandle)
++                            if (!job.isActive) return@withPermit
+@@ -381,0 +413,4 @@
++                                        if (!job.isActive) {
++                                            backend.requestCancel(ctxHandle)
++                                            return
++                                        }
+@@ -394 +429 @@
+-                                                trySend(GenerationEvent.Token(step.safeChunk))
++                                                if (!config.requireNativeGeneration) trySend(GenerationEvent.Token(step.safeChunk))
+@@ -431,0 +467,5 @@
++                                        if (abortedByLoop.get() || generatedTokens <= 0) {
++                                            trySend(GenerationEvent.Error("La inferencia local se detuvo antes de completar la respuesta."))
++                                            close()
++                                            return
++                                        }
+@@ -440 +480 @@
+-                                                trySend(GenerationEvent.Token(tail.safeChunk))
++                                                if (!config.requireNativeGeneration) trySend(GenerationEvent.Token(tail.safeChunk))
+@@ -457 +497,2 @@
+-                                                wasSanitizedOrRepaired = validation.wasRepaired || abortedByLoop.get()
++                                                wasSanitizedOrRepaired = validation.wasRepaired,
++                                                nativeInference = true
+@@ -463,0 +505,4 @@
++                                        if (abortedBySafety.get() || !job.isActive) {
++                                            close()
++                                            return
++                                        }
+@@ -473,0 +519 @@
++                            generationContext.set(0L)
+@@ -480,4 +526 @@
+-        awaitClose {
+-            cancelActiveGeneration()
+-        }
+-    }.flowOn(Dispatchers.IO)
++    }
+--- a/src/main/kotlin/com/kiani/ai/engine/LlamaNativeBridge.kt
++++ b/src/main/kotlin/com/kiani/ai/engine/LlamaNativeBridge.kt
+@@ -18 +18,2 @@
+-    val stopSequences: List<String> = listOf("<|im_end|>", "<|endoftext|>")
++    val stopSequences: List<String> = listOf("<|im_end|>", "<|endoftext|>"),
++    val grammar: String? = null
+@@ -153,0 +155 @@
++            grammar = params.grammar,
+@@ -192,0 +195 @@
++        grammar: String?,
+--- a/src/main/kotlin/com/kiani/ai/pedagogy/PedagogicalModels.kt
++++ b/src/main/kotlin/com/kiani/ai/pedagogy/PedagogicalModels.kt
+@@ -10,0 +11 @@
++    STRUCTURED_LESSON_DRAFT,
+@@ -39 +40,2 @@
+-        val wasSanitizedOrRepaired: Boolean = false
++        val wasSanitizedOrRepaired: Boolean = false,
++        val nativeInference: Boolean = false
+--- a/src/main/kotlin/com/kiani/ai/pedagogy/SpanishPromptBuilder.kt
++++ b/src/main/kotlin/com/kiani/ai/pedagogy/SpanishPromptBuilder.kt
+@@ -7,0 +8,15 @@
++    companion object {
++        internal const val LESSON_SYSTEM = "Escribe una clase breve en español con objetivo, explicación, ejemplo, actividad y repaso. " +
++            "Usa el material y el ejemplo de referencia. Plantea un reto distinto sin dar la solución. " +
++            "Una frase completa por sección."
++
++        internal val LESSON_GRAMMAR = """
++            root ::= "OBJETIVO: " short "\nEXPLICACION: " explanation "\nEJEMPLO: " example "\nACTIVIDAD: " short "\nREPASO: " short "\n"?
++            short ::= first char{10,115} end
++            explanation ::= first char{18,180} end
++            example ::= first char{13,150} end
++            first ::= [^ \t\r\n]
++            char ::= [^\t\r\n]
++            end ::= [.!?]
++        """.trimIndent()
++    }
+@@ -83,0 +99 @@
++            PedagogicalMode.STRUCTURED_LESSON_DRAFT -> return LESSON_SYSTEM
+--- a/src/test/cpp/mock_llama/llama.h
++++ b/src/test/cpp/mock_llama/llama.h
+@@ -17,0 +18,11 @@
++struct llama_token_data {
++    llama_token id;
++    float logit;
++    float p;
++};
++struct llama_token_data_array {
++    struct llama_token_data *data;
++    size_t size;
++    int64_t selected;
++    bool sorted;
++};
+@@ -77 +88 @@
+-void llama_kv_self_clear(struct llama_context *ctx);
++void llama_kv_cache_clear(struct llama_context *ctx);
+@@ -94,0 +106,5 @@
++struct llama_sampler *llama_sampler_init_grammar(const struct llama_vocab *vocab, const char *grammar, const char *root);
++int32_t llama_vocab_n_tokens(const struct llama_vocab *vocab);
++float *llama_get_logits_ith(struct llama_context *ctx, int32_t i);
++void llama_sampler_apply(struct llama_sampler *sampler, struct llama_token_data_array *data);
++void llama_sampler_accept(struct llama_sampler *sampler, llama_token token);
+--- a/src/test/cpp/test_jni_concurrency.cpp
++++ b/src/test/cpp/test_jni_concurrency.cpp
+@@ -94 +94 @@
+-void llama_kv_self_clear(llama_context *ctx) { if (ctx) ctx->step = 0; }
++void llama_kv_cache_clear(llama_context *ctx) { if (ctx) ctx->step = 0; }
+@@ -118,0 +119,5 @@
++llama_sampler *llama_sampler_init_grammar(const llama_vocab *, const char *, const char *) { return new llama_sampler(); }
++int32_t llama_vocab_n_tokens(const llama_vocab *) { return 0; }
++float *llama_get_logits_ith(llama_context *, int32_t) { return nullptr; }
++void llama_sampler_apply(llama_sampler *, llama_token_data_array *) {}
++void llama_sampler_accept(llama_sampler *, llama_token) {}
+@@ -255 +260 @@
+-        6, 0.0f, 0.9f, 40, 0.05f, 1.1f, nullptr, &cb
++        6, 0.0f, 0.9f, 40, 0.05f, 1.1f, nullptr, nullptr, &cb
+@@ -268 +273 @@
+-            200, 0.4f, 0.9f, 40, 0.05f, 1.1f, nullptr, &race_cb
++            200, 0.4f, 0.9f, 40, 0.05f, 1.1f, nullptr, nullptr, &race_cb

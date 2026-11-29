@@ -12,6 +12,9 @@ internal object LocalGenerationBoundary {
         PrivacySanitizer.redactPersonalData(text).take(limit).trim()
 
     fun question(text: String): String = clean(text,512).also { require(it.isNotBlank()) }
+    fun lessonSource(text: String): String = PrivacySanitizer.redactPersonalData(text).trim().also {
+        require(it.length in 1..AdaptiveLessonDraft.MAX_PROMPT_CHARS)
+    }
     fun subject(text: String?): String? = text?.let { clean(it,115).takeIf(String::isNotBlank) }
 
     /** Keep complete recent question/answer pairs, in order; never import system messages. */

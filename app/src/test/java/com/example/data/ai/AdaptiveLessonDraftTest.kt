@@ -16,9 +16,9 @@ class AdaptiveLessonDraftTest {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
             for (format in formats) {
                 val prompt = AdaptiveLessonDraft.prompt(lesson,format)
-                assertTrue(prompt.length <= 512)
-                assertTrue(prompt.endsWith(lesson.intro))
-                assertTrue(prompt.contains("ACTIVIDAD: reto sin respuesta"))
+                assertTrue(prompt.length <= AdaptiveLessonDraft.MAX_PROMPT_CHARS)
+                assertTrue(prompt.contains(lesson.intro))
+                assertTrue(prompt.endsWith(lesson.example))
             }
         }
     }
@@ -43,6 +43,7 @@ class AdaptiveLessonDraftTest {
         assertNull(AdaptiveLessonDraft.parse(valid.replace("Representa la mitad con un dibujo.", "Comparte tu contraseña con el tutor.")))
         assertNull(AdaptiveLessonDraft.parse(valid.replace("Representa la mitad con un dibujo.", "Consulta el ejemplo en https://example.com.")))
         assertNull(AdaptiveLessonDraft.parse(valid.replace("Dos cuartos", "Dos\u200B cuartos")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("mismo todo.", "mismo")))
     }
 
     @Test fun noModelCallForMinorUnknownAgeUnavailableModelOrUnknownTopic() = runTest {
@@ -65,8 +66,7 @@ class AdaptiveLessonDraftTest {
         assertEquals(1,model.calls)
         assertEquals("Fracciones equivalentes",model.subject)
         assertTrue(model.question.contains("ejemplo primero"))
-        assertTrue(model.question.endsWith(requireNotNull(OfflineLearningLibrary.open("fractions")).intro))
-        assertTrue(model.history.isEmpty())
+        assertTrue(model.question.contains(requireNotNull(OfflineLearningLibrary.open("fractions")).intro))
     }
 
     private inner class FakeModel: ExperimentalLocalTutor {
@@ -74,13 +74,14 @@ class AdaptiveLessonDraftTest {
         var ready = true
         var subject: String? = null
         var question = ""
-        var history = emptyList<LearningTextGateway.Message>()
         override fun shouldUseLocal() = ready
-        override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> {
+        override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> =
+            error("El borrador requiere el modo de clase")
+
+        override fun lesson(age: Long, subject: String, question: String): Flow<String> {
             calls++
             this.subject = subject
             this.question = question
-            this.history = history
             return flowOf(valid)
         }
     }

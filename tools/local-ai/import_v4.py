@@ -3,6 +3,7 @@
 import hashlib
 import pathlib
 import stat
+import subprocess
 import sys
 import zipfile
 
@@ -56,7 +57,13 @@ def main():
             source = source.replace(old, new)
         target.write_text(source, encoding="utf-8")
     with (destination / "THIRD_PARTY_NOTICES.txt").open("a", encoding="utf-8") as notice:
-        notice.write("\\nSmolLM2 360M Q4_K_M conversion: bartowski/SmolLM2-360M-Instruct-GGUF (Apache-2.0); original HuggingFaceTB/SmolLM2-360M-Instruct. https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF\\n")
+        notice.write("\nSmolLM2 360M Q4_K_M conversion: bartowski/SmolLM2-360M-Instruct-GGUF (Apache-2.0); original HuggingFaceTB/SmolLM2-360M-Instruct. https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF\n")
+    # Keep the reviewed archive immutable and apply versioned Android integration fixes.
+    patch = pathlib.Path(__file__).resolve().with_name("v4-android-inference.patch")
+    subprocess.run(
+        ["git", "apply", "--unidiff-zero", "--directory=kiani-local-ai", str(patch)],
+        cwd=root, check=True,
+    )
     for script in ("setup_llama_cpp.sh", "fetch_hf_manifest.py"):
         p = destination / "scripts" / script
         p.chmod(0o755)

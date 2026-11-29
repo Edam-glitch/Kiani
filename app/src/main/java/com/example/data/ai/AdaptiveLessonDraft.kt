@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.single
 
 /** Experimental enrichment of a known curriculum lesson, never an assessment or a reward source. */
 internal object AdaptiveLessonDraft {
+    const val MAX_PROMPT_CHARS = 640
     data class Draft(val objective: String, val explanation: String, val example: String, val activity: String, val review: String)
 
     private val strategies = mapOf(
@@ -22,8 +23,11 @@ internal object AdaptiveLessonDraft {
     fun prompt(lesson: OfflineLearningLibrary.Lesson, format: String): String {
         val strategy = strategies[format] ?: strategies.getValue("concept")
         // Fixed curriculum, no student identity, free text, previous conversation or answer keys.
-        val instruction = "Adapta ($strategy) sin inventar hechos. 5 líneas: OBJETIVO:, EXPLICACION:, EJEMPLO:, ACTIVIDAD: reto sin respuesta, REPASO:. Base: "
-        return (instruction + lesson.intro).also { require(it.length <= 512) }
+        return buildString {
+            append(lesson.card.title).append(". Formato: ").append(strategy).append(".\n")
+            append("Material: ").append(lesson.intro).append('\n')
+            append("Ejemplo de referencia: ").append(lesson.example)
+        }.also { require(it.length <= MAX_PROMPT_CHARS) }
     }
 
     fun parse(raw: String): Draft? {
@@ -38,6 +42,7 @@ internal object AdaptiveLessonDraft {
                 .matchEntire(line.trim()) ?: return null
             val value = match.groupValues[1].trim()
             if (value.length !in limits[index] || value.any { it.isISOControl() }) return null
+            if (value.last() !in ".?!" || value.endsWith("...") || value.none(Char::isLetter)) return null
             if (Regex("""(?:OBJETIVO|EXPLICACI[ÓO]N|EJEMPLO|ACTIVIDAD|REPASO):""", RegexOption.IGNORE_CASE).containsMatchIn(value)) return null
             value
         }
@@ -50,7 +55,7 @@ internal object AdaptiveLessonDraft {
         if (age == null || age < 18 || model?.shouldUseLocal() != true) return null
         val lesson = OfflineLearningLibrary.open(id) ?: return null
         val question = prompt(lesson,format)
-        val result = model.answer(age.toLong(),lesson.card.title,emptyList(),question).single()
+        val result = model.lesson(age.toLong(), lesson.card.title, question).single()
         return parse(result)
     }
 }

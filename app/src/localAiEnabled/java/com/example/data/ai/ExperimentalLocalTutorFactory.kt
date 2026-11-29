@@ -4,6 +4,7 @@ import android.content.Context
 import android.app.ActivityManager
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.kiani.ai.api.KianiAiConfig
@@ -13,6 +14,7 @@ import com.kiani.ai.models.ModelRole
 import com.kiani.ai.models.ModelSpec
 import com.kiani.ai.pedagogy.ConversationTurn
 import com.kiani.ai.pedagogy.GenerationEvent
+import com.kiani.ai.pedagogy.PedagogicalMode
 import com.kiani.ai.pedagogy.PedagogicalRequest
 import com.kiani.ai.safety.StudentAgeGroup
 import java.io.File
@@ -23,8 +25,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal fun createExperimentalLocalTutor(context: Context, remoteConfigured: Boolean): ExperimentalLocalTutor =
-    V4LocalTutor(context.applicationContext, remoteConfigured)
+internal fun createExperimentalLocalTutor(
+    context: Context,
+    remoteConfigured: Boolean,
+    onGeneration: (LocalInferenceRun) -> Unit = {}
+): ExperimentalLocalTutor = V4LocalTutor(context.applicationContext, remoteConfigured, onGeneration)
 
 /** No implicit downloads, remote retries, or token emission before the terminal result. */
 internal val localAiOperationLock = Mutex()
@@ -52,7 +57,11 @@ internal fun currentInferenceMemory(context: Context): LocalInferenceBudget.Memo
         Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it == "x86_64" })
 }.getOrNull()
 
-private class V4LocalTutor(private val context: Context, private val remoteConfigured: Boolean) : ExperimentalLocalTutor {
+private class V4LocalTutor(
+    private val context: Context,
+    private val remoteConfigured: Boolean,
+    private val onGeneration: (LocalInferenceRun) -> Unit
+) : ExperimentalLocalTutor {
     private val modelsDir get() = File(context.filesDir, "kiani_models")
     private val catalog by lazy {
         runCatching { ModelCatalog.applyVerifiedManifest(bundledLocalAiManifest(context)) }
@@ -83,29 +92,65 @@ private class V4LocalTutor(private val context: Context, private val remoteConfi
         return caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
-    override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
+    override fun answer(age: Long, subject: String?, history: List<LearningTextGateway.Message>, question: String): Flow<String> =
+        generate(age, subject, history, question, PedagogicalMode.SOCRATIC_TUTORING)
+
+    override fun lesson(age: Long, subject: String, question: String): Flow<String> =
+        generate(age, subject, emptyList(), question, PedagogicalMode.STRUCTURED_LESSON_DRAFT)
+
+    private fun generate(
+        age: Long,
+        subject: String?,
+        history: List<LearningTextGateway.Message>,
+        question: String,
+        mode: PedagogicalMode
+    ): Flow<String> = flow {
         val result = localAiOperationLock.withLock {
             require(age >= 18) { "La inferencia experimental es para pruebas privadas de adultos." }
             // Recheck after acquiring the process-wide lock, not only when choosing the route.
             val selected = requireNotNull(eligibleModel()) { "El modelo no está disponible o no hay memoria suficiente. Libera memoria y vuelve a intentar." }
             val availableCatalog = listOf(selected)
             // The module still verifies SHA-256 before loading; size alone is not authentication.
-            val engine = KianiAiEngine(context, KianiAiConfig(forceOfflineOnly = true, customModelCatalog = availableCatalog))
+            val engine = KianiAiEngine(context, KianiAiConfig(
+                forceOfflineOnly = true,
+                requireNativeGeneration = true,
+                customModelCatalog = availableCatalog
+            ))
             try {
-                engine.initialize()
+                val loadStart = SystemClock.elapsedRealtime()
+                val configuration = engine.initialize()
+                val loadMs = SystemClock.elapsedRealtime() - loadStart
+                check(engine.currentChatModel?.id == selected.id) {
+                    "No se pudo cargar el modelo local verificado."
+                }
                 val terminal = LocalGenerationBoundary.Terminal()
                 val boundedHistory = LocalGenerationBoundary.history(history.map {
                     LocalGenerationBoundary.Turn(it.role,it.text)
                 })
                 engine.chatStream(PedagogicalRequest(
-                    userMessage = LocalGenerationBoundary.question(question),
+                    userMessage = if (mode == PedagogicalMode.STRUCTURED_LESSON_DRAFT) {
+                        LocalGenerationBoundary.lessonSource(question)
+                    } else {
+                        LocalGenerationBoundary.question(question)
+                    },
+                    mode = mode,
                     ageGroup = StudentAgeGroup.UNIVERSITARIO,
                     subject = LocalGenerationBoundary.subject(subject),
-                    history = boundedHistory.map { ConversationTurn(it.role == "user",it.text) }
+                    history = boundedHistory.map { ConversationTurn(it.role == "user",it.text) },
+                    useAcademicRag = mode != PedagogicalMode.STRUCTURED_LESSON_DRAFT
                 )).collect { event ->
                     when (event) {
                         is GenerationEvent.BlockedBySafety -> terminal.block(event.message)
-                        is GenerationEvent.Completed -> terminal.complete(event.fullText)
+                        is GenerationEvent.Completed -> {
+                            check(event.nativeInference && event.tokensGenerated > 0) {
+                                "El motor local no produjo tokens."
+                            }
+                            terminal.complete(event.fullText)
+                            onGeneration(LocalInferenceRun(
+                                selected.id, event.tokensGenerated, loadMs, event.prefillMs, event.decodeMs,
+                                configuration.contextTokens, configuration.batchSize, configuration.threads
+                            ))
+                        }
                         is GenerationEvent.Error -> terminal.fail()
                         else -> Unit
                     }
