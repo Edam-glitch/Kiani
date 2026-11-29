@@ -42,7 +42,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
         Button(onClick = {
             val next = GuestStudentProfile.fromInput(nickname, age, level)
             onChange { it.updateStudent(next) }
-        }, enabled = validAge && nickname.trim().length >= 2 && level in EducationLevels.labels.keys, modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
+        }, enabled = validAge && nickname.trim().length >= 2 && (level?.let { it in EducationLevels.labels } == true), modifier = Modifier.fillMaxWidth().testTag("guest_profile_save")) { Text("Guardar perfil") }
         Text("Perfil guardado: " + profile.nickname.ifBlank { "Estudiante" } + " · " +
             EducationLevels.label(profile.educationLevel.orEmpty()), style = MaterialTheme.typography.bodySmall)
         Text("Clases completadas: ${progress.completed.size} · Koins: ${progress.koins}")
