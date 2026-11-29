@@ -3,7 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +27,7 @@ internal fun TopicDiscoveryCard(userId: String, age: Long, existingTitles: List<
     MentiCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.Explore, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text("Descubre algo útil", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text("Ideas para tu vida, tus estudios y tus proyectos. Tú eliges qué aprender.")
@@ -37,7 +37,7 @@ internal fun TopicDiscoveryCard(userId: String, age: Long, existingTitles: List<
                         Text(item.interest.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(item.purpose, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { onChoose(item.title) }, enabled = !generating,
+                        Button(onClick = { onChoose(item.title) }, shapes = ButtonDefaults.shapes(), enabled = !generating,
                             modifier = Modifier.fillMaxWidth().testTag("discovery_choose")) { Text("Añadir a mi ruta") }
                     }
                 }
