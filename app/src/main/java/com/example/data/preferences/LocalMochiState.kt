@@ -86,15 +86,16 @@ internal object LocalMochiActions {
         "decoracion_habitacion","ampliacion_vivienda","ventaja_animacion_mascota","ventaja_mision_especial")
     val freeActions = setOf("feed_free","bathe","sleep","study_school","train_gym","play_park","hug")
     // Keep historical ownership fields and prices; expose a single read model.
-    val catalog: List<ShopItem> get() = (ShopCatalog.items.filter {
+    val catalog: List<ShopItem> by lazy { (ShopCatalog.items.filter {
         GuestCosmetics.byId(it.catalogId) != null || it.catalogId in consumables || it.catalogId in permanent
     } + GuestCosmetics.items + GuestProgress.COLORS.map { (id, item) ->
         ShopItem(id, item.title, "Color para personalizar a Mochi.", item.price.toLong(), ShopCategory.SKIN, false, "Color equipable")
     } + GuestProgress.ACCESSORIES.filterKeys { it !in GuestCosmetics.legacyAliases.values }.map { (id, item) ->
         ShopItem(id, item.title, "Accesorio para personalizar a Mochi.", item.price.toLong(), ShopCategory.ACCESORIO, false, "Accesorio equipable")
-    }).distinctBy { it.catalogId }
+    }).distinctBy { it.catalogId } }
+    private val itemsById by lazy { catalog.associateBy { it.catalogId } }
 
-    fun byId(id: String): ShopItem? = catalog.firstOrNull { it.catalogId == id }
+    fun byId(id: String): ShopItem? = itemsById[id]
 
     fun equip(p: GuestProgress, id: String): GuestProgress {
         if (!p.mochi.hatched || inventory(p).none { it.catalogId == id }) return p
@@ -167,8 +168,8 @@ internal object LocalMochiActions {
             EduCoinLedgerGuard.validatePurchase(p.koins.toLong(),item,owned)?.let { return it }
         } else {
             // Only the trusted local cosmetic catalog; never accept caller-provided prices.
-            if (item.consumable || item.price !in 1L..EduCoinLedgerGuard.MAX_SINGLE_TX_AMOUNT) return "Artículo no disponible."
             if (owned > 0L) return "Ya tienes ${item.name} en tu colección."
+            if (item.consumable || item.price !in 1L..EduCoinLedgerGuard.MAX_SINGLE_TX_AMOUNT) return "Artículo no disponible."
             if (p.koins.toLong() < item.price) return "No tienes suficientes Koins."
         }
         val protectors = (p.petPurchases[STREAK_PROTECTOR] ?: 0) - (p.petConsumed[STREAK_PROTECTOR] ?: 0)
