@@ -1194,13 +1194,14 @@ private fun TiendaRoomSection(
 @Composable
 private fun ShopItemArt(pet: VirtualPet, item: ShopItem, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        val styled = when(item.category) {
+        val hair = item.catalogId.takeIf { it.startsWith("v2_cabello_") }
+        val styled = if (hair != null) pet else when(item.category) {
             ShopCategory.SKIN -> pet.copy(equippedSkin = item.catalogId)
             ShopCategory.ROPA -> pet.copy(equippedOutfit = item.catalogId)
             ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = item.catalogId)
             else -> null
         }
-        if (styled != null) PetAvatarView(pet = styled, size = 100.dp, animateFloat = false)
+        if (styled != null) PetAvatarView(pet = styled, size = 100.dp, animateFloat = false, previewHairId = hair)
         else Icon(when(item.category) {
             ShopCategory.COMIDA -> Icons.Rounded.Restaurant
             ShopCategory.DECORACION -> Icons.Rounded.Chair
@@ -1272,14 +1273,17 @@ private fun HabitacionRoomSection(
     val visiblePage = wardrobePage.coerceIn(0, pageCount - 1)
     val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
     val preview = catalog.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
-    val previewPet = when (preview?.category) {
+    val previewHair = preview?.catalogId?.takeIf { it.startsWith("v2_cabello_") }
+    val previewPet = when { 
+        previewHair != null -> pet
+        else -> when (preview?.category) {
         ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
         ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
         ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = preview.catalogId)
         else -> pet
-    }
+    } }
     val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
-    val equipped = when (category) {
+    val equipped = if (previewHair != null) com.example.ui.components.LocalEquippedMochiHair.current?.takeIf { it.first == pet.userId }?.second.orEmpty() else when (category) {
         ShopCategory.SKIN -> pet.equippedSkin
         ShopCategory.ROPA -> pet.equippedOutfit
         ShopCategory.ACCESORIO -> pet.equippedAccessory
@@ -1289,7 +1293,7 @@ private fun HabitacionRoomSection(
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp), contentAlignment = Alignment.Center) {
-                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
+                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false, previewHairId = previewHair)
             }
             Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
             Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
@@ -1305,7 +1309,7 @@ private fun HabitacionRoomSection(
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(item.name, fontWeight = FontWeight.Bold)
-                            Text(if (equipped == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else if (item.price == 0L) item.effectSummary else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
+                            Text(if ((if (item.catalogId.startsWith("v2_cabello_")) com.example.ui.components.LocalEquippedMochiHair.current?.takeIf { it.first == pet.userId }?.second else if (category == ShopCategory.ACCESORIO) pet.equippedAccessory else equipped) == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else if (item.price == 0L) item.effectSummary else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
                         }
                         Text("Probar")
                     }
@@ -1323,7 +1327,7 @@ private fun HabitacionRoomSection(
                 }
                 if (selectedOwned == null) Text(if (preview.price == 0L) preview.effectSummary else "Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
+            Text("El cabello se equipa por separado en Accesorios. Las formas corporales y las demás capas aún están en preparación.", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
