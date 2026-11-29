@@ -21,7 +21,7 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
                                   onChange: ((GuestProgress) -> GuestProgress) -> Unit) {
     val audioContext = LocalContext.current
     var confirm by remember { mutableStateOf<String?>(null) }
-    Text("Tienda de Kiani", style = MaterialTheme.typography.titleLarge)
+    Text("Tienda de Kiani", style = MaterialTheme.typography.headlineSmall)
     Text("Ropa, skins, accesorios y paletas de interfaz del catálogo de Google, con los mismos precios. Tus compras anteriores siguen siendo tuyas.")
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -46,10 +46,10 @@ internal fun GuestSharedShopPanel(progress: GuestProgress, pet: VirtualPet,
             ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = item.catalogId)
             else -> pet
         }
-        OutlinedCard(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!palette) PetAvatarView(pet = preview, size = 64.dp, animateFloat = false)
+                    if (!palette) PetAvatarView(pet = preview, size = 88.dp, animateFloat = false)
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleMedium)
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
