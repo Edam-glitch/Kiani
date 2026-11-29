@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,5 +38,5 @@ internal fun KianiCelebration(event: Int, modifier: Modifier = Modifier, large: 
             emitter = Emitter(180, TimeUnit.MILLISECONDS).max(if (large) 24 else 8)
         ))
     }
-    KonfettiView(modifier = modifier, parties = parties)
+    key(event) { KonfettiView(modifier = modifier, parties = parties) }
 }
