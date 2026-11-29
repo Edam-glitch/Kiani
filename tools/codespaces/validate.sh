@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Private development validation only. No deployment, release signing, or GitHub Actions usage.
 set -euo pipefail
+mode="${1:-}"
+if [[ $# -gt 1 || ( -n "$mode" && "$mode" != "--preview-apk" ) ]]; then
+  echo "Uso: bash tools/codespaces/validate.sh [--preview-apk]"
+  exit 2
+fi
 cd "$(git rev-parse --show-toplevel)"
 if [[ "$(git branch --show-current)" != "integracion/kiani-invitado-paridad-v1" ]]; then
   echo "Abre la rama integracion/kiani-invitado-paridad-v1 antes de ejecutar esta prueba."
@@ -63,6 +68,22 @@ if [[ ! -f "$ANDROID_HOME/platforms/android-36.1/package.xml" && ! -f "$ANDROID_
   "$manager" --sdk_root="$ANDROID_HOME" --licenses
 fi
 bash tools/local-ai/install_android_sdk.sh "platforms;android-36.1" "platform-tools" "build-tools;36.0.0"
+if [[ "$mode" == "--preview-apk" ]]; then
+  stage="APK privada de prueba"
+  # Never enable remote generation, native experimental AI or the 3D/account pilots for this preview.
+  unset KIANI_AI_GATEWAY_URL KIANI_PRIVATE_LEGACY_AI
+  : > "$log"
+  gradle --no-daemon --no-configuration-cache --max-workers=2 -PkianiLocalAi=false -PkianiArcade3d=false -PkianiLocalAccountPilot=false :app:assembleDebug --stacktrace --console=plain 2>&1 | tee -a "$log"
+  apk="app/build/outputs/apk/debug/app-debug.apk"
+  test -s "$apk"
+  verifier="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+  "$verifier" verify "$apk"
+  echo "APK PRIVADA GENERADA: $apk"
+  sha256sum "$apk"
+  echo "Descarga el archivo desde el explorador de Codespaces. No desinstales una versión anterior si tienes datos que quieras conservar."
+  echo "Detén Codespaces después de descargar para ahorrar cuota."
+  exit 0
+fi
 stage="Compilación Kotlin"
 : > "$log"
 # Ordinary host configuration, followed by the private local-account pilot.
