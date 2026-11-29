@@ -27,7 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -693,7 +693,7 @@ private fun LessonActivityView(
                 onClick = onToggleAlternativeExample,
                 modifier = Modifier.testTag("lesson_alt_example_button")
             ) {
-                Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(imageVector = Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text("Ver otro ejemplo")
             }
@@ -706,7 +706,7 @@ private fun LessonActivityView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "💡 Pista: ${activity.hint}",
+                    text = "Pista: ${activity.hint}",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
                 )
@@ -720,7 +720,7 @@ private fun LessonActivityView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "🔎 Otro ejemplo: ${activity.alternativeExample}",
+                    text = "Otro ejemplo: ${activity.alternativeExample}",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
                 )
