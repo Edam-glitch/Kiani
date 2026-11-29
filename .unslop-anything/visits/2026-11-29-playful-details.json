@@ -1,0 +1,66 @@
+{
+  "method": "Original detector, source-only",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "5c207170f2f2f89fe818b44cfde4f1fbc1eacdce",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MinigameScreen.kt",
+      "sha": "4878d96f2f047b8f4852673392fe2266aa8664fd",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalSupplementalBackupPanel.kt",
+      "sha": "9267d1370f940c462c186cbc3b2bbb68370cc852",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalAccountPilot.kt",
+      "sha": "eb8586776d292ca14a8f71914411199f6e58b5f2",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProgressScreen.kt",
+      "sha": "7b3cd5bf064c864be4dca940004d44e1876166c9",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestSharedShopPanel.kt",
+      "sha": "334357eb2aadce615a69e684b1f01c86fc139dd7",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/DiagnosticBankLab.kt",
+      "sha": "03ca65bc9414db85f57fa61334faaa565ad425cb",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LearnScreen.kt",
+      "sha": "ff0cb0576fc1c5dbc16f00a6940ee039bf9107d0",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileScreen.kt",
+      "sha": "33a5d5bec1562834113876dece2f93a0ef6d5298",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+      "sha": "9f29c1b592240c4e9693baf85a9ccff626691faa",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeLibraryPanel.kt",
+      "sha": "bd3e9a7cff8fc02a94922ab92de49086fcd11f41",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalDailyMissionsCard.kt",
+      "sha": "dd215880b617ac65d2eafb7ea5255e3346444170",
+      "findings": []
+    }
+  ]
+}
