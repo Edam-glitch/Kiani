@@ -27,6 +27,7 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}, initial: JSONObje
     var stage by rememberSaveable { mutableIntStateOf(restoredStage) }
     var useSaved by rememberSaveable { mutableStateOf(true) }
     val map = MochiExpeditionRules.maps[stage]
+    val finalStage = MochiExpeditionRules.maps.lastIndex
     val runSaver = remember(stage) {
         Saver<MochiExpeditionRules.Run, IntArray>(
             save = { MochiExpeditionRules.encode(it) },
@@ -37,7 +38,7 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}, initial: JSONObje
     var review by rememberSaveable(stage) { mutableStateOf(false) }
     var answer by rememberSaveable(stage) { mutableIntStateOf(-1) }
     val won = MochiExpeditionRules.won(map, run)
-    Text("Exploración ${stage + 1} de 3", style = MaterialTheme.typography.titleMedium)
+    Text("Exploración ${stage + 1} de ${MochiExpeditionRules.maps.size}", style = MaterialTheme.typography.titleMedium)
     Text("Vidas de partida: " + "♥ ".repeat(run.lives) + "♡ ".repeat(3-run.lives), modifier = Modifier.testTag("expedition_lives"))
     LinearProgressIndicator(progress = { run.collected.size / map.stars.size.toFloat() }, modifier = Modifier.fillMaxWidth())
     Text("Recoge tres estrellas y llega al portal. Toca una casilla vecina; las rocas con espinas cuestan un corazón.")
@@ -74,9 +75,14 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}, initial: JSONObje
     if (save != null) TextButton(onClick = { save(JSONObject().put("stage",stage).put("run",JSONArray(MochiExpeditionRules.encode(run).toList()))) }, modifier = Modifier.fillMaxWidth()) { Text("Guardar partida") }
     when {
         won -> {
-            if (stage == 2) LaunchedEffect(stage) { onVictory() }
-            Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
-            if(stage < 2) Button(onClick = { useSaved = false; stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
+            // Keep the original three-map achievement; extra maps are optional and never revoke it.
+            if (stage >= 2) LaunchedEffect(stage) { onVictory() }
+            Text(when (stage) {
+                finalStage -> "¡Superaste todos los mapas!"
+                2 -> "¡Expedición principal completada! Desbloqueaste mapas extra."
+                else -> "¡Encontraste el portal!"
+            }, style = MaterialTheme.typography.titleMedium)
+            if(stage < finalStage) Button(onClick = { useSaved = false; stage++ }, modifier = Modifier.fillMaxWidth()) { Text(if (stage == 2) "Explorar mapas extra" else "Explorar nuevo mapa") }
             else OutlinedButton(onClick = { useSaved = false; run = MochiExpeditionRules.Run(); review = false; answer = -1; stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
         }
         run.lives == 0 -> {
@@ -84,7 +90,8 @@ internal fun MochiExpeditionArcade(onVictory: () -> Unit = {}, initial: JSONObje
             Text("Puedes recuperar tus corazones con un reto de aprendizaje o comenzar de nuevo gratis.")
             if(!review) Button(onClick = { review = true }, modifier = Modifier.fillMaxWidth()) { Text("Aprender y recuperar vidas") }
             else {
-                val q = requireNotNull(OfflineLearningLibrary.open("ecosystem")).questions[stage]
+                val lesson = requireNotNull(OfflineLearningLibrary.open(if (stage < 3) "ecosystem" else "matter-changes"))
+                val q = lesson.questions[stage % lesson.questions.size]
                 Text(q.prompt, style = MaterialTheme.typography.titleMedium)
                 q.choices.forEachIndexed { i, choice ->
                     OutlinedButton(onClick = { answer = i }, modifier = Modifier.fillMaxWidth()) { Text(choice) }
