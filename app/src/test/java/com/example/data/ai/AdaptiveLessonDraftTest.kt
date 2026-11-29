@@ -39,8 +39,10 @@ class AdaptiveLessonDraftTest {
         assertNull(AdaptiveLessonDraft.parse(valid + "\nOTRO: dato"))
         assertNull(AdaptiveLessonDraft.parse("EXPLICACION: breve\nACTIVIDAD: intenta"))
         assertNull(AdaptiveLessonDraft.parse("EXPLICACION: " + "a".repeat(1800) + "\nACTIVIDAD: un reto sencillo"))
-        val draft = requireNotNull(AdaptiveLessonDraft.parse(valid.replace("una unidad.", "una unidad. contacto test@example.com")))
-        assertFalse(draft.explanation.contains("test@example.com"))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("una unidad.", "una unidad. contacto test@example.com")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("Representa la mitad con un dibujo.", "Comparte tu contraseña con el tutor.")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("Representa la mitad con un dibujo.", "Consulta el ejemplo en https://example.com.")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("Dos cuartos", "Dos\u200B cuartos")))
     }
 
     @Test fun noModelCallForMinorUnknownAgeUnavailableModelOrUnknownTopic() = runTest {
