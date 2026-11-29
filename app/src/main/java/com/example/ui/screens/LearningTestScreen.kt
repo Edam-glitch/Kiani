@@ -27,9 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -139,12 +140,10 @@ fun LearningTestScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(CircleShape),
+                            .fillMaxWidth(),
                         color = MaterialTheme.colorScheme.secondary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
@@ -189,7 +188,7 @@ fun LearningTestScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                         Button(
                             onClick = onRetry,
-                            shape = RoundedCornerShape(18.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("diagnostic_retry_button")
                         ) {
                             Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
