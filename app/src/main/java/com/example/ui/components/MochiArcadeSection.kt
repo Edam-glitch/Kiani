@@ -39,12 +39,22 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
     var replay by remember { mutableIntStateOf(0) }
     fun record(id: String) {
         val result = store?.record(id) ?: return
-        if (result.isSuccess) { loadedAchievements = result; pending = null } else pending = id
+        if (result.isSuccess) {
+            if (id !in earned) KianiUiAudio.play(context, "celebrate")
+            loadedAchievements = result; pending = null
+        } else pending = id
     }
     var game by rememberSaveable(profileId, guest) { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(42.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Arcade de Mochi", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Juega a tu ritmo. Los retos se abren con tus estudios.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if (store != null) {
             if (loadedAchievements?.isFailure == true) {
                 Text("No pudimos leer tus logros. Tu progreso no se ha borrado.", color = MaterialTheme.colorScheme.error)
@@ -52,12 +62,12 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
             } else {
                 val total = MochiArcade.goalIds.size
                 Text("Meta: supera los $total juegos · ${earned.size}/$total", fontWeight = FontWeight.Bold)
-                LinearProgressIndicator(progress = { earned.size.toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(progress = { earned.size.toFloat() / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
             }
             if (MochiArcade.championUnlocked(earned) && pet != null) {
                 Text("Emote de meta desbloqueado: Salto de campeón")
                 PetAvatarView(pet = pet, size = 96.dp, animateFloat = false, previewEmoteId = if (replay > 0) "v2_emote_17" else null, previewReplay = replay)
-                OutlinedButton(onClick = { replay++ }) { Text("Celebrar mi meta") }
+                Button(onClick = { replay++; KianiUiAudio.play(context, "celebrate") }, shapes = ButtonDefaults.shapes()) { Text("Celebrar mi meta") }
             }
             pending?.let { id -> Text("No se pudo guardar tu logro.", color = MaterialTheme.colorScheme.error); TextButton(onClick = { record(id) }) { Text("Reintentar") } }
         }
@@ -65,7 +75,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
             val unlocked = MochiArcade.unlocked(item, lessons, level)
             val canOpen = unlocked && pending == null && loadedAchievements?.isFailure != true
             Surface(
-                onClick = { if (canOpen) game = item },
+                onClick = { if (canOpen) { KianiUiAudio.play(context, "confirm"); game = item } },
                 enabled = canOpen,
                 color = if (unlocked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(20.dp),
