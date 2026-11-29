@@ -32,11 +32,12 @@ class LocalMochiActionsTest {
         assertEquals(p, LocalMochiActions.care(p,"feed_item","fruta_lulo",1000))
         val bought = LocalMochiActions.buy(p,"fruta_lulo")
         assertEquals(p.koins - 5, bought.koins)
-        assertEquals(1L, LocalMochiActions.inventory(bought).single().quantity)
+        assertEquals(1L, LocalMochiActions.inventory(bought).single { it.catalogId == "fruta_lulo" }.quantity)
+        assertEquals(LocalMochiActions.inventory(p), LocalMochiActions.inventory(bought).filterNot { it.catalogId == "fruta_lulo" })
         val fed = LocalMochiActions.care(bought,"feed_item","fruta_lulo",1000)
         assertTrue(fed.food > p.food)
         assertEquals(bought.koins, fed.koins)
-        assertTrue(LocalMochiActions.inventory(fed).isEmpty())
+        assertEquals(LocalMochiActions.inventory(p), LocalMochiActions.inventory(fed))
         assertEquals(fed,LocalMochiActions.care(fed,"feed_item","fruta_lulo",1001))
     }
 
@@ -48,7 +49,8 @@ class LocalMochiActionsTest {
         assertEquals(funded.koins - 40,bought.koins)
         assertEquals(bought,LocalMochiActions.buy(bought,"juguete_basico"))
         val played = LocalMochiActions.care(bought,"play_toy","juguete_basico",1000)
-        assertEquals(1L,LocalMochiActions.inventory(played).single().quantity)
+        assertEquals(1L,LocalMochiActions.inventory(played).single { it.catalogId == "juguete_basico" }.quantity)
+        assertEquals(LocalMochiActions.inventory(funded), LocalMochiActions.inventory(played).filterNot { it.catalogId == "juguete_basico" })
         assertEquals(bought.koins,played.koins)
     }
 }

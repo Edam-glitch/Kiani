@@ -31,7 +31,7 @@ class GuestAcademicRewardsTest {
         val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { p, id -> p.complete(id) }
         val earned = initial.reconcileAcademicRewards(evidence)
         assertEquals(KnowledgePractice.exercises.size + KnowledgePractice.routes.size, earned.academicRewardIds.size)
-        assertEquals(180 + 25 * KnowledgePractice.exercises.size + 50 * KnowledgePractice.routes.size, earned.koins)
+        assertEquals(20 * GuestProgress.ALLOWED_LESSONS.size + 25 * KnowledgePractice.exercises.size + 50 * KnowledgePractice.routes.size, earned.koins)
         assertEquals(earned, earned.reconcileAcademicRewards(evidence))
         val bought = earned.purchaseSharedCosmetic("skin_especial")
         assertEquals(earned.koins - 350, bought.koins)

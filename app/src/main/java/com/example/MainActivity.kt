@@ -108,6 +108,8 @@ import com.example.firebase.signOutUser
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
+import com.example.ui.components.manga.MangaStudioShelf
+import com.example.ui.components.manga.StudioLearningContext
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.screens.LessonPlayerScreen
 import com.example.ui.screens.MinigameScreen
@@ -735,6 +737,7 @@ internal fun KianiMainShell(
         navController.navigateKianiTab(route)
     }
 
+    var showMangaStudio by rememberSaveable(pet.userId) { mutableStateOf(false) }
     val showLessonOverlay = lessonState.loading || lessonState.lesson != null ||
         lessonState.error != null || lessonState.outcome != null
     val showMinigameOverlay = !showLessonOverlay && (minigameState.loading || minigameState.game != null ||
@@ -742,8 +745,8 @@ internal fun KianiMainShell(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
-        CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay)) {
-        KianiNavigationFrame(currentRoute, ::navigateToTab, snackbarHostState, overlayVisible = showLessonOverlay || showMinigameOverlay) {
+        CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay || showMangaStudio)) {
+        KianiNavigationFrame(currentRoute, ::navigateToTab, snackbarHostState, overlayVisible = showLessonOverlay || showMinigameOverlay || showMangaStudio) {
             KianiRouteHost(navController) { route ->
                 when (route) {
                 ROUTE_HOME -> {
@@ -775,7 +778,8 @@ internal fun KianiMainShell(
                         onStartMinigame = onStartMinigame,
                         onDeleteTopic = onDeleteTopic,
                         onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                        onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                        onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
+                        onOpenMangaStudio = { showMangaStudio = true }
                     )
                 }
 
@@ -829,7 +833,11 @@ internal fun KianiMainShell(
         }
 
         // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
-        if (showLessonOverlay) {
+        if (showMangaStudio) {
+            MangaStudioShelf(pet.userId, { showMangaStudio = false }, Modifier.safeDrawingPadding()) { chapter ->
+                StudioLearningContext(primary = profile.primaryApproach)
+            }
+        } else if (showLessonOverlay) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background

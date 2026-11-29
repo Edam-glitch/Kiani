@@ -117,7 +117,7 @@ class GuestProgressStoreTest {
         progress = GuestProgress.ALLOWED_LESSONS.fold(progress) { state, id -> state.complete(id) }
         assertTrue(progress.canPlayEmote("v2_emote_23"))
         assertTrue(progress.canPlayEmote("v2_emote_05"))
-        assertEquals(180, progress.koins)
+        assertEquals(20 * GuestProgress.ALLOWED_LESSONS.size, progress.koins)
         assertFalse(GuestProgress().canPlayEmote("v2_emote_05"))
     }
 
