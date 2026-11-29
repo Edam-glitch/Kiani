@@ -19,6 +19,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -200,14 +205,29 @@ private fun GuestDestination(
     val pet = progress.mochi.toPet(progress,profileScope)
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Kiani", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                if (progress.student.nickname.isNotBlank()) Text("Hola, " + progress.student.nickname, style = MaterialTheme.typography.bodyMedium)
-                Text("${progress.koins} Koins", style = MaterialTheme.typography.labelMedium)
+                Text(if (route == ROUTE_HOME) "Kiani" else when (route) {
+                    ROUTE_LEARN -> "Aprender"
+                    ROUTE_TUTOR -> "Tutor"
+                    ROUTE_PROFILE -> "Perfil"
+                    ROUTE_PROGRESS -> "Progreso"
+                    else -> "Kiani"
+                }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (route == ROUTE_HOME) "Hola, ${progress.student.nickname.ifBlank { "estudiante" }}" else
+                    when(route) { ROUTE_LEARN -> "Tu biblioteca"; ROUTE_TUTOR -> "Pregunta lo que quieras aprender"; ROUTE_PROFILE -> "Tu espacio"; ROUTE_PROGRESS -> "Cada paso cuenta"; else -> "Tu espacio" },
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            if (route == ROUTE_PROFILE) TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Cerrar sesión") }
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.MonetizationOn, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text("${progress.koins} Koins", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
+        if (route == ROUTE_PROFILE) TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Cerrar sesión") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Column(Modifier.weight(1f)) {
             if (route == ROUTE_LEARN) {
@@ -219,7 +239,7 @@ private fun GuestDestination(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (route == ROUTE_HOME) {
-                    Text("Tu próxima clase", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Tu próxima clase", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     val today = LocalDailyKoins.today()
                     val nextLesson = LocalStudyPlan.next(progress, today)
                     Card(
@@ -231,12 +251,18 @@ private fun GuestDestination(
                         )
                     ) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Rounded.School, contentDescription = null)
+                                Text("Siguiente paso", style = MaterialTheme.typography.labelLarge)
+                            }
+                            Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(nextLesson?.let { LocalStudyPlan.reason(progress, it, today) }
                                 ?: "Elige un tema de tu biblioteca.", style = MaterialTheme.typography.bodyMedium)
                             Button(onClick = { navigate(ROUTE_LEARN) },
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_discover")) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
                                 Text("Continuar aprendiendo")
                             }
                         }
@@ -246,9 +272,11 @@ private fun GuestDestination(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Tu compañero", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(pet.name, style = MaterialTheme.typography.bodyLarge)
-                            TextButton(onClick = { navigate(ROUTE_PET) }) { Text("Visitar a Mochi") }
+                            FilledTonalButton(onClick = { navigate(ROUTE_PET) }) { Text("Visitar a Mochi") }
                         }
-                        PetAvatarView(pet = pet, size = 100.dp, animateFloat = false)
+                        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.tertiaryContainer) {
+                            PetAvatarView(pet = pet, size = 116.dp, animateFloat = true)
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +286,8 @@ private fun GuestDestination(
                         }
                         TextButton(onClick = { navigate(ROUTE_PROGRESS) }) { Text("Mi progreso") }
                     }
-                    OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_tutor")) { Text("Consultar al tutor") }
+                    OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_tutor")) { Icon(Icons.Rounded.Psychology, contentDescription = null)
+                        Spacer(Modifier.width(8.dp)); Text("Consultar al tutor") }
                     LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                 } else if (route == ROUTE_PROGRESS) {
                     TextButton(onClick = { navigate(ROUTE_PROFILE) }) { Text("Volver al perfil") }
