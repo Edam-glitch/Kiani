@@ -1,0 +1,71 @@
+{
+  "method": "Original vendored mobile scanSource; source-only follow-up including entry, survey, shop and classroom",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "fdca721ad665e2cece43c27b89b8bc2711f538d9",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt",
+      "sha": "f6a32a1327a1948c7b30a3b40fc866184f69b9eb",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/AuthScreen.kt",
+      "sha": "f728f30c8c927f3730f5859dad6def79a8d57180",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "d40ce3d2fc531f25b0d336fa00eb9429ca3d8dae",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalEntrySetupScreen.kt",
+      "sha": "a662c4abc0c7b856e6fe793791fd2725705e208a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "20a9545309f38673e48b97423d490f0179780d71",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestSharedShopPanel.kt",
+      "sha": "323d43df7f91c90d8c9136563cd6c8b88bc66c54",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeLibraryPanel.kt",
+      "sha": "4d67112cd97de66682d5b828466092448b37b629",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+      "sha": "819746b7a57988771411c30c876141aeade2d672",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "7d257b6b414b048ffe416e43d8582678e843cbde",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MinigameScreen.kt",
+      "sha": "374191449065819fbdb69d764b01858ab654d7ca",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/jetsurvey/SurveyScreen.kt",
+      "sha": "bac4c9f2a37749fac9b5666c0df7ab7104741b63",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/jetsurvey/QuestionWrapper.kt",
+      "sha": "1dc557fac00d49397eeb2ceb2480905d1752f719",
+      "findings": []
+    }
+  ]
+}
