@@ -94,7 +94,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back) { Text("Volver") }
-            Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Laboratorio Kiani", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         val localId = offlineLessonId
         if (localId != null) {
