@@ -22,11 +22,13 @@ internal object KianiUiAudio {
         if (!started.compareAndSet(false, true)) return
         val app = context.applicationContext
         worker.execute {
-            runCatching {
+            var pending: SoundPool? = null
+            try {
                 val p = SoundPool.Builder().setMaxStreams(2)
                     .setAudioAttributes(AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+                pending = p
                 p.setOnLoadCompleteListener { _, id, status -> if (status == 0) loaded.add(id) }
                 for (name in names) {
                     // Copy to cache so playback works regardless of APK compression.
@@ -34,10 +36,18 @@ internal object KianiUiAudio {
                     app.assets.open("ui_audio/$name.wav").use { input ->
                         file.outputStream().use { input.copyTo(it) }
                     }
-                    ids[name] = p.load(file.absolutePath, 1)
+                    val id = p.load(file.absolutePath, 1)
+                    require(id > 0)
+                    ids[name] = id
                 }
                 pool = p
-            }.onFailure { started.set(false) }
+                pending = null
+            } catch (_: Exception) {
+                pending?.release()
+                ids.clear()
+                loaded.clear()
+                started.set(false)
+            }
         }
     }
 
