@@ -112,6 +112,11 @@ internal fun LocalAccountPilot(
         progress = next; error = null
         return true
     }
+    if (localEntryPhase(current) in setOf(LocalEntryPhase.PROFILE, LocalEntryPhase.DIAGNOSTIC)) {
+        LocalEntrySetupScreen(current, accessibility.hapticsEnabled, error,
+            onChange = { change -> update(change) }, onExit = onExit)
+        return
+    }
     if (!current.mochi.hatched) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
