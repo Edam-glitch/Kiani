@@ -79,6 +79,29 @@ class LocalAccountSnapshotTest {
         } finally { store.reset().getOrThrow() }
     }
 
+    @Test fun restorePreservesPurchaseReceiptsInventoryAndCoinHistory() {
+        val scope = LocalProfileScope.Google("snapshot-inventory-test")
+        val store = LocalProgressStore(context,scope)
+        try {
+            store.reset().getOrThrow()
+            store.save((20000..20010).fold(GuestProgress()) { p, day ->
+                p.earnDaily(LocalDailyKoins.REVIEW,day)
+            }).getOrThrow()
+            val purchased = store.update { LocalMochiActions.buy(it,LocalStudyBenefits.HINT_PACK) }.getOrThrow()
+            assertEquals(1,purchased.petPurchases[LocalStudyBenefits.HINT_PACK])
+            val before = store.update { it.useHint() }.getOrThrow()
+            val backup = store.accountSnapshot().getOrThrow()
+            store.reset().getOrThrow()
+            val restored = store.restoreAccountSnapshot(backup,store.accountRestoreToken().getOrThrow()).getOrThrow()
+            assertEquals(before.copy(active = false),restored)
+            assertEquals(before.koins,restored.koins)
+            assertEquals(before.petPurchaseCosts,restored.petPurchaseCosts)
+            assertEquals(before.hintsRemaining,restored.hintsRemaining)
+            assertEquals(before.coinHistory,restored.coinHistory)
+            assertEquals(LocalMochiActions.inventory(before,scope),LocalMochiActions.inventory(restored,scope))
+        } finally { store.reset().getOrThrow() }
+    }
+
     @Test fun localPresentationDoesNotChangeEconomyOrLeakGuestIdentity() {
         val scope = LocalProfileScope.Google("snapshot-ui")
         val progress = GuestProgress().complete("fractions")
