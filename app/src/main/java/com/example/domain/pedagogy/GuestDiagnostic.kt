@@ -97,11 +97,11 @@ internal object GuestDiagnostic {
         LocalDiagnosticQuestions.select(student.age?.toLong() ?: 10L, student.educationLevel.orEmpty(),
             controller.evaluateNextStep(answers), answers, emptyList())
 
-    fun next(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>): DiagnosticQuestion? =
+    fun next(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>, round: Int = 0): DiagnosticQuestion? =
         if (isLegacy(answers)) legacyNext(student, answers) else {
             val index = answers.size
             val seed = answers.fold(student.age ?: 10) { acc, answer -> 31 * acc + answer.approachTag.hashCode() }
-            preferenceQuestion(index, Math.floorMod(seed, 3))
+            preferenceQuestion(index, Math.floorMod(seed + round, 3))
         }
 
     fun valid(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>): Boolean {
@@ -118,8 +118,8 @@ internal object GuestDiagnostic {
     }
 
     fun submit(student: GuestStudentProfile, answers: List<DiagnosticAnswerRecord>,
-               expectedStep: Int, optionId: String): List<DiagnosticAnswerRecord> {
-        val q = next(student, answers) ?: return answers
+               expectedStep: Int, optionId: String, round: Int = 0): List<DiagnosticAnswerRecord> {
+        val q = next(student, answers, round) ?: return answers
         if (q.stepIndex != expectedStep) return answers
         val option = q.options.firstOrNull { it.id == optionId } ?: return answers
         val record = DiagnosticAnswerRecord(
