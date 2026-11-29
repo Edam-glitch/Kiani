@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.example.BuildConfig
 import com.example.data.ai.AdaptiveLessonDraft
+import com.example.data.ai.LocalLessonFormatPolicy
 import com.example.data.ai.createExperimentalLocalTutor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,17 +29,10 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
-    val approaches = listOfNotNull(preferredApproach, secondaryApproach)
-    val recommendedExampleFirst = approaches.any { it in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional") }
     val supportsSimulation = id in OfflineSimulationRules.supported
     val presentations = remember(id) { OfflineStudyPresentations.available(id) }
     val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
-    val recommendedFormat = suggestedFormat?.takeIf { it in formats }
-        ?: if (supportsSimulation && approaches.any { it in setOf("experiencial", "descubrimiento", "activo") }) "simulation"
-        else if ("debate" in formats && "reflexivo" in approaches) "debate"
-        else if ("visual" in formats && approaches.any { it in setOf("observacional", "multisensorial") }) "visual"
-        else if ("comic" in formats && "multisensorial" in approaches) "comic"
-        else if (recommendedExampleFirst) "example" else "concept"
+    val recommendedFormat = LocalLessonFormatPolicy.choose(formats,preferredApproach,secondaryApproach,suggestedFormat)
     var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
