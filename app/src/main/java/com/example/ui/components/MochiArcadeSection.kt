@@ -72,7 +72,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String? =
             if (MochiArcade.championUnlocked(earned) && pet != null) {
                 Text("Emote de meta desbloqueado: Salto de campeón")
                 PetAvatarView(pet = pet, size = 96.dp, animateFloat = false, previewEmoteId = if (replay > 0) "v2_emote_17" else null, previewReplay = replay)
-                Button(onClick = { replay++; KianiUiAudio.play(context, "celebrate") }, shapes = ButtonDefaults.shapes()) { Text("Celebrar mi meta") }
+                com.example.ui.components.KianiActionButton(onClick = { replay++; KianiUiAudio.play(context, "celebrate") }) { Text("Celebrar mi meta") }
             }
             pending?.let { id -> Text("No se pudo guardar tu logro.", color = MaterialTheme.colorScheme.error); TextButton(onClick = { record(id) }) { Text("Reintentar") } }
         }
