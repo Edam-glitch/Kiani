@@ -162,6 +162,7 @@ private fun GuestDestination(
             localLedger = true,
             onRename = { name -> onChange { it.copy(mochi = it.mochi.copy(name = name)) } },
             availableShopIds = GuestCosmetics.items.map { it.catalogId }.toSet() + LocalMochiActions.consumables + LocalMochiActions.permanent,
+            extraShopItems = GuestCosmetics.items,
             extraRoomContent = {
                 GuestFarmSection(progress, progress.mochi.toPet(progress,profileScope), onChange)
                 Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Practicar con los temas de la biblioteca") }
@@ -421,7 +422,7 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             title = { Text("¿Desbloquear ${item.name}?") },
             text = { Text("Usarás ${item.price} Koins locales una sola vez. La prenda se guardará en tu colección.") },
             confirmButton = { TextButton(onClick = { confirmOutfit = null; onChange { state ->
-                if (state.mochi.hatched) state.purchaseSharedCosmetic(id) else state
+                LocalMochiActions.buy(state, id)
             } }, enabled = progress.mochi.hatched && !GuestCosmetics.owns(progress, id) && progress.koins.toLong() >= item.price) { Text("Desbloquear") } },
             dismissButton = { TextButton(onClick = { confirmOutfit = null }) { Text("Cancelar") } }
         )
