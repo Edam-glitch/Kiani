@@ -6,6 +6,33 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuestDiagnosticTest {
+    @Test fun retakesRotateContextsAndKeepAllEightApproachesBalanced() {
+        val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
+        var progress = GuestProgress(student = student).complete("fractions")
+        val initialCoins = progress.koins
+        val initialClasses = progress.completed
+        val firstQuestions = mutableSetOf<String>()
+        repeat(3) {
+            val opportunities = mutableMapOf<String, Int>()
+            repeat(8) { step ->
+                val question = requireNotNull(GuestDiagnostic.next(student, progress.diagnosticAnswers, progress.diagnosticRound))
+                if (step == 0) firstQuestions.add(question.questionText)
+                question.options.forEach { option ->
+                    opportunities[option.approachTag] = (opportunities[option.approachTag] ?: 0) + 1
+                }
+                progress = progress.submitDiagnostic(step, question.options.first().id)
+                assertTrue(GuestDiagnostic.valid(student, progress.diagnosticAnswers))
+            }
+            assertEquals(8, opportunities.size)
+            assertTrue(opportunities.values.all { count -> count == 4 })
+            assertNotNull(GuestDiagnostic.recommendation(progress.diagnosticAnswers))
+            progress = progress.restartDiagnostic()
+            assertEquals(initialCoins, progress.koins)
+            assertEquals(initialClasses, progress.completed)
+        }
+        assertEquals(3, firstQuestions.size)
+    }
+
     @Test fun onboardingIsPreferenceOnlyAndEveryOptionIsAccepted() {
         val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
         for (choice in 0..3) {
