@@ -57,7 +57,7 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
         OutlinedTextField(value = input, onValueChange = { input = it.take(220) },
             enabled = !busy, label = { Text("¿Qué quieres aprender?") },
             modifier = Modifier.fillMaxWidth().testTag("guest_tutor_input"), maxLines = 3)
-        Button(onClick = {
+        Button(shapes = ButtonDefaults.shapes(), onClick = {
             if (!busy) {
                 val question = PrivacySanitizer.redactPersonalData(input)
                 if (question.isNotBlank()) {
