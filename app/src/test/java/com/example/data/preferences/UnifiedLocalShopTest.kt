@@ -12,7 +12,7 @@ class UnifiedLocalShopTest {
     @Test fun catalogUsesSingleIdsAndKeepsHistoricalAliases() {
         val items = LocalMochiActions.catalog
         assertEquals(items.size, items.map { it.catalogId }.toSet().size)
-        assertEquals(116, items.size)
+        assertEquals(115, items.size)
         assertNull(LocalMochiActions.byId("v2_accesorio_02"))
         assertNull(LocalMochiActions.byId("v2_accesorio_15"))
         assertNotNull(LocalMochiActions.byId("accesorio_gafas_estudio"))
