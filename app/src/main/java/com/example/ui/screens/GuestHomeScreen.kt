@@ -300,10 +300,12 @@ private fun GuestDestination(
 @Composable
 private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, profileScope: LocalProfileScope) {
     var colorPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
-    var confirmColor by remember { mutableStateOf<String?>(null) }
-    var confirmAccessory by remember { mutableStateOf<String?>(null) }
-    var rewardReplay by remember { mutableIntStateOf(0) }
-    var selectedEmote by remember { mutableStateOf<String?>(null) }
+    var accessoryPage by rememberSaveable(profileScope.profileId) { mutableIntStateOf(0) }
+    var ownedAccessoriesOnly by rememberSaveable(profileScope.profileId) { mutableStateOf(false) }
+    var confirmColor by remember(profileScope) { mutableStateOf<String?>(null) }
+    var confirmAccessory by remember(profileScope) { mutableStateOf<String?>(null) }
+    var rewardReplay by remember(profileScope) { mutableIntStateOf(0) }
+    var selectedEmote by remember(profileScope) { mutableStateOf<String?>(null) }
     val pet = progress.mochi.toPet(progress,profileScope)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PetAvatarView(pet = pet, size = 104.dp, animateFloat = selectedEmote?.let { progress.canPlayEmote(it) } == true,
@@ -356,7 +358,16 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
         Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
             enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
-        GuestProgress.ACCESSORIES.filterKeys { id -> id !in GuestCosmetics.legacyAliases.values || progress.ownsAccessory(id) }.forEach { (id, item) ->
+        FilterChip(selected = ownedAccessoriesOnly, onClick = { ownedAccessoriesOnly = !ownedAccessoriesOnly; accessoryPage = 0 }, label = { Text("Solo mis accesorios") })
+        val accessories = GuestProgress.ACCESSORIES.filterKeys { id ->
+            (id !in GuestCosmetics.legacyAliases.values || progress.ownsAccessory(id)) &&
+                (!ownedAccessoriesOnly || progress.ownsAccessory(id))
+        }.entries.toList()
+        val accessoryPageSize = 6
+        val accessoryPageCount = ((accessories.size - 1).coerceAtLeast(0) / accessoryPageSize) + 1
+        val visibleAccessoryPage = accessoryPage.coerceIn(0, accessoryPageCount - 1)
+        Text("${accessories.size} accesorios disponibles", style = MaterialTheme.typography.bodySmall)
+        accessories.drop(visibleAccessoryPage * accessoryPageSize).take(accessoryPageSize).forEach { (id, item) ->
             val owned = progress.ownsAccessory(id)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PetAvatarView(pet = pet.copy(equippedAccessory = id), size = 48.dp, animateFloat = false)
@@ -368,7 +379,11 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
                 ) { Text(if (progress.equippedAccessory == id) "Equipado" else if (owned) "Equipar" else "${item.price} Koins") }
             }
         }
-
+        if (accessoryPageCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = visibleAccessoryPage > 0, onClick = { accessoryPage = visibleAccessoryPage - 1 }) { Text("Anterior") }
+            Text("${visibleAccessoryPage + 1}/$accessoryPageCount")
+            TextButton(enabled = visibleAccessoryPage + 1 < accessoryPageCount, onClick = { accessoryPage = visibleAccessoryPage + 1 }) { Text("Siguiente") }
+        }
     }
     confirmColor?.let { id ->
         val item = GuestProgress.COLORS.getValue(id)
