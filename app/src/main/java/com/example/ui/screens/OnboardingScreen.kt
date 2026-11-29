@@ -72,7 +72,8 @@ fun OnboardingScreen(
     hapticsEnabled: Boolean,
     onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
     submitting: Boolean = false,
-    saveError: String? = null
+    saveError: String? = null,
+    includeGender: Boolean = true
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -81,7 +82,8 @@ fun OnboardingScreen(
     var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
     var grade by rememberSaveable { mutableStateOf("") }
 
-    val totalSteps = 5
+    val steps = if (includeGender) listOf(0, 1, 2, 3, 4) else listOf(0, 1, 2, 4)
+    val totalSteps = steps.size
     val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
 
     Box(
@@ -152,7 +154,7 @@ fun OnboardingScreen(
                 modifier = Modifier.weight(1f),
                 label = "onboardingStep"
             ) { currentStep ->
-                when (currentStep) {
+                when (steps[currentStep]) {
                     0 -> OnboardingIntroStep()
                     1 -> NicknameStep(
                         nickname = nickname,
@@ -181,7 +183,7 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val canProceed = when (step) {
+            val canProceed = when (steps[step]) {
                 1 -> nickname.trim().length >= 2
                 2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
                 4 -> grade in EducationLevels.labels
