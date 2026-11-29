@@ -36,6 +36,16 @@ La revisión manual exigió hechos correctos, cinco secciones aprovechables, un 
 | Fuentes | Produjo una explicación incoherente y alcanzó el límite de tokens. | Mencionó criterios pertinentes, pero repitió objetivo y actividad, y explicación y repaso. |
 | Porcentajes | Conservó el cálculo del ejemplo, repitió secciones y dejó el reto sin una consigna utilizable. | Conservó las cifras del ejemplo, pero afirmó que 25 % equivale a 1/40. |
 
+### Comparación adicional con Qwen 2.5 1.5B
+
+Tras reanudar la sesión, se probó el Qwen 2.5 1.5B Q4_K_M del catálogo. El archivo de 1 117 320 736 bytes coincidió con el SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. La ejecución Linux usó contexto de 1024, lote de 64 y dos hilos. Se hizo con Gradle y el emulador detenidos. Los tiempos de las primeras dos filas se midieron con una carga de trabajo distinta.
+
+Completó cinco generaciones de 174 a 185 tokens, incluida la recuperación después de cancelar una solicitud en la que ya había devuelto texto. Los tiempos totales estuvieron entre 11,0 y 11,6 s y el pico RSS fue de 1 239 MiB. Quedaron cero handles nativos tras cada intento.
+
+Se ejecutó el parser compilado de la aplicación sobre los cuatro borradores principales de cada modelo y se aplicó el límite de tokens. El parser y el límite aceptaron 1/4 con SmolLM2 360M, 3/4 con Qwen 0.5B y 4/4 con Qwen 1.5B. Esta comprobación cubre la estructura y los filtros del parser sobre texto generado en Linux.
+
+La revisión pedagógica del 1.5B aprobó 0/4. El caso de fracciones conservó un ejemplo correcto de 1/2 y 3/6, pero dejó la regla cortada. En ecosistemas truncó la explicación y el ejemplo. En fuentes reprodujo criterios pertinentes, pero dejó incompleto el ejemplo. En porcentajes afirmó que un 25 % reduce el precio a la mitad. El catálogo exige al menos 3000 MiB totales para ese modelo, además del presupuesto de RAM disponible. Su consumo medido y el error educativo mantienen pendiente la validación para celulares de bajos recursos.
+
 ### Android
 
 Se ejecutó el mismo código JNI, compilado con NDK para x86_64, dentro de ART mediante `app_process` en un AVD Android 9 (API 28). El AVD tenía 2304 MiB configurados, 2 vCPU y emulación por software sin KVM. ADB confirmó el SHA-256 del GGUF de Qwen 2.5 0.5B dentro de Android. El contexto de 1024 usó 9,19 MiB de caché KV y 37,31 MiB de búfer de cómputo. Con contexto de 512 y lote de 32, el motor reservó 4,59 MiB y 18,66 MiB, respectivamente.

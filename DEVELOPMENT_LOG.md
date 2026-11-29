@@ -1,7 +1,7 @@
 # DEVELOPMENT_LOG.md — Registro Técnico de Colaboración (Kiani)
 
 Repositorio: `Edam-glitch/Kiani`  
-Última actualización: 2026-11-27
+Última actualización: 2026-11-29
 
 ---
 
@@ -975,3 +975,4 @@ Repositorio: `Edam-glitch/Kiani`
 - `GuestHomeScreen.kt` corrige una comparación de tipos en la lista de repasos que impedía compilar la rama base. `AdaptiveLessonDraftTest.kt` cubre el modo de clase, la entrada curricular y el rechazo de salidas cortadas. `RealLocalInferenceTest.kt` comprueba el adaptador con GGUF instalado y registra tiempos y PSS cuando se ejecuta con la habilitación explícita.
 - Resultados reproducidos, comprobaciones educativas e instrumentación en [docs/validacion-ia-android.md](docs/validacion-ia-android.md). Firestore 8/8 con emulador demo local. Las corridas nativas de Linux completaron diez generaciones y dos cancelaciones con recuperación. La revisión educativa encontró errores en ambos modelos ligeros.
 - Compilaron los APK debug y de instrumentación con llama.cpp para ARM64, ARMv7 y x86_64. Android API 28 x86_64 devolvió 4 y 8 tokens con Qwen 0.5B en sondas directas de ART. La clase completa y la instrumentación del APK quedaron pendientes por el estado del AVD. La suite unitaria, repetida tras recuperar espacio temporal, terminó con 276/280 aprobadas. Pasaron las 17 pruebas directamente relacionadas con la IA y persistieron cuatro fallos de recompensas y tienda.
+- Al reanudar, compiló `:app:compileReleaseKotlin` por defecto con el adaptador local deshabilitado. Qwen 1.5B verificado por SHA-256 completó cinco generaciones y una cancelación con recuperación por JNI real en Linux. El parser compilado y el límite de tokens aceptaron 1/4 para SmolLM2 360M, 3/4 para Qwen 0.5B y 4/4 para Qwen 1.5B. La revisión manual no aprobó íntegramente ningún tema en los tres modelos.
