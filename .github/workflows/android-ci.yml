@@ -43,14 +43,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.5.0'
 
       - name: Ensure Android SDK platform matches compileSdk
         id: sdk
-        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-36.1"
+        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-37.1"
 
       - name: Configure secure credentials from GitHub Secrets
         shell: bash
@@ -119,12 +119,29 @@ jobs:
             echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
           fi
 
+      - name: Audit UI using bundled Unslop detector
+        shell: bash
+        run: |
+          mkdir -p app/build/ux-audit
+          rc=0
+          node tools/ux/unslop-anything/scripts/detect.js app/src/main/java/com/example/ui app/src/main/java/com/example/MainActivity.kt app/src/main/res --platform mobile --json > app/build/ux-audit/report.json || rc=$?
+          test "$rc" = 0 || test "$rc" = 2
+
+      - name: Upload UX audit for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-ux-audit
+          path: app/build/ux-audit/report.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Compile Android sources before model downloads
         id: compile
         shell: bash
         run: |
           set -o pipefail
-          gradle :app:compileDebugKotlin --stacktrace --console=plain
+          gradle :app:checkDebugAarMetadata :app:compileDebugKotlin --stacktrace --console=plain
 
       - name: Compile experimental account pilot without enabling it in release
         id: pilot
