@@ -69,7 +69,8 @@ internal data class GuestProgress(
     val petPurchaseCosts: Map<String, Int> = emptyMap(),
     val coinHistory: LocalCoinHistory? = null,
     val lessonEvidence: Map<String, LocalLessonEvidence> = emptyMap(),
-    val equippedHair: String = ""
+    val equippedHair: String = "",
+    val diagnosticRound: Int = 0
 ) {
     fun updateStudent(next: GuestStudentProfile): GuestProgress {
         require(next.valid())
@@ -79,7 +80,9 @@ internal data class GuestProgress(
     }
 
     fun submitDiagnostic(step: Int, optionId: String): GuestProgress =
-        copy(diagnosticAnswers = GuestDiagnostic.submit(student, diagnosticAnswers, step, optionId))
+        copy(diagnosticAnswers = GuestDiagnostic.submit(student, diagnosticAnswers, step, optionId, diagnosticRound))
+
+    fun restartDiagnostic(): GuestProgress = copy(diagnosticAnswers = emptyList(), diagnosticRound = (diagnosticRound + 1) % 3)
 
     fun recordTutor(question: String, answer: String): GuestProgress {
         val turn = GuestTutorTurn(PrivacySanitizer.redactPersonalData(question), PrivacySanitizer.redactPersonalData(answer).take(GuestTutorTurn.MAX_ANSWER))
@@ -343,7 +346,8 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             if (version >= 12) readPetItems(json.getJSONObject("petPurchaseCosts")) else emptyMap(),
             if (version >= 12 && !json.isNull("coinHistory")) readCoinHistory(json.getJSONObject("coinHistory")) else null,
             if (version >= 13) readLessonEvidence(json.getJSONObject("lessonEvidence")) else emptyMap(),
-            if (version >= 14) json.getString("equippedHair") else "").let { progress ->
+            if (version >= 14) json.getString("equippedHair") else "",
+            json.optInt("diagnosticRound", 0)).let { progress ->
             // Legacy files did not retain individual receipt prices; freeze the balance at migration.
             if (version < 12) progress.copy(petPurchaseCosts = progress.petPurchases.keys.associateWith { progress.purchaseCost(it) }) else progress
         }.also(::validate)
@@ -380,6 +384,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
             .put("tutorHistory", JSONArray(progress.tutorHistory.map {
                 JSONObject().put("question", it.question).put("answer", it.answer)
             }))
+            .put("diagnosticRound", progress.diagnosticRound)
             .put("diagnosticAnswers", JSONArray(progress.diagnosticAnswers.map {
                 JSONObject().put("step", it.stepIndex).put("category", it.categoryLabel)
                     .put("question", it.questionText).put("selected", it.selectedOptionText)
@@ -505,6 +510,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(progress.student.valid())
         require(progress.tutorHistory.size <= GuestTutorTurn.MAX_TURNS)
         require(progress.tutorHistory.all { it.valid() })
+        require(progress.diagnosticRound in 0..2)
         require(GuestDiagnostic.valid(progress.student, progress.diagnosticAnswers))
     }
 
