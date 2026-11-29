@@ -1,0 +1,3 @@
+# Revisión Unslop-anything: entrada e inicio
+Alcance: revisión manual de código y capturas previas. Dirección aprobada: Kiani educativa móvil, cálida y lúdica, aprendizaje como acción prioritaria, Mochi como firma. Paletas intactas. Inicio anteponía misiones extensas al estudio; acceso usaba degradado, lema en mayúsculas, destellos y píldoras; registro tenía botón de altura fija. Se prioriza próxima clase real, se conservan accesos, saldo, mascota, progreso y misiones, se simplifica acceso y se usa altura mínima. No se modifica autenticación, economía ni rutas. 
+No comprobado: detector automático, compilación, capturas posteriores, claro/oscuro, fuentes 200%, TalkBack, pulsaciones y rendimiento. No se emite puntuación final ni se declara rediseño terminado.

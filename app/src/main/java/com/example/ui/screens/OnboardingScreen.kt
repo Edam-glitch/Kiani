@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -63,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.R
 import com.example.data.model.EducationLevels
 import com.example.ui.components.triggerOptionalHaptic
@@ -193,7 +195,7 @@ fun OnboardingScreen(
             if (saveError != null) {
                 Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
             }
-            Button(
+            JetsnackButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
@@ -206,7 +208,7 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .heightIn(min = 58.dp)
                     .testTag("onboarding_next_button")
             ) {
                 Text(

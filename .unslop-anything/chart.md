@@ -7,3 +7,5 @@
 - Evidencia: la APK anterior 7dcb6fa abrió en el teléfono y la narración funcionó. Manga Studio y registro posterior aún no se verificaron juntos en teléfono. No inventar métricas ni tratar el detector como certificado de calidad.
 - Herramienta: tools/ux/unslop-anything, versión 3.2.0, MIT. Desde raíz: node tools/ux/unslop-anything/scripts/detect.js app/src/main/java/com/example/ui app/src/main/java/com/example/MainActivity.kt app/src/main/res --platform mobile --json
 - Registrar diagnóstico, contexto de hallazgos, correcciones, capturas antes/después, comprobaciones efectivas y pendientes. No enviar código privado a servicios adicionales. No consumir créditos Codex para un escaneo estático.
+
+- Aprobado Jetsnack con paletas Kiani intactas. No importar degradados ornamentales, datos de demostración o imágenes de terceros. Reservar a REA interfaces pedagógicas, tienda y Mochi Heist.

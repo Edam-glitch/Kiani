@@ -44,6 +44,9 @@ import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.KnowledgeLibraryPanel
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.PetAvatarView
+import com.example.jetsnack.ui.components.JetsnackButton
+import com.example.jetsnack.ui.components.JetsnackCard
+import com.example.jetsnack.ui.components.JetsnackDivider
 import com.example.ui.components.manga.MangaStudioShelf
 import com.example.ui.components.manga.StudioLearningContext
 import com.example.ui.components.manga.StudioLibrary
@@ -219,14 +222,44 @@ private fun GuestDestination(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (route == ROUTE_HOME) {
-                    PetAvatarView(pet = pet, size = 132.dp, animateFloat = true, modifier = Modifier.align(Alignment.CenterHorizontally))
-                    Text("¡Aprende a tu ritmo!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("${progress.completed.size} clases completadas · ${progress.koins} Koins")
+                    Text("Tu próxima clase", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    val today = LocalDailyKoins.today()
+                    val nextLesson = LocalStudyPlan.next(progress, today)
+                    JetsnackCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        elevation = 0.dp
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(nextLesson?.title ?: "Explora tus clases", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(nextLesson?.let { LocalStudyPlan.reason(progress, it, today) }
+                                ?: "Elige un tema de tu biblioteca.", style = MaterialTheme.typography.bodyMedium)
+                            JetsnackButton(onClick = { navigate(ROUTE_LEARN) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_discover")) {
+                                Text("Continuar aprendiendo")
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Tu compañero", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(pet.name, style = MaterialTheme.typography.bodyLarge)
+                            TextButton(onClick = { navigate(ROUTE_PET) }) { Text("Visitar a Mochi") }
+                        }
+                        PetAvatarView(pet = pet, size = 100.dp, animateFloat = false)
+                    }
+                    JetsnackDivider()
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tu avance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("${progress.completed.size} clases completadas", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        TextButton(onClick = { navigate(ROUTE_PROGRESS) }) { Text("Mi progreso") }
+                    }
+                    OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest_tutor")) { Text("Consultar al tutor") }
                     LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
-                    Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Continuar aprendiendo") }
-                    OutlinedButton(onClick = { navigate(ROUTE_TUTOR) }, modifier = Modifier.fillMaxWidth().testTag("guest_tutor")) { Text("Consultar al tutor") }
-                    OutlinedButton(onClick = { navigate(ROUTE_PET) }, modifier = Modifier.fillMaxWidth()) { Text("Visitar a Mochi") }
-                    OutlinedButton(onClick = { navigate(ROUTE_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Mi progreso") }
                 } else if (route == ROUTE_PROGRESS) {
                     TextButton(onClick = { navigate(ROUTE_PROFILE) }) { Text("Volver al perfil") }
                     Text("Mi progreso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

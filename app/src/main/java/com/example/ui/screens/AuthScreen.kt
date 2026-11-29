@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.R
 import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
@@ -96,14 +97,7 @@ fun AuthScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-                    )
-                )
+            .background(MaterialTheme.colorScheme.background)
             )
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
@@ -117,31 +111,6 @@ fun AuthScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "KIANI · APRENDE A TU RITMO",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground),
                 contentDescription = "Mochi feliz de Kiani",
@@ -172,16 +141,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            if (!compact) Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                FeatureMiniPill("Tu diagnóstico", Modifier.weight(1f))
-                FeatureMiniPill("Aprende a tu ritmo", Modifier.weight(1f))
-                FeatureMiniPill("Tu mascota", Modifier.weight(1f))
-            }
-
-            Spacer(modifier = Modifier.height(if (compact) 12.dp else 28.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (errorMessage != null) {
                 Surface(
@@ -201,7 +161,7 @@ fun AuthScreen(
             }
 
             if (onGuest != null) {
-                Button(onClick = onGuest, enabled = !isLoading,
+                JetsnackButton(onClick = onGuest, enabled = !isLoading,
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).testTag("guest_enter")) {
                     Text("Iniciar sin registrarse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
