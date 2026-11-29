@@ -9,7 +9,7 @@ import org.junit.Test
 
 class AdaptiveLessonDraftTest {
     private val formats = listOf("concept","example","recall","simulation","reading","debate","visual","comic")
-    private val valid = "EXPLICACION: Una fracción representa partes iguales de una unidad.\nACTIVIDAD: Representa la mitad con un dibujo."
+    private val valid = "OBJETIVO: Identificar fracciones equivalentes.\nEXPLICACION: Una fracción representa partes iguales de una unidad.\nEJEMPLO: Dos cuartos equivalen a una mitad.\nACTIVIDAD: Representa la mitad con un dibujo.\nREPASO: Recuerda comparar partes del mismo todo."
 
     @Test fun allCurriculumPromptsPreserveSourceAndFitNativeBoundary() {
         for (card in OfflineLearningLibrary.cards) {
@@ -24,7 +24,17 @@ class AdaptiveLessonDraftTest {
     }
 
     @Test fun rejectsMalformedOutputAndRedactsPersonalData() {
-        assertNotNull(AdaptiveLessonDraft.parse(valid))
+        val complete = requireNotNull(AdaptiveLessonDraft.parse(valid))
+        assertEquals("Identificar fracciones equivalentes.",complete.objective)
+        assertEquals("Dos cuartos equivalen a una mitad.",complete.example)
+        assertEquals("Recuerda comparar partes del mismo todo.",complete.review)
+        assertNull(AdaptiveLessonDraft.parse(valid.substringAfter('\n')))
+        assertNull(AdaptiveLessonDraft.parse(valid.substringBeforeLast('\n')))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("EJEMPLO:", "ACTIVIDAD:")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("Dos cuartos equivalen a una mitad.", "Representa la mitad con un dibujo.")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("REPASO:", "REPASO: EJEMPLO:")))
+        assertNull(AdaptiveLessonDraft.parse(valid.replace("Dos cuartos", "Dos\tcuartos")))
+        assertNotNull(AdaptiveLessonDraft.parse(valid.replace("\n", "\r\n")))
         assertNull(AdaptiveLessonDraft.parse("No se pudo generar"))
         assertNull(AdaptiveLessonDraft.parse(valid + "\nOTRO: dato"))
         assertNull(AdaptiveLessonDraft.parse("EXPLICACION: breve\nACTIVIDAD: intenta"))
