@@ -2,6 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,9 +47,15 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
-        Text("Consulta conceptos, operaciones y ejercicios sin conexión. Se conservan las últimas 12 consultas en tu perfil local.",
-            style = MaterialTheme.typography.bodySmall)
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(36.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Tutor Kiani", style = MaterialTheme.typography.titleLarge)
+                    Text("Conceptos y ejercicios sin conexión. Tu historial se guarda aquí.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if (experimental != null) {
             if ((progress.student.age ?: 0) >= 18) {
                 Text("Modelo generativo experimental · solo pruebas privadas de adultos.", style = MaterialTheme.typography.bodySmall)
@@ -88,6 +98,8 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
                 }
             }
         }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("guest_tutor_send")) {
+            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
             Text(if (busy) "Preparando respuesta…" else "Consultar")
         }
         if (!busy) AssistChip(onClick = { input = "¿Qué estudio hoy?" }, label = { Text("Plan de estudio") })
@@ -105,10 +117,14 @@ internal fun GuestLocalTutorPanel(progress: GuestProgress, onChange: ((GuestProg
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (turns.isNotEmpty()) TextButton(enabled = !busy, onClick = { confirmClear = true }) { Text("Borrar historial") }
         turns.asReversed().forEach { (question, answer) ->
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(question, style = MaterialTheme.typography.titleMedium)
-                    LearningRichText(content = answer)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(modifier = Modifier.align(Alignment.End).widthIn(max = 320.dp), shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(question, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(14.dp))
+                }
+                Text("Kiani", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Box(Modifier.fillMaxWidth().padding(14.dp)) { LearningRichText(content = answer) }
                 }
             }
         }
