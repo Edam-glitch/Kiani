@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
+    val recommendedExampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
+    var lessonFormat by rememberSaveable(id) { mutableStateOf(if (recommendedExampleFirst) "example" else "concept") }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
@@ -44,9 +46,36 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
-                    val exampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
-                    val order = if (exampleFirst) listOf(true,false) else listOf(false,true)
-                    NarrationControl(text = (if (exampleFirst) lesson.example + "\n" + lesson.intro else lesson.intro + "\n" + lesson.example), label = "Escuchar clase")
+                    Text("Elige cómo practicar", style = MaterialTheme.typography.titleMedium)
+                    Text("La sugerencia es flexible. Puedes probar otra forma sin cambiar tu diagnóstico.", style = MaterialTheme.typography.bodySmall)
+                    listOf(
+                        Triple("concept", "Concepto primero", "Lee la explicación y luego aplica un ejemplo."),
+                        Triple("example", "Ejemplo primero", "Comienza con una situación y después revisa la idea."),
+                        Triple("recall", "Reto de memoria", "Intenta recordar el tema antes de consultar la explicación.")
+                    ).forEach { (key, label, description) ->
+                        Surface(onClick = { lessonFormat = key }, shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(if (lessonFormat == key) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = if (lessonFormat == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxWidth().testTag("offline_format_$key")) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = lessonFormat == key, onClick = null)
+                                Column(Modifier.weight(1f)) {
+                                    Text(label, fontWeight = FontWeight.Bold)
+                                    Text(description, style = MaterialTheme.typography.bodySmall)
+                                    if (key == (if (recommendedExampleFirst) "example" else "concept"))
+                                        Text("Sugerido", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                    val exampleFirst = lessonFormat == "example"
+                    val order = when (lessonFormat) {
+                        "recall" -> emptyList()
+                        "example" -> listOf(true,false)
+                        else -> listOf(false,true)
+                    }
+                    if (lessonFormat == "recall") Text("Comienza el reto sin ver la explicación. Si necesitas ayuda, puedes abrirla en cualquier pregunta.")
+                    else NarrationControl(text = (if (exampleFirst) lesson.example + "\n" + lesson.intro else lesson.intro + "\n" + lesson.example), label = "Escuchar clase")
                     order.forEach { example ->
                         Surface(shape = RoundedCornerShape(22.dp), color = if (example) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
