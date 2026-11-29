@@ -86,14 +86,7 @@ fun LearningTestScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-                    )
-                )
+            .background(MaterialTheme.colorScheme.background)
             )
             .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter
@@ -258,15 +251,14 @@ fun LearningTestScreen(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Viral Card Prompt
+                            // Question first, with a distinct companion prompt
                             Surface(
-                                shape = RoundedCornerShape(28.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 3.dp,
-                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                                shape = MaterialTheme.shapes.extraLarge,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(18.dp)) {
+                                    PetAvatarView(pet = null, size = 72.dp, animateFloat = false)
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.secondaryContainer
@@ -311,17 +303,15 @@ fun LearningTestScreen(
                                         if (selectedOptionId == null && question == state.currentQuestion) {
                                             selectedOptionId = opt.id
                                             triggerOptionalHaptic(context, hapticsEnabled, 24L)
+                                            com.example.ui.components.KianiUiAudio.play(context, "select")
                                             onSelectOption(opt)
                                         }
                                     },
                                     enabled = selectedOptionId == null && question == state.currentQuestion,
                                     shape = RoundedCornerShape(20.dp),
                                     color = if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                    tonalElevation = 2.dp,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                    ),
+                                    border = BorderStroke(if (selectedOptionId == opt.id) 2.dp else 1.dp,
+                                        if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("diagnostic_option_$idx")
