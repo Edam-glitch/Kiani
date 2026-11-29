@@ -17,7 +17,8 @@ internal data class LocalStudyBenefits(
 
     fun earnXp(packs: Int, base: Long, review: Boolean): LocalStudyBenefits {
         require(base in 1..200)
-        val boosted = multiplierRemaining(packs) > 0
+        // A purchased pack promises three lessons, not three daily review events.
+        val boosted = !review && multiplierRemaining(packs) > 0
         return copy(multiplierUsed = multiplierUsed + if (boosted) 1 else 0,
             reviewXp = reviewXp + if (review) base else 0L,
             bonusXp = bonusXp + if (boosted) base else 0L)
