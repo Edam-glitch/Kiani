@@ -22,7 +22,7 @@ internal object AdaptiveLessonDraft {
     fun prompt(lesson: OfflineLearningLibrary.Lesson, format: String): String {
         val strategy = strategies[format] ?: strategies.getValue("concept")
         // Fixed curriculum, no student identity, free text, previous conversation or answer keys.
-        val instruction = "Adapta ($strategy) al texto base. Solo dos líneas: EXPLICACION: explicación; ACTIVIDAD: reto sin respuesta. No inventes hechos. Base: "
+        val instruction = "Adapta ($strategy). No inventes hechos. Dos líneas:\nEXPLICACION: explicación\nACTIVIDAD: reto sin respuesta\nBase: "
         return (instruction + lesson.intro).also { require(it.length <= 512) }
     }
 
