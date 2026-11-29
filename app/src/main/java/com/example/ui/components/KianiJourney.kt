@@ -19,8 +19,10 @@ import com.example.data.model.VirtualPet
 /** Kiani's own study trail: the real companion, real progress, no decorative metrics. */
 @Composable
 internal fun KianiStudyJourney(
-    pet: VirtualPet, title: String, detail: String, completed: Int, total: Int,
-    onContinue: () -> Unit, onVisit: () -> Unit
+    pet: VirtualPet?, title: String, detail: String, completed: Int, total: Int,
+    onContinue: () -> Unit, onVisit: () -> Unit,
+    continueTag: String = "guest_discover", continueLabel: String = "Continuar aprendiendo",
+    visitTag: String? = null, visitLabel: String = "Visitar a Mochi"
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.primaryContainer,
@@ -51,12 +53,12 @@ internal fun KianiStudyJourney(
             LinearWavyProgressIndicator(progress = { (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.surface)
             Button(onClick = onContinue, shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("guest_discover")) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(continueTag)) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Continuar aprendiendo")
+                Text(continueLabel)
             }
-            TextButton(onClick = onVisit, modifier = Modifier.align(Alignment.End)) { Text("Visitar a Mochi") }
+            TextButton(onClick = onVisit, modifier = Modifier.align(Alignment.End).then(if (visitTag == null) Modifier else Modifier.testTag(visitTag))) { Text(visitLabel) }
         }
     }
 }
