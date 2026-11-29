@@ -288,15 +288,14 @@ internal fun SharedMochiWorld(
             PetRoom.entries.forEach { room ->
                 Surface(
                     onClick = {
-                        if (currentRoom != room) MochiAudio.play(gameAudioContext, "room")
+                        if (currentRoom != room) com.example.ui.components.KianiUiAudio.play(gameAudioContext, "select")
                         currentRoom = room
                     },
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (currentRoom == room) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, if (currentRoom == room) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = .25f)),
-                    modifier = Modifier.width(104.dp).height(82.dp).testTag("pet_room_${room.name.lowercase()}")
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = if (currentRoom == room) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.width(104.dp).heightIn(min = 82.dp).testTag("pet_room_${room.name.lowercase()}")
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Icon(room.icon, contentDescription = null, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.height(5.dp))
                         Text(room.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
@@ -1098,7 +1097,10 @@ private fun TiendaRoomSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text("Saldo disponible: $eduCoins Koins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.example.ui.components.AnimatedKoinsCoin(Modifier.size(44.dp))
+                    Text("$eduCoins Koins disponibles", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
                 OutlinedTextField(value = search, onValueChange = { search = it.take(120) }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = onlyOwned, onClick = { onlyOwned = !onlyOwned }, label = { Text("Mis artículos") })
