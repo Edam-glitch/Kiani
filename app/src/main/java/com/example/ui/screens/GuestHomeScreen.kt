@@ -17,6 +17,7 @@ import com.example.ROUTE_PROGRESS
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -318,31 +319,17 @@ private fun GuestDestination(
                     )
                         }
                     }
-                    items(visibleCards, key = { it.id }) { card ->
+                    itemsIndexed(visibleCards, key = { _, card -> card.id }) { index, card ->
                         val completed = card.id in progress.completed
-                        Surface(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) },
-                            modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}"),
-                            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.Top) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text(card.area, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                    Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text(card.summary, style = MaterialTheme.typography.bodyMedium)
-                                    progress.lessonEvidence[card.id]?.let { e ->
-                                        Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                }
-                                Surface(shape = MaterialTheme.shapes.medium,
-                                    color = if (completed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer) {
-                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                        Icon(if (completed) Icons.Rounded.CheckCircle else Icons.Rounded.MenuBook,
-                                            contentDescription = if (completed) "Completada" else "Abrir clase")
-                                    }
-                                }
-                            }
-                        }
+                        val evidence = progress.lessonEvidence[card.id]
+                        com.example.ui.components.KianiTrailNode(
+                            title = card.title, category = card.area,
+                            detail = card.summary + (evidence?.let { "\nÚltima práctica: ${it.lastCorrect}/${it.lastTotal} · ${it.attempts} intentos" + if (it.lastAssisted) " · con apoyo" else "" } ?: ""),
+                            status = if (card in due) LocalStudyPlan.reason(progress, card, today) else if (completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins",
+                            completed = completed, recommended = card.id == recommended?.id, index = index,
+                            modifier = Modifier.testTag("guest_lesson_${card.id}"),
+                            onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }
+                        )
                     }
                 }
             } else if (tab == "tutor") {
