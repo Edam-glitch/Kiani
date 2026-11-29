@@ -23,10 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -89,12 +90,10 @@ fun MinigameScreen(
                 }
                 val total = state.game?.rounds?.size?.coerceAtLeast(1) ?: 1
                 val progress = if (state.outcome != null) 1f else (state.currentRoundIndex + 1).toFloat() / total.toFloat()
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { progress.coerceIn(0.1f, 1f) },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(10.dp)
-                        .clip(CircleShape),
+                        .weight(1f),
                     color = MaterialTheme.colorScheme.secondary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -166,7 +165,7 @@ fun MinigameScreen(
                         Spacer(modifier = Modifier.height(24.dp))
                         Button(
                             onClick = onClose,
-                            shape = RoundedCornerShape(18.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(54.dp)
