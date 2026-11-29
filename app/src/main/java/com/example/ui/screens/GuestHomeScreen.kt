@@ -15,6 +15,8 @@ import com.example.ROUTE_TUTOR
 import com.example.ROUTE_PROFILE
 import com.example.ROUTE_PROGRESS
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -240,7 +242,91 @@ private fun GuestDestination(
                     FilterChip(selected = tab == "knowledge", onClick = { tab = "knowledge" }, label = { Text("Biblioteca") }, modifier = Modifier.testTag("guest_knowledge"))
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            if (route == ROUTE_LEARN && tab == "learn") {
+                    val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
+                    val today = LocalDailyKoins.today()
+                    val due = LocalStudyPlan.due(progress, today)
+                    val recommended = LocalStudyPlan.next(progress,today)
+                    val candidates = (when { onlyPending -> pending; onlyDue -> due; else -> OfflineLearningLibrary.cards })
+                        .filter { selectedArea == null || it.area == selectedArea }
+                    val visibleCards = remember(lessonQuery, candidates) {
+                        OfflineLearningLibrary.searchCards(lessonQuery, candidates)
+                    }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item(key = "learning_filters") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Card(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenStudio() },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_manga_studio"), shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            PetAvatarView(pet = pet, size = 76.dp, animateFloat = false)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Manga Studio", style = MaterialTheme.typography.headlineSmall)
+                                Text("Explora clases en formato de historia", style = MaterialTheme.typography.bodyMedium)
+                                Text("Abrir Manga Studio", style = MaterialTheme.typography.labelLarge)
+                            }
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                        }
+                    }
+                    Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
+                    if (progress.multiplierRemaining > 0) Text("XP x2 activo: ${progress.multiplierRemaining} actividades restantes")
+                    Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
+                        style = MaterialTheme.typography.titleMedium)
+                    LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+                    recommended?.let { card ->
+                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(if (card in due) "Repaso recomendado" else "Siguiente clase recomendada", style = MaterialTheme.typography.labelLarge)
+                                Text(card.title, style = MaterialTheme.typography.titleMedium)
+                                Text(LocalStudyPlan.reason(progress, card, today))
+                            }
+                        }
+                    }
+                    Button(onClick = { onOpenLesson((pending.ifEmpty { OfflineLearningLibrary.cards }).random().id) },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending; onlyDue = false }, label = { Text("Sin completar (${pending.size})") })
+                        FilterChip(selected = onlyDue, onClick = { onlyDue = !onlyDue; onlyPending = false }, label = { Text("Repasos (${due.size})") })
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = selectedArea == null, onClick = { selectedArea = null }, label = { Text("Todas las materias") })
+                        OfflineLearningLibrary.cards.map { it.area }.distinct().forEach { area ->
+                            FilterChip(selected = selectedArea == area, onClick = { selectedArea = area }, label = { Text(area) })
+                        }
+                    }
+                    OutlinedTextField(
+                        value = lessonQuery,
+                        onValueChange = { lessonQuery = it.take(160) },
+                        label = { Text("Buscar clases") },
+                        placeholder = { Text("Ej. matemáticas, agua, porcentajes") },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (lessonQuery.isNotEmpty()) TextButton(onClick = { lessonQuery = "" }) { Text("Borrar") }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("guest_lesson_search")
+                    )
+                    if (lessonQuery.isNotBlank()) Text("Coincidencias: ${visibleCards.size}", style = MaterialTheme.typography.labelMedium)
+                    if (visibleCards.isEmpty()) Text(
+                        if (lessonQuery.isNotBlank() || selectedArea != null) "No encontramos clases con estos filtros. Prueba otra búsqueda o materia."
+                        else if (onlyDue) "No tienes repasos pendientes por ahora."
+                        else "¡Has completado todas las clases! Puedes repetirlas cuando quieras."
+                    )
+                        }
+                    }
+                    items(visibleCards, key = { it.id }) { card ->
+                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(card.area, style = MaterialTheme.typography.labelMedium)
+                                Text(card.title, style = MaterialTheme.typography.titleLarge)
+                                Text(card.summary)
+                                progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
+                                Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+            } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (route == ROUTE_HOME) {
                     Text("Tu próxima clase", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -306,83 +392,6 @@ private fun GuestDestination(
                     LocalDailyMissionsCard(progress.dailyKoins, (progress.petPurchases[LocalMochiActions.STREAK_PROTECTOR] ?: 0) - (progress.petConsumed[LocalMochiActions.STREAK_PROTECTOR] ?: 0))
                     Text("Emotes desbloqueados: ${progress.unlockedEmotes().size}")
                     Button(onClick = { navigate(ROUTE_LEARN) }, modifier = Modifier.fillMaxWidth()) { Text("Seguir aprendiendo") }
-                } else if (tab == "learn") {
-                    Card(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenStudio() },
-                        modifier = Modifier.fillMaxWidth().testTag("guest_manga_studio"), shape = MaterialTheme.shapes.extraLarge,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            PetAvatarView(pet = pet, size = 76.dp, animateFloat = false)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Manga Studio", style = MaterialTheme.typography.headlineSmall)
-                                Text("Explora clases en formato de historia", style = MaterialTheme.typography.bodyMedium)
-                                Text("Abrir Manga Studio", style = MaterialTheme.typography.labelLarge)
-                            }
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                        }
-                    }
-                    Text("Nivel ${progress.studentLevel} · ${progress.studentXp} XP")
-                    if (progress.multiplierRemaining > 0) Text("XP x2 activo: ${progress.multiplierRemaining} actividades restantes")
-                    Text("${progress.completed.size} de ${OfflineLearningLibrary.cards.size} clases completadas",
-                        style = MaterialTheme.typography.titleMedium)
-                    LinearWavyProgressIndicator(progress = { progress.completed.size.toFloat() / OfflineLearningLibrary.cards.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
-                    val pending = OfflineLearningLibrary.cards.filterNot { it.id in progress.completed }
-                    val today = LocalDailyKoins.today()
-                    val due = LocalStudyPlan.due(progress, today)
-                    val recommended = LocalStudyPlan.next(progress,today)
-                    recommended?.let { card ->
-                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Text(if (card in due) "Repaso recomendado" else "Siguiente clase recomendada", style = MaterialTheme.typography.labelLarge)
-                                Text(card.title, style = MaterialTheme.typography.titleMedium)
-                                Text(LocalStudyPlan.reason(progress, card, today))
-                            }
-                        }
-                    }
-                    Button(onClick = { onOpenLesson((pending.ifEmpty { OfflineLearningLibrary.cards }).random().id) },
-                        modifier = Modifier.fillMaxWidth().testTag("guest_discover")) { Text("Sorpréndeme · aprender algo útil") }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = onlyPending, onClick = { onlyPending = !onlyPending; onlyDue = false }, label = { Text("Sin completar (${pending.size})") })
-                        FilterChip(selected = onlyDue, onClick = { onlyDue = !onlyDue; onlyPending = false }, label = { Text("Repasos (${due.size})") })
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = selectedArea == null, onClick = { selectedArea = null }, label = { Text("Todas las materias") })
-                        OfflineLearningLibrary.cards.map { it.area }.distinct().forEach { area ->
-                            FilterChip(selected = selectedArea == area, onClick = { selectedArea = area }, label = { Text(area) })
-                        }
-                    }
-                    OutlinedTextField(
-                        value = lessonQuery,
-                        onValueChange = { lessonQuery = it.take(160) },
-                        label = { Text("Buscar clases") },
-                        placeholder = { Text("Ej. matemáticas, agua, porcentajes") },
-                        singleLine = true,
-                        trailingIcon = {
-                            if (lessonQuery.isNotEmpty()) TextButton(onClick = { lessonQuery = "" }) { Text("Borrar") }
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("guest_lesson_search")
-                    )
-                    val candidates = (when { onlyPending -> pending; onlyDue -> due; else -> OfflineLearningLibrary.cards })
-                        .filter { selectedArea == null || it.area == selectedArea }
-                    val visibleCards = remember(lessonQuery, candidates) {
-                        OfflineLearningLibrary.searchCards(lessonQuery, candidates)
-                    }
-                    if (lessonQuery.isNotBlank()) Text("Coincidencias: ${visibleCards.size}", style = MaterialTheme.typography.labelMedium)
-                    if (visibleCards.isEmpty()) Text(
-                        if (lessonQuery.isNotBlank() || selectedArea != null) "No encontramos clases con estos filtros. Prueba otra búsqueda o materia."
-                        else if (onlyDue) "No tienes repasos pendientes por ahora."
-                        else "¡Has completado todas las clases! Puedes repetirlas cuando quieras."
-                    )
-                    visibleCards.forEach { card ->
-                        ElevatedCard(onClick = { KianiUiAudio.play(audioContext, "confirm"); onOpenLesson(card.id) }, modifier = Modifier.fillMaxWidth().testTag("guest_lesson_${card.id}")) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(card.area, style = MaterialTheme.typography.labelMedium)
-                                Text(card.title, style = MaterialTheme.typography.titleLarge)
-                                Text(card.summary)
-                                progress.lessonEvidence[card.id]?.let { e -> Text("Última práctica: ${e.lastCorrect}/${e.lastTotal} · ${e.attempts} intentos" + if (e.lastAssisted) " · con apoyo" else "") }
-                                Text(if (card in due) LocalStudyPlan.reason(progress, card, today) else if (card.id in progress.completed) "Completada · repetir" else "Primera práctica: +${GuestProgress.KOINS_PER_LESSON} Koins", color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
                 } else if (tab == "knowledge") {
                     KnowledgeLibraryPanel(ownerId = profileScope.ownerId, preferredApproach = GuestDiagnostic.recommendation(progress.diagnosticAnswers)?.primaryApproach, onGuestEvidence = onGuestEvidence)
                 } else if (tab == "tutor") {
