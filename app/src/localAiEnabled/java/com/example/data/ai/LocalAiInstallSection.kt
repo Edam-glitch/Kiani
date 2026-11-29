@@ -20,11 +20,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Explicit opt-in, no account/token, no automatic network traffic, one compatible chat model. */
+/** Explicit opt-in, no account/token, no automatic network traffic, compatible chat models selected explicitly. */
 @Composable
 internal fun LocalAiInstallSection(tutorBusy: Boolean) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
+    var options by remember(context) { mutableStateOf<List<ModelSpec>>(emptyList()) }
+    var installedNames by remember(context) { mutableStateOf<Set<String>>(emptySet()) }
     var candidate by remember(context) { mutableStateOf<ModelSpec?>(null) }
     var installed by remember(context) { mutableStateOf(false) }
     var status by remember(context) { mutableStateOf("") }
@@ -42,16 +44,21 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
                 val catalog = ModelCatalog.applyVerifiedManifest(bundledLocalAiManifest(context))
                     .filter { it.role == ModelRole.CHAT_TUTOR && it.expectedSha256 != null &&
                         it.exactSizeBytes != null && it.minTotalRamMb <= totalMb && memory.supportedAbi }
-                val existing = catalog.firstOrNull { spec ->
+                val existing = catalog.filter { spec ->
                     val file = manager.getLocalModelFile(spec)
                     file.isFile && file.length() == spec.exactSizeBytes
                 }
-                val preferred = existing ?: catalog.minByOrNull { it.exactSizeBytes ?: Long.MAX_VALUE }
-                preferred to (existing != null)
+                val preferred = LocalInferenceBudget.bestInstalled(memory,existing,
+                    { it.exactSizeBytes ?: 0L }, { it.minTotalRamMb.toLong() }, { it.fileName })
+                    ?: existing.minByOrNull { it.exactSizeBytes ?: Long.MAX_VALUE }
+                    ?: catalog.minByOrNull { it.exactSizeBytes ?: Long.MAX_VALUE }
+                Triple(catalog.sortedBy { it.exactSizeBytes },existing.map { it.fileName }.toSet(),preferred)
             }.getOrNull()
         }
-        candidate = result?.first
-        installed = result?.second == true
+        options = result?.first.orEmpty()
+        installedNames = result?.second.orEmpty()
+        candidate = result?.third
+        installed = candidate?.let { it.fileName in installedNames } == true
         status = when {
             candidate == null -> "No hay un modelo compatible con metadatos verificados en esta compilación."
             installed -> "Modelo detectado. Se comprobará la memoria y la integridad antes de generar."
@@ -61,6 +68,22 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
 
     val model = candidate
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (options.size > 1) {
+            Text("Modelos compatibles por RAM total. La memoria libre decidirá cuál puede ejecutarse; mayor tamaño no garantiza mejor respuesta.",
+                style = MaterialTheme.typography.bodySmall)
+            options.forEach { spec ->
+                val size = ((spec.exactSizeBytes ?: 0L) + 999999L) / 1000000L
+                val label = spec.fileName.removeSuffix(".gguf") + " · " + size + " MB" +
+                    (if (spec.fileName in installedNames) " · instalado" else "")
+                OutlinedButton(enabled = !downloading && !tutorBusy && !confirmDownload,
+                    onClick = {
+                        candidate = spec
+                        installed = spec.fileName in installedNames
+                        status = if (installed) "Modelo detectado; se verificará antes de generar." else "Modelo seleccionado para descarga opcional."
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (model?.fileName == spec.fileName) "Seleccionado: $label" else label) }
+            }
+            Text("El tutor elige automáticamente el modelo instalado de mayor tamaño que cabe en memoria.",style = MaterialTheme.typography.bodySmall)
+        }
         if (model != null) {
             val bytes = model.exactSizeBytes ?: 0L
             val sizeMb = (bytes + 999999L) / 1000000L
@@ -94,6 +117,7 @@ internal fun LocalAiInstallSection(tutorBusy: Boolean) {
                                             is DownloadProgress.VerifyingIntegrity -> status = "Verificando el archivo…"
                                             is DownloadProgress.Completed -> {
                                                 installed = event.cryptographicallyVerified
+                                                if (installed) installedNames = installedNames + model.fileName
                                                 status = if (installed) "Modelo listo." else "No se verificó el modelo."
                                             }
                                             is DownloadProgress.Failed -> status = "No se completó la descarga. Comprueba la conexión y el espacio."
