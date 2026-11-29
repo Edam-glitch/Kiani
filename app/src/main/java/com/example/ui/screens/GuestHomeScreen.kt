@@ -213,6 +213,7 @@ private fun GuestDestination(
     val audioContext = LocalContext.current
     Column(Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (route != ROUTE_TUTOR) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
@@ -234,6 +235,7 @@ private fun GuestDestination(
                     Text("${progress.koins} Koins", style = MaterialTheme.typography.labelLarge)
                 }
             }
+        }
         }
         if (route == ROUTE_PROFILE) TextButton(onClick = onExit, modifier = Modifier.testTag("guest_exit")) { Text("Cerrar sesión") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
