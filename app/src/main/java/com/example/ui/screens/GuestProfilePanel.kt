@@ -14,7 +14,11 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import com.example.ui.components.PetAvatarView
 import com.example.ui.components.KianiCelebration
-import com.example.ui.components.MochiAudio
+import com.example.ui.components.KianiUiAudio
+import com.example.ui.components.jetsurvey.SurveyQuestionsScreen
+import com.example.ui.components.jetsurvey.SurveyTopAppBar
+import com.example.ui.components.jetsurvey.SurveyBottomBar
+import com.example.ui.components.jetsurvey.QuestionWrapper
 import com.example.ui.components.triggerOptionalHaptic
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -70,7 +74,7 @@ internal fun GuestProfilePanel(progress: GuestProgress, onChange: ((GuestProgres
 }
 
 @Composable
-internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?, startImmediately: Boolean = false, hapticsEnabled: Boolean = true, entryFlow: Boolean = false) {
+internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProgress) -> GuestProgress) -> Unit, onOpenLearning: (() -> Unit)?, startImmediately: Boolean = false, hapticsEnabled: Boolean = true, entryFlow: Boolean = false, onExit: (() -> Unit)? = null) {
     var confirmRestart by remember { mutableStateOf(false) }
     val answers = progress.diagnosticAnswers
     val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
@@ -88,56 +92,63 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
         key(question.stepIndex, question.questionText) {
             var selected by rememberSaveable { mutableStateOf<String?>(null) }
             val estimated = question.totalSteps.coerceAtLeast(question.stepIndex + 1)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LinearWavyProgressIndicator(progress = { (answers.size.toFloat() / estimated).coerceIn(0f, 1f) },
-                    modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                Text("${question.stepIndex + 1}/$estimated", style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.height(8.dp))
-            if (question.scenarioContext.isNotBlank()) Text(question.scenarioContext, style = MaterialTheme.typography.bodyMedium)
-            Text(question.questionText, style = MaterialTheme.typography.headlineSmall)
-            Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                question.options.forEach { option ->
-                    val chosen = selected == option.id
-                    val scale by animateFloatAsState(if (chosen) 1.015f else 1f, spring(), label = "preference selection")
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().scale(scale).selectable(
-                            selected = chosen, role = Role.RadioButton, onClick = {
-                                if (!chosen) {
-                                    triggerOptionalHaptic(context, hapticsEnabled, 18L)
-                                    MochiAudio.play(context, "pet")
-                                }
-                                selected = option.id
-                            }).testTag("guest_diagnostic_${option.id}"),
-                        shape = MaterialTheme.shapes.large,
-                        color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                    ) {
-                        Box {
-                            Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 32.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RadioButton(selected = chosen, onClick = null)
-                                Text(option.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            }
-                            KianiCelebration(if (chosen) 1 else 0, Modifier.matchParentSize())
-                        }
-                    }
-                }
-            }
-            Button(onClick = {
+            val next: () -> Unit = {
                 selected?.let { id ->
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
+                    KianiUiAudio.play(context, "confirm")
                     onChange { it.submitDiagnostic(question.stepIndex, id) }
                 }
-            }, enabled = selected != null, shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("guest_diagnostic_next")) {
-                Text(if (question.stepIndex + 1 >= estimated) "Finalizar" else "Siguiente")
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+            }
+            val previous: (() -> Unit)? = if (answers.isEmpty()) null else {
+                {
+                    KianiUiAudio.play(context, "tap")
+                    onChange { it.copy(diagnosticAnswers = it.diagnosticAnswers.dropLast(1)) }
+                }
+            }
+            val questionContent: @Composable () -> Unit = {
+                QuestionWrapper(title = question.questionText, directions = question.scenarioContext,
+                    scrollable = entryFlow) {
+                    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        question.options.forEach { option ->
+                            val chosen = selected == option.id
+                            val scale by animateFloatAsState(if (chosen) 1.015f else 1f, spring(), label = "preference selection")
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().scale(scale).selectable(
+                                    selected = chosen, role = Role.RadioButton, onClick = {
+                                        if (!chosen) {
+                                            triggerOptionalHaptic(context, hapticsEnabled, 18L)
+                                            KianiUiAudio.play(context, "select")
+                                        }
+                                        selected = option.id
+                                    }).testTag("guest_diagnostic_${option.id}"),
+                                shape = MaterialTheme.shapes.large,
+                                color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            ) {
+                                Box {
+                                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 32.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        RadioButton(selected = chosen, onClick = null)
+                                        Text(option.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    }
+                                    KianiCelebration(if (chosen) 1 else 0, Modifier.matchParentSize())
+                                }
+                            }
+                        }
+                    }
+                        }
+            }
+            if (entryFlow) {
+                SurveyQuestionsScreen(question.stepIndex, estimated, selected != null, onExit, previous, next, questionContent)
+            } else {
+                SurveyTopAppBar(question.stepIndex, estimated)
+                questionContent()
+                SurveyBottomBar(question.stepIndex + 1 >= estimated, selected != null, previous, next)
             }
         }
     } else if (question != null) {
         if (entryFlow) {
+            LaunchedEffect(Unit) { KianiUiAudio.play(context, "celebrate") }
             AlertDialog(
                 onDismissRequest = { started = true },
                 icon = { Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
@@ -152,7 +163,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
                     }
                 },
                 confirmButton = {
-                    Button(onClick = { started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("guest_diagnostic_start")) { Text("Empezar") }
+                    Button(onClick = { KianiUiAudio.play(context, "confirm"); started = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("guest_diagnostic_start")) { Text("Empezar") }
                 }
             )
         } else {
