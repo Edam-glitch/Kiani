@@ -179,7 +179,7 @@ private fun PageControls(index: Int, count: Int, onPage: (Int) -> Unit) {
 }
 
 @Composable
-private fun ReadingStudy(body: JSONObject, key: String) {
+internal fun ReadingStudy(body: JSONObject, key: String) {
     val sections = body.rows("secciones_lectura")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
     Text(body.value("organizador_previo"))
@@ -199,7 +199,7 @@ private fun ReadingStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun DebateStudy(body: JSONObject, key: String) {
+internal fun DebateStudy(body: JSONObject, key: String) {
     val context = body.getJSONObject("contexto_debate")
     val names = body.rows("personajes_debate").associate { it.getString("id_personaje") to it.getString("nombre") }
     StudyCard(context.value("escenario")) {
@@ -270,7 +270,7 @@ private fun SimulationStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun VisualStudy(body: JSONObject, key: String) {
+internal fun VisualStudy(body: JSONObject, key: String) {
     body.words("instrucciones_exploracion").forEach { Text(it) }
     val elements = body.rows("elementos_visuales")
     val byId = elements.associateBy { it.getString("id_elemento") }
