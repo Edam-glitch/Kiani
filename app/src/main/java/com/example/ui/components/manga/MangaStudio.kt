@@ -277,7 +277,7 @@ internal fun MangaStudioReader(
                             OutlinedButton(onClick = previous, enabled = progress.cursor > 0, modifier = Modifier.testTag("studio_previous")) { Text("Anterior") }
                             Text("Viñeta ${progress.cursor + 1}", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 style = MaterialTheme.typography.labelMedium)
-                            Button(onClick = next, enabled = !decision && !blocked, modifier = Modifier.testTag("studio_next")) {
+                            com.example.ui.components.KianiActionButton(onClick = next, enabled = !decision && !blocked, modifier = Modifier.testTag("studio_next")) {
                                 Text(if (last) "Evaluación" else "Siguiente")
                             }
                         }
@@ -503,7 +503,7 @@ private fun StudioAssessment(
                     Text("Evaluación · ${progress.assessmentIndex + 1} de ${chapter.assessment.size}",
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     StudioQuestionUi(question, progress.answers[question.id], progress.fontScale, false, answer)
-                    Button(onClick = next, enabled = question.id in progress.answers, modifier = Modifier.testTag("studio_assessment_next")) {
+                    com.example.ui.components.KianiActionButton(onClick = next, enabled = question.id in progress.answers, modifier = Modifier.testTag("studio_assessment_next")) {
                         Text(if (progress.assessmentIndex == chapter.assessment.lastIndex) "Ver resultado" else "Siguiente reto")
                     }
                 }
@@ -519,7 +519,7 @@ private fun StudioAssessment(
                 Text(missed.feedback)
             }
             item(key = "actions") {
-                Button(onClick = restart) { Text("Explorar otra ruta") }
+                com.example.ui.components.KianiActionButton(onClick = restart) { Text("Explorar otra ruta") }
                 TextButton(onClick = onExit) { Text("Volver") }
             }
         }
