@@ -45,7 +45,7 @@ internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean, 
                 Text("Salto de campeón · desbloqueado")
                 PetAvatarView(pet = pet,size = 112.dp,animateFloat = false,
                     previewEmoteId = if (replay > 0) "v2_emote_17" else null,previewReplay = replay)
-                Button(onClick = { replay++ },modifier = Modifier.testTag("goal_emote_play")) {
+                Button(onClick = { replay++; MochiAudio.play(context, "reward") },modifier = Modifier.testTag("goal_emote_play")) {
                     Text("Reproducir emote")
                 }
             } else {
@@ -59,7 +59,7 @@ internal fun MochiGoalEmote(pet: VirtualPet, profileId: String, guest: Boolean, 
                 Text("Baile Estelar · adquirido")
                 PetAvatarView(pet = pet,size = 112.dp,animateFloat = false,
                     previewEmoteId = if (starReplay > 0) "v2_emote_30" else null,previewReplay = starReplay)
-                Button(onClick = { starReplay++ },modifier = Modifier.testTag("star_emote_play")) {
+                Button(onClick = { starReplay++; MochiAudio.play(context, "gift") },modifier = Modifier.testTag("star_emote_play")) {
                     Text("Reproducir Baile Estelar")
                 }
             } else {
