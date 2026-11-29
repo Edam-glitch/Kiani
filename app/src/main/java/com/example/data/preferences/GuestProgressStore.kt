@@ -219,7 +219,22 @@ internal data class GuestProgress(
             "v2_color_02" to ColorItem("Menta", 20),
             "v2_color_03" to ColorItem("Lavanda", 30),
             "v2_color_04" to ColorItem("Rosa", 30),
-            "v2_color_05" to ColorItem("Cielo", 40)
+            "v2_color_05" to ColorItem("Cielo", 40),
+            "v2_color_06" to ColorItem("Melocotón", 20),
+            "v2_color_07" to ColorItem("Limón", 25),
+            "v2_color_08" to ColorItem("Coral", 25),
+            "v2_color_09" to ColorItem("Turquesa", 35),
+            "v2_color_10" to ColorItem("Lila", 35),
+            "v2_color_11" to ColorItem("Café", 25),
+            "v2_color_12" to ColorItem("Gris nube", 25),
+            "v2_color_13" to ColorItem("Verde bosque", 40),
+            "v2_color_14" to ColorItem("Azul noche", 45),
+            "v2_color_15" to ColorItem("Rojo cereza", 40),
+            "v2_color_16" to ColorItem("Perla", 60),
+            "v2_color_17" to ColorItem("Arena", 30),
+            "v2_color_18" to ColorItem("Violeta", 45),
+            "v2_color_19" to ColorItem("Cobre", 75),
+            "v2_color_20" to ColorItem("Blanco nieve", 50)
         )
         // The catalog is the single source of truth; retained lesson IDs remain stable.
         val ALLOWED_LESSONS = OfflineLearningLibrary.cards.map { it.id }.toSet()
