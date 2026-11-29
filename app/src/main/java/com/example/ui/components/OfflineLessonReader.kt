@@ -226,7 +226,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             }
         }
         if (resultError) Text("No se pudo guardar el resultado. Reintenta para conservar tu avance y tus recompensas.", color = MaterialTheme.colorScheme.error)
-        Button(
+        com.example.ui.components.KianiActionButton(
             onClick = {
                 KianiUiAudio.play(interactionContext, "confirm")
                 when {
