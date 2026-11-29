@@ -42,6 +42,7 @@ internal object AdaptiveLessonDraft {
             value
         }
         if (values.map { it.lowercase().replace(Regex("""\s+"""), " ") }.distinct().size != values.size) return null
+        if (GeneratedLessonSafety.inspect(values) != null) return null
         return Draft(values[0], values[1], values[2], values[3], values[4])
     }
 
