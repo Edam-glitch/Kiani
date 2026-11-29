@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.single
 
 /** Experimental enrichment of a known curriculum lesson, never an assessment or a reward source. */
 internal object AdaptiveLessonDraft {
-    data class Draft(val explanation: String, val activity: String)
+    data class Draft(val objective: String, val explanation: String, val example: String, val activity: String, val review: String)
 
     private val strategies = mapOf(
         "concept" to "teoría breve",
@@ -22,20 +22,27 @@ internal object AdaptiveLessonDraft {
     fun prompt(lesson: OfflineLearningLibrary.Lesson, format: String): String {
         val strategy = strategies[format] ?: strategies.getValue("concept")
         // Fixed curriculum, no student identity, free text, previous conversation or answer keys.
-        val instruction = "Adapta ($strategy). No inventes hechos. Dos líneas:\nEXPLICACION: explicación\nACTIVIDAD: reto sin respuesta\nBase: "
+        val instruction = "Adapta ($strategy) sin inventar hechos. 5 líneas: OBJETIVO:, EXPLICACION:, EJEMPLO:, ACTIVIDAD: reto sin respuesta, REPASO:. Base: "
         return (instruction + lesson.intro).also { require(it.length <= 512) }
     }
 
     fun parse(raw: String): Draft? {
-        if (raw.length !in 1..1800) return null
+        if (raw.length !in 1..3000) return null
         val text = PrivacySanitizer.redactPersonalData(raw).trim()
-        val match = Regex("""EXPLICACI[ÓO]N:\s*([^\r\n]+)\r?\nACTIVIDAD:\s*([^\r\n]+)""",RegexOption.IGNORE_CASE)
-            .matchEntire(text) ?: return null
-        val explanation = match.groupValues[1].trim()
-        val activity = match.groupValues[2].trim()
-        if (explanation.length !in 20..1100 || activity.length !in 12..500) return null
-        if (explanation == activity) return null
-        return Draft(explanation,activity)
+        val labels = listOf("OBJETIVO", "EXPLICACI[ÓO]N", "EJEMPLO", "ACTIVIDAD", "REPASO")
+        val lines = text.lines()
+        if (lines.size != labels.size) return null
+        val limits = listOf(12..240, 20..1100, 15..500, 12..500, 12..350)
+        val values = lines.mapIndexed { index, line ->
+            val match = Regex(labels[index] + """:\s*(.+)""", RegexOption.IGNORE_CASE)
+                .matchEntire(line.trim()) ?: return null
+            val value = match.groupValues[1].trim()
+            if (value.length !in limits[index] || value.any { it.isISOControl() }) return null
+            if (Regex("""(?:OBJETIVO|EXPLICACI[ÓO]N|EJEMPLO|ACTIVIDAD|REPASO):""", RegexOption.IGNORE_CASE).containsMatchIn(value)) return null
+            value
+        }
+        if (values.map { it.lowercase().replace(Regex("""\s+"""), " ") }.distinct().size != values.size) return null
+        return Draft(values[0], values[1], values[2], values[3], values[4])
     }
 
     suspend fun generate(model: ExperimentalLocalTutor?, age: Int?, id: String, format: String): Draft? {
