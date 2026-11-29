@@ -51,6 +51,20 @@ internal object LocalArithmeticTutor {
     }
 }
 
+/** The same deterministic educational engine for local guests and signed-in students.
+ * No network, authentication, or cloud fallback.
+ */
+internal object LocalTutorAnswers {
+    fun answer(question: String): String? =
+        LocalMathTutor.answer(question)
+            ?: LocalPercentageTutor.answer(question)
+            ?: LocalScienceTutor.answer(question)
+            ?: LocalArithmeticTutor.answer(question)
+            ?: LocalCurriculumTutor.answer(question)
+            ?: KianiKnowledgeBase.answer(question)
+            ?: LocalConceptTutor.answer(question)
+}
+
 /** Route exact local tools before any generative transport, with no silent paid fallback. */
 internal class HybridLearningGateway(
     private val delegate: LearningTextGateway,
@@ -71,13 +85,12 @@ internal class HybridLearningGateway(
         tutorForStudent(system, history, question, null, null)
 
     internal fun tutorForStudent(system: String, history: List<LearningTextGateway.Message>, question: String, age: Long?, subject: String?): Flow<String> = flow {
-        val localAnswer = LocalMathTutor.answer(question)
-            ?: LocalArithmeticTutor.answer(question)
-            ?: LocalCurriculumTutor.answer(question)
-            ?: KianiKnowledgeBase.answer(question)
-            ?: LocalConceptTutor.answer(question)
+        val localAnswer = LocalTutorAnswers.answer(question) ?: LocalTutorConversation.answer(question,history.filter { it.role == "user" }.map { it.text })
         if (localAnswer != null) emit(localAnswer)
-        else if (age != null && experimentalTutor?.shouldUseLocal() == true) {
+        else if (age == null || age < 18) {
+            // No generative fallback for minors or unknown age, even with a configured endpoint.
+            emit("Todavía no tengo una respuesta local para esta consulta. Prueba un concepto concreto o consulta la biblioteca. No se enviará a internet.")
+        } else if (experimentalTutor?.shouldUseLocal() == true) {
             emitAll(experimentalTutor.answer(age, subject, history, question))
         } else {
             val references = KianiKnowledgeBase.retrievalContext(question)
@@ -104,13 +117,21 @@ internal object LocalCurriculumTutor {
         "proporciones en una receta" to "recipe",
         "comprueba antes de compartir" to "sources"
     )
-    fun answer(question: String): String? {
+    fun resolve(question: String): OfflineLearningLibrary.Lesson? {
         if (question.length > 120) return null
         val normalized = Normalizer.normalize(question.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("""\p{M}+"""), "").trim().removePrefix("¿").trimEnd('?', '.', ' ')
             .replace(Regex("""\s+"""), " ")
         val topic = normalized.replaceFirst(Regex("""^(?:que (?:es|son) |explicame |explica |hablame de )"""), "")
-        val lesson = aliases[topic]?.let(OfflineLearningLibrary::open) ?: return null
+        val id = aliases[topic] ?: OfflineLearningLibrary.cards.firstOrNull { card ->
+            val title = Normalizer.normalize(card.title.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+                .replace(Regex("""\p{M}+"""), "")
+            title == topic
+        }?.id ?: return null
+        return OfflineLearningLibrary.open(id)
+    }
+    fun answer(question: String): String? {
+        val lesson = resolve(question) ?: return null
         return "**${lesson.card.title}**\n\n${lesson.intro}\n\nEjemplo: ${lesson.example}\n\nFuente: Biblioteca local de Kiani, v${OfflineLearningLibrary.VERSION}."
     }
 }

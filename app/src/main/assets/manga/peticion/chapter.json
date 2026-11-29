@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "id": "peticion",
+  "title": "La fuente en silencio",
+  "subject": "Derecho",
+  "topic": "Derecho de petición",
+  "synopsis": "Cuando el agua deja de salir, Luna y Simón descubren que una solicitud clara puede abrir una conversación con la autoridad.",
+  "level": "Introducción · secundaria",
+  "objectives": [
+    "Redactar una solicitud respetuosa y concreta.",
+    "Distinguir constancia de recepción, respuesta de fondo y decisión favorable."
+  ],
+  "strategies": [
+    "Aprendizaje basado en problemas",
+    "Recuperación activa",
+    "Metacognición"
+  ],
+  "characters": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "description": "Estudiante curiosa, de cabello negro corto, gancho en forma de luna y buzo turquesa."
+    },
+    {
+      "id": "simon",
+      "name": "Simón",
+      "description": "Compañero observador, con gafas redondas y chaqueta terracota."
+    },
+    {
+      "id": "ines",
+      "name": "Inés",
+      "description": "Encargada de recibir solicitudes en la oficina municipal."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "patio",
+      "name": "Patio escolar",
+      "description": "Una fuente seca junto a los pasillos de la escuela."
+    },
+    {
+      "id": "biblioteca",
+      "name": "Biblioteca",
+      "description": "Ventanas lluviosas y una mesa para redactar."
+    },
+    {
+      "id": "oficina",
+      "name": "Oficina municipal",
+      "description": "Ventanilla donde se recibe y registra la solicitud."
+    }
+  ],
+  "pages": 2,
+  "start": "inicio",
+  "panels": [
+    {
+      "id": "inicio",
+      "page": 1,
+      "scenario": "patio",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna y Simón miran la fuente averiada en el patio bajo la lluvia.",
+      "effect": "RAIN",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "El recreo termina. La fuente lleva tres días en silencio."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Podemos pedirle a la autoridad que nos explique qué pasó y qué hará."
+        }
+      ],
+      "next": "borrador",
+      "choices": [],
+      "activity": null
+    },
+    {
+      "id": "borrador",
+      "page": 1,
+      "scenario": "biblioteca",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Los dos amigos ordenan notas alrededor de una solicitud escrita.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Anotemos dónde falla, desde cuándo y exactamente qué queremos saber."
+        },
+        {
+          "speaker": "luna",
+          "kind": "THOUGHT",
+          "text": "¿Pedimos un dato inmediato o solicitamos un plan de reparación?"
+        }
+      ],
+      "next": null,
+      "choices": [
+        {
+          "id": "ruta-1",
+          "label": "Pedir información del estado de la fuente",
+          "target": "consulta"
+        },
+        {
+          "id": "ruta-2",
+          "label": "Solicitar un plan de reparación",
+          "target": "reparacion"
+        }
+      ],
+      "activity": null
+    },
+    {
+      "id": "consulta",
+      "page": 2,
+      "scenario": "oficina",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Una funcionaria recibe el escrito y entrega constancia de radicación.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "ines",
+          "kind": "SPEECH",
+          "text": "Pueden solicitar la información. Conserven la constancia para darle seguimiento."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Preguntaremos por el estado y quién tiene a cargo el mantenimiento."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-consulta",
+        "prompt": "¿Qué pregunta facilita una respuesta concreta?",
+        "options": [
+          {
+            "id": "a",
+            "text": "¿Por qué todo funciona mal?"
+          },
+          {
+            "id": "b",
+            "text": "¿Cuál es el estado de la fuente y qué dependencia la mantiene?"
+          },
+          {
+            "id": "c",
+            "text": "¿Pueden responder que sí?"
+          }
+        ],
+        "correct": "b",
+        "feedback": "Identificar la fuente y pedir información específica permite contestar de fondo.",
+        "hint": "Busca una opción que identifique la fuente y el dato pedido."
+      }
+    },
+    {
+      "id": "reparacion",
+      "page": 2,
+      "scenario": "oficina",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Simón entrega el escrito en la ventanilla e Inés registra la solicitud.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Adjuntamos las fechas en que vimos la falla. Pedimos que nos indiquen el plan de reparación."
+        },
+        {
+          "speaker": "ines",
+          "kind": "SPEECH",
+          "text": "Aquí está la constancia. Recibir la petición no anticipa la decisión."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-reparacion",
+        "prompt": "¿Para qué les sirve guardar el radicado?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Para exigir una decisión favorable"
+          },
+          {
+            "id": "b",
+            "text": "Para verificar la recepción y seguir la solicitud"
+          },
+          {
+            "id": "c",
+            "text": "Para omitir el motivo de la petición"
+          }
+        ],
+        "correct": "b",
+        "feedback": "El radicado acredita que la presentaron y permite seguir su trámite.",
+        "hint": "Piensa qué demuestra un comprobante de entrega."
+      }
+    },
+    {
+      "id": "cierre",
+      "page": 2,
+      "scenario": "patio",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "La fuente vuelve a funcionar y Luna llena su botella mientras llegan otros estudiantes.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "La respuesta identificó la dependencia competente. Días después, la fuente volvió a funcionar."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Lo importante fue pedir con claridad y poder seguir la respuesta."
+        }
+      ],
+      "next": null,
+      "choices": [],
+      "activity": null
+    }
+  ],
+  "assessment": [
+    {
+      "id": "e-solicitud",
+      "prompt": "¿Cuál es un uso del derecho de petición?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Presentar una solicitud respetuosa y obtener respuesta de fondo"
+        },
+        {
+          "id": "b",
+          "text": "Obligar a recibir cualquier respuesta favorable"
+        },
+        {
+          "id": "c",
+          "text": "Sustituir todos los procedimientos judiciales"
+        }
+      ],
+      "correct": "a",
+      "feedback": "El derecho incluye pedir y recibir una respuesta de fondo. La respuesta puede ser favorable o desfavorable.",
+      "hint": "Distingue el derecho a recibir respuesta del contenido de esa respuesta."
+    },
+    {
+      "id": "e-datos",
+      "prompt": "¿Qué facilita que una entidad atienda la solicitud del colegio?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Un apodo y una queja general"
+        },
+        {
+          "id": "b",
+          "text": "La fecha, el lugar, una solicitud concreta y un medio de respuesta"
+        },
+        {
+          "id": "c",
+          "text": "Una afirmación sin información del problema"
+        }
+      ],
+      "correct": "b",
+      "feedback": "Un relato verificable, una petición precisa y un medio de contacto facilitan la atención.",
+      "hint": "Busca hechos verificables y una solicitud que se pueda contestar."
+    }
+  ]
+}

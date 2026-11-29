@@ -5,6 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -52,38 +59,72 @@ class AccessibilityPreferences(private val context: Context) {
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
     }
 
-    val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.map { prefs ->
+    private fun normalizedScale(value: Float) = if (value.isFinite()) value.coerceIn(0.85f, 1.35f) else 1f
+    private fun normalizedAccent(value: String?) = value?.takeIf { it in setOf("indigo", "emerald", "sunset") } ?: "indigo"
+
+    private val failures = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val errors = failures.asSharedFlow()
+
+    private suspend fun update(change: suspend (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        try {
+            context.applicationContext.a11yDataStore.edit(change)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            failures.tryEmit("No se pudieron guardar los ajustes. Inténtalo nuevamente.")
+        }
+    }
+
+    val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.retryWhen { error, attempt ->
+        if (error !is IOException) false else {
+            if (attempt == 0L) failures.tryEmit("No se pudieron leer los ajustes. Se muestra el diseño predeterminado mientras se reintenta.")
+            emit(emptyPreferences())
+            delay((1000L * (attempt + 1).coerceAtMost(30L)))
+            true
+        }
+    }.map { prefs ->
         AccessibilitySettings(
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
             fontStyle = FontStyleOption.fromKey(prefs[Keys.FONT_STYLE]),
-            fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.35f),
+            fontScale = normalizedScale(prefs[Keys.FONT_SCALE] ?: 1.0f),
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-            accentTheme = prefs[Keys.ACCENT_THEME] ?: "indigo"
+            accentTheme = normalizedAccent(prefs[Keys.ACCENT_THEME])
         )
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.THEME_MODE] = mode.key }
+        update { it[Keys.THEME_MODE] = mode.key }
     }
 
     suspend fun setHighContrast(enabled: Boolean) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.HIGH_CONTRAST] = enabled }
+        update { it[Keys.HIGH_CONTRAST] = enabled }
     }
 
     suspend fun setFontStyle(style: FontStyleOption) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_STYLE] = style.key }
+        update { it[Keys.FONT_STYLE] = style.key }
     }
 
     suspend fun setFontScale(scale: Float) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_SCALE] = scale.coerceIn(0.85f, 1.35f) }
+        update { it[Keys.FONT_SCALE] = normalizedScale(scale) }
     }
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+        update { it[Keys.HAPTICS_ENABLED] = enabled }
+    }
+
+    suspend fun reset() {
+        update { prefs ->
+            prefs.remove(Keys.THEME_MODE)
+            prefs.remove(Keys.HIGH_CONTRAST)
+            prefs.remove(Keys.FONT_STYLE)
+            prefs.remove(Keys.FONT_SCALE)
+            prefs.remove(Keys.HAPTICS_ENABLED)
+            prefs.remove(Keys.ACCENT_THEME)
+        }
     }
 
     suspend fun setAccentTheme(theme: String) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.ACCENT_THEME] = theme }
+        update { it[Keys.ACCENT_THEME] = normalizedAccent(theme) }
     }
 }

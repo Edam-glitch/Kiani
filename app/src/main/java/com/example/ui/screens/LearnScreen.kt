@@ -61,7 +61,8 @@ fun LearnScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onGoHomeToAddTopics: () -> Unit
+    onGoHomeToAddTopics: () -> Unit,
+    onOpenMangaStudio: (() -> Unit)? = null
 ) {
     val profile = data.profile ?: return
 
@@ -111,6 +112,14 @@ fun LearnScreen(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
+                }
+            }
+        }
+
+        onOpenMangaStudio?.let { openStudio ->
+            item {
+                OutlinedButton(onClick = openStudio, modifier = Modifier.fillMaxWidth().testTag("google_manga_studio")) {
+                    Text("Abrir Manga Studio")
                 }
             }
         }

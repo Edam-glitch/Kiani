@@ -19,6 +19,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 private const val TAG = "Auth"
 
 // The Google Services plugin supplies this resource only when OAuth is configured.
-private fun Context.googleWebClientId(): String? {
+internal fun Context.googleWebClientId(): String? {
     val id = resources.getIdentifier("default_web_client_id", "string", packageName)
     return if (id == 0) null else getString(id).trim().takeIf { it.isNotEmpty() }
 }
@@ -64,17 +65,14 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(true)
-        .setServerClientId(clientId)
-        .setAutoSelectEnabled(true)
-        .build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(googleIdOption)
-        .build()
-
     scope.launch {
         try {
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(true)
+                .setServerClientId(clientId)
+                .setAutoSelectEnabled(true)
+                .build()
+            val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
             val activity = context.findActivity() ?: run {
                 onUnauthenticated()
                 return@launch
@@ -87,6 +85,8 @@ fun attemptAutoSignIn(
             } else {
                 onUnauthenticated()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             onUnauthenticated()
         }
@@ -105,13 +105,10 @@ fun onGoogleSignInClicked(
         onAuthError("Configuración de Google Sign-In no encontrada.")
         return
     }
-    val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(signInOption)
-        .build()
-
     scope.launch {
         try {
+            val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+            val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
             val activity = context.findActivity()
                 ?: throw IllegalStateException("No se encontró la actividad para iniciar sesión.")
             val cred = credentialManager.getCredential(activity, request).credential
@@ -123,11 +120,13 @@ fun onGoogleSignInClicked(
                 onAuthError("Tipo de credencial inesperado.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            Log.d(TAG, "Google Sign-In cancelled")
             onAuthCancelled()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "No pudimos iniciar sesión con Google.")
+            Log.w(TAG, "Google Sign-In failed: ${e.javaClass.simpleName}")
+            onAuthError("No pudimos iniciar sesión con Google. Comprueba tu conexión e inténtalo de nuevo.")
         }
     }
 }

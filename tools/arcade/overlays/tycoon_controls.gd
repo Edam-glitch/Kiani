@@ -1,6 +1,15 @@
 extends CanvasLayer
 const Rules = preload("res://scripts/kiani_tycoon_rules.gd")
 const Mochi = preload("res://scripts/kiani_mochi_avatar.gd")
+# Real third-party low-poly furniture. Display only; does not grant Koins or ownership.
+const FURNITURE = [
+	preload("res://kiani_assets/furniture/armchair.gltf"),
+	preload("res://kiani_assets/furniture/bed_single_A.gltf"),
+	preload("res://kiani_assets/furniture/chair_A.gltf"),
+	preload("res://kiani_assets/furniture/lamp_table.gltf"),
+	preload("res://kiani_assets/furniture/couch.gltf"),
+	preload("res://kiani_assets/furniture/cabinet_small.gltf")
+]
 var business = Rules.new()
 var builder
 var view
@@ -31,6 +40,12 @@ func _ready() -> void:
 		node.position = Vector3(i*3-3+0.5,0,1.1)
 		get_parent().add_child(node)
 		stock_nodes.append(node)
+	# Showcase outside the stock markers; use original imported geometry.
+	for i in range(FURNITURE.size()):
+		var display = FURNITURE[i].instantiate() as Node3D
+		display.scale = Vector3.ONE * 0.65
+		display.position = Vector3((i % 3) * 3.0 - 3.0 + (0.25 if i < 3 else 0.85), 0.05, -0.85 if i < 3 else -1.5)
+		get_parent().add_child(display)
 	mascot = Mochi.new()
 	mascot.position = Vector3(0.5,0,3.4)
 	get_parent().add_child(mascot)

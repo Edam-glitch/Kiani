@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kiani Manga Studio Chapter v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "title", "subject", "topic", "synopsis", "level", "objectives", "strategies", "characters", "scenarios", "pages", "start", "panels", "assessment"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 90 },
+    "subject": { "type": "string", "minLength": 1, "maxLength": 65 },
+    "topic": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "synopsis": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "level": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "objectives": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "minItems": 1, "maxItems": 5, "uniqueItems": true },
+    "strategies": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 70 }, "minItems": 1, "maxItems": 8, "uniqueItems": true },
+    "characters": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1, "maxItems": 12 },
+    "scenarios": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1, "maxItems": 12 },
+    "pages": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "start": { "$ref": "#/$defs/id" },
+    "panels": { "type": "array", "items": { "$ref": "#/$defs/panel" }, "minItems": 1, "maxItems": 48 },
+    "assessment": { "type": "array", "items": { "$ref": "#/$defs/question" }, "minItems": 2, "maxItems": 8 }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+    "entity": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 320 }
+      }
+    },
+    "rect": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "description": "x, y, ancho y alto normalizados respecto a la página. Kotlin valida que el rectángulo completo quede dentro de la página.",
+      "items": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "line": {
+      "type": "object", "additionalProperties": false, "required": ["speaker", "kind", "text"],
+      "properties": {
+        "speaker": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "kind": { "enum": ["SPEECH", "THOUGHT", "CAPTION"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 360 }
+      },
+      "if": { "properties": { "kind": { "const": "CAPTION" } } },
+      "then": { "properties": { "speaker": { "type": "null" } } },
+      "else": { "properties": { "speaker": { "$ref": "#/$defs/id" } } }
+    },
+    "choice": {
+      "type": "object", "additionalProperties": false, "required": ["id", "label", "target"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 105 },
+        "target": { "$ref": "#/$defs/id" }
+      }
+    },
+    "answer": {
+      "type": "object", "additionalProperties": false, "required": ["id", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 160 }
+      }
+    },
+    "question": {
+      "type": "object", "additionalProperties": false, "required": ["id", "prompt", "options", "correct", "feedback", "hint"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "options": { "type": "array", "minItems": 2, "maxItems": 5, "items": { "$ref": "#/$defs/answer" } },
+        "correct": { "$ref": "#/$defs/id" },
+        "feedback": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "hint": { "type": "string", "minLength": 1, "maxLength": 260 }
+      }
+    },
+    "panel": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "page", "scenario", "description", "rect", "camera", "effect", "dialogue", "next", "choices", "activity"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "page": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "scenario": { "$ref": "#/$defs/id" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "rect": { "oneOf": [{ "$ref": "#/$defs/rect" }, { "type": "null" }] },
+        "camera": { "oneOf": [{ "$ref": "#/$defs/rect" }, { "type": "null" }] },
+        "effect": { "enum": ["STILL", "DRIFT", "RAIN", "GLOW"] },
+        "dialogue": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/line" } },
+        "next": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "choices": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/choice" }, "not": { "minItems": 1, "maxItems": 1 } },
+        "activity": { "oneOf": [{ "$ref": "#/$defs/question" }, { "type": "null" }] }
+      },
+      "if": { "properties": { "choices": { "minItems": 2 } } },
+      "then": { "properties": { "next": { "type": "null" } } }
+    }
+  }
+}

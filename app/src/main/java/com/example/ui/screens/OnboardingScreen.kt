@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -63,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.R
 import com.example.data.model.EducationLevels
 import com.example.ui.components.triggerOptionalHaptic
@@ -72,7 +74,8 @@ fun OnboardingScreen(
     hapticsEnabled: Boolean,
     onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
     submitting: Boolean = false,
-    saveError: String? = null
+    saveError: String? = null,
+    includeGender: Boolean = true
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -81,7 +84,8 @@ fun OnboardingScreen(
     var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
     var grade by rememberSaveable { mutableStateOf("") }
 
-    val totalSteps = 5
+    val steps = if (includeGender) listOf(0, 1, 2, 3, 4) else listOf(0, 1, 2, 4)
+    val totalSteps = steps.size
     val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
 
     Box(
@@ -152,7 +156,7 @@ fun OnboardingScreen(
                 modifier = Modifier.weight(1f),
                 label = "onboardingStep"
             ) { currentStep ->
-                when (currentStep) {
+                when (steps[currentStep]) {
                     0 -> OnboardingIntroStep()
                     1 -> NicknameStep(
                         nickname = nickname,
@@ -181,7 +185,7 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val canProceed = when (step) {
+            val canProceed = when (steps[step]) {
                 1 -> nickname.trim().length >= 2
                 2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
                 4 -> grade in EducationLevels.labels
@@ -191,7 +195,7 @@ fun OnboardingScreen(
             if (saveError != null) {
                 Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
             }
-            Button(
+            JetsnackButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
@@ -204,7 +208,7 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .heightIn(min = 58.dp)
                     .testTag("onboarding_next_button")
             ) {
                 Text(

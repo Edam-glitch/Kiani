@@ -10,15 +10,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.ai.KianiKnowledgeBase
+import com.example.data.ai.KnowledgeProgress
 
 /** Discovery only: no grades, reward writes, account requirement or model loading. */
 @Composable
-internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap()) {
+internal fun KnowledgeLibraryPanel(ownerId: String? = null, preferredApproach: String? = null, subjectApproaches: Map<String, String> = emptyMap(), onGuestEvidence: ((KnowledgeProgress) -> Boolean)? = null) {
     var showRoutes by remember(ownerId) { mutableStateOf(false) }
     if (showRoutes) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { showRoutes = false }) { Text("Volver a biblioteca") }
-            KnowledgeRoutesPanel(ownerId = ownerId, preferredApproach = preferredApproach, subjectApproaches = subjectApproaches)
+            KnowledgeRoutesPanel(ownerId = ownerId, preferredApproach = preferredApproach, subjectApproaches = subjectApproaches, onGuestEvidence = onGuestEvidence)
         }
         return
     }

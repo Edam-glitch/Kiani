@@ -25,6 +25,17 @@ internal object ColorSortRules {
         }
     }
 
+    fun encode(board: List<List<Int>>): String = board.joinToString("|") { tube -> tube.joinToString("") }
+
+    fun decode(level: Int, encoded: String): List<List<Int>>? {
+        if (level !in 0..2 || encoded.length > 30) return null
+        val initial = board(level)
+        val parts = encoded.split("|")
+        if (parts.size != initial.size || parts.any { it.length > CAPACITY || it.any { c -> c !in '0'..'3' } }) return null
+        val decoded = parts.map { tube -> tube.map { it - '0' } }
+        return decoded.takeIf { it.flatten().sorted() == initial.flatten().sorted() }
+    }
+
     fun solved(board: List<List<Int>>): Boolean = board.isNotEmpty() && board.any { it.isNotEmpty() } &&
         board.all { it.isEmpty() || (it.size == CAPACITY && it.distinct().size == 1) }
 }

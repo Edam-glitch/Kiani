@@ -200,6 +200,8 @@ internal fun kianiAmbientMotionVisible(): Boolean {
     return LocalKianiMotionVisible.current && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
 }
 
+internal val LocalEquippedMochiHair = compositionLocalOf<Pair<String, String>?> { null }
+
 @Composable
 fun PetAvatarView(
     pet: VirtualPet?,
@@ -221,6 +223,8 @@ fun PetAvatarView(
     val hungry = (pet?.food ?: 100L) < 35L
     val happy = (pet?.happiness ?: 80L) >= 65L
     val body = MochiPalette.body(pet?.equippedSkin)
+    val equippedHair = LocalEquippedMochiHair.current?.takeIf { it.first == pet?.userId }?.second
+    val visibleHair = previewHairId ?: equippedHair
     val studioPreview = previewEmoteId != null
     val lightweight = rememberLightweightGraphics()
     val motionVisible = kianiAmbientMotionVisible()
@@ -566,7 +570,7 @@ fun PetAvatarView(
                 drawCircle(ink,4f*u,pt(38f+phase*8f,87f))
                 drawCircle(ink,4f*u,pt(57f+phase*8f,87f))
             }
-            drawMochiHair(previewHairId, u, top, (phase-.5f)*.5f + wiggle.value*.6f + hop.value*.4f)
+            drawMochiHair(visibleHair, u, top, (phase-.5f)*.5f + wiggle.value*.6f + hop.value*.4f)
             drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
             drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
             drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,false)

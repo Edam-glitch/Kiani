@@ -261,6 +261,33 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isValidId(petId);
       }
 
+      // Private device-local backups; never authoritative grades or Koin records.
+      match /local_backups/{backupId} {
+        function googleOwner() {
+          return isOwner(userId) && request.auth.token.firebase.sign_in_provider == 'google.com';
+        }
+        function knownBackup() {
+          return backupId in ['progress','knowledge','art','art_records','goals','memory','pattern','logic','color_sort','expedition'];
+        }
+        function validBackup(data) {
+          return knownBackup() &&
+                 data.keys().hasAll(['owner','format','revision','payload','checksum','updatedAt']) &&
+                 data.keys().hasOnly(['owner','format','revision','payload','checksum','updatedAt']) &&
+                 data.owner == userId && data.format is int && data.format == 1 &&
+                 data.revision is int && data.revision >= 1 && data.revision <= 1000000000 &&
+                 data.payload is bytes && data.payload.size() >= 1 &&
+                 data.payload.size() <= (backupId == 'knowledge' ? 65536 : (backupId in ['goals','art_records'] ? 1024 : (backupId in ['progress','art'] ? 524288 : 8192))) &&
+                 data.checksum is string && data.checksum.matches('^[0-9a-f]{64}$') &&
+                 data.updatedAt == request.time;
+        }
+        allow get: if googleOwner() && knownBackup();
+        allow list: if false;
+        allow create: if googleOwner() && validBackup(incoming()) && incoming().revision == 1;
+        allow update: if googleOwner() && validBackup(incoming()) &&
+                         incoming().revision == existing().revision + 1;
+        allow delete: if googleOwner() && knownBackup();
+      }
+
       // Learning Topics subcollection
       match /topics/{topicId} {
         allow get: if isOwner(userId) && isValidId(topicId);

@@ -39,7 +39,13 @@ class HybridLearningGatewayTest {
         assertTrue(gateway.tutor("", emptyList(), "Explica porcentajes").first().contains("Biblioteca"))
         assertTrue(gateway.tutor("", emptyList(), "Explica fotosíntesis").first().contains("science-photosynthesis"))
         assertEquals(0, calls)
-        assertEquals("delegate", gateway.tutor("", emptyList(), "Explica un tema desconocido").first())
+        assertTrue(gateway.tutor("", emptyList(), "Explica un tema desconocido").first().contains("No se enviará a internet"))
+        for (age in listOf(null, 0L, 12L, 17L)) {
+            assertTrue(gateway.tutorForStudent("", emptyList(), "Explica un tema desconocido", age, null).first().contains("No se enviará a internet"))
+            assertTrue(gateway.tutorForStudent("", emptyList(), "4+5", age, null).first().contains("**9**"))
+        }
+        assertEquals(0, calls)
+        assertEquals("delegate", gateway.tutorForStudent("", emptyList(), "Explica un tema desconocido", 18L, null).first())
         assertEquals("delegate", gateway.complete("adaptive_lesson", "synthetic", true))
         assertEquals(2, calls)
     }
@@ -62,12 +68,13 @@ class HybridLearningGatewayTest {
                 flow { emit("local") }
         }
         val gateway = HybridLearningGateway(remote, local, setOf("pet_dialogue", "tutor_chat")) { ready }
-        assertEquals("local", gateway.tutor("", emptyList(), "Consulta no cubierta").first())
+        assertTrue(gateway.tutorForStudent("", emptyList(), "Consulta no cubierta", 17L, null).first().contains("No se enviará a internet"))
+        assertEquals("local", gateway.tutorForStudent("", emptyList(), "Consulta no cubierta", 18L, null).first())
         assertTrue(runCatching { gateway.complete("pet_dialogue", "synthetic", false) }.isFailure)
         assertEquals(0, remoteCalls)
         assertEquals("remote", gateway.complete("adaptive_lesson", "synthetic", true))
         ready = false
-        assertEquals("remote", gateway.tutor("", emptyList(), "Consulta no cubierta").first())
+        assertEquals("remote", gateway.tutorForStudent("", emptyList(), "Consulta no cubierta", 18L, null).first())
         assertEquals(2, remoteCalls)
     }
 }

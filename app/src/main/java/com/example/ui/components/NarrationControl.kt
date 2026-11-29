@@ -37,8 +37,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.Locale
 
 internal object NarrationPolicy {
-    fun rank(voice: Voice): Int {
-        if (voice.locale.language != "es" || voice.isNetworkConnectionRequired ||
+    fun rank(voice: Voice, language: String = "es"): Int {
+        if (voice.locale.language != language || voice.isNetworkConnectionRequired ||
             voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) return -1
         val region = when (voice.locale.country) {
             "CO" -> 30
@@ -65,7 +65,7 @@ internal object NarrationPolicy {
     }
 }
 
-private class NarrationSession(private val context: Context) {
+private class NarrationSession(private val context: Context, private val language: String) {
     private val main = Handler(Looper.getMainLooper())
     private var engine: TextToSpeech? = null
     private var ready = false
@@ -149,7 +149,8 @@ private class NarrationSession(private val context: Context) {
             unavailable(); return
         }
         val voice = runCatching {
-            tts.voices.orEmpty().filter { NarrationPolicy.rank(it) >= 0 }.maxByOrNull(NarrationPolicy::rank)
+            tts.voices.orEmpty().filter { NarrationPolicy.rank(it, language) >= 0 }
+                .maxByOrNull { NarrationPolicy.rank(it, language) }
         }.getOrNull()
         if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
             unavailable(); return
@@ -223,7 +224,8 @@ private class NarrationSession(private val context: Context) {
         ready = false
         preparing = false
         pending = null
-        message = "No hay una voz española sin conexión instalada. Puedes descargar una en los ajustes de voz de Android."
+        val locale = if (language == "en") "en inglés" else "en español"
+        message = "No hay una voz $locale sin conexión instalada. Puedes descargar una en los ajustes de voz de Android."
     }
 
     fun stop() {
@@ -254,10 +256,10 @@ private class NarrationSession(private val context: Context) {
 
 /** On-demand local speech. Never sends hidden answer keys, and never autoplays. */
 @Composable
-internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label: String = "Escuchar") {
+internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label: String = "Escuchar", language: String = "es") {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val session = remember(context) { NarrationSession(context) }
+    val session = remember(context, language) { NarrationSession(context, language) }
     var speed by rememberSaveable { mutableStateOf(.95f) }
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->

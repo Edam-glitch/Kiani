@@ -1,13 +1,21 @@
 name: Kiani Local AI V4 validation
 on:
   push:
-    branches: [integracion/kiani-local-ai-v4]
+    branches: [integracion/kiani-local-ai-v4, integracion/kiani-invitado-paridad-v1]
     paths:
       - 'kiani-local-ai-v4-preintegracion.zip'
       - 'app/src/localAiEnabled/**'
       - 'app/src/localAiDisabled/**'
       - 'app/src/main/java/com/example/data/ai/ExperimentalLocalTutor.kt'
       - 'app/src/main/java/com/example/data/ai/HybridLearningGateway.kt'
+      - 'app/src/main/java/com/example/data/ai/GuestTutorRouter.kt'
+      - 'app/src/main/java/com/example/data/ai/LocalInferenceBudget.kt'
+      - 'app/src/main/java/com/example/data/ai/LocalTutorConversation.kt'
+      - 'app/src/test/java/com/example/data/ai/LocalInferenceBudgetTest.kt'
+      - 'app/src/test/java/com/example/data/ai/LocalTutorConversationTest.kt'
+      - 'app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt'
+      - 'app/src/main/java/com/example/data/preferences/GuestProgressStore.kt'
+      - 'app/src/test/java/com/example/data/ai/GuestTutorRouterTest.kt'
       - 'app/src/main/java/com/example/data/repository/GeminiAiRepository.kt'
       - 'app/src/main/java/com/example/MainActivity.kt'
       - 'app/src/main/AndroidManifest.xml'
@@ -25,7 +33,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   validate:
-    if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.head_ref == 'integracion/kiani-local-ai-v4'
+    if: github.ref == 'refs/heads/integracion/kiani-local-ai-v4' || github.ref == 'refs/heads/integracion/kiani-invitado-paridad-v1' || github.head_ref == 'integracion/kiani-local-ai-v4'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -72,7 +80,7 @@ jobs:
             mkdir -p app/src/main/res/values
             printf '%s\n' '<resources><string name="firestore_database_id" translatable="false">(default)</string></resources>' > app/src/main/res/values/firebase_applet_config.xml
           fi
-          gradle -PkianiLocalAi=true :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ExperimentalTutorRoutingTest' --stacktrace
+          gradle -PkianiLocalAi=true :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ExperimentalTutorRoutingTest' --tests '*GuestTutorRouterTest' --tests '*LocalInferenceBudgetTest' --tests '*LocalTutorConversationTest' --stacktrace
       - name: Retain validation evidence (not a production APK)
         if: always()
         uses: actions/upload-artifact@v4

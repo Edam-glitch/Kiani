@@ -90,6 +90,7 @@ import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
 import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.MochiArcadeSection
+import com.example.ui.components.LocalTopicArcade
 import com.example.ui.components.MochiArtStudioSection
 import com.example.ui.components.rememberLightweightGraphics
 import com.example.ui.components.kianiAmbientMotionVisible
@@ -116,6 +117,7 @@ import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
+import com.example.data.security.PrivacySanitizer
 import com.example.ui.components.MentiCard
 import com.example.ui.components.NeedMeterRow
 import com.example.ui.components.PetAvatarView
@@ -149,22 +151,80 @@ fun PetWorldScreen(
     onBuyItem: (ShopItem) -> Unit,
     onEquipItem: (InventoryItem) -> Unit,
     onLaunchMinigame: (LearningTopic) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRename: ((String) -> Unit)? = null
 ) {
-    BackHandler { onBack() }
     val profile = data.profile ?: return
     val pet = data.pet ?: return
+    SharedMochiWorld(pet, profile.eduCoins, profile.level, profile.userId,
+        data.inventory, data.transactions, data.topics,
+        data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
+        data.evaluations.filter {
+            it.evaluationType == com.example.data.model.EvaluationType.QUIZ_LECCION.key && it.createdAt != null
+        }.maxByOrNull { it.createdAt?.seconds ?: Long.MIN_VALUE }?.topicTitle,
+        petDialogueLoading, onCareAction, onAskPetToTalk, onBuyItem, onEquipItem, onLaunchMinigame, onBack, onRename = onRename)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SharedMochiWorld(
+    pet: VirtualPet,
+    balance: Long,
+    level: Long,
+    profileId: String,
+    inventory: List<InventoryItem>,
+    transactions: List<CoinTransaction>,
+    topics: List<LearningTopic>,
+    completedLessons: Long,
+    lastTopic: String?,
+    petDialogueLoading: Boolean,
+    onCareAction: (String, InventoryItem?) -> Unit,
+    onAskPetToTalk: (String) -> Unit,
+    onBuyItem: (ShopItem) -> Unit,
+    onEquipItem: (InventoryItem) -> Unit,
+    onLaunchMinigame: (LearningTopic) -> Unit,
+    onBack: () -> Unit,
+    guestStorage: Boolean = false,
+    localLedger: Boolean = guestStorage,
+    onRename: ((String) -> Unit)? = null,
+    availableShopIds: Set<String>? = null,
+    extraShopItems: List<ShopItem> = emptyList(),
+    extraRoomContent: @Composable () -> Unit = {},
+    extraWardrobeContent: @Composable () -> Unit = {},
+    storageError: String? = null
+) {
+    val visibleCatalog = remember(availableShopIds, extraShopItems) {
+        (ShopCatalog.items + extraShopItems).distinctBy { it.catalogId }
+            .filter { availableShopIds == null || it.catalogId in availableShopIds }
+    }
+    BackHandler { onBack() }
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
-    var walletOpen by rememberSaveable { mutableStateOf(false) }
-    if (walletOpen) KoinsWalletDialog(profile.eduCoins) { walletOpen = false }
-    var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
-    var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
+    var renameOpen by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var draftName by rememberSaveable(pet.userId) { mutableStateOf(pet.name) }
+    if (renameOpen && onRename != null) {
+        val clean = PrivacySanitizer.redactPersonalData(draftName).trim().take(30)
+        AlertDialog(onDismissRequest = { renameOpen = false }, title = { Text("Nombre de tu compañero") },
+            text = { OutlinedTextField(value = draftName, onValueChange = { draftName = it.take(30) },
+                label = { Text("Nombre") }, singleLine = true) },
+            confirmButton = { TextButton(enabled = clean.isNotBlank() && clean == draftName.trim(), onClick = {
+                onRename(clean); renameOpen = false
+            }) { Text("Guardar") } },
+            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text("Cancelar") } })
+    }
+    var walletOpen by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    if (walletOpen) KoinsWalletDialog(balance) { walletOpen = false }
+    var currentRoom by rememberSaveable(pet.userId) { mutableStateOf(PetRoom.CASA) }
+    var selectedShopFilter by rememberSaveable(pet.userId) { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
     val roomListState = rememberLazyListState()
     val roomScope = rememberCoroutineScope()
+    fun equipment(action: String): InventoryItem? {
+        val id = when (action) { "study_school" -> "material_escolar"; "train_gym" -> "accesorio_deportivo"; else -> return null }
+        return inventory.firstOrNull { it.catalogId == id && it.quantity > 0 }
+    }
     fun requestActivity(action: String) {
         roomScope.launch {
             roomListState.scrollToItem(0)
@@ -207,13 +267,15 @@ fun PetWorldScreen(
                     )
                 }
             }
-            KoinsWalletButton(balance = profile.eduCoins, onClick = {
+            KoinsWalletButton(balance = balance, onClick = {
                 MochiAudio.play(gameAudioContext, "tap")
                 walletOpen = true
             })
         }
 
-        // 7 Unlockable Rooms Strip
+        storageError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+
+        // Shared room strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,7 +316,7 @@ fun PetWorldScreen(
                     room = currentRoom,
                     dialogueLoading = petDialogueLoading,
                     onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
-                    onActivity = { action -> onCareAction(action, null) },
+                    onActivity = { action -> onCareAction(action, equipment(action)) },
                     requestedActivity = requestedActivity,
                     activityRequestId = activityRequestId,
                     onActivityRequestConsumed = { requestedActivity = null }
@@ -266,55 +328,60 @@ fun PetWorldScreen(
                 when (currentRoom) {
                     PetRoom.CASA -> CasaRoomSection(
                         pet = pet,
-                        foodInventory = data.inventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
+                        foodInventory = inventory.filter { it.category in setOf(ShopCategory.COMIDA.key, ShopCategory.REGALO.key) && it.quantity > 0L },
                         onCare = onCareAction
                     )
                     PetRoom.BANO -> Text("Toca la tina para bañar a ${pet.name}.", style = MaterialTheme.typography.bodyMedium)
                     PetRoom.ESCUELA -> EscuelaRoomSection(
                         pet = pet,
-                        topics = data.topics,
-                        hasSchoolKit = data.inventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
-                        onStudyTogether = { onCareAction("study_school", null) },
+                        topics = topics,
+                        hasSchoolKit = inventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
+                        onStudyTogether = { onCareAction("study_school", equipment("study_school")) },
                         onAskReviewDialogue = { onAskPetToTalk("Estamos en la escuela repasando temas de clase") }
                     )
                     PetRoom.GIMNASIO -> GimnasioRoomSection(
                         pet = pet,
-                        hasSportGear = data.inventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
+                        hasSportGear = inventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
                         onTrain = { requestActivity("train_gym") }
                     )
                     PetRoom.PARQUE -> ParqueRoomSection(
                         pet = pet,
-                        hasToy = data.inventory.any { it.catalogId == "juguete_basico" && it.quantity > 0L },
+                        hasToy = inventory.any { it.catalogId == "juguete_basico" && it.quantity > 0L },
                         onPlay = { requestActivity("play_park") },
                         onAffection = { onCareAction("hug", null) }
                     )
                     PetRoom.TIENDA -> TiendaRoomSection(
                         pet = pet,
-                        eduCoins = profile.eduCoins,
-                        transactions = data.transactions,
-                        inventory = data.inventory,
+                        eduCoins = balance,
+                        transactions = transactions,
+                        inventory = inventory,
                         selectedCategory = selectedShopFilter,
                         onSelectCategory = { selectedShopFilter = it },
-                        onBuy = onBuyItem
+                        onBuy = onBuyItem,
+                        onEquip = onEquipItem,
+                        catalog = visibleCatalog,
+                        localHistory = localLedger
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Arcade3DSection(profileId = profile.userId)
-                        MochiArcadeSection(
-                            lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
-                            level = profile.level
-                        )
-                        MochiArtStudioSection(
-                            userId = profile.userId,
-                            lastTopic = data.evaluations.filter {
-                                it.evaluationType == com.example.data.model.EvaluationType.QUIZ_LECCION.key && it.createdAt != null
-                            }.maxByOrNull { it.createdAt?.seconds ?: Long.MIN_VALUE }?.topicTitle
-                        )
-                        SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
+                        Arcade3DSection(profileId = profileId, guest = guestStorage)
+                        MochiArcadeSection(lessons = completedLessons, level = level, profileId = profileId, guest = guestStorage, pet = pet)
+                        MochiArtStudioSection(userId = profileId, lastTopic = lastTopic, guest = guestStorage,
+                            specialMission = inventory.any { it.catalogId == "ventaja_mision_especial" && it.quantity > 0 })
+                        inventory.firstOrNull { it.catalogId == "juguete_basico" && it.quantity > 0 }?.let { toy ->
+                            OutlinedButton(onClick = { onCareAction("play_toy", toy) }, modifier = Modifier.fillMaxWidth()) { Text("Jugar con el cubo luminoso") }
+                        }
+                        LocalTopicArcade(profileId = profileId, guest = guestStorage)
+                        extraRoomContent()
+                        if (topics.isNotEmpty()) SalaJuegosRoomSection(topics = topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        HabitacionRoomSection(pet = pet, inventory = data.inventory, onEquip = onEquipItem)
+                        if (onRename != null) OutlinedButton(onClick = { draftName = pet.name; renameOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Cambiar nombre") }
+                        HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem, catalog = visibleCatalog)
                         MochiWardrobeGallery(pet = pet)
-                        MochiAnimationPreviewLab(pet = pet, inventory = data.inventory)
+                        com.example.ui.components.MochiGoalEmote(pet,profileId,guestStorage,
+                            starDanceUnlocked = inventory.any { it.catalogId == "ventaja_animacion_mascota" && it.quantity > 0L })
+                        if (com.example.BuildConfig.DEBUG) MochiAnimationPreviewLab(pet = pet, inventory = inventory)
+                        extraWardrobeContent()
                     }
                 }
             }
@@ -345,9 +412,9 @@ private fun PetStageHeroCard(
     val audioContext = LocalContext.current
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
     var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
-    var activeObject by remember(room) { mutableStateOf("") }
-    var fruitReady by rememberSaveable(room) { mutableStateOf(false) }
-    var dragOffset by remember(room) { mutableStateOf(Offset.Zero) }
+    var activeObject by remember(pet.userId, room) { mutableStateOf("") }
+    var fruitReady by rememberSaveable(pet.userId, room) { mutableStateOf(false) }
+    var dragOffset by remember(pet.userId, room) { mutableStateOf(Offset.Zero) }
     fun beginAction(action: String) {
         if (activeObject.isNotEmpty()) return
         activeObject = action
@@ -370,7 +437,7 @@ private fun PetStageHeroCard(
             beginAction(it)
         }
     }
-    LaunchedEffect(activeObject) {
+    LaunchedEffect(pet.userId, room, activeObject) {
         if (activeObject.isNotEmpty()) {
             delay(MochiCareMotion.duration(activeObject).coerceAtLeast(1).toLong())
             activeObject = ""
@@ -825,7 +892,7 @@ private fun CasaRoomSection(
                 style = MaterialTheme.typography.bodyMedium)
 
             if (foodInventory.isNotEmpty()) {
-                Text("Alimentos en tu despensa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Alimentos y regalos disponibles", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 foodInventory.forEach { item ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -839,7 +906,7 @@ private fun CasaRoomSection(
                         ) {
                             Text("${item.name} (x${item.quantity})", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Button(
-                                onClick = { onCare("feed_item", item) },
+                                onClick = { onCare(if (item.category == ShopCategory.REGALO.key) "give_gift" else "feed_item", item) },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text("Dar")
@@ -976,35 +1043,42 @@ private fun TiendaRoomSection(
     inventory: List<InventoryItem>,
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
-    onBuy: (ShopItem) -> Unit
+    onBuy: (ShopItem) -> Unit,
+    onEquip: (InventoryItem) -> Unit,
+    catalog: List<ShopItem>,
+    localHistory: Boolean = false
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
-    var onlyOwned by rememberSaveable { mutableStateOf(false) }
-    var onlyAffordable by rememberSaveable { mutableStateOf(false) }
-    var wishId by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
-    var detailId by rememberSaveable { mutableStateOf<String?>(null) }
-    var page by rememberSaveable { mutableStateOf(0) }
+    var search by rememberSaveable(pet.userId) { mutableStateOf("") }
+    var onlyOwned by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var onlyAffordable by rememberSaveable(pet.userId) { mutableStateOf(false) }
+    var wishId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var confirmId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var detailId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var page by rememberSaveable(pet.userId) { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
-    val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
+    val detail = catalog.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
-        val owned = !detail.consumable && inventory.any { it.catalogId == detail.catalogId && it.quantity > 0L }
+        val ownedItem = inventory.firstOrNull { it.catalogId == detail.catalogId && it.quantity > 0L }
+        val owned = !detail.consumable && ownedItem != null
+        val equipable = detail.category in setOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
-                Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
+                Text(if (owned) "En tu colección" else if (detail.price == 0L) "Recompensa: ${detail.effectSummary}" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
             }
-        }, confirmButton = { TextButton(enabled = !owned && eduCoins >= detail.price, onClick = {
-            detailId = null; confirmId = detail.catalogId
-        }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
+        }, confirmButton = { if (owned && equipable) TextButton(onClick = { ownedItem?.let(onEquip); detailId = null }) { Text("Equipar") }
+            else TextButton(enabled = !owned && detail.price > 0L && eduCoins >= detail.price, onClick = {
+                detailId = null; confirmId = detail.catalogId
+            }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
-    val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
-    val confirmation = ShopCatalog.items.firstOrNull { it.catalogId == confirmId }
+    val wish = catalog.firstOrNull { it.catalogId == wishId }
+    val wishOwned = wish?.let { item -> !item.consumable && inventory.any { it.catalogId == item.catalogId && it.quantity > 0L } } == true
+    val confirmation = catalog.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
         val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
-        val eligible = eduCoins >= confirmation.price && (confirmation.consumable || !owned)
+        val eligible = confirmation.price > 0L && eduCoins >= confirmation.price && (confirmation.consumable || !owned)
         AlertDialog(
             onDismissRequest = { confirmId = null },
             title = { Text("Confirmar compra") },
@@ -1023,16 +1097,17 @@ private fun TiendaRoomSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text("Saldo disponible: $eduCoins Koins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = search, onValueChange = { search = it.take(120) }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = onlyOwned, onClick = { onlyOwned = !onlyOwned }, label = { Text("Mis artículos") })
                     FilterChip(selected = onlyAffordable, onClick = { onlyAffordable = !onlyAffordable }, label = { Text("A mi alcance") })
                 }
                 if (wish != null) {
                     Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { if (wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
-                    Text("Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
-                    TextButton(onClick = { wishId = null }) { Text("Quitar objetivo") }
+                    LinearProgressIndicator(progress = { if (wishOwned || wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
+                    Text(if (wishOwned) "¡Meta alcanzada! Ya está en tu colección." else if (eduCoins >= wish.price) "¡Ya tienes suficientes Koins!" else "Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
+                    if (!wishOwned && eduCoins >= wish.price) OutlinedButton(onClick = { detailId = wish.catalogId }) { Text("Ver mi objetivo") }
+                    TextButton(onClick = { wishId = null }) { Text(if (wishOwned) "Elegir otro objetivo" else "Quitar objetivo") }
                 }
                 Row(
                     modifier = Modifier
@@ -1057,11 +1132,14 @@ private fun TiendaRoomSection(
         }
 
 
-        val filtered = ShopCatalog.items.filter { item ->
+        fun normalized(value: String): String = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        val terms = normalized(search).split(Regex("\\s+")).filter { it.isNotBlank() }
+        val filtered = catalog.filter { item ->
             (selectedCategory == null || item.category == selectedCategory) &&
-                (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
+                (terms.all { it in normalized(listOf(item.name, item.category.label, item.description, item.effectSummary).joinToString(" ")) }) &&
                 (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
-                (!onlyAffordable || eduCoins >= item.price)
+                (!onlyAffordable || item.price > 0L && eduCoins >= item.price || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L })
         }
         if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
 
@@ -1088,12 +1166,12 @@ private fun TiendaRoomSection(
                                 maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!owned) KoinsCoin(Modifier.size(20.dp))
-                                Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
+                                Text(if (owned) "Tuyo" else if (item.price == 0L) "Por logro" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
                             }
                             Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                 Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
                             }
-                            if (!owned) TextButton(onClick = { wishId = item.catalogId }) {
+                            if (!owned && item.price > 0L) TextButton(onClick = { wishId = item.catalogId }) {
                                 Text(if (wishId == item.catalogId) "Guardado" else "Guardar objetivo", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -1108,7 +1186,7 @@ private fun TiendaRoomSection(
             TextButton(enabled = visiblePage < pageCount - 1, onClick = { page = visiblePage + 1 }) { Text("Siguiente") }
         }
         MochiWardrobeGallery(pet)
-        PointsHistorySection(transactions)
+        PointsHistorySection(transactions, localHistory)
         MochiCollectionsPreview()
     }
 }
@@ -1116,13 +1194,14 @@ private fun TiendaRoomSection(
 @Composable
 private fun ShopItemArt(pet: VirtualPet, item: ShopItem, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        val styled = when(item.category) {
+        val hair = item.catalogId.takeIf { it.startsWith("v2_cabello_") }
+        val styled = if (hair != null) pet else when(item.category) {
             ShopCategory.SKIN -> pet.copy(equippedSkin = item.catalogId)
             ShopCategory.ROPA -> pet.copy(equippedOutfit = item.catalogId)
             ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = item.catalogId)
             else -> null
         }
-        if (styled != null) PetAvatarView(pet = styled, size = 100.dp, animateFloat = false)
+        if (styled != null) PetAvatarView(pet = styled, size = 100.dp, animateFloat = false, previewHairId = hair)
         else Icon(when(item.category) {
             ShopCategory.COMIDA -> Icons.Rounded.Restaurant
             ShopCategory.DECORACION -> Icons.Rounded.Chair
@@ -1182,21 +1261,29 @@ private fun SalaJuegosRoomSection(
 private fun HabitacionRoomSection(
     pet: VirtualPet,
     inventory: List<InventoryItem>,
-    onEquip: (InventoryItem) -> Unit
+    onEquip: (InventoryItem) -> Unit,
+    catalog: List<ShopItem>
 ) {
     val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
     var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
     var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var wardrobePage by rememberSaveable(pet.userId, category) { mutableStateOf(0) }
+    val categoryItems = catalog.filter { it.category == category && !it.consumable }
+    val pageCount = ((categoryItems.size - 1).coerceAtLeast(0) / 6) + 1
+    val visiblePage = wardrobePage.coerceIn(0, pageCount - 1)
     val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
-    val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
-    val previewPet = when (preview?.category) {
+    val preview = catalog.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
+    val previewHair = preview?.catalogId?.takeIf { it.startsWith("v2_cabello_") }
+    val previewPet = when { 
+        previewHair != null -> pet
+        else -> when (preview?.category) {
         ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
         ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
         ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = preview.catalogId)
         else -> pet
-    }
+    } }
     val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
-    val equipped = when (category) {
+    val equipped = if (previewHair != null) com.example.ui.components.LocalEquippedMochiHair.current?.takeIf { it.first == pet.userId }?.second.orEmpty() else when (category) {
         ShopCategory.SKIN -> pet.equippedSkin
         ShopCategory.ROPA -> pet.equippedOutfit
         ShopCategory.ACCESORIO -> pet.equippedAccessory
@@ -1206,7 +1293,7 @@ private fun HabitacionRoomSection(
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp), contentAlignment = Alignment.Center) {
-                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
+                PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false, previewHairId = previewHair)
             }
             Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
             Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
@@ -1216,26 +1303,31 @@ private fun HabitacionRoomSection(
                 }
             }
             if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)
-            ShopCatalog.items.filter { it.category == category && !it.consumable }.forEach { item ->
+            categoryItems.drop(visiblePage * 6).take(6).forEach { item ->
                 val isOwned = owned.any { it.catalogId == item.catalogId }
                 Surface(onClick = { previewId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(item.name, fontWeight = FontWeight.Bold)
-                            Text(if (equipped == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
+                            Text(if ((if (item.catalogId.startsWith("v2_cabello_")) com.example.ui.components.LocalEquippedMochiHair.current?.takeIf { it.first == pet.userId }?.second else if (category == ShopCategory.ACCESORIO) pet.equippedAccessory else equipped) == item.catalogId) "Equipado" else if (isOwned) "En tu colección" else if (item.price == 0L) item.effectSummary else "${item.price} Koins · No adquirido", style = MaterialTheme.typography.labelSmall)
                         }
                         Text("Probar")
                     }
                 }
+            }
+            if (pageCount > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = visiblePage > 0, onClick = { wardrobePage = visiblePage - 1 }) { Text("Anterior") }
+                Text("${visiblePage + 1}/$pageCount")
+                TextButton(enabled = visiblePage + 1 < pageCount, onClick = { wardrobePage = visiblePage + 1 }) { Text("Siguiente") }
             }
             if (preview != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { previewId = null }) { Text("Cancelar prueba") }
                     Button(enabled = selectedOwned != null && equipped != previewId, onClick = { selectedOwned?.let(onEquip); previewId = null }) { Text("Equipar") }
                 }
-                if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
+                if (selectedOwned == null) Text(if (preview.price == 0L) preview.effectSummary else "Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
+            Text("El cabello se equipa por separado en Accesorios. Las formas corporales y las demás capas aún están en preparación.", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -1440,7 +1532,7 @@ private fun AttributeChip(label: String, value: Long) {
 }
 
 @Composable
-private fun PointsHistorySection(transactions: List<CoinTransaction>) {
+private fun PointsHistorySection(transactions: List<CoinTransaction>, localHistory: Boolean = false) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf("all") }
     var limit by rememberSaveable { mutableStateOf(20) }
@@ -1454,20 +1546,21 @@ private fun PointsHistorySection(transactions: List<CoinTransaction>) {
                         FilterChip(selected = filter == key, onClick = { filter = key; limit = 20 }, label = { Text(label) })
                     }
                 }
-                val visible = transactions.filter { filter == "all" || it.txType == filter }.sortedByDescending { it.createdAt?.seconds ?: Long.MIN_VALUE }
+                val matching = transactions.filter { filter == "all" || it.txType == filter }
+                val visible = if (localHistory) matching else matching.sortedByDescending { it.createdAt?.seconds ?: Long.MIN_VALUE }
                 if (visible.isEmpty()) Text("No hay movimientos disponibles para este filtro.")
                 visible.take(limit).forEach { tx ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(tx.reason.ifBlank { "Movimiento de Koins" }, fontWeight = FontWeight.Medium)
-                            Text(tx.createdAt?.toDate()?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: "Fecha pendiente", style = MaterialTheme.typography.bodySmall)
+                            Text(tx.createdAt?.toDate()?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: if (tx.txType == "opening") "Fecha no disponible" else "Fecha pendiente", style = MaterialTheme.typography.bodySmall)
                             Text("Saldo posterior: ${tx.balanceAfter} Koins", style = MaterialTheme.typography.labelSmall)
                         }
                         Text(when (tx.txType) { "earn" -> "+${tx.amount} Koins"; "spend" -> "−${kotlin.math.abs(tx.amount)} Koins"; else -> "${tx.amount} Koins" }, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (visible.size > limit) TextButton(onClick = { limit += 20 }) { Text("Ver más") }
-                Text("Movimientos disponibles en la sincronización actual.", style = MaterialTheme.typography.labelSmall)
+                Text(if (localHistory) "Últimos 250 movimientos de este perfil; los anteriores se resumen en el saldo inicial." else "Movimientos disponibles en la sincronización actual.", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

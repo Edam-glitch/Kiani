@@ -1,0 +1,4 @@
+# Jetsnack en Kiani
+Origen: https://github.com/android/compose-samples/tree/c7a01f04dcd2010935a1e11bec3da5c59f55f6a2/Jetsnack. Apache-2.0, licencia original incluida. Button, Card, Surface, Divider y Gradient completos sin cambios. El puente usa MaterialTheme de Kiani, sin modificar Theme.kt ni Color.kt; botones con dos stops iguales, no degradado ornamental. No importar imágenes Unsplash, datos de comida ni navegación de demostración. Jetsnack es un ejemplo de aplicación en progreso, no una librería instalable.
+Conexiones: GuestHomeScreen (invitado/piloto Google local), AuthScreen (invitado), OnboardingScreen (avance). Se preservan rutas. Google clásico y otras pantallas requieren rediseño. REA conserva interfaces pedagógicas, tienda y Heist. No se declara integración total de todas las pantallas.
+Pendiente ejecutar Unslop-anything, Gradle y pruebas físicas. 
