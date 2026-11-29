@@ -18,10 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     val recommendedExampleFirst = preferredApproach in setOf("experiencial","significativo","activo","problemas","descubrimiento","observacional")
-    var lessonFormat by rememberSaveable(id) { mutableStateOf(if (recommendedExampleFirst) "example" else "concept") }
+    val recommendedFormat = suggestedFormat?.takeIf { it in setOf("concept", "example", "recall") }
+        ?: if (recommendedExampleFirst) "example" else "concept"
+    var lessonFormat by rememberSaveable(id) { mutableStateOf(recommendedFormat) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
@@ -62,7 +64,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 Column(Modifier.weight(1f)) {
                                     Text(label, fontWeight = FontWeight.Bold)
                                     Text(description, style = MaterialTheme.typography.bodySmall)
-                                    if (key == (if (recommendedExampleFirst) "example" else "concept"))
+                                    if (key == recommendedFormat)
                                         Text("Sugerido", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
