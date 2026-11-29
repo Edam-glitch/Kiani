@@ -24,7 +24,13 @@ internal fun LocalDailyMissionsCard(daily: LocalDailyKoins, protectors: Int = 0)
     Card(Modifier.fillMaxWidth().testTag("local_daily_missions"), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Misiones diarias · $completed/3", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Misiones diarias", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Completa a tu ritmo", style = MaterialTheme.typography.bodySmall)
+                }
+                Text("$completed/3", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+            }
             LinearWavyProgressIndicator(progress = { completed / 3f },modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
             DailyMissionsCatalog.missions.zip(missions).forEach { (mission,event) ->
