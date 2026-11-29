@@ -59,14 +59,14 @@ internal fun SurveyQuestionsScreen(
 internal fun SurveyTopAppBar(questionIndex: Int, totalQuestionsCount: Int, onClosePressed: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Pregunta ${questionIndex + 1} de $totalQuestionsCount",
+            Text("Pregunta ${questionIndex + 1} · hasta $totalQuestionsCount",
                 style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             if (onClosePressed != null) IconButton(onClick = onClosePressed) {
                 Icon(Icons.Filled.Close, contentDescription = "Volver al inicio")
             }
         }
         val animatedProgress by animateFloatAsState(
-            targetValue = (questionIndex + 1).toFloat() / totalQuestionsCount.coerceAtLeast(1),
+            targetValue = questionIndex.toFloat() / totalQuestionsCount.coerceAtLeast(1),
             animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
             label = "survey progress"
         )
