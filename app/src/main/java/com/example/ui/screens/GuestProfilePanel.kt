@@ -88,7 +88,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
     var confirmRestart by remember { mutableStateOf(false) }
     val answers = progress.diagnosticAnswers
     val recommendation = remember(answers) { GuestDiagnostic.recommendation(answers) }
-    val question = remember(progress.student, answers) { GuestDiagnostic.next(progress.student, answers) }
+    val question = remember(progress.student, answers, progress.diagnosticRound) { GuestDiagnostic.next(progress.student, answers, progress.diagnosticRound) }
     var started by rememberSaveable(startImmediately) { mutableStateOf(startImmediately) }
     val context = LocalContext.current
     if (recommendation != null) {
@@ -194,7 +194,7 @@ internal fun GuestDiagnosticPanel(progress: GuestProgress, onChange: ((GuestProg
         confirmButton = { TextButton(onClick = {
             confirmRestart = false
             started = startImmediately
-            onChange { it.copy(diagnosticAnswers = emptyList()) }
+            onChange { it.restartDiagnostic() }
         }) { Text("Reiniciar") } },
         dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Cancelar") } })
 }
