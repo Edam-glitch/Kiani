@@ -1,0 +1,84 @@
+{
+  "method": "Original vendored mobile scanSource, source-only; no screenshot or device performance verification",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Theme.kt",
+      "sha": "60d70139bfec7e807fb301cf61c34118d274239f",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiJourney.kt",
+      "sha": "3151a8b9e7b915b8fb9e111c8569013658784ab2",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "668d5d0aa6010c24c38038d7db80e9ed2d65fcac",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt",
+      "sha": "30c6c0cb6b16a0f44aa46601134f01791db279e1",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+      "sha": "e361ab22ae81261ac3434b928fd7ff8894ccb675",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiArcadeSection.kt",
+      "sha": "d4b03370df80c5c95d5da0e4708f67e1c5d8010c",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "808dfd7633115824c3023ef05c9f169b44f9b28e",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileScreen.kt",
+      "sha": "650c95b9ed3e14b87bd1033a9994875d88fc9bb4",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/HomeScreen.kt",
+      "sha": "62ae29a44f46e22a57a028ea7a1a0406dbfa8a99",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LearnScreen.kt",
+      "sha": "525b61927835da04ee5753ed68dfe3421a3b4cbf",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/TutorScreen.kt",
+      "sha": "d965de3d87518e8c71e870b03e414ead51d55b3c",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiCelebration.kt",
+      "sha": "8b19dacf52011c1ad11b03dd0f9b0198b1f29ce1",
+      "findings": [],
+      "duplicateImports": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "49a78166b8e0b24c020ad38317bd492db6b9ccd6",
+      "findings": [],
+      "duplicateImports": []
+    }
+  ]
+}
