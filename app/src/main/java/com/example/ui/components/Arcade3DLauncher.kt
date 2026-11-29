@@ -53,7 +53,7 @@ internal object Arcade3DLauncher {
     @Synchronized
     fun launch(context: Context, game: Arcade3DGame, profileId: String, guest: Boolean = false): Boolean {
         if (profileId.isBlank()) return false
-        val identity = if (guest) LocalProfileScope.Guest else LocalProfileScope.Google(profileId)
+        val identity = runCatching { if (guest) LocalProfileScope.Guest else LocalProfileScope.Google(profileId) }.getOrNull() ?: return false
         val scope = identity.arcadeNamespace
         // A rapid double tap must not instantiate a second native engine.
         val now = SystemClock.elapsedRealtime()
@@ -76,20 +76,27 @@ internal fun Arcade3DSection(profileId: String, guest: Boolean = false) {
     val context = LocalContext.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val packaged = remember(context) { Arcade3DLauncher.packagedGames(context) }
-    val games = remember(context, lifecycleState, packaged) {
+    var retry by remember(profileId, guest) { mutableIntStateOf(0) }
+    val games = remember(context, lifecycleState, packaged, retry) {
         if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) packaged.filter { Arcade3DLauncher.available(context, it) }
         else emptyList()
     }
-    var error by remember { mutableStateOf(false) }
+    var error by remember(profileId, guest) { mutableStateOf(false) }
     if (profileId.isBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Aventuras 3D · experimental", style = MaterialTheme.typography.titleLarge)
         if (packaged.isEmpty()) Text("Los juegos 3D no están incluidos en esta compilación. El arcade ligero sigue disponible.", style = MaterialTheme.typography.bodySmall)
-        else if (games.isEmpty()) Text("El modo 3D necesita más memoria disponible y el ahorro de batería desactivado. Puedes jugar en el arcade ligero.", style = MaterialTheme.typography.bodySmall)
+        else if (games.isEmpty()) {
+            Text("El modo 3D necesita más memoria disponible y el ahorro de batería desactivado. Puedes jugar en el arcade ligero.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { error = false; retry++ }, modifier = Modifier.fillMaxWidth()) { Text("Comprobar recursos de nuevo") }
+        }
         games.forEach { game ->
             OutlinedButton(onClick = { error = !Arcade3DLauncher.launch(context, game, profileId, guest) },
                 modifier = Modifier.fillMaxWidth()) { Text(game.title) }
         }
-        if (error) Text("No pudimos abrir el juego 3D. Intenta de nuevo o usa el arcade ligero.", color = MaterialTheme.colorScheme.error)
+        if (error) {
+            Text("No pudimos abrir el juego 3D. Intenta de nuevo o usa el arcade ligero.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { error = false; retry++ }) { Text("Comprobar disponibilidad") }
+        }
     }
 }
