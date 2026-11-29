@@ -12,7 +12,7 @@ class UnifiedLocalShopTest {
     @Test fun catalogUsesSingleIdsAndKeepsHistoricalAliases() {
         val items = LocalMochiActions.catalog
         assertEquals(items.size, items.map { it.catalogId }.toSet().size)
-        assertEquals(124, items.size)
+        assertEquals(127, items.size)
         assertNull(LocalMochiActions.byId("v2_accesorio_02"))
         assertNull(LocalMochiActions.byId("v2_accesorio_15"))
         assertNotNull(LocalMochiActions.byId("accesorio_gafas_estudio"))
@@ -33,6 +33,52 @@ class UnifiedLocalShopTest {
         assertEquals(skin, bought.equippedColor)
         assertEquals(bought, LocalMochiActions.buy(bought, skin))
         assertNull(LocalMochiActions.byId("v2_skin_15"))
+    }
+
+    @Test fun streakRewardsNeverDebitCoinsOrDisappearAfterAnAbsence() {
+        val id = "v2_skin_01"
+        val initial = GuestProgress()
+        assertFalse(GuestCosmetics.owns(initial, id))
+        assertEquals(initial, LocalMochiActions.buy(initial, id))
+        var progress = initial
+        for (day in 20000 until 20030) progress = progress.earnDaily(LocalDailyKoins.LESSON, day)
+        assertTrue(GuestCosmetics.owns(progress, id))
+        assertFalse(GuestCosmetics.owns(progress, "v2_skin_02"))
+        val equipped = LocalMochiActions.equip(progress, id)
+        assertEquals(id, equipped.equippedColor)
+        assertEquals(progress.koins, equipped.koins)
+        assertFalse(id in equipped.sharedCosmeticCosts)
+        val afterAbsence = equipped.earnDaily(LocalDailyKoins.LESSON, 20033)
+        assertEquals(1, afterAbsence.dailyKoins.streak)
+        assertTrue(GuestCosmetics.owns(afterAbsence, id))
+        assertEquals(equipped, LocalMochiActions.buy(equipped, id))
+    }
+
+    @Test fun snapshotRestoresOwnedItemsAndRejectsStaleOrForeignRestore() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val scope = LocalProfileScope.Google("test-restore-shop-v2")
+        val store = LocalProgressStore(context, scope)
+        val foreign = LocalProgressStore(context, LocalProfileScope.Google("test-foreign-shop-v2"))
+        store.reset().getOrThrow()
+        foreign.reset().getOrThrow()
+        try {
+            val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { p, id -> p.complete(id) }
+            store.save(initial).getOrThrow()
+            val first = store.update { LocalMochiActions.buy(it, "v2_color_06") }.getOrThrow()
+            val snapshot = store.accountSnapshot().getOrThrow()
+            val token = store.accountRestoreToken().getOrThrow()
+            val second = store.update { LocalMochiActions.buy(it, "v2_ropa_02") }.getOrThrow()
+            assertTrue(store.restoreAccountSnapshot(snapshot, token).isFailure)
+            assertEquals(second, store.load().getOrThrow())
+            assertTrue(foreign.restoreAccountSnapshot(snapshot, foreign.accountRestoreToken().getOrThrow()).isFailure)
+            val restored = store.restoreAccountSnapshot(snapshot, store.accountRestoreToken().getOrThrow()).getOrThrow()
+            assertEquals(first.copy(active = false), restored)
+            assertEquals(first.koins, restored.koins)
+            assertEquals(restored, store.update { LocalMochiActions.buy(it, "v2_color_06") }.getOrThrow())
+        } finally {
+            store.reset().getOrThrow()
+            foreign.reset().getOrThrow()
+        }
     }
 
     @Test fun purchasesCommitAtomicallyAndSurviveAccountReopen() {
