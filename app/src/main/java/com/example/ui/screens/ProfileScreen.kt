@@ -92,16 +92,13 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text(
-                text = "Perfil y accesibilidad",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = "Personaliza tu tipografía, contraste visual y metas de estudio.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Perfil y accesibilidad", style = MaterialTheme.typography.labelLarge)
+                    Text(profile.nickname, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Personaliza tu tipografía, contraste visual y metas de estudio.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
 
         if (onOpenProgress != null) {
