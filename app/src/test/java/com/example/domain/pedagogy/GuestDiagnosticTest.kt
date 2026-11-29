@@ -75,6 +75,25 @@ class GuestDiagnosticTest {
         assertTrue(nextQuestions.distinct().size > 1)
     }
 
+    @Test fun everyOpeningContextBranchesAndCanBeRetaken() {
+        val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
+        val openings = mutableSetOf<String>()
+        for (round in 0 until GuestDiagnostic.retakeCount) {
+            val initial = GuestProgress(student = student, diagnosticRound = round)
+            val first = requireNotNull(GuestDiagnostic.next(student, emptyList(), round))
+            assertTrue(openings.add(first.questionText))
+            val followups = first.options.map { option ->
+                val after = initial.submitDiagnostic(0, option.id)
+                assertTrue(GuestDiagnostic.valid(student, after.diagnosticAnswers, round))
+                val followup = requireNotNull(GuestDiagnostic.next(student, after.diagnosticAnswers, round))
+                assertTrue(followup.options.any { it.approachTag == option.approachTag })
+                followup.questionText
+            }
+            assertTrue(followups.distinct().size > 1)
+        }
+        assertEquals(32, openings.size)
+    }
+
     @Test fun legacyDiagnosticRemainsReadable() {
         val student = GuestStudentProfile.fromInput("Alumno", 17, "decimo")
         val controller = DynamicDiagnosticController()
