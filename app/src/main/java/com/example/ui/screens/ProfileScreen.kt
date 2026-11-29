@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -166,7 +167,7 @@ fun ProfileScreen(
 
                     Button(
                         onClick = { onSaveProfileSettings(nickname, grade, dailyGoal, passingGrade) },
-                        shape = RoundedCornerShape(16.dp),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_save_button")
