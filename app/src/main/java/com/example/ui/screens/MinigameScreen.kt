@@ -252,6 +252,7 @@ fun MinigameScreen(
                                     if (chosen == null) {
                                         chosen = opt
                                         triggerOptionalHaptic(context, hapticsEnabled, if (isRight) 35L else 18L)
+                                        com.example.ui.components.KianiUiAudio.play(context, if (isRight) "confirm" else "tap")
                                     }
                                 },
                                 shape = RoundedCornerShape(18.dp),
