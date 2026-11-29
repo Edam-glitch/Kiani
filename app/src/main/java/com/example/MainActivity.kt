@@ -586,6 +586,7 @@ internal fun KianiNavigationFrame(
     overlayVisible: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val audioContext = LocalContext.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize().then(if (overlayVisible) Modifier.clearAndSetSemantics {} else Modifier)) {
         val useRail = maxWidth >= 680.dp
 
@@ -602,7 +603,10 @@ internal fun KianiNavigationFrame(
                             val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                             NavigationBarItem(
                                 selected = selected,
-                                onClick = { if (!overlayVisible) navigateToTab(tab.route) },
+                                onClick = { if (!overlayVisible) {
+                                    if (!selected) com.example.ui.components.KianiUiAudio.play(audioContext, "select")
+                                    navigateToTab(tab.route)
+                                } },
                                 enabled = !overlayVisible,
                                 icon = {
                                     Icon(
@@ -632,7 +636,10 @@ internal fun KianiNavigationFrame(
                             val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                             NavigationRailItem(
                                 selected = selected,
-                                onClick = { if (!overlayVisible) navigateToTab(tab.route) },
+                                onClick = { if (!overlayVisible) {
+                                    if (!selected) com.example.ui.components.KianiUiAudio.play(audioContext, "select")
+                                    navigateToTab(tab.route)
+                                } },
                                 enabled = !overlayVisible,
                                 icon = {
                                     Icon(
