@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.KianiUiAudio
+import com.example.ui.components.PetAvatarView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +60,7 @@ fun TutorScreen(
     onSendMessage: (String) -> Unit
 ) {
     val profile = data.profile ?: return
+    val audioContext = LocalContext.current
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
@@ -69,11 +74,11 @@ fun TutorScreen(
     LaunchedEffect(data.tutorMessages.size, tutorState.streamingReply.length) {
         val totalItems = data.tutorMessages.size + if (tutorState.streaming) 1 else 0
         if (totalItems > 0) {
-            listState.animateScrollToItem(totalItems)
+            listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         // Header
         Column(
             modifier = Modifier
@@ -88,24 +93,20 @@ fun TutorScreen(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(56.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Psychology,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        PetAvatarView(pet = data.pet, size = 56.dp, animateFloat = false)
                     }
                 }
                 Column {
                     Text(
-                        text = "Tutor IA Socrático",
+                        text = "Tutor Kiani",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Adaptado a tu perfil ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
+                        text = "Conversación educativa · estrategias flexibles",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,6 +265,7 @@ fun TutorScreen(
                 AssistChip(
                     onClick = {
                         if (!tutorState.streaming) {
+                            KianiUiAudio.play(audioContext, "confirm")
                             onSendMessage(prompt)
                         }
                     },
@@ -295,6 +297,7 @@ fun TutorScreen(
                     val toSend = inputText.trim()
                     if (toSend.isNotBlank() && !tutorState.streaming) {
                         inputText = ""
+                        KianiUiAudio.play(audioContext, "confirm")
                         onSendMessage(toSend)
                     }
                 },
