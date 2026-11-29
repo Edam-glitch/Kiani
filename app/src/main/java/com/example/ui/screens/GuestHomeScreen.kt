@@ -394,6 +394,10 @@ private fun LegacyMochiCollection(progress: GuestProgress, onChange: ((GuestProg
             Text("${visibleOutfitPage + 1}/$outfitPageCount")
             TextButton(enabled = visibleOutfitPage + 1 < outfitPageCount, onClick = { outfitPage = visibleOutfitPage + 1 }) { Text("Siguiente") }
         }
+        Text("Cabello", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("El peinado es independiente de la ropa y los accesorios. Puedes cambiarlo en la tienda.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { onChange { it.copy(equippedHair = "") } },
+            enabled = progress.equippedHair.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Quitar peinado") }
         Text("Accesorios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { onChange { it.equipAccessory("") } },
             enabled = progress.equippedAccessory.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Sin accesorio") }
