@@ -474,7 +474,7 @@ internal class LocalProgressStore(context: Context, private val scope: LocalProf
         require(progress.equippedAccessory.isEmpty() || progress.ownsAccessory(progress.equippedAccessory))
         require(progress.sharedCosmeticCosts.size <= GuestCosmetics.items.size)
         require(progress.sharedCosmeticCosts.all { (id, cost) ->
-            GuestCosmetics.byId(id) != null && cost in 1..100000 &&
+            GuestCosmetics.byId(id)?.price?.let { it > 0L } == true && cost in 1..100000 &&
                 GuestCosmetics.legacyAliases[id]?.let { it !in progress.ownedAccessories } != false
         })
         require(progress.equippedOutfit.isEmpty() ||
