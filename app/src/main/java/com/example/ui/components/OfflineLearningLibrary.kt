@@ -2,7 +2,7 @@ package com.example.ui.components
 
 /** Original, short, ungraded content. No network, profile, personal data or reward writes. */
 internal object OfflineLearningLibrary {
-    const val VERSION = 2
+    const val VERSION = 3
     data class Card(val id: String, val area: String, val title: String, val summary: String)
     data class Question(val prompt: String, val choices: List<String>, val correctIndex: Int, val explanation: String) {
         init {
@@ -22,7 +22,12 @@ internal object OfflineLearningLibrary {
         Card("business", "Emprendimiento", "Prueba una idea de negocio", "Investiga una necesidad antes de invertir."),
         Card("water", "Medio ambiente", "Cuida el agua", "Identifica acciones concretas para reducir desperdicios."),
         Card("recipe", "Cocina y panadería", "Proporciones en una receta", "Adapta las cantidades a distintas porciones."),
-        Card("sources", "Ciudadanía digital", "Comprueba antes de compartir", "Reconoce información dudosa y protege tus datos.")
+        Card("sources", "Ciudadanía digital", "Comprueba antes de compartir", "Reconoce información dudosa y protege tus datos."),
+        Card("linear-equations", "Matemáticas", "Ecuaciones lineales", "Encuentra una incógnita conservando la igualdad."),
+        Card("word-stress", "Lenguaje", "Agudas, graves y esdrújulas", "Reconoce la sílaba tónica y las reglas básicas de tilde."),
+        Card("matter-changes", "Ciencias naturales", "Cambios físicos y químicos", "Distingue cambios de estado de transformaciones que producen sustancias diferentes."),
+        Card("english-introductions", "Inglés", "Presentaciones en inglés", "Practica saludos y frases sencillas para presentarte."),
+        Card("arguments-evidence", "Ciencias sociales", "Argumentos y evidencias", "Diferencia una opinión, una razón y una evidencia verificable.")
     )
 
     /** Offline, accent-insensitive suggestions over real catalog entries only. */
@@ -135,6 +140,46 @@ internal object OfflineLearningLibrary {
                     Question("¿Qué demuestra que un mensaje es verdadero?", listOf("Muchas reacciones", "Una imagen impactante", "Evidencia verificable de fuentes confiables"), 2, "La popularidad no sustituye la evidencia."),
                     Question("¿Qué debes hacer si un mensaje pide tu contraseña?", listOf("No compartirla y verificar el canal", "Enviarla rápidamente", "Publicarla en un grupo"), 0, "Las contraseñas son privadas y los mensajes pueden ser engañosos."),
                     Question("¿Por qué revisar la fecha de una noticia?", listOf("Porque nunca cambia", "Porque una noticia antigua puede presentarse como nueva", "Porque sustituye la fuente"), 1, "La fecha ayuda a entender el contexto.")
+                ))
+            "linear-equations" -> Lesson(card,
+                "Una ecuación expresa que dos cantidades son iguales. Para aislar la incógnita, realiza la misma operación en ambos lados. Comprueba el resultado sustituyendo el valor obtenido.",
+                "En 2x + 3 = 11, resta 3 a ambos lados y divide ambos lados entre 2. Obtienes x = 4; 2 × 4 + 3 = 11.",
+                listOf(
+                    Question("¿Cuál es la solución de x + 7 = 12?", listOf("19", "5", "7"), 1, "Restar 7 a ambos lados deja x = 5."),
+                    Question("¿Qué valor satisface 3x = 18?", listOf("6", "15", "54"), 0, "Divide ambos lados entre 3."),
+                    Question("¿Cómo compruebas x = 4 en 2x + 3 = 11?", listOf("Sumando 4 al 11", "Ignorando el lado derecho", "Sustituyendo x y verificando 11 = 11"), 2, "La sustitución verifica la igualdad original.")
+                ))
+            "word-stress" -> Lesson(card,
+                "La sílaba tónica recibe el mayor relieve al pronunciar una palabra. Las agudas tienen la última sílaba tónica; las graves, la penúltima; las esdrújulas, la antepenúltima. Como regla general, las agudas llevan tilde si terminan en vocal, n o s; las graves, si no terminan en esas letras; las esdrújulas siempre llevan tilde. Existen reglas especiales para ciertas palabras.",
+                "Canción es aguda y termina en n; árbol es grave y termina en l; música es esdrújula. Las tres llevan tilde.",
+                listOf(
+                    Question("¿Cuál es esdrújula?", listOf("Papel", "Música", "Mesa"), 1, "Mú es la antepenúltima sílaba."),
+                    Question("¿Por qué árbol lleva tilde?", listOf("Es grave y termina en l", "Es aguda", "Todas las graves llevan tilde"), 0, "La regla general de las graves exige tilde en este caso."),
+                    Question("¿Cuál está correctamente escrita?", listOf("Cancion", "Musica", "Canción"), 2, "Canción es aguda terminada en n.")
+                ))
+            "matter-changes" -> Lesson(card,
+                "En un cambio físico se modifica el estado, la forma o el tamaño de un material sin cambiar su identidad química. En una reacción química se forman sustancias diferentes. Un cambio de color o una burbuja puede ser un indicio, pero por sí solo no demuestra una reacción.",
+                "Un cubo de hielo se derrite y sigue siendo agua. Cuando el hierro se oxida, se forman compuestos diferentes del hierro original.",
+                listOf(
+                    Question("¿Qué ejemplo es un cambio físico?", listOf("Derretir hielo", "Oxidar hierro", "Quemar papel"), 0, "El agua conserva su identidad química al derretirse."),
+                    Question("¿Qué distingue una reacción química?", listOf("Siempre cambia el tamaño", "Se forman sustancias diferentes", "Siempre produce luz"), 1, "La formación de sustancias nuevas es la diferencia fundamental."),
+                    Question("¿Las burbujas prueban por sí solas una reacción?", listOf("Siempre", "Solo si son grandes", "No, también pueden surgir en cambios físicos"), 2, "El agua hirviendo produce burbujas sin convertirse en otra sustancia.")
+                ))
+            "english-introductions" -> Lesson(card,
+                "Hello significa hola. Para decir tu nombre puedes usar My name is... o I am... Para preguntar el nombre de otra persona, usa What is your name? Nice to meet you es una expresión habitual al conocer a alguien.",
+                "Hello! My name is Ana. Nice to meet you. La traducción es: ¡Hola! Me llamo Ana. Mucho gusto.",
+                listOf(
+                    Question("¿Cómo preguntas el nombre de alguien?", listOf("How old are you?", "What is your name?", "Good night"), 1, "What is your name? pregunta cómo se llama la persona."),
+                    Question("¿Qué significa My name is Ana?", listOf("Me llamo Ana", "¿Dónde está Ana?", "Hasta mañana"), 0, "My name is introduce el nombre propio."),
+                    Question("¿Qué expresión se usa al conocer a alguien?", listOf("I am hungry", "See you yesterday", "Nice to meet you"), 2, "Nice to meet you equivale a mucho gusto.")
+                ))
+            "arguments-evidence" -> Lesson(card,
+                "Una afirmación expresa una idea. Una razón explica por qué se defiende. Una evidencia aporta información comprobable que ayuda a evaluar la afirmación. Una opinión puede ser razonada sin convertirse automáticamente en un hecho. Escuchar objeciones permite revisar la conclusión.",
+                "Una clase propone ampliar el horario de la biblioteca. Para evaluar la idea, reúne datos de asistencia y pregunta a estudiantes cuándo necesitan estudiar.",
+                listOf(
+                    Question("¿Qué sería evidencia útil para evaluar el horario?", listOf("Un insulto", "Una promesa sin datos", "Registros de asistencia"), 2, "Los registros permiten comprobar cuándo se usa la biblioteca."),
+                    Question("¿Qué función tiene una razón?", listOf("Explicar por qué se sostiene una afirmación", "Evitar preguntas", "Garantizar que una idea sea cierta"), 0, "Una razón justifica la postura, pero todavía puede evaluarse."),
+                    Question("¿Qué conviene hacer ante evidencia contraria sólida?", listOf("Ocultarla", "Revisar la conclusión", "Repetir la opinión sin cambios"), 1, "Revisar la conclusión es parte del razonamiento crítico.")
                 ))
             else -> null
         }
