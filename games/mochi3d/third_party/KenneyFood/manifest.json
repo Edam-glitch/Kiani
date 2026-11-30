@@ -1,0 +1,35 @@
+{
+  "source": "Hidencod/tge-assets",
+  "revision": "e5bd31ec8b339b25d66dd5816a21dd517bd1ae87",
+  "upstream": "https://kenney.nl/assets/food-kit",
+  "license": "CC0",
+  "scope": "Five self-contained GLB conversions from mirror; not the complete original pack",
+  "files": [
+    {
+      "path": "packs/food-kit/apple.glb",
+      "target": "games/mochi3d/assets/food/apple.glb",
+      "sha": "ca37b42743688c2f12b5af8032002836ef8b3f68"
+    },
+    {
+      "path": "packs/food-kit/banana.glb",
+      "target": "games/mochi3d/assets/food/banana.glb",
+      "sha": "86df90926907e9645b7bca4e3b4d9c04a7baede1"
+    },
+    {
+      "path": "packs/food-kit/carrot.glb",
+      "target": "games/mochi3d/assets/food/carrot.glb",
+      "sha": "8d4edb68b0dccff9efed195a7d37ada74196aae2"
+    },
+    {
+      "path": "packs/food-kit/orange.glb",
+      "target": "games/mochi3d/assets/food/orange.glb",
+      "sha": "98c6e4b44e020b4e715fefad54c575e81f02c143"
+    },
+    {
+      "path": "packs/food-kit/pineapple.glb",
+      "target": "games/mochi3d/assets/food/pineapple.glb",
+      "sha": "f9ce8b314b4e3d37376db7697653493883d28350"
+    }
+  ],
+  "errors": []
+}
