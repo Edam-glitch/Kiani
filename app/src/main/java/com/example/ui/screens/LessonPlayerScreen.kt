@@ -740,6 +740,7 @@ private fun LessonActivityView(
 
         if (!checked && openGrade == null) {
             com.example.ui.components.CloneAssessmentAction(
+                useQuizApp = activity.kind in setOf(ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE),
                 onClick = {
                     if (activity.kind == ActivityKind.OPEN_ENDED) {
                         onEvaluateOpenAnswer(textAnswer.trim())
@@ -778,6 +779,7 @@ private fun LessonActivityView(
             }
         } else {
             com.example.ui.components.CloneAssessmentAction(
+                useQuizApp = activity.kind in setOf(ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE),
                 onClick = {
                     val passedAct = openGrade?.understood ?: isCorrect
                     val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }
