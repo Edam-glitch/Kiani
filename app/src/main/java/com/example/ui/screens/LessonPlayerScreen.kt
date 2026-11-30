@@ -426,11 +426,7 @@ private fun LessonActivityView(
             )
         }
 
-        Text(
-            text = activity.prompt,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        com.example.ui.components.MochiTeacherScene(pet, activity.prompt, heading = "Tu reto")
 
         if (activity.contextCard.isNotBlank()) {
             Surface(
@@ -476,14 +472,17 @@ private fun LessonActivityView(
                         val isSelected = selectedChoice == opt
                         val isRightOpt = ObjectiveAnswerRules.matchesText(opt, activity.correctAnswer)
                         val bg = when {
-                            checked && isRightOpt -> Color(0xFFD1FAE5)
+                            checked && isRightOpt -> MaterialTheme.colorScheme.tertiaryContainer
                             checked && isSelected && !isRightOpt -> MaterialTheme.colorScheme.errorContainer
                             isSelected -> MaterialTheme.colorScheme.primaryContainer
                             else -> MaterialTheme.colorScheme.surface
                         }
                         val animatedBg by animateColorAsState(bg, tween(220), label = "answer color")
                         Surface(
-                            onClick = { if (!checked) selectedChoice = opt },
+                            onClick = { if (!checked) {
+                                com.example.ui.components.KianiUiAudio.play(context, "select")
+                                selectedChoice = opt
+                            } },
                             enabled = !checked,
                             shape = RoundedCornerShape(18.dp),
                             color = animatedBg,
