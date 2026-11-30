@@ -397,8 +397,13 @@ private fun LessonActivityView(
     LaunchedEffect(activity.id, stepNumber, feedbackVisible, feedbackPositive) {
         if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
     }
+    val taskScroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(activity.id, stepNumber, feedbackVisible) {
+        if (feedbackVisible) taskScroll.scrollToItem(3) else taskScroll.scrollToItem(0)
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.weight(1f).fillMaxWidth(), state = taskScroll,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "prompt") {
@@ -664,7 +669,7 @@ private fun LessonActivityView(
             val positive = openGrade?.understood ?: isCorrect
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = if (positive) Color(0xFFD1FAE5) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
+                color = if (positive) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -678,7 +683,7 @@ private fun LessonActivityView(
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer)
+                                color = if (positive) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                     Text(
@@ -691,18 +696,18 @@ private fun LessonActivityView(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                        color = if (positive) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
                     )
                     LearningRichText(
                         content = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                        color = if (positive) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
                     )
                     if (!openGrade?.improvementTip.isNullOrBlank()) {
                         Text(
                             text = "Consejo: ${openGrade?.improvementTip}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
+                            color = if (positive) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
                     if (!positive && activity.alternativeExample.isNotBlank()) {
@@ -728,7 +733,8 @@ private fun LessonActivityView(
 
             }
         }
-        item(key = "check_or_advance") {
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Primary Action Button: Verify or Continue
         val readyToCheck = when (activity.kind) {
             ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE -> selectedChoice.isNotBlank()
@@ -815,7 +821,17 @@ private fun LessonOutcomeView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item(key = "pet") { PetAvatarView(pet = pet, size = 120.dp) }
+        item(key = "pet") {
+            Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    progress = { (outcome.grade / 5.0).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxSize(), strokeWidth = 10.dp,
+                    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+                PetAvatarView(pet = pet, size = 120.dp, previewEmoteId = if (outcome.passed) "v2_emote_22" else "v2_emote_01")
+                if (outcome.passed) com.example.ui.components.KianiCelebration(1, Modifier.matchParentSize(), large = true)
+            }
+        }
         item(key = "title") {
         Text(
             text = if (outcome.passed) "¡Una meta más juntos!" else "Cada intento cuenta",
@@ -883,9 +899,8 @@ private fun LessonOutcomeView(
                 Text(line, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        item(key = "done") { Button(
+        item(key = "done") { com.example.ui.components.CloneAssessmentAction(
             onClick = onDone,
-            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
