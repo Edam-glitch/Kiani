@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import com.example.ui.components.PetAvatarView
+import com.example.ui.components.NarrationControl
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -280,6 +281,16 @@ fun LearningTestScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.testTag("diagnostic_mochi_teacher")
+                                    ) {
+                                        PetAvatarView(pet = null, size = 48.dp, animateFloat = false)
+                                        Text("Mochi · Tu guía", style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = question.questionText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -301,6 +312,18 @@ fun LearningTestScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            if (question == state.currentQuestion) {
+                                val spokenQuestion = buildList {
+                                    add(question.questionText)
+                                    if (question.scenarioContext.isNotBlank() &&
+                                        question.scenarioContext.trim() != question.questionText.trim()) {
+                                        add(question.scenarioContext)
+                                    }
+                                    question.options.forEach { add(it.text) }
+                                }.joinToString("\n\n")
+                                NarrationControl(text = spokenQuestion, label = "Escuchar a Mochi")
                             }
 
                             // 4 Tactile Option Buttons
