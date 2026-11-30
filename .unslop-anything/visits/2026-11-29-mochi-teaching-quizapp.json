@@ -1,0 +1,31 @@
+{
+  "method": "Original source detector; no compiled APK",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuizAppControls.kt",
+      "sha": "ae3352c501541bd2301e4d8f27c777aec76d194a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiTeacherScene.kt",
+      "sha": "9a8c54d72c84e2ae43a496854f82da051c52a02c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "99f70c4e04b82691d303a70b23c6bc7789c15499",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "726fe2f226544d0611c4386b1da2a72615b60862",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "edab35d6a63ba714825b516ecd19148eda9f3630",
+      "findings": []
+    }
+  ]
+}
