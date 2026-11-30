@@ -59,3 +59,5 @@ Este documento consolida las instrucciones recuperables de las conversaciones de
 
 ## 10. Seguimiento detallado de requisitos históricos
 Consultar [TRAZABILIDAD-REQUISITOS-KIANI.md](TRAZABILIDAD-REQUISITOS-KIANI.md) para los detalles recuperados de versiones previas, evidencia de código, propuestas y criterios específicos. No asumir que todo el historial de conversaciones está disponible.
+
+- Decisión visual aprobada: Duolingo Clone 2018 (rick2781, MIT) base de evaluación; QuizApp (KeyboardException, MIT) complemento para ejercicios ausentes. Conservar fuentes/avisos y recursos reales; integrar con Mochi, Material 3 y calificación de Kiani. No declarar completa hasta probar todos los tipos y pantallas en APK física. Registro técnico en DEVELOPMENT_LOG.md.
