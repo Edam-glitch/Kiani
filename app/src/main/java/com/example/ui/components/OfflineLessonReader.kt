@@ -245,7 +245,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         }
         QuizAppAction(
             onClick = {
-                KianiUiAudio.play(interactionContext, "confirm")
+                val correctNow = stage in 0 until total && !checked && selected == lesson.questions[questionIndices[stage]].correctIndex
+                KianiUiAudio.play(interactionContext, if (correctNow) "celebrate" else "confirm")
                 when {
                     stage < 0 -> stage = 0
                     stage >= total -> onExit()
@@ -254,7 +255,6 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         val originalIndex = questionIndices[stage]
                         if (selected == lesson.questions[originalIndex].correctIndex) {
                             correct++
-                            KianiUiAudio.play(interactionContext, "celebrate")
                         } else missedMask = missedMask or (1 shl originalIndex)
                     }
                     checked -> {
