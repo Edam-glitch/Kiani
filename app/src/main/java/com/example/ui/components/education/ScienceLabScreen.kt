@@ -70,14 +70,17 @@ internal fun ScienceLabScreen(onExit: () -> Unit, initial: ScienceLab? = null) {
 }
 
 @Composable
-internal fun LabExperiment(lab: ScienceLab, onExit: (() -> Unit)? = null) {
+internal fun LabExperiment(lab: ScienceLab, onExit: (() -> Unit)? = null, age: Int? = null, reviewing: Boolean = false) {
     var positions by rememberSaveable(lab) { mutableStateOf(lab.variables.map { it.start }.toIntArray()) }
     var elapsed by rememberSaveable(lab) { mutableDoubleStateOf(0.0) }
     var running by remember(lab) { mutableStateOf(false) }
     var prediction by rememberSaveable(lab) { mutableStateOf(false) }
     var checked by rememberSaveable(lab) { mutableStateOf(false) }
     val input = positions.mapIndexed { i, position -> lab.variables[i].values[position] }
-    val measurements = lab.sample(input, elapsed)
+    val readoutTime by remember(lab) { derivedStateOf { if (running) floor(elapsed * 10.0) / 10.0 else elapsed } }
+    val measurements = remember(lab, input, readoutTime) { lab.sample(input, readoutTime) }
+    val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("es")).apply { maximumFractionDigits = 2 } }
+    fun display(value: Double): String = formatter.format(value)
     val moving = lab == ScienceLab.WAVE || lab == ScienceLab.MOTION
     val motionEnd = if (lab == ScienceLab.MOTION) measurements.last().value else null
     LaunchedEffect(running, motionEnd) {
@@ -106,12 +109,12 @@ internal fun LabExperiment(lab: ScienceLab, onExit: (() -> Unit)? = null) {
         Text(lab.title, style = MaterialTheme.typography.headlineMedium)
         Text(lab.question, style = MaterialTheme.typography.bodyLarge)
         if (!prediction) OutlinedButton(onClick = { prediction = true }) { Text("Ya tengo una predicción") }
-        LabDiagram(lab, input, elapsed, measurements.joinToString { "${it.title} ${display(it.value)} ${it.unit}" }) { x, y ->
+        LabDiagram(lab, input, { elapsed }, measurements.joinToString { "${it.title} ${display(it.value)} ${it.unit}" }) { x, y ->
             when (lab) {
                 ScienceLab.FUNCTION -> update(2, (x * 12).roundToInt().coerceIn(0, 12))
                 ScienceLab.GEOMETRY -> {
-                    update(1, ((1f - y) * 9 - 1).roundToInt().coerceIn(0, 7))
-                    update(2, (x * 13 - 1).roundToInt().coerceIn(0, 9))
+                    update(1, ((.92f - y) * 10f - 1f).roundToInt().coerceIn(0, 7))
+                    update(2, (x * 14 - 1).roundToInt().coerceIn(0, 9))
                 }
                 ScienceLab.OPTICS -> update(0, (x * 16).roundToInt().coerceIn(0, 16))
                 else -> Unit
@@ -153,6 +156,12 @@ internal fun LabExperiment(lab: ScienceLab, onExit: (() -> Unit)? = null) {
                 checked = false
             }) { Text("Restablecer") }
         }
+        LabComparisonDraft(lab, age, reviewing) { settings ->
+            positions = settings.toIntArray()
+            running = false
+            elapsed = 0.0
+            checked = false
+        }
         if (checked) {
             val explanation = lab.check(input)
             Text(explanation, modifier = Modifier.testTag("lab_explanation"))
@@ -168,12 +177,8 @@ internal fun LabExperiment(lab: ScienceLab, onExit: (() -> Unit)? = null) {
 @Composable
 private fun Modifier.scienceScroll(): Modifier = this.verticalScroll(androidx.compose.foundation.rememberScrollState())
 
-private fun display(value: Double): String = NumberFormat.getNumberInstance(Locale.forLanguageTag("es")).apply {
-    maximumFractionDigits = 2
-}.format(value)
-
 @Composable
-private fun LabDiagram(lab: ScienceLab, input: List<Double>, elapsed: Double, description: String, drag: (Float, Float) -> Unit) {
+private fun LabDiagram(lab: ScienceLab, input: List<Double>, elapsed: () -> Double, description: String, drag: (Float, Float) -> Unit) {
     val currentDrag by rememberUpdatedState(drag)
     val draggable = lab == ScienceLab.FUNCTION || lab == ScienceLab.GEOMETRY || lab == ScienceLab.OPTICS
     val gesture = if (draggable) Modifier.pointerInput(lab) {
@@ -194,7 +199,7 @@ private fun LabDiagram(lab: ScienceLab, input: List<Double>, elapsed: Double, de
         }
         when (lab) {
             ScienceLab.MOTION -> {
-                val sample = lab.sample(input, elapsed)
+                val sample = lab.sample(input, elapsed())
                 val height = sample[1].value
                 val max = sample[5].value
                 val current = .85 - height / max * .69
@@ -237,9 +242,10 @@ private fun LabDiagram(lab: ScienceLab, input: List<Double>, elapsed: Double, de
                 for (i in 1..9) line(i * .1, .08, i * .1, .92, grid)
                 line(.04, .5, .96, .5, mist)
                 val path = Path()
+                val time = elapsed()
                 (0..200).forEach { i ->
                     val x = i / 200.0
-                    val value = point(.04 + .92 * x, .5 - .077 * lab.waveAt(input, x * 6.0, elapsed))
+                    val value = point(.04 + .92 * x, .5 - .077 * lab.waveAt(input, x * 6.0, time))
                     if (i == 0) path.moveTo(value.x, value.y) else path.lineTo(value.x, value.y)
                 }
                 drawPath(path, aqua, style = Stroke(3.dp.toPx()))

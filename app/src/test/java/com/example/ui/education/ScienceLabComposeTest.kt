@@ -36,13 +36,19 @@ class ScienceLabComposeTest {
         compose.onNodeWithTag("lab_control_3").performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
         compose.onNodeWithTag("lab_measurement_Resistencia equivalente").assertTextContains("3", substring = true)
+        compose.onNodeWithTag("lab_diagram").performScrollTo()
+        capture(root, "education-circuit")
         compose.onNodeWithTag("lab_check").performScrollTo().performClick()
         compose.onNodeWithTag("lab_explanation").assertTextContains("I = V/R", substring = true)
+        capture(root, "education-feedback")
+    }
+
+    private fun capture(root: View, name: String) {
         val destination = System.getenv("KIANI_EDUCATION_EVIDENCE") ?: return
         val bitmap = compose.runOnIdle {
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).apply { root.draw(Canvas(this)) }
         }
-        File(destination, "education-circuit.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(destination, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
     }
 }

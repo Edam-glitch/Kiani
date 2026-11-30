@@ -107,7 +107,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                     }
                     if (lessonFormat == "simulation" && supportsSimulation) {
-                        if (scienceLab != null) LabExperiment(scienceLab) else OfflineLessonSimulation(id)
+                        if (scienceLab != null) LabExperiment(scienceLab, age = experimentalAge,
+                            reviewing = recommendedFormat == "recall") else OfflineLessonSimulation(id)
                     }
                     if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat) { studioOpen = true }
                     val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
