@@ -59,8 +59,13 @@ internal fun CloneAssessmentAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    useQuizApp: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
+    if (useQuizApp) {
+        QuizAppAction(onClick, modifier, enabled, content)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val resource = if (enabled) R.drawable.clone_button_task_continue else R.drawable.clone_button_task_check
     Button(onClick = onClick, enabled = enabled,
