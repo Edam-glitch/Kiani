@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -61,7 +62,8 @@ fun LearnScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onGoHomeToAddTopics: () -> Unit
+    onGoHomeToAddTopics: () -> Unit,
+    onOpenMangaStudio: (() -> Unit)? = null
 ) {
     val profile = data.profile ?: return
 
@@ -115,6 +117,14 @@ fun LearnScreen(
             }
         }
 
+        onOpenMangaStudio?.let { openStudio ->
+            item {
+                OutlinedButton(onClick = openStudio, modifier = Modifier.fillMaxWidth().testTag("google_manga_studio")) {
+                    Text("Abrir Manga Studio")
+                }
+            }
+        }
+
         // Weekly / Cumulative Evaluation quick card when user has topics
         if (data.topics.isNotEmpty()) {
             item {
@@ -155,7 +165,7 @@ fun LearnScreen(
                         }
                         Button(
                             onClick = { onStartLesson(targetTopic, 0, EvaluationType.SEMANAL) },
-                            shape = RoundedCornerShape(14.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("start_weekly_eval_button")
                         ) {
                             Text("Iniciar")
@@ -195,10 +205,10 @@ fun LearnScreen(
                         )
                         Button(
                             onClick = onGoHomeToAddTopics,
-                            shape = RoundedCornerShape(16.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("learn_empty_go_home_button")
                         ) {
-                            Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Agregar temas ahora")
                         }
@@ -387,7 +397,7 @@ private fun TopicPathCard(
                 }
                 Button(
                     onClick = { onStartMinigame(topic) },
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.testTag("topic_minigame_button_${topic.id}")
                 ) {
                     Icon(imageVector = Icons.Rounded.SportsEsports, contentDescription = null, modifier = Modifier.size(16.dp))

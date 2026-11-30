@@ -8,9 +8,12 @@ on:
       - chatgpt/correcciones-fase-1
       - chatgpt/invitado-local
       - 'integracion/**'
+      # PR #18 is tested on its actual base, not on two duplicate push/PR jobs.
+      - '!integracion/kiani-invitado-paridad-v1'
   pull_request:
     branches:
       - main
+      - integracion/kiani-local-ai-v4
   workflow_dispatch:
 
 permissions:
@@ -31,6 +34,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify AI gateway boundary (synthetic data only)
+        id: gateway
         run: node --test server/learning/*.test.mjs
 
       - name: Set up JDK 21 (Temurin)
@@ -39,10 +43,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.5.0'
+
+      - name: Ensure Android SDK platform matches compileSdk
+        id: sdk
+        run: bash tools/local-ai/install_android_sdk.sh "platforms;android-37.1"
 
       - name: Configure secure credentials from GitHub Secrets
         shell: bash
@@ -102,6 +110,44 @@ jobs:
             echo ".env configured from GitHub Secret."
           fi
 
+      - name: Verify bundled diagnostic bank
+        shell: bash
+        run: |
+          if [ -f app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip ]; then
+            python3 tools/diagnostic/verify_bank_release.py
+          else
+            echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
+          fi
+
+      - name: Audit UI using bundled Unslop detector
+        shell: bash
+        run: |
+          mkdir -p app/build/ux-audit
+          rc=0
+          node tools/ux/unslop-anything/scripts/detect.js app/src/main/java/com/example/ui app/src/main/java/com/example/MainActivity.kt app/src/main/res --platform mobile --json > app/build/ux-audit/report.json || rc=$?
+          test "$rc" = 0 || test "$rc" = 2
+
+      - name: Upload UX audit for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-ux-audit
+          path: app/build/ux-audit/report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Compile Android sources before model downloads
+        id: compile
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:checkDebugAarMetadata :app:compileDebugKotlin --stacktrace --console=plain
+
+      - name: Compile experimental account pilot without enabling it in release
+        id: pilot
+        shell: bash
+        run: gradle -PkianiLocalAccountPilot=true :app:compileDebugKotlin --stacktrace --console=plain
+
       - name: Check Google Sign-In configuration and debug certificate
         shell: bash
         run: |
@@ -123,15 +169,6 @@ jobs:
             echo "::warning::Google Sign-In cannot be verified: Firebase configuration not provided."
           fi
 
-      - name: Verify bundled diagnostic bank
-        shell: bash
-        run: |
-          if [ -f app/src/main/assets/diagnostic/Kiani_Diagnostic_Bank_Complete_96.zip ]; then
-            python3 tools/diagnostic/verify_bank_release.py
-          else
-            echo "::warning::Diagnostic bank ZIP not bundled. Local import remains available; official bank integration is incomplete."
-          fi
-
       - name: Collect resolved release dependency inventory for license review
         shell: bash
         run: |
@@ -151,6 +188,7 @@ jobs:
         run: python3 tools/art/fetch-quickdraw.py
 
       - name: Run Unit & Robolectric Tests (Navigation, State, Lessons, Mochi, Progress)
+        id: tests
         run: gradle :app:testDebugUnitTest --stacktrace
 
       - name: Upload Unit Test Reports
@@ -164,6 +202,7 @@ jobs:
           retention-days: 14
 
       - name: Build Debug APK
+        id: apk
         run: gradle :app:assembleDebug --stacktrace
 
       - name: Upload Downloadable Debug APK
@@ -221,3 +260,29 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Summarize validation stages
+        if: always()
+        shell: bash
+        env:
+          GATEWAY: ${{ steps.gateway.outcome }}
+          SDK: ${{ steps.sdk.outcome }}
+          COMPILE: ${{ steps.compile.outcome }}
+          PILOT: ${{ steps.pilot.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          APK: ${{ steps.apk.outcome }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/kiani-ci-status"
+          printf 'Gateway: %s\nSDK: %s\nKotlin: %s\nPilot: %s\nTests: %s\nDebug APK: %s\n' \
+            "$GATEWAY" "$SDK" "$COMPILE" "$PILOT" "$TESTS" "$APK" \
+            > "$RUNNER_TEMP/kiani-ci-status/stages.txt"
+          cat "$RUNNER_TEMP/kiani-ci-status/stages.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain stage results without credentials or raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-ci-stage-results
+          path: ${{ runner.temp }}/kiani-ci-status/stages.txt
+          if-no-files-found: warn
+          retention-days: 7

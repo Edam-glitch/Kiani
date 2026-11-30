@@ -93,9 +93,9 @@ class MentiFirestoreRepository(
         return sdf.format(Date())
     }
 
-    private fun yesterdayDateString(): String {
+    private fun yesterdayDateString(daysAgo: Int = 1): String {
         val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -1)
+        cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return sdf.format(cal.time)
     }
@@ -772,6 +772,7 @@ class MentiFirestoreRepository(
             // 3. Anti-farming EduCoins, Streak, XP & Profile commit inside ONE atomic Firestore transaction
             val today = todayDateString()
             val yesterday = yesterdayDateString()
+            val twoDaysAgo = yesterdayDateString(2)
             val candidateRewards = mutableListOf<PendingCoinReward>()
 
             fun enqueueReward(refKey: String, amount: Long, reason: String) {
@@ -888,7 +889,7 @@ class MentiFirestoreRepository(
                 if (liveLastActive != today) {
                     newStreak = when {
                         liveLastActive == yesterday -> liveStreak + 1L
-                        liveLastActive.isNotBlank() && liveProtectors > 0L -> {
+                        liveLastActive == twoDaysAgo && liveProtectors > 0L -> {
                             newProtectors -= 1L
                             liveStreak + 1L
                         }
@@ -1124,30 +1125,32 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
         return try {
-            val transition = MochiPetEngine.applyCareAction(
-                pet = pet,
-                action = action,
-                item = consumeInventoryItem
-            )
-            val nextPet = transition.updatedPet
-
-            if (consumeInventoryItem != null && consumeInventoryItem.id.isNotBlank() && consumeInventoryItem.quantity > 0L) {
-                db.collection("users").document(uid)
-                    .collection("inventory").document(consumeInventoryItem.id)
-                    .update(
-                        mapOf(
-                            "quantity" to max(0L, consumeInventoryItem.quantity - 1L),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    ).await()
-            }
-
-            db.collection("users").document(uid)
-                .collection("pets").document("companion")
-                .update(
+            val userRef = db.collection("users").document(uid)
+            val petRef = userRef.collection("pets").document("companion")
+            val now = System.currentTimeMillis()
+            val transition = db.runTransaction { tx ->
+                val livePet = requireNotNull(tx.get(petRef).toObject(VirtualPet::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE))
+                require(livePet.userId == uid && livePet.hatched) { "Necesitas una mascota activa." }
+                val itemRef = consumeInventoryItem?.let { requested ->
+                    require(requested.id.isNotBlank())
+                    userRef.collection("inventory").document(requested.id)
+                }
+                val liveItem = itemRef?.let { ref ->
+                    val owned = requireNotNull(tx.get(ref).toObject(InventoryItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE))
+                    require(owned.userId == uid && owned.catalogId == consumeInventoryItem?.catalogId && owned.quantity > 0 &&
+                        ShopCatalog.byId(owned.catalogId)?.category?.key == owned.category) { "Ese artículo no está disponible." }
+                    owned
+                }
+                require(MochiPetEngine.allowsCareItem(action,liveItem)) { "Actividad o artículo no disponible." }
+                val result = MochiPetEngine.applyCareAction(livePet,action,liveItem,now)
+                val nextPet = result.updatedPet
+                if (itemRef != null && liveItem != null && ShopCatalog.byId(liveItem.catalogId)?.consumable == true) {
+                    tx.update(itemRef, mapOf("quantity" to liveItem.quantity - 1L, "updatedAt" to FieldValue.serverTimestamp()))
+                }
+                tx.update(petRef,
                     mapOf(
                         "stage" to nextPet.stage,
-                        "emotionalState" to transition.emotionalState.key,
+                        "emotionalState" to result.emotionalState.key,
                         "food" to nextPet.food,
                         "happiness" to nextPet.happiness,
                         "energy" to nextPet.energy,
@@ -1164,10 +1167,12 @@ class MentiFirestoreRepository(
                         "petXp" to nextPet.petXp,
                         "giftCount" to nextPet.giftCount,
                         "lastVisitEpochMs" to nextPet.lastVisitEpochMs,
-                        "lastDialogue" to (customDialogue ?: transition.feedbackMessage).take(580),
+                        "lastDialogue" to (customDialogue ?: result.feedbackMessage).take(580),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
+                result
+            }.await()
 
             // Secondary daily mission reward is isolated so a transient failure never fails pet care
             runCatching {

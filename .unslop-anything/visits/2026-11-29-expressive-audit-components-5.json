@@ -1,0 +1,73 @@
+{
+  "method": "Vendored scanSource, mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "sourceCommit": "5fd41c89086e268c5a4e38f0341d139a24525278",
+  "files": [
+    {
+      "path": "app/src/main/res/drawable/ic_launcher_background.xml",
+      "sha": "5f64897a463efef2db8b7d31dd30e5eb387830dc",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "sha": "6f2c345f643115977648601aacaae5016d1e6f46",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha": "b3e26b4c60c27edeec7775191674317dd7a9f652",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha": "b3e26b4c60c27edeec7775191674317dd7a9f652",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/values/colors.xml",
+      "sha": "ca1931bca99e3b8a4c753ae1a1c41428e5622484",
+      "findings": [
+        {
+          "rule": "template-theme",
+          "family": "looks-generated",
+          "severity": "noticeable",
+          "file": "app/src/main/res/values/colors.xml",
+          "line": 3,
+          "snippet": "<color name=\"purple_200\">#FFBB86FC</color>",
+          "message": "The project template's default color is still the theme.",
+          "fix": "Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/res/values/firebase_applet_config.xml",
+      "sha": "c9aa9a9d0d59d72d2553797078999751b6f5f599",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/values/strings.xml",
+      "sha": "6eba44f03575cff1ec2c9037247879e781dd1ac4",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/values/themes.xml",
+      "sha": "839cd4876f53e1e53fcc6ee891394bf3915ef573",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/xml/backup_rules.xml",
+      "sha": "6ef692dacf8acd081f449799dc34ca05a2f89a5f",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/res/xml/data_extraction_rules.xml",
+      "sha": "fd566bd7e1b14351a0686ad1ec868c17a0364a9f",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 1,
+    "minor": 0
+  }
+}

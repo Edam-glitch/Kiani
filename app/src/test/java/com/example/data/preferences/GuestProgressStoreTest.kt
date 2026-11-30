@@ -117,7 +117,7 @@ class GuestProgressStoreTest {
         progress = GuestProgress.ALLOWED_LESSONS.fold(progress) { state, id -> state.complete(id) }
         assertTrue(progress.canPlayEmote("v2_emote_23"))
         assertTrue(progress.canPlayEmote("v2_emote_05"))
-        assertEquals(180, progress.koins)
+        assertEquals(20 * GuestProgress.ALLOWED_LESSONS.size, progress.koins)
         assertFalse(GuestProgress().canPlayEmote("v2_emote_05"))
     }
 
@@ -157,5 +157,188 @@ class GuestProgressStoreTest {
         assertEquals(p, p.complete("fake"))
         assertEquals(100, GuestProgress(food = 98).feed().food)
         assertEquals(100, GuestProgress(happiness = 98).play().happiness)
+    }
+
+    @Test fun guestProfileAndTutorHistoryPersistWithoutChangingKoins() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            val student = GuestStudentProfile.fromInput("Aprendiz", 16, "decimo")
+            var progress = GuestProgress(active = true, student = student).complete("fractions")
+            repeat(15) { i -> progress = progress.recordTutor("Pregunta $i", "Respuesta $i") }
+            assertEquals(12, progress.tutorHistory.size)
+            assertEquals("Pregunta 3", progress.tutorHistory.first().question)
+            assertEquals(20, progress.koins)
+            store.save(progress).getOrThrow()
+            assertEquals(progress, GuestProgressStore(context).load().getOrThrow())
+            val cleared = progress.copy(tutorHistory = emptyList())
+            store.save(cleared).getOrThrow()
+            assertEquals(student, store.load().getOrThrow().student)
+            assertTrue(store.load().getOrThrow().tutorHistory.isEmpty())
+        } finally { store.reset().getOrThrow() }
+        assertEquals(GuestProgress(), store.load().getOrThrow())
+    }
+
+    @Test fun guestProfileAndQuestionsRedactPersonalData() {
+        val student = GuestStudentProfile.fromInput("test@example.com", null, null)
+        assertEquals("Estudiante", student.nickname)
+        val progress = GuestProgress(student = student).recordTutor("Mi correo es test@example.com", "Respuesta")
+        assertFalse(progress.tutorHistory.single().question.contains("test@example.com"))
+        assertTrue(progress.tutorHistory.single().question.contains("[correo protegido]"))
+        assertTrue(runCatching { GuestStudentProfile.fromInput("Alumno", 5, null) }.isFailure)
+        assertTrue(runCatching { GuestStudentProfile.fromInput("Alumno", 18, "inexistente") }.isFailure)
+    }
+
+    @Test fun oldGuestProgressMigratesToEmptyProfileAndHistory() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        val file = java.io.File(context.noBackupFilesDir, "kiani-guest-v1.json")
+        store.reset().getOrThrow()
+        try {
+            file.writeText("""{"version":1,"active":true,"completed":["fractions"],"happiness":85,"food":80}""")
+            val old = store.load().getOrThrow()
+            assertEquals(GuestStudentProfile(), old.student)
+            assertTrue(old.tutorHistory.isEmpty())
+            assertEquals(20, old.koins)
+            assertTrue(old.active)
+            store.save(old).getOrThrow()
+            assertEquals(old, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun guestDiagnosticSurvivesReopenAndRejectsTampering() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            val p = GuestProgress(active = true, student = GuestStudentProfile.fromInput("Alumno", 17, "decimo"))
+            val q = requireNotNull(com.example.domain.pedagogy.GuestDiagnostic.next(p.student, p.diagnosticAnswers))
+            val answered = p.submitDiagnostic(q.stepIndex, q.options.first().id)
+            store.save(answered).getOrThrow()
+            val reopened = GuestProgressStore(context).load().getOrThrow()
+            assertEquals(answered, reopened)
+            val invalid = reopened.copy(diagnosticAnswers = listOf(reopened.diagnosticAnswers.single().copy(stepIndex = 5)))
+            assertTrue(store.save(invalid).isFailure)
+            assertEquals(answered, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun sharedCosmeticsUseLiveCatalogAndPreserveLegacyCosts() {
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val legacy = initial.purchaseAccessory("v2_accesorio_02")
+        assertTrue(GuestCosmetics.owns(legacy, "accesorio_gafas_estudio"))
+        assertEquals(legacy, legacy.purchaseSharedCosmetic("accesorio_gafas_estudio"))
+        assertEquals(legacy.koins, legacy.equipSharedCosmetic("accesorio_gafas_estudio").koins)
+        val item = requireNotNull(GuestCosmetics.byId("ropa_basica"))
+        val bought = legacy.purchaseSharedCosmetic(item.catalogId)
+        assertEquals(legacy.koins - item.price.toInt(), bought.koins)
+        assertEquals(item.catalogId, bought.equippedOutfit)
+        assertEquals(bought, bought.purchaseSharedCosmetic(item.catalogId))
+        assertEquals(bought, bought.purchaseSharedCosmetic("fruta_lulo"))
+        assertEquals(bought, bought.purchaseSharedCosmetic("skin_legendaria"))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(bought).getOrThrow()
+            assertEquals(bought, GuestProgressStore(context).load().getOrThrow())
+            assertTrue(store.save(GuestProgress(equippedOutfit = item.catalogId)).isFailure)
+            assertEquals(bought, store.load().getOrThrow())
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun sharedAccessoryCannotBePurchasedAgainThroughLegacyId() {
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val bought = initial.purchaseSharedCosmetic("accesorio_gafas_estudio")
+        assertEquals(initial.koins - 110, bought.koins)
+        assertEquals(bought, bought.purchaseAccessory("v2_accesorio_02"))
+        assertTrue(GuestCosmetics.owns(bought, "accesorio_gafas_estudio"))
+        assertFalse(GuestCosmetics.owns(bought, "unknown"))
+    }
+
+    @Test fun expandedColorsRetainLegacyPricesAndDebitOnlyOnce() {
+        assertEquals(19, GuestProgress.COLORS.size)
+        assertEquals(20, GuestProgress.COLORS.getValue("v2_color_02").price)
+        assertEquals(40, GuestProgress.COLORS.getValue("v2_color_05").price)
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val id = "v2_color_19"
+        val purchased = initial.purchaseColor(id)
+        assertEquals(initial.koins - 75, purchased.koins)
+        assertEquals(id, purchased.equippedColor)
+        assertEquals(purchased, purchased.purchaseColor(id))
+        assertEquals(purchased.koins, purchased.equipColor("skin_default").koins)
+        assertEquals(GuestProgress(), GuestProgress().purchaseColor(id))
+    }
+
+    @Test fun expandedAccessoriesAndEmotesUseExistingArtAndPreserveOwnership() {
+        assertEquals(40, GuestProgress.ACCESSORIES.size)
+        assertEquals(20, GuestProgress.ACCESSORIES.getValue("v2_accesorio_02").price)
+        assertEquals(40, GuestProgress.ACCESSORIES.getValue("v2_accesorio_15").price)
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        val id = "v2_accesorio_03"
+        val bought = initial.purchaseAccessory(id)
+        assertEquals(initial.koins - 20, bought.koins)
+        assertEquals(id, bought.equippedAccessory)
+        assertEquals(bought, bought.purchaseAccessory(id))
+        assertEquals(bought.koins, bought.equipAccessory("").koins)
+        assertEquals(GuestProgress(), GuestProgress().purchaseAccessory(id))
+        for (emote in GuestProgress.EMOTES) {
+            assertTrue(com.example.ui.components.MochiEmoteMotion.duration(emote.id) > 0)
+        }
+        assertFalse(GuestProgress().canPlayEmote("v2_emote_29"))
+        assertTrue(initial.canPlayEmote("v2_emote_29"))
+    }
+
+    @Test fun localGarmentsArePurchasedOnceAndRestoredWithoutCloudCatalogChanges() {
+        val item = requireNotNull(GuestCosmetics.byId("v2_ropa_02"))
+        assertEquals(40, GuestCosmetics.items.count { it.category == com.example.data.model.ShopCategory.ROPA })
+        assertNull(com.example.data.model.ShopCatalog.byId(item.catalogId))
+        assertNull(GuestCosmetics.byId("v2_ropa_04")) // Equivalent legacy jacket, not a second purchase.
+        val initial = GuestProgress.ALLOWED_LESSONS.fold(GuestProgress()) { state, id -> state.complete(id) }
+        assertNotNull(LocalMochiActions.purchaseFailure(GuestProgress(), item.catalogId))
+        assertNotNull(LocalMochiActions.purchaseFailure(initial.copy(mochi = initial.mochi.copy(hatched = false)), item.catalogId))
+        assertNull(LocalMochiActions.purchaseFailure(initial, item.catalogId))
+        val bought = LocalMochiActions.buy(initial, item.catalogId)
+        assertEquals(initial.koins - item.price.toInt(), bought.koins)
+        assertEquals(bought, LocalMochiActions.buy(bought, item.catalogId))
+        assertNotNull(LocalMochiActions.purchaseFailure(bought, item.catalogId))
+        assertEquals(initial, LocalMochiActions.buy(initial, "v2_ropa_unknown"))
+        assertEquals(item.catalogId, bought.equippedOutfit)
+        assertEquals(bought, bought.purchaseSharedCosmetic(item.catalogId))
+        assertTrue(LocalMochiActions.inventory(bought).any { it.catalogId == item.catalogId && it.quantity == 1L })
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        store.reset().getOrThrow()
+        try {
+            store.save(bought).getOrThrow()
+            assertEquals(bought, GuestProgressStore(context).load().getOrThrow())
+            assertEquals(bought.koins, bought.copy(equippedOutfit = "").koins)
+        } finally { store.reset().getOrThrow() }
+    }
+
+    @Test fun academicRewardClaimsPersistAcrossPracticeReset() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = GuestProgressStore(context)
+        val practiceStore = KnowledgeProgressStore(context, null)
+        store.reset().getOrThrow()
+        practiceStore.reset().getOrThrow()
+        try {
+            val id = "math-place"
+            val exercise = requireNotNull(com.example.data.ai.KnowledgePractice.exercise(id))
+            val evidence = practiceStore.record(id, exercise.correct).getOrThrow()
+            val earned = GuestProgress().reconcileAcademicRewards(evidence)
+            store.save(earned).getOrThrow()
+            practiceStore.reset().getOrThrow()
+            val reopened = GuestProgressStore(context).load().getOrThrow()
+            assertEquals(25, reopened.koins)
+            val repeated = practiceStore.record(id, exercise.correct).getOrThrow()
+            assertEquals(earned, reopened.reconcileAcademicRewards(repeated))
+            assertTrue(store.save(reopened.copy(academicRewardIds = setOf("fake"))).isFailure)
+            assertEquals(earned, store.load().getOrThrow())
+        } finally {
+            practiceStore.reset().getOrThrow()
+            store.reset().getOrThrow()
+        }
     }
 }

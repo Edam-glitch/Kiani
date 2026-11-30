@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -26,13 +27,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -72,7 +73,8 @@ fun OnboardingScreen(
     hapticsEnabled: Boolean,
     onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
     submitting: Boolean = false,
-    saveError: String? = null
+    saveError: String? = null,
+    includeGender: Boolean = true
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -81,7 +83,8 @@ fun OnboardingScreen(
     var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
     var grade by rememberSaveable { mutableStateOf("") }
 
-    val totalSteps = 5
+    val steps = if (includeGender) listOf(0, 1, 2, 3, 4) else listOf(0, 1, 2, 4)
+    val totalSteps = steps.size
     val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
 
     Box(
@@ -119,12 +122,10 @@ fun OnboardingScreen(
                     Spacer(modifier = Modifier.size(48.dp))
                 }
 
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(10.dp)
-                        .clip(CircleShape),
+                        .weight(1f),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -152,7 +153,7 @@ fun OnboardingScreen(
                 modifier = Modifier.weight(1f),
                 label = "onboardingStep"
             ) { currentStep ->
-                when (currentStep) {
+                when (steps[currentStep]) {
                     0 -> OnboardingIntroStep()
                     1 -> NicknameStep(
                         nickname = nickname,
@@ -181,7 +182,7 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val canProceed = when (step) {
+            val canProceed = when (steps[step]) {
                 1 -> nickname.trim().length >= 2
                 2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
                 4 -> grade in EducationLevels.labels
@@ -201,10 +202,10 @@ fun OnboardingScreen(
                     }
                 },
                 enabled = canProceed && !submitting,
-                shape = RoundedCornerShape(20.dp),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .heightIn(min = 58.dp)
                     .testTag("onboarding_next_button")
             ) {
                 Text(
@@ -246,7 +247,7 @@ private fun OnboardingIntroStep() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
+                    imageVector = Icons.Rounded.School,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(16.dp)

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +69,8 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null,
+    onResetAccessibility: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -116,123 +118,9 @@ fun ProfileScreen(
             }
         }
 
-        // 1. Accessibility & Visual Customization (Typography + High Contrast + Dark/Light Mode)
         item {
-            MentiCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Rounded.AccessibilityNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("Accesibilidad y diseño visual", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-
-                    // Theme Mode
-                    Text("Modo de color", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = accessibility.themeMode == mode,
-                                onClick = { onSetThemeMode(mode) },
-                                label = { Text(mode.label) },
-                                modifier = Modifier.testTag("theme_mode_${mode.key}")
-                            )
-                        }
-                    }
-
-                    // High Contrast Toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Column {
-                                Text("Alto contraste visual", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Colores más nítidos y bordes reforzados", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Switch(
-                            checked = accessibility.highContrast,
-                            onCheckedChange = onSetHighContrast,
-                            modifier = Modifier.testTag("high_contrast_switch")
-                        )
-                    }
-
-                    // Custom Typography Selection
-                    Text("Tipografía", style = MaterialTheme.typography.labelLarge)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FontStyleOption.entries.forEach { option ->
-                            FilterChip(
-                                selected = accessibility.fontStyle == option,
-                                onClick = { onSetFontStyle(option) },
-                                label = { Text("${option.label} — ${option.description}") },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("font_style_${option.key}")
-                            )
-                        }
-                    }
-
-                    // Font Scale Selection
-                    Text(
-                        text = "Tamaño del texto (${(accessibility.fontScale * 100).roundToInt()}%)",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            0.9f to "Pequeño",
-                            1.0f to "Normal",
-                            1.15f to "Grande",
-                            1.3f to "Extra"
-                        ).forEach { (scale, label) ->
-                            FilterChip(
-                                selected = kotlin.math.abs(accessibility.fontScale - scale) < 0.03f,
-                                onClick = { onSetFontScale(scale) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("font_scale_$label")
-                            )
-                        }
-                    }
-
-                    // Unlockable Accent Theme Palette
-                    if (unlockedCustomThemes) {
-                        Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
-                                FilterChip(
-                                    selected = accessibility.accentTheme == key,
-                                    onClick = { onSetAccentTheme(key) },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-                    }
-
-                    // Optional Haptics Toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Vibraciones suaves", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Retroalimentación táctil opcional en retos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = accessibility.hapticsEnabled,
-                            onCheckedChange = onSetHaptics,
-                            modifier = Modifier.testTag("haptics_switch")
-                        )
-                    }
-                }
-            }
+            ProfileAccessibilityCard(accessibility, unlockedCustomThemes, onSetThemeMode, onSetHighContrast,
+                onSetFontStyle, onSetFontScale, onSetHaptics, onSetAccentTheme, onResetAccessibility)
         }
 
         // 2. Academic & Student Settings (Colombian passing grade + daily goal)
@@ -279,7 +167,7 @@ fun ProfileScreen(
 
                     Button(
                         onClick = { onSaveProfileSettings(nickname, grade, dailyGoal, passingGrade) },
-                        shape = RoundedCornerShape(16.dp),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_save_button")
@@ -347,5 +235,139 @@ fun ProfileScreen(
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+/** Identical accessibility controls in both sign-in modes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ProfileAccessibilityCard(
+    accessibility: AccessibilitySettings,
+    unlockedCustomThemes: Boolean,
+    onSetThemeMode: (ThemeMode) -> Unit,
+    onSetHighContrast: (Boolean) -> Unit,
+    onSetFontStyle: (FontStyleOption) -> Unit,
+    onSetFontScale: (Float) -> Unit,
+    onSetHaptics: (Boolean) -> Unit,
+    onSetAccentTheme: (String) -> Unit,
+    onReset: (() -> Unit)? = null
+) {
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.AccessibilityNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("Accesibilidad y diseño visual", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+
+            // Theme Mode
+            Text("Modo de color", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = accessibility.themeMode == mode,
+                        onClick = { onSetThemeMode(mode) },
+                        label = { Text(mode.label) },
+                        modifier = Modifier.testTag("theme_mode_${mode.key}")
+                    )
+                }
+            }
+
+            // High Contrast Toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    Column {
+                        Text("Alto contraste visual", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Colores más nítidos y bordes reforzados", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Switch(
+                    checked = accessibility.highContrast,
+                    onCheckedChange = onSetHighContrast,
+                    modifier = Modifier.testTag("high_contrast_switch")
+                )
+            }
+
+            // Custom Typography Selection
+            Text("Tipografía", style = MaterialTheme.typography.labelLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FontStyleOption.entries.forEach { option ->
+                    FilterChip(
+                        selected = accessibility.fontStyle == option,
+                        onClick = { onSetFontStyle(option) },
+                        label = { Text("${option.label} — ${option.description}") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("font_style_${option.key}")
+                    )
+                }
+            }
+
+            // Font Scale Selection
+            Text(
+                text = "Tamaño del texto (${(accessibility.fontScale * 100).roundToInt()}%)",
+                style = MaterialTheme.typography.labelLarge
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    0.9f to "Pequeño",
+                    1.0f to "Normal",
+                    1.15f to "Grande",
+                    1.3f to "Extra"
+                ).forEach { (scale, label) ->
+                    FilterChip(
+                        selected = kotlin.math.abs(accessibility.fontScale - scale) < 0.03f,
+                        onClick = { onSetFontScale(scale) },
+                        label = { Text(label) },
+                        modifier = Modifier.testTag("font_scale_$label")
+                    )
+                }
+            }
+
+            // Unlockable Accent Theme Palette
+            if (unlockedCustomThemes) {
+                Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
+                        FilterChip(
+                            selected = accessibility.accentTheme == key,
+                            onClick = { onSetAccentTheme(key) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+            }
+
+            // Optional Haptics Toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Vibraciones suaves", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Retroalimentación táctil opcional en retos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = accessibility.hapticsEnabled,
+                    onCheckedChange = onSetHaptics,
+                    modifier = Modifier.testTag("haptics_switch")
+                )
+            }
+            if (onReset != null) OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth().testTag("reset_accessibility")) {
+                Text("Restablecer ajustes visuales")
+            }
+        }
     }
 }

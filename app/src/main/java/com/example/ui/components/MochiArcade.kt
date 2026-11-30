@@ -10,6 +10,10 @@ internal object MochiArcade {
         EXPEDITION("Expedición de Mochi", "Explora mapas, recoge estrellas y protege tus tres corazones.", "5 clases completadas o nivel 4")
     }
 
+    val goalIds: Set<String> = Game.entries.map { it.name.lowercase(java.util.Locale.ROOT) }.toSet()
+
+    fun championUnlocked(earned: Set<String>): Boolean = earned.containsAll(goalIds)
+
     fun unlocked(game: Game, lessons: Long, level: Long): Boolean = when (game) {
         Game.MEMORY -> true
         Game.COLOR_SORT -> lessons >= 2 || level >= 2

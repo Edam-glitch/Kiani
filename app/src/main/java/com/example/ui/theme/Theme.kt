@@ -2,7 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -134,26 +134,9 @@ fun MentiTheme(
         ThemeMode.DARK -> true
     }
 
-    val baseScheme = when {
-        accessibility.highContrast && isDark -> HighContrastDarkColorScheme
-        accessibility.highContrast && !isDark -> HighContrastLightColorScheme
-        isDark -> MentiDarkColorScheme
-        else -> MentiLightColorScheme
-    }
+    val finalScheme = resolveKianiColors(accessibility, isDark)
 
-    val finalScheme = when (accessibility.accentTheme) {
-        "emerald" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
-            primary = if (isDark) MentiMintLight else MentiMint,
-            secondary = if (isDark) MentiIndigoLight else MentiIndigo
-        )
-        "sunset" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
-            primary = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48),
-            secondary = if (isDark) Color(0xFFFBBF24) else MentiAmber
-        )
-        else -> baseScheme
-    }
-
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = finalScheme,
         typography = buildMentiTypography(
             fontStyle = accessibility.fontStyle,
@@ -162,4 +145,30 @@ fun MentiTheme(
         shapes = MentiShapes,
         content = content
     )
+}
+
+internal fun resolveKianiColors(accessibility: AccessibilitySettings, isDark: Boolean): androidx.compose.material3.ColorScheme {
+    val baseScheme = when {
+        accessibility.highContrast && isDark -> HighContrastDarkColorScheme
+        accessibility.highContrast && !isDark -> HighContrastLightColorScheme
+        isDark -> MentiDarkColorScheme
+        else -> MentiLightColorScheme
+    }
+
+    return when (accessibility.accentTheme) {
+        "emerald" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
+            primary = if (isDark) MentiMintLight else MentiMint,
+            onPrimary = if (isDark) Color(0xFF002D28) else Color.White,
+            secondary = if (isDark) MentiIndigoLight else MentiIndigo,
+            onSecondary = if (isDark) Color(0xFF0F0D3D) else Color.White
+        )
+        "sunset" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
+            primary = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48),
+            onPrimary = if (isDark) Color(0xFF4C0519) else Color.White,
+            secondary = if (isDark) Color(0xFFFBBF24) else MentiAmber,
+            onSecondary = Color(0xFF2B1900)
+        )
+        else -> baseScheme
+    }
+
 }

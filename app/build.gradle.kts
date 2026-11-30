@@ -17,6 +17,8 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
 // Explicitly restricted to owner-only private debug builds, never release builds.
 val privateLegacyAi = providers.environmentVariable("KIANI_PRIVATE_LEGACY_AI").orElse("false").get() == "true"
 
+val localAccountPilot = providers.gradleProperty("kianiLocalAccountPilot").orElse("false").get() == "true"
+
 val arcade3d = providers.gradleProperty("kianiArcade3d").orElse("false").get() == "true"
 
 android {
@@ -36,7 +38,7 @@ android {
   }
   sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/quickdraw/assets").get().asFile)
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "com.aistudio.menti.kxrzpm"
@@ -70,6 +72,7 @@ android {
   buildTypes {
     release {
       buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", "false")
+      buildConfigField("boolean", "KIANI_LOCAL_ACCOUNT_PILOT", "false")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -79,6 +82,7 @@ android {
     }
     debug {
       buildConfigField("boolean", "KIANI_PRIVATE_LEGACY_AI", privateLegacyAi.toString())
+      buildConfigField("boolean", "KIANI_LOCAL_ACCOUNT_PILOT", localAccountPilot.toString())
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -142,6 +146,8 @@ dependencies {
   implementation("com.airbnb.android:lottie-compose:6.6.7")
   // BSD-2-Clause offline Markdown parser for native learning content.
   implementation("org.commonmark:commonmark:0.24.0")
+  // Ink narrative runtime. See the bundled Blade Ink source and Maven notices.
+  implementation("com.bladecoder.ink:blade-ink:1.3.3")
   implementation("androidx.ink:ink-authoring-compose:1.0.0")
   implementation("androidx.ink:ink-brush:1.0.0")
   implementation("androidx.ink:ink-rendering:1.0.0")

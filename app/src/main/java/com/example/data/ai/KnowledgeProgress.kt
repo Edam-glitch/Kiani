@@ -28,13 +28,14 @@ internal data class KnowledgeProgress(
         val base = KnowledgePractice.exercise(id) ?: return null
         val previous = concepts[id] ?: return Challenge(0, base)
         val variants = available(id)
-        val preferred = if (previous.lastCorrect) {
-            (previous.lastVariant + 1).coerceIn(0, variants.lastIndex)
-        } else (previous.lastVariant - 1).coerceAtLeast(0)
-        val index = if (preferred == previous.lastVariant && variants.size > 1) {
-            if (previous.lastCorrect && preferred == variants.lastIndex) 0
-            else if (!previous.lastCorrect && preferred == 0) 1 else preferred
-        } else preferred
+        val last = previous.lastVariant.coerceIn(0,variants.lastIndex)
+        val independentlySolved = previous.lastCorrect && previous.lastVariant in previous.successfulVariants
+        val index = when {
+            !previous.lastCorrect -> (last - 1).coerceAtLeast(0)
+            !independentlySolved -> last
+            last == variants.lastIndex -> 0
+            else -> last + 1
+        }
         return Challenge(index, variants[index])
     }
 
@@ -71,7 +72,7 @@ internal data class KnowledgeProgress(
     fun plan(route: KnowledgePractice.Route, day: Long = today()): List<String> {
         val review = route.steps.filter { needsReview(it, day) }
         val unseen = route.steps.filter { it !in concepts }
-        return (review + unseen).ifEmpty { route.steps }
+        return (review + unseen).distinct().ifEmpty { route.steps.distinct() }
     }
 
     fun recommendedRoute(day: Long = today()): KnowledgePractice.Route? =

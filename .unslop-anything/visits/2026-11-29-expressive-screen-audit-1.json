@@ -1,0 +1,176 @@
+{
+  "method": "Exact vendored Unslop scanSource, mobile mode, read-only source blobs; not filesystem CLI, not physical validation",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/AuthScreen.kt",
+      "sha": "e127873132fd547e99fa655bb40eb6db25189557",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+      "sha": "88b752e3e67c8322566fbd8a855af008e49d5831",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 348,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        },
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+          "line": 381,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+      "sha": "049d730c0a82361cbe4aca60017fd3ef0c96d2a0",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/GuestHomeScreen.kt",
+          "line": 221,
+          "snippet": "Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/HomeScreen.kt",
+      "sha": "8d5946c474f47826f689dfef1c0bcebf5017e408",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+      "sha": "e58eab6ce247c454ef1aa8b3d0dc314f25c9a0ee",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/ProfileRevealAndHatchScreen.kt",
+          "line": 133,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProfileScreen.kt",
+      "sha": "dd688c83e452085746b22edf8700c1d2e17a1cac",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/TutorScreen.kt",
+      "sha": "c8dc3ef66f011be5e578a2084310c6526953a600",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestLocalTutorPanel.kt",
+      "sha": "b9f8ec1ecd0102a2689364ba2056bb5d2b95a182",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LearnScreen.kt",
+      "sha": "b1c2a90e09662f423196caf320f6966c6e558841",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "d1d015419cd709c9312224a8a1a0587b3c078035",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+          "line": 391,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        },
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+          "line": 884,
+          "snippet": "Column(",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+      "sha": "0e80777bbe2512d2c1f5ad00d195f53675f1a21f",
+      "findings": [
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+          "line": 57,
+          "snippet": "import androidx.compose.material.icons.rounded.AutoAwesome",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+          "line": 715,
+          "snippet": "Text(\"Ñam! ✨\", color = Color(0xFF824C24), style = MaterialTheme.typography.titleLarge,",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+          "line": 836,
+          "snippet": "imageVector = Icons.Rounded.AutoAwesome,",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        },
+        {
+          "rule": "sparkle-icon",
+          "family": "looks-generated",
+          "severity": "minor",
+          "file": "app/src/main/java/com/example/ui/screens/PetWorldScreen.kt",
+          "line": 1209,
+          "snippet": "else -> Icons.Rounded.AutoAwesome",
+          "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+          "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestSharedShopPanel.kt",
+      "sha": "fceb225b5bfead7d4947a0847966738dc985cf8a",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 6,
+    "minor": 4
+  }
+}

@@ -7,15 +7,11 @@ import com.example.data.ai.KnowledgeProgress
 import com.example.data.ai.TeachingComparison
 import org.json.JSONObject
 import java.io.File
-import java.security.MessageDigest
 
 /** Private device-only progress. Distinct guest and account namespaces; no backup or cloud sync. */
 internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
-    private val namespace = ownerId?.let {
-        require(it.isNotBlank())
-        MessageDigest.getInstance("SHA-256").digest(it.toByteArray(Charsets.UTF_8))
-            .joinToString("") { b -> "%02x".format(b.toInt() and 255) }
-    } ?: "guest"
+    private val scope = LocalProfileScope.fromOwnerId(ownerId)
+    private val namespace = scope.knowledgeNamespace
     private val file = AtomicFile(File(context.noBackupFilesDir, "kiani-knowledge-$namespace.json"))
 
     fun load(): Result<KnowledgeProgress> = synchronized(lock) { runCatching { read() } }
@@ -47,7 +43,11 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
             }
             buffer.copyOf(count)
         }
-        require(bytes.size <= MAX_BYTES)
+        return decode(bytes)
+    }
+
+    private fun decode(bytes: ByteArray): KnowledgeProgress {
+        require(bytes.size in 1..MAX_BYTES)
         val json = JSONObject(bytes.toString(Charsets.UTF_8))
         val version = json.getInt("version")
         require(version in 1..3)
@@ -70,7 +70,7 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
         return KnowledgeProgress(concepts)
     }
 
-    private fun write(progress: KnowledgeProgress) {
+    private fun encode(progress: KnowledgeProgress): ByteArray {
         val values = JSONObject()
         progress.concepts.forEach { (id, e) ->
             requireNotNull(KnowledgePractice.exercise(id))
@@ -80,7 +80,12 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
                 .put("teachingTrials", writeTrials(e.teachingTrials)))
         }
         val bytes = JSONObject().put("version", 3).put("concepts", values).toString().toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_BYTES)
+        require(bytes.size in 1..MAX_BYTES)
+        return bytes
+    }
+
+    private fun write(progress: KnowledgeProgress) {
+        val bytes = encode(progress)
         val stream = file.startWrite()
         try {
             stream.write(bytes)
@@ -90,6 +95,28 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
             throw e
         }
     }
+
+    fun accountRestoreToken(): Result<String> = synchronized(lock) { runCatching {
+        require(scope is LocalProfileScope.Google)
+        LocalAccountSnapshot.fingerprint(encode(read()))
+    } }
+
+    fun accountSnapshotForToken(expected: String): Result<LocalAccountSnapshot> = synchronized(lock) { runCatching {
+        require(scope is LocalProfileScope.Google)
+        val bytes = encode(read())
+        require(LocalAccountSnapshot.fingerprint(bytes) == expected) { "Las prácticas cambiaron. Vuelve a revisar." }
+        LocalAccountSnapshot.create(namespace, bytes.toString(Charsets.UTF_8), MAX_BYTES)
+    } }
+
+    /** Only local practice evidence is restored; no grade or authoritative ledger writes. */
+    fun restoreAccountSnapshot(snapshot: LocalAccountSnapshot, expected: String): Result<KnowledgeProgress> =
+        synchronized(lock) { runCatching {
+            require(scope is LocalProfileScope.Google)
+            val restored = decode(snapshot.verifiedBytes(namespace, MAX_BYTES))
+            require(accountRestoreToken().getOrThrow() == expected) { "Las prácticas cambiaron. Vuelve a revisar." }
+            write(restored)
+            restored
+        } }
 
     private fun readTrials(id: String, json: JSONObject): Map<TeachingComparison.Method, TeachingComparison.Trial> {
         require(json.length() <= TeachingComparison.Method.entries.size)

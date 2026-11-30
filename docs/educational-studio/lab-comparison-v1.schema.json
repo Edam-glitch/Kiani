@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Comparación experimental local",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "model", "a", "b"],
+  "properties": {
+    "version": { "const": 1 },
+    "model": {
+      "enum": ["MOTION", "CIRCUIT", "WAVE", "OPTICS", "REACTION", "FUNCTION", "GEOMETRY", "FRACTION"]
+    },
+    "a": { "$ref": "#/$defs/parameters" },
+    "b": { "$ref": "#/$defs/parameters" }
+  },
+  "$defs": {
+    "parameters": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": { "type": "integer", "minimum": 0, "maximum": 16 }
+    }
+  },
+  "$comment": "LabComparison valida el modelo activo, la longitud exacta y el dominio por variable. A y B deben diferir en exactamente un índice. El borrador nunca proporciona resultados ni respuestas oficiales."
+}

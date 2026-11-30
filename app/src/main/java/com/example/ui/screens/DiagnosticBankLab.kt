@@ -17,12 +17,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.ui.components.education.ScienceLabScreen
 import com.example.ui.components.AdaptiveBankReader
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
-import com.example.ui.components.MangaDiagnosticReader
-import com.example.ui.components.WaterJourneyComic
-import com.example.ui.components.WaterJourneyArt
+import com.example.ui.components.manga.MangaStudioShelf
 import com.example.ui.components.DiagnosticBankArchive
 import com.example.ui.components.bankFormatLabels
 import kotlinx.coroutines.CancellationException
@@ -48,7 +48,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var offlineLessonId by remember { mutableStateOf<String?>(null) }
     var comicOpen by remember { mutableStateOf(false) }
-    var comicAnswer by remember { mutableStateOf<String?>(null) }
+    var scienceOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
@@ -83,11 +83,19 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     val back: () -> Unit = {
         when {
             offlineLessonId != null -> offlineLessonId = null
-            comicOpen -> { comicOpen = false; comicAnswer = null }
+            comicOpen -> comicOpen = false
             selectedActivity != null -> { selectedActivity = null; answer = null }
             selectedFormat != null -> selectedFormat = null
             else -> onClose()
         }
+    }
+    if (BuildConfig.DEBUG && scienceOpen) {
+        ScienceLabScreen(onExit = { scienceOpen = false })
+        return
+    }
+    if (comicOpen) {
+        MangaStudioShelf(profile = null, onExit = { comicOpen = false })
+        return
     }
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -98,25 +106,6 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
         val localId = offlineLessonId
         if (localId != null) {
             OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
-        } else if (comicOpen && comicAnswer == null) {
-            MangaDiagnosticReader(
-                content = WaterJourneyComic.content,
-                sessionId = "illustrated-comic-$attempt",
-                onSubmit = { id -> if (comicAnswer != null) false else { comicAnswer = id; true } },
-                modifier = Modifier.weight(1f),
-                customArt = { WaterJourneyArt(it) }
-            )
-        } else if (comicOpen) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val correct = comicAnswer == WaterJourneyComic.correctId
-                Text(if (correct) "¡Descubriste el ciclo!" else "Repasemos la aventura",
-                    style = MaterialTheme.typography.headlineSmall)
-                Text("La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas.")
-                Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { attempt++; comicAnswer = null }, modifier = Modifier.fillMaxWidth()) { Text("Leer de nuevo") }
-                OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("Volver al catálogo") }
-            }
         } else if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (activity != null && answer == null) {
@@ -150,6 +139,11 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                         Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
                     }
+                    if (BuildConfig.DEBUG) item {
+                        Button(onClick = { scienceOpen = true }, modifier = Modifier.fillMaxWidth().testTag("open_science_lab")) {
+                            Text("Abrir laboratorio de ciencias")
+                        }
+                    }
                     items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
                             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant,
@@ -164,14 +158,13 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                     }
                 }
                 if (selectedFormat == null) item {
-                    Surface(onClick = { attempt++; comicAnswer = null; comicOpen = true },
+                    Surface(onClick = { comicOpen = true },
                         shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth().testTag("local_comic_water_cycle")) {
+                        modifier = Modifier.fillMaxWidth().testTag("lab_manga_studio")) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WaterJourneyArt(WaterJourneyComic.content.panels.first())
-                            Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
-                            Text("Leer aventura", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text("Manga Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Cinco capítulos ilustrados con decisiones, actividades y evaluación de práctica.", style = MaterialTheme.typography.bodyMedium)
+                            Text("Abrir biblioteca de manga", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

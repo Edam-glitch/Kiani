@@ -6,7 +6,7 @@ import org.junit.Test
 class OfflineLearningLibraryTest {
     @Test fun allPublishedCardsOpenWithValidObjectiveQuestions() {
         val cards = OfflineLearningLibrary.cards
-        assertEquals(9, cards.size)
+        assertEquals(14, cards.size)
         assertEquals(cards.map { it.id }.toSet(), com.example.data.preferences.GuestProgress.ALLOWED_LESSONS)
         assertEquals(cards.size, cards.map { it.id }.distinct().size)
         for (card in cards) {
@@ -32,5 +32,10 @@ class OfflineLearningLibraryTest {
         assertEquals(listOf("Cerrar el grifo mientras te cepillas", "Avisar para que sea reparada", "Porque pueden contaminar el agua"), answers("water"))
         assertEquals(listOf("100 g", "200 ml", "No necesariamente cambia igual que los ingredientes"), answers("recipe"))
         assertEquals(listOf("Evidencia verificable de fuentes confiables", "No compartirla y verificar el canal", "Porque una noticia antigua puede presentarse como nueva"), answers("sources"))
+        assertEquals(listOf("5", "6", "Sustituyendo x y verificando 11 = 11"), answers("linear-equations"))
+        assertEquals(listOf("Música", "Es grave y termina en l", "Canción"), answers("word-stress"))
+        assertEquals(listOf("Derretir hielo", "Se forman sustancias diferentes", "No, también pueden surgir en cambios físicos"), answers("matter-changes"))
+        assertEquals(listOf("What is your name?", "Me llamo Ana", "Nice to meet you"), answers("english-introductions"))
+        assertEquals(listOf("Registros de asistencia", "Explicar por qué se sostiene una afirmación", "Revisar la conclusión"), answers("arguments-evidence"))
     }
 }

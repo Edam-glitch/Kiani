@@ -1,0 +1,104 @@
+{
+  "method": "Vendored scanSource, mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "sourceCommit": "5fd41c89086e268c5a4e38f0341d139a24525278",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/AdaptiveBankReader.kt",
+      "sha": "8c4e52c2276ae0d24737a6503f40c10c9ce3d553",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/AdaptiveBankReader.kt",
+          "line": 102,
+          "snippet": "Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/Arcade3DLauncher.kt",
+      "sha": "1feb44ad338b1cd15fa0162afb84b4182641a38b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ArtChallengeRules.kt",
+      "sha": "d712818222aa0ab3d9e38459742821df6e9fabe1",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ArtShapeRecognizer.kt",
+      "sha": "a49d65d23fa411844fe8f5203a683bf4a768551e",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ColorSortArcade.kt",
+      "sha": "10f044117fb4eec70da5011c995e4f06a529abc7",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ColorSortRules.kt",
+      "sha": "8f23254fa3ba19a6c8b9523aeb12361d77cd3478",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/DiagnosticBankArchive.kt",
+      "sha": "c2cea25f7648a1bcb591cd6b576f1324bb28cb66",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/GuestFarmSection.kt",
+      "sha": "5bc434a584e94d170b507ccfabce2c0fab19b517",
+      "findings": [
+        {
+          "rule": "unvirtualized-list",
+          "family": "performance",
+          "severity": "noticeable",
+          "file": "app/src/main/java/com/example/ui/components/GuestFarmSection.kt",
+          "line": 36,
+          "snippet": "Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp),",
+          "message": "A list built by mapping items inside a plain scroll container. Every row renders up front.",
+          "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/H5pSingleChoiceImport.kt",
+      "sha": "84c94cf640abf263c66c3f24999df2f72b3cde4a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KianiPerformancePolicy.kt",
+      "sha": "0c6f25d8272aba1b71e560cdf8a4c14e6dfa6f75",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeLibraryPanel.kt",
+      "sha": "3365189c8a3d66c5ad31686bc5766b5836e378a4",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeRoutesPanel.kt",
+      "sha": "c3e2174db5379d421dfa82b9dc2944dda6bb385d",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KoinsWallet.kt",
+      "sha": "06a394fe708384143f0115bd03da38b300588786",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/LearningRichText.kt",
+      "sha": "818e1ca567b2ad55f38e2d65072694cf17659f17",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 2,
+    "minor": 0
+  }
+}

@@ -12,7 +12,7 @@
     <!-- Auth -->
     <string name="auth_title">Descubre cómo aprende tu mente</string>
     <string name="auth_subtitle">Tu compañero educativo con inteligencia artificial que se adapta a tu forma de aprender.</string>
-    <string name="auth_sign_in_google">Continuar con Google</string>
+    <string name="auth_sign_in_google">Iniciar con Google</string>
     <string name="auth_privacy_note">Tu cuenta guarda tu perfil, progreso, recompensas y conversaciones educativas para recuperarlos al iniciar sesión.</string>
 
     <!-- Dashboard -->

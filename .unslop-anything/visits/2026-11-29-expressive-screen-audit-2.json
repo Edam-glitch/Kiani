@@ -1,0 +1,71 @@
+{
+  "method": "Exact vendored scanSource; mobile mode",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/screens/DiagnosticBankLab.kt",
+      "sha": "27cc96ba1a5dec06c8c9afe9b74ef77fa3e621f4",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/GuestProfilePanel.kt",
+      "sha": "0930003574b0fd799ac5f46adfc024e2e1fa1bec",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LearningTestScreen.kt",
+      "sha": "fee3f335ca00185377bd109e88dca0828d1fac80",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalAccountPilot.kt",
+      "sha": "711bfcd6db4436d0edeee9e6005a05afd1b9cc2c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalDailyMissionsCard.kt",
+      "sha": "1545ee87bd24bffae7d7b595ff046313fc46c9a3",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalEntrySetupScreen.kt",
+      "sha": "d28fa61e509318e9713773b7bca07dd17bec9c0e",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalKoinsPresentation.kt",
+      "sha": "0ae55ad73b1806412b78a76c5b2543091d73521b",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LocalSupplementalBackupPanel.kt",
+      "sha": "c4ec2b2b382aa66603713f48a495613de7a6b1f4",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MinigameScreen.kt",
+      "sha": "ea08c8376ba9a3b1d1719ea324143ba2fef460bf",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ProgressScreen.kt",
+      "sha": "037b4b662d3490ac49fcab864cd0ecc0d6ab4910",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/MainActivity.kt",
+      "sha": "18a5653abb34137f6ace348fb6968f6601d7a78c",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Theme.kt",
+      "sha": "3b31c89923cc9b1645c462677547b7150419f61e",
+      "findings": []
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "noticeable": 0,
+    "minor": 0
+  }
+}

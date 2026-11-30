@@ -27,9 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,12 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import com.example.ui.components.PetAvatarView
+import com.example.ui.components.NarrationControl
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,6 +85,7 @@ fun LearningTestScreen(
     val targetProgress = if (total != null) (currentStep.toFloat() / total).coerceIn(0f, 0.99f) else 0f
     val progress by animateFloatAsState(targetProgress, tween(280), label = "diagnostic progress")
     var selectedOptionId by remember(state.currentQuestion) { mutableStateOf<String?>(null) }
+    var actionPending by remember(state.currentQuestion) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -139,12 +144,10 @@ fun LearningTestScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(CircleShape),
+                            .fillMaxWidth(),
                         color = MaterialTheme.colorScheme.secondary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
@@ -189,7 +192,7 @@ fun LearningTestScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                         Button(
                             onClick = onRetry,
-                            shape = RoundedCornerShape(18.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("diagnostic_retry_button")
                         ) {
                             Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
@@ -253,6 +256,11 @@ fun LearningTestScreen(
                         modifier = Modifier.weight(1f),
                         label = "diagnosticQuestionCard"
                     ) { question ->
+                        val isCurrentQuestion = question == state.currentQuestion
+                        val canInteract = isCurrentQuestion && !actionPending
+                        val selectedOption = question.options.firstOrNull {
+                            isCurrentQuestion && it.id == selectedOptionId
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -281,6 +289,16 @@ fun LearningTestScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.testTag("diagnostic_mochi_teacher")
+                                    ) {
+                                        PetAvatarView(pet = null, size = 48.dp, animateFloat = false)
+                                        Text("Mochi · Tu guía", style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = question.questionText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -304,20 +322,35 @@ fun LearningTestScreen(
                                 }
                             }
 
-                            // 4 Tactile Option Buttons
+                            if (isCurrentQuestion) {
+                                val spokenQuestion = buildList {
+                                    add(question.questionText)
+                                    if (question.scenarioContext.isNotBlank() &&
+                                        question.scenarioContext.trim() != question.questionText.trim()) {
+                                        add(question.scenarioContext)
+                                    }
+                                    question.options.forEach { add(it.text) }
+                                }.joinToString("\n\n")
+                                NarrationControl(text = spokenQuestion, label = "Escuchar a Mochi")
+                            }
+
+                            // Stage the answer before submitting it to the diagnostic engine.
                             val optionLetters = listOf("A", "B", "C", "D")
                             question.options.forEachIndexed { idx, opt ->
                                 Surface(
                                     onClick = {
-                                        if (selectedOptionId == null && question == state.currentQuestion) {
+                                        if (canInteract && !actionPending) {
                                             selectedOptionId = opt.id
                                             triggerOptionalHaptic(context, hapticsEnabled, 24L)
-                                            onSelectOption(opt)
                                         }
                                     },
-                                    enabled = selectedOptionId == null && question == state.currentQuestion,
+                                    enabled = canInteract,
                                     shape = RoundedCornerShape(20.dp),
-                                    color = if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                    color = if (selectedOption == opt) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
                                     tonalElevation = 2.dp,
                                     border = BorderStroke(
                                         1.dp,
@@ -326,6 +359,7 @@ fun LearningTestScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("diagnostic_option_$idx")
+                                        .semantics { selected = selectedOption == opt }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -358,14 +392,31 @@ fun LearningTestScreen(
                                 }
                             }
 
+                            // Compose port of the full-width check_button from the MIT-licensed
+                            // WordTask at rick2781/Duolingo-Clone@ec910260.
+                            Button(
+                                onClick = {
+                                    if (canInteract && !actionPending) {
+                                        question.options.firstOrNull { it.id == selectedOptionId }?.let {
+                                            actionPending = true
+                                            onSelectOption(it)
+                                        }
+                                    }
+                                },
+                                enabled = canInteract && selectedOption != null,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth().testTag("diagnostic_confirm_answer")
+                            ) {
+                                Text("Confirmar respuesta")
+                            }
                             TextButton(
                                 onClick = {
-                                    if (selectedOptionId == null && question == state.currentQuestion && !state.loading) {
-                                        selectedOptionId = "replace_question"
+                                    if (canInteract && !actionPending) {
+                                        actionPending = true
                                         onRetry()
                                     }
                                 },
-                                enabled = selectedOptionId == null && question == state.currentQuestion && !state.loading,
+                                enabled = canInteract,
                                 modifier = Modifier.fillMaxWidth().testTag("diagnostic_replace_question")
                             ) {
                                 Text("No entendí, quiero otro reto")

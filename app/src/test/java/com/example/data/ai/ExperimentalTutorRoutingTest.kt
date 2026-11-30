@@ -42,11 +42,21 @@ class ExperimentalTutorRoutingTest {
         val remote = Remote()
         val local = Local()
         val gateway = HybridLearningGateway(remote, experimentalTutor = local)
-        assertEquals(listOf("local"), gateway.tutorForStudent("", emptyList(), unknown, 12L, null).toList())
+        assertEquals(listOf("local"), gateway.tutorForStudent("", emptyList(), unknown, 20L, null).toList())
         assertEquals(0, remote.calls)
         local.ready = false
-        assertEquals(listOf("remote"), gateway.tutorForStudent("", emptyList(), unknown, 12L, null).toList())
+        assertEquals(listOf("remote"), gateway.tutorForStudent("", emptyList(), unknown, 20L, null).toList())
         assertEquals(1, remote.calls)
+    }
+
+    @Test fun minorNeverInvokesExperimentalGeneration() = runTest {
+        val local = Local()
+        val remote = Remote()
+        val gateway = HybridLearningGateway(remote, experimentalTutor = local)
+        val result = gateway.tutorForStudent("", emptyList(), unknown, 12L, null).toList()
+        assertTrue(result.single().contains("No se enviará a internet."))
+        assertEquals(0, local.calls)
+        assertEquals(0, remote.calls)
     }
 
     @Test fun localFailureNeverRetriesOnRemote() = runTest {
@@ -54,7 +64,7 @@ class ExperimentalTutorRoutingTest {
         val local = Local(response = flow { error("local failure") })
         val gateway = HybridLearningGateway(remote, experimentalTutor = local)
         try {
-            gateway.tutorForStudent("", emptyList(), unknown, 12L, null).toList()
+            gateway.tutorForStudent("", emptyList(), unknown, 20L, null).toList()
             throw AssertionError("Expected local error")
         } catch (e: IllegalStateException) {
             assertEquals("local failure", e.message)

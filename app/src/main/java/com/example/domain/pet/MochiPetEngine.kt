@@ -170,6 +170,19 @@ object MochiPetEngine {
      * Processes feeding, resting, bathing, gifting, playing with toys, studying, or training.
      * Guarantees permanent non-regressing evolution and safe bounded stats.
      */
+    fun allowsCareItem(action: String, item: InventoryItem?): Boolean {
+        if (item != null && item.quantity <= 0) return false
+        return when (action) {
+            "feed_item" -> item?.category == ShopCategory.COMIDA.key
+            "give_gift" -> item?.category == ShopCategory.REGALO.key
+            "play_toy" -> item?.category == ShopCategory.JUGUETE.key
+            "study_school" -> item == null || item.catalogId == "material_escolar"
+            "train_gym" -> item == null || item.catalogId == "accesorio_deportivo"
+            "feed_free","bathe","sleep","play_park","hug" -> item == null
+            else -> false
+        }
+    }
+
     fun applyCareAction(
         pet: VirtualPet,
         action: String,
@@ -252,22 +265,24 @@ object MochiPetEngine {
             }
             "study_school" -> {
                 education = min(MAX_NEED, education + 20L)
-                intelligence = min(MAX_ATTRIBUTE, intelligence + 8L)
+                val intelligenceGain = if (item?.catalogId == "material_escolar") 12L else 8L
+                intelligence = min(MAX_ATTRIBUTE, intelligence + intelligenceGain)
                 curiosity = min(MAX_ATTRIBUTE, curiosity + 6L)
                 energy = max(SAFE_NEED_FLOOR, energy - 5L)
                 petXp += 15L
                 animEvent = MochiAnimationEvent.StudyTogether
-                feedback = "¡${pet.name} estudió concentrado contigo! (+8 Inteligencia)"
+                feedback = "¡${pet.name} estudió concentrado contigo! (+$intelligenceGain Inteligencia)"
             }
             "train_gym" -> {
                 fitness = min(MAX_NEED, fitness + 22L)
-                strength = min(MAX_ATTRIBUTE, strength + 8L)
-                agility = min(MAX_ATTRIBUTE, agility + 8L)
+                val trainingGain = if (item?.catalogId == "accesorio_deportivo") 10L else 8L
+                strength = min(MAX_ATTRIBUTE, strength + trainingGain)
+                agility = min(MAX_ATTRIBUTE, agility + trainingGain)
                 energy = max(SAFE_NEED_FLOOR, energy - 7L)
                 hygiene = max(SAFE_NEED_FLOOR, hygiene - 5L)
                 petXp += 15L
                 animEvent = MochiAnimationEvent.BounceExercise
-                feedback = "¡Qué agilidad de mochi! (+8 Fuerza, +8 Agilidad)"
+                feedback = "¡Qué agilidad de mochi! (+$trainingGain Fuerza, +$trainingGain Agilidad)"
             }
             "play_park" -> {
                 happiness = min(MAX_NEED, happiness + 22L)

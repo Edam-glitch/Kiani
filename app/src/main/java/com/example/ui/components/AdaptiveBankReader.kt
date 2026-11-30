@@ -179,7 +179,7 @@ private fun PageControls(index: Int, count: Int, onPage: (Int) -> Unit) {
 }
 
 @Composable
-private fun ReadingStudy(body: JSONObject, key: String) {
+internal fun ReadingStudy(body: JSONObject, key: String) {
     val sections = body.rows("secciones_lectura")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
     Text(body.value("organizador_previo"))
@@ -199,7 +199,7 @@ private fun ReadingStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun DebateStudy(body: JSONObject, key: String) {
+internal fun DebateStudy(body: JSONObject, key: String) {
     val context = body.getJSONObject("contexto_debate")
     val names = body.rows("personajes_debate").associate { it.getString("id_personaje") to it.getString("nombre") }
     StudyCard(context.value("escenario")) {
@@ -270,7 +270,7 @@ private fun SimulationStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun VisualStudy(body: JSONObject, key: String) {
+internal fun VisualStudy(body: JSONObject, key: String) {
     body.words("instrucciones_exploracion").forEach { Text(it) }
     val elements = body.rows("elementos_visuales")
     val byId = elements.associateBy { it.getString("id_elemento") }
@@ -424,7 +424,7 @@ private fun VisualStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit) {
+internal fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit) {
     val rounds = body.rows("rondas_practica")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
     var picked by rememberSaveable(key, index) { mutableStateOf(arrayListOf<String>()) }
@@ -464,7 +464,7 @@ private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit)
 }
 
 @Composable
-private fun CaseStudy(body: JSONObject, key: String) {
+internal fun CaseStudy(body: JSONObject, key: String) {
     StudyCard("Tu papel: " + body.value("rol_estudiante")) { Text(body.value("situacion")) }
     val evidence = body.rows("evidencias")
     var revealed by rememberSaveable(key) { mutableStateOf(arrayListOf<String>()) }
@@ -479,11 +479,13 @@ private fun CaseStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun AudiovisualStudy(body: JSONObject, key: String) {
+internal fun AudiovisualStudy(body: JSONObject, key: String, illustration: (@Composable (Int, String) -> Unit)? = null) {
     val scenes = body.rows("escenas")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
-    Text("Guion con transcripción · video e ilustraciones pendientes de producción", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    Text(if (illustration == null) "Guion con transcripción" else "Escenas ilustradas con narración",
+        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     scenes.getOrNull(index)?.let { scene ->
+        illustration?.invoke(index, scene.getString("descripcion_visual"))
         StudyCard("Escena ${index + 1} · ${scene.getInt("inicio_segundos")}–${scene.getInt("fin_segundos")} s") {
             Text(scene.getString("descripcion_visual"), style = MaterialTheme.typography.bodyMedium)
             Text(scene.getString("narracion"), style = MaterialTheme.typography.bodyLarge)

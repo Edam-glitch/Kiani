@@ -21,7 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -241,7 +243,7 @@ fun HomeScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(
                                 onClick = { onStartLesson(nextTopic, nextLessonIdx, EvaluationType.QUIZ_LECCION) },
-                                shape = RoundedCornerShape(14.dp),
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("home_continue_lesson_button")
@@ -281,7 +283,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
+                                imageVector = Icons.Rounded.Pets,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -326,7 +328,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
+                            imageVector = Icons.Rounded.School,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -468,7 +470,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text("Organizando tu ruta con IA...")
                         } else {
-                            Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.home_generate_path),
@@ -537,7 +539,7 @@ fun HomeScreen(
                         ) {
                             Button(
                                 onClick = onOpenPetWorld,
-                                shape = RoundedCornerShape(16.dp),
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("open_pet_world_button")
@@ -577,7 +579,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
+                                imageVector = Icons.Rounded.Flag,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -647,7 +649,7 @@ fun HomeScreen(
                         }
                         Button(
                             onClick = { onStartLesson(firstDue, 0, EvaluationType.REPASO_ESPACIADO) },
-                            shape = RoundedCornerShape(14.dp),
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("start_spaced_review_button")
                         ) {
                             Text("Repasar")
