@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.example.BuildConfig
+import com.example.domain.education.ScienceLab
+import com.example.ui.components.education.LabExperiment
 import com.example.data.ai.AdaptiveLessonDraft
 import com.example.data.ai.LocalGuidedLesson
 import com.example.data.ai.LocalLessonFormatPolicy
@@ -34,7 +36,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null, studioProfile: String? = null, studioEvidence: LocalLessonEvidence? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
-    val supportsSimulation = id in OfflineSimulationRules.supported
+    val scienceLab = if (BuildConfig.DEBUG) when (id) {
+        "fractions" -> ScienceLab.FRACTION
+        "linear-equations" -> ScienceLab.FUNCTION
+        "matter-changes" -> ScienceLab.REACTION
+        else -> null
+    } else null
+    val supportsSimulation = id in OfflineSimulationRules.supported || scienceLab != null
     val presentations = remember(id) { OfflineStudyPresentations.available(id) }
     val formats = (if (supportsSimulation) setOf("concept", "example", "recall", "simulation") else setOf("concept", "example", "recall")) + presentations.map { it.first }
     val recommendedFormat = LocalLessonFormatPolicy.choose(formats,preferredApproach,secondaryApproach,suggestedFormat)
@@ -98,7 +106,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             AdaptiveDraftPanel(id,lessonFormat,requireNotNull(experimentalAge))
                         }
                     }
-                    if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
+                    if (lessonFormat == "simulation" && supportsSimulation) {
+                        if (scienceLab != null) LabExperiment(scienceLab) else OfflineLessonSimulation(id)
+                    }
                     if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat) { studioOpen = true }
                     val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
                     val order = when (lessonFormat) {

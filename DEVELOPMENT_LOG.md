@@ -1051,3 +1051,11 @@ Repositorio: `Edam-glitch/Kiani`
 ### Herramienta de auditoría UX solicitada por el propietario
 - Se incorpora unslop-anything v3.2.0 (ae5d3970fc08d969989150fc4d5a4ec896210c92), MIT, en tools/ux/unslop-anything/ con licencia original, SKILL.md, referencias y detector JS sin modificar. Se inspeccionaron las importaciones y operaciones de archivos del detector: fs/path, lectura de archivos y directorios; 33 definiciones de reglas; no se observaron dependencias externas, escritura, ejecución de procesos ni llamadas de red en esa inspección. No equivale a auditoría de seguridad exhaustiva. No se ejecutó instalador ni detector en esta ronda.
 - Se añade tools/ux/README.md, .unslop-anything/chart.md y sección 7 de AGENTS.md para que la auditoría sea parte del trabajo visual del proyecto. Sin cambios en app, firma, dependencias Gradle, costes, Actions o APK. No es una extensión instalada en ChatGPT web; es una herramienta local del repositorio y una guía que los agentes deben consultar. Pendiente primer escaneo y revisión física; ninguna pantalla se considera reparada por esta incorporación.
+
+## 2026-11-30 · Educational Studio
+
+- Se conserva Manga Studio desde la base de integración 88c78f0, con sus cinco historias y recursos.
+- Se incorporan el modelo `domain/education/ScienceLab.kt` y el espacio de trabajo Compose `ui/components/education/ScienceLabScreen.kt`. Ocho experimentos calculan mediciones a partir de variables manipulables y comprueban predicciones.
+- `DiagnosticBankLab.kt` abre los experimentos desde el laboratorio en DEBUG. `OfflineLessonReader.kt` expone los modelos afines en fracciones, ecuaciones lineales y cambios de materia.
+- `OfflineStudyPresentations.kt` aporta secuencias, expedientes e ilustraciones al catálogo local en DEBUG. `AdaptiveBankReader.kt` conserva los ocho contratos del banco y permite reutilizar sus vistas en esas actividades.
+- `ScienceLabTest.kt` y `ScienceLabComposeTest.kt` cubren el cálculo científico y la manipulación del circuito. La primera compilación Android pasó. Las pruebas con el conjunto completo de cambios aún están en ejecución.
