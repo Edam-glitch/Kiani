@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -40,11 +41,18 @@ class MochiAtelierComposeTest {
         compose.waitUntil(10_000L) {
             compose.onAllNodesWithTag("atelier_search").fetchSemanticsNodes().isNotEmpty()
         }
+        if (System.getenv("KIANI_ATELIER_EVIDENCE") != null) {
+            capture("android-catalog.png") { requireNotNull(ShadowDialog.getLatestDialog().window).decorView }
+        }
         compose.onNodeWithTag("atelier_search").performTextInput("gafas cuadradas")
         compose.onNodeWithTag("atelier_grid").performScrollToNode(hasTestTag("atelier_item_$id"))
         compose.onNodeWithTag("atelier_item_$id").performClick()
         compose.onNodeWithText("Comprar · 90 Koins").performClick()
         assertTrue(calls.isEmpty())
+        compose.onNodeWithText("Cancelar", substring = false).performClick()
+        assertTrue(calls.isEmpty())
+        compose.onNodeWithTag("atelier_item_$id").performClick()
+        compose.onNodeWithText("Comprar · 90 Koins").performClick()
         compose.onNodeWithText("Confirmar", substring = false).performClick()
         assertEquals(listOf(listing), calls)
     }
@@ -58,7 +66,7 @@ class MochiAtelierComposeTest {
         first.write(listOf(look), catalog)
         assertEquals(176, catalog.items.size)
         assertEquals(10, catalog.collections.size)
-        assertEquals(listOf(look), first.read(catalog))
+        assertEquals(listOf(look), AtelierLooksStore(context, "atelier-first").read(catalog))
         assertTrue(second.read(catalog).isEmpty())
     }
 
@@ -75,14 +83,19 @@ class MochiAtelierComposeTest {
                 )), replay = 0, animate = false)
         }
         compose.onNodeWithText("Estudio de prueba").assertIsDisplayed()
+        capture("android-atelier.png") { root }
+    }
+
+    private fun capture(name: String, view: () -> View) {
         val output = System.getenv("KIANI_ATELIER_EVIDENCE") ?: return
         val bitmap = compose.runOnIdle {
+            val root = view()
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).apply {
                 root.draw(Canvas(this))
             }
         }
         File(output).mkdirs()
-        File(output, "android-atelier.png").outputStream().use {
+        File(output, name).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }

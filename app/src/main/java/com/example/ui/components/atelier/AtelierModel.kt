@@ -21,6 +21,11 @@ internal data class AtelierCollection(val id: String, val name: String, val item
 
 internal data class AtelierCatalog(val items: List<AtelierItem>, val collections: List<AtelierCollection>) {
     val byId = items.associateBy { it.id }
+    private val searchTerms = items.associate { item ->
+        item.id to normalized("${item.name} ${item.slot.label} ${item.category} ${item.rarity}")
+    }
+    private val alphabetical = items.sortedBy { normalized(it.name) }
+
     init {
         require(byId.size == items.size)
         require(collections.map { it.id }.distinct().size == collections.size)
@@ -36,15 +41,15 @@ internal data class AtelierCatalog(val items: List<AtelierItem>, val collections
         sort: AtelierSort = AtelierSort.RELEVANCE,
     ): List<AtelierItem> {
         val words = normalized(query).split(' ').filter(String::isNotBlank)
-        val matches = items.filter { item ->
+        val source = when (sort) {
+            AtelierSort.RELEVANCE -> items
+            AtelierSort.NAME -> alphabetical
+        }
+        return source.filter { item ->
             (slot == null || item.slot == slot) &&
                 (collection == null || item.id in collection.items) &&
                 (!ownedOnly || item.id in owned) &&
-                words.all { it in normalized("${item.name} ${item.slot.label} ${item.category} ${item.rarity}") }
-        }
-        return when (sort) {
-            AtelierSort.RELEVANCE -> matches
-            AtelierSort.NAME -> matches.sortedBy { normalized(it.name) }
+                words.all { it in searchTerms.getValue(item.id) }
         }
     }
 }

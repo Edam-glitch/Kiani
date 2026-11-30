@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -118,91 +119,94 @@ internal fun MochiAtelier(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         MaterialTheme(colorScheme = palette) {
             Surface(modifier = Modifier.fillMaxSize().testTag("mochi_atelier"), color = palette.background) {
-                Column(Modifier.safeDrawingPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onClose) { Text("Cerrar") }
-                        Column(Modifier.weight(1f)) {
-                            Text("Atelier Mochi", style = MaterialTheme.typography.headlineSmall,
-                                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
-                            Text("$balance Koins", color = palette.primary, style = MaterialTheme.typography.labelLarge)
-                        }
-                        TextButton(onClick = { lookPicker = true }, enabled = scene != null) { Text("Conjuntos") }
-                    }
-                    if (scene == null) {
-                        if (!initialized) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        else Text(feedback.orEmpty(), Modifier.padding(24.dp))
-                    } else {
-                        AtelierStage(pet, draft, replay, animate = true)
-                        val filtered = remember(scene, query, slot, collectionId, owned.keys, ownedOnly, sort) {
-                            scene.search(query, slot, scene.collections.firstOrNull { it.id == collectionId },
-                                owned.keys, ownedOnly, sort)
-                        }
-                        LazyVerticalGrid(GridCells.Adaptive(144.dp), Modifier.weight(1f).testTag("atelier_grid"),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        TextButton(onClick = { draft = equippedLook(scene) }) { Text("Aspecto actual") }
-                                        TextButton(onClick = { saveDialog = true }, enabled = draft.layers.isNotEmpty() && !working) {
-                                            Text("Guardar conjunto")
-                                        }
-                                    }
-                                    if (draft.layers.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        draft.layers.entries.sortedBy { it.key.ordinal }.forEach { (layer, id) ->
-                                            InputChip(selected = true, onClick = { draft = draft.remove(layer) },
-                                                label = { Text("Quitar ${scene.byId[id]?.name.orEmpty()}") })
-                                        }
-                                    }
-                                    OutlinedTextField(value = query, onValueChange = { query = it.take(64) },
-                                        label = { Text("Buscar prendas, estilos y accesorios") }, singleLine = true,
-                                        modifier = Modifier.fillMaxWidth().testTag("atelier_search"))
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilterChip(ownedOnly, { ownedOnly = !ownedOnly }, label = { Text("Adquiridos") })
-                                        FilterChip(sort == AtelierSort.NAME, {
-                                            sort = if (sort == AtelierSort.NAME) AtelierSort.RELEVANCE else AtelierSort.NAME
-                                        }, label = { Text("Nombre A–Z") })
-                                    }
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilterChip(slot == null, { slot = null }, label = { Text("Todas las capas") })
-                                        AtelierSlot.entries.forEach { layer ->
-                                            FilterChip(slot == layer, { slot = layer }, label = { Text(layer.label) })
-                                        }
-                                    }
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilterChip(collectionId == null, { collectionId = null }, label = { Text("Todas las colecciones") })
-                                        scene.collections.forEach { collection ->
-                                            FilterChip(collectionId == collection.id, { collectionId = collection.id },
-                                                label = { Text(collection.name) })
-                                        }
-                                    }
-                                    Text("${filtered.size} diseños", color = palette.primary, fontWeight = FontWeight.SemiBold)
-                                    feedback?.let { Text(it, color = palette.primary) }
-                                    if (filtered.isEmpty()) Text("No hay resultados con estos filtros.")
-                                }
+                BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                    val compact = maxHeight < 500.dp
+                    Column {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onClose) { Text("Cerrar") }
+                            Column(Modifier.weight(1f)) {
+                                Text("Atelier Mochi", style = MaterialTheme.typography.headlineSmall,
+                                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+                                Text("$balance Koins", color = palette.primary, style = MaterialTheme.typography.labelLarge)
                             }
-                            items(filtered, key = { it.id }) { item ->
-                                val itemLook = remember(item) { AtelierLook().tryOn(item) }
-                                Surface(shape = RoundedCornerShape(15.dp),
-                                    color = if (draft.layers[item.slot] == item.id) Color(0xFF35554F) else palette.surface) {
-                                    Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.fillMaxWidth().height(95.dp)
-                                            .clickable(role = Role.Button, onClickLabel = "Probar ${item.name}") { tryOn(item) },
-                                            contentAlignment = Alignment.Center) {
-                                            if (item.slot == AtelierSlot.ROOM) AtelierFurniture(item.id, Modifier.size(94.dp))
-                                            else PetAvatarView(
-                                                pet = itemLook.preview(pet), size = 90.dp, animateFloat = false,
-                                                previewHairId = itemLook.layers[AtelierSlot.HAIR].orEmpty(),
-                                                previewAccessories = itemLook.accessories(),
-                                                previewEmoteId = itemLook.layers[AtelierSlot.EMOTE],
-                                                previewScrub = .38f.takeIf { item.slot == AtelierSlot.EMOTE },
-                                            )
+                            TextButton(onClick = { lookPicker = true }, enabled = scene != null) { Text("Conjuntos") }
+                        }
+                        if (scene == null) {
+                            if (!initialized) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            else Text(feedback.orEmpty(), Modifier.padding(24.dp))
+                        } else {
+                            AtelierStage(pet, draft, replay, animate = true, large = !compact)
+                            val filtered = remember(scene, query, slot, collectionId, owned.keys, ownedOnly, sort) {
+                                scene.search(query, slot, scene.collections.firstOrNull { it.id == collectionId },
+                                    owned.keys, ownedOnly, sort)
+                            }
+                            LazyVerticalGrid(GridCells.Adaptive(144.dp), Modifier.weight(1f).testTag("atelier_grid"),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            TextButton(onClick = { draft = equippedLook(scene) }) { Text("Aspecto actual") }
+                                            TextButton(onClick = { saveDialog = true }, enabled = draft.layers.isNotEmpty() && !working) {
+                                                Text("Guardar conjunto")
+                                            }
                                         }
-                                        Text(item.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                        Text(atelierLabel(item, owned, officialById), style = MaterialTheme.typography.labelSmall,
-                                            color = palette.onSurfaceVariant)
-                                        TextButton(onClick = { detailId = item.id }, modifier = Modifier.testTag("atelier_item_${item.id}")) { Text("Detalles") }
+                                        if (draft.layers.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            draft.layers.entries.sortedBy { it.key.ordinal }.forEach { (layer, id) ->
+                                                InputChip(selected = true, onClick = { draft = draft.remove(layer) },
+                                                    label = { Text("Quitar ${scene.byId[id]?.name.orEmpty()}") })
+                                            }
+                                        }
+                                        OutlinedTextField(value = query, onValueChange = { query = it.take(64) },
+                                            label = { Text("Buscar prendas, estilos y accesorios") }, singleLine = true,
+                                            modifier = Modifier.fillMaxWidth().testTag("atelier_search"))
+                                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            FilterChip(ownedOnly, { ownedOnly = !ownedOnly }, label = { Text("Adquiridos") })
+                                            FilterChip(sort == AtelierSort.NAME, {
+                                                sort = if (sort == AtelierSort.NAME) AtelierSort.RELEVANCE else AtelierSort.NAME
+                                            }, label = { Text("Nombre A–Z") })
+                                        }
+                                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            FilterChip(slot == null, { slot = null }, label = { Text("Todas las capas") })
+                                            AtelierSlot.entries.forEach { layer ->
+                                                FilterChip(slot == layer, { slot = layer }, label = { Text(layer.label) })
+                                            }
+                                        }
+                                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            FilterChip(collectionId == null, { collectionId = null }, label = { Text("Todas las colecciones") })
+                                            scene.collections.forEach { collection ->
+                                                FilterChip(collectionId == collection.id, { collectionId = collection.id },
+                                                    label = { Text(collection.name) })
+                                            }
+                                        }
+                                        Text("${filtered.size} diseños", color = palette.primary, fontWeight = FontWeight.SemiBold)
+                                        feedback?.let { Text(it, color = palette.primary) }
+                                        if (filtered.isEmpty()) Text("No hay resultados con estos filtros.")
+                                    }
+                                }
+                                items(filtered, key = { it.id }) { item ->
+                                    val itemLook = remember(item) { AtelierLook().tryOn(item) }
+                                    Surface(shape = RoundedCornerShape(15.dp),
+                                        color = if (draft.layers[item.slot] == item.id) Color(0xFF35554F) else palette.surface) {
+                                        Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Box(Modifier.fillMaxWidth().height(95.dp)
+                                                .clickable(role = Role.Button, onClickLabel = "Probar ${item.name}") { tryOn(item) },
+                                                contentAlignment = Alignment.Center) {
+                                                if (item.slot == AtelierSlot.ROOM) AtelierFurniture(item.id, Modifier.size(94.dp))
+                                                else PetAvatarView(
+                                                    pet = itemLook.preview(pet), size = 90.dp, animateFloat = false,
+                                                    previewHairId = itemLook.layers[AtelierSlot.HAIR].orEmpty(),
+                                                    previewAccessories = itemLook.accessories(),
+                                                    previewEmoteId = itemLook.layers[AtelierSlot.EMOTE],
+                                                    previewScrub = .38f.takeIf { item.slot == AtelierSlot.EMOTE },
+                                                )
+                                            }
+                                            Text(item.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                            Text(atelierLabel(item, owned, officialById), style = MaterialTheme.typography.labelSmall,
+                                                color = palette.onSurfaceVariant)
+                                            TextButton(onClick = { detailId = item.id }, modifier = Modifier.testTag("atelier_item_${item.id}")) { Text("Detalles") }
+                                        }
                                     }
                                 }
                             }
@@ -254,7 +258,7 @@ internal fun MochiAtelier(
                 if (lookPicker && scene != null) AlertDialog(
                     onDismissRequest = { lookPicker = false }, title = { Text("Conjuntos guardados") },
                     text = {
-                        Column {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
                             if (looks.isEmpty()) Text("Todavía no tienes conjuntos.")
                             looks.forEachIndexed { index, look ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
