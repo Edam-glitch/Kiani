@@ -306,12 +306,22 @@ private fun LabDiagram(lab: ScienceLab, input: List<Double>, elapsed: () -> Doub
                 drawCircle(gold, 7.dp.toPx(), point(peak, height))
             }
             ScienceLab.FRACTION -> {
-                listOf(a to b, c to input[3]).forEachIndexed { row, (colored, div) ->
-                    repeat(div.toInt()) { i ->
-                        val left = .06 + .88 * i / div
-                        val layer = if (row == 0) aqua else gold
+                val fractions = listOf(a to b, c to input[3])
+                val wholes = ceil(fractions.maxOf { (numerator, denominator) -> numerator / denominator }).toInt().coerceAtLeast(1)
+                val wholeWidth = .88 / wholes
+                fractions.forEachIndexed { row, (colored, div) ->
+                    val cellWidth = wholeWidth / div
+                    val cellPixels = (size.width * cellWidth).toFloat()
+                    val gap = min(1.dp.toPx(), cellPixels * .18f)
+                    val layer = if (row == 0) aqua else gold
+                    repeat(wholes * div.toInt()) { i ->
+                        val left = .06 + cellWidth * i
                         drawRect(if (i < colored) layer else grid, point(left, .20 + row * .37),
-                            Size(size.width * (.88f / div.toFloat()) - 2.dp.toPx(), size.height * .18f))
+                            Size(cellPixels - gap, size.height * .18f))
+                    }
+                    for (whole in 0..wholes) {
+                        val x = .06 + whole * wholeWidth
+                        line(x, .17 + row * .37, x, .41 + row * .37, mist, 1.dp.toPx())
                     }
                 }
             }

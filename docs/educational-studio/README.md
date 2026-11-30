@@ -19,7 +19,7 @@ Rama `rea/interfaces-pedagogicas-v1`, derivada de `integracion/kiani-invitado-pa
 | `simulacion` | Manipular variables, usar instrumentos y contrastar hipótesis | Ocho laboratorios Compose. Pruebas de fórmulas, invariantes y circuito interactivo | Modelos de alcance delimitado. No incluye constructor general de circuitos ni síntesis sonora |
 | `exploracion_visual` | Consultar un diagrama o una representación y usar su evidencia | Conserva los diagramas de la práctica curricular y las guías visuales del banco. Laboratorios de geometría y funciones con manipulación directa | Los diagramas originales del banco conservan su alcance. Sin editor general de escenas |
 | `juegos_educativos` | Manipular el orden, comprobar y recibir retroalimentación | Añade offline una secuencia interactiva del agua y reutiliza la vista de juego y su retroalimentación | Se amplía un tema. Sin validación nueva de gestos en Android para este formato |
-| `casos_practicos` | Abrir evidencias y decidir con el expediente completo | Añade offline un caso ficticio de agua, con evidencias seleccionables y decisión. Reutiliza la vista del caso del banco | Se amplía un tema. Sin validación nueva de gestos en Android para este formato |
+| `casos_practicos` | Abrir evidencias y decidir con el expediente completo | Añade offline un caso ficticio de agua, con evidencias seleccionables y una consigna para justificar una decisión. Reutiliza la vista del caso del banco | Se amplía un tema. Sin validación nueva de gestos en Android para este formato |
 | `audiovisual` | Examinar imágenes narradas con control de navegación | Añade offline una secuencia con ilustraciones ya autorizadas del ciclo del agua y voz instalada mediante la vista audiovisual del banco | Secuencia ilustrada de avance manual. Sonido de TTS pendiente de verificación física |
 
 ## Núcleo experimental
@@ -33,7 +33,7 @@ Rama `rea/interfaces-pedagogicas-v1`, derivada de `integracion/kiani-invitado-pa
 | Balance de laboratorio | Disponibilidad y proporción de reactivos | Agua formada y paquetes restantes respetando la conservación de átomos |
 | Función lineal | Pendiente, ordenada y posición sobre gráfica | Gráfica, par ordenado y relación lineal |
 | Geometría | Posición arrastrable del vértice, base y altura | Área y perímetro del triángulo |
-| Fracciones | Numeradores y denominadores de ambos operandos | Barras fraccionarias y comparación exacta |
+| Fracciones | Numeradores y denominadores de ambos operandos | Barras con unidades compartidas y comparación exacta, incluso de fracciones impropias |
 
 Los ocho modelos tienen cobertura en `ScienceLabTest`. La configuración se conserva frente a la recreación de la pantalla mediante el estado guardado de Compose. El laboratorio no mantiene un historial persistente de experimentos tras salir de la sesión. Quedan fuera la química abierta con reactivos arbitrarios, el montaje libre de componentes, la edición avanzada de gráficas y la producción de audio a partir de ondas.
 

@@ -98,10 +98,9 @@ internal enum class ScienceLab(
             GEOMETRY -> listOf(LabMeasurement("Área", a * b / 2, "u²"),
                 LabMeasurement("Perímetro", a + hypot(c, b) + hypot(a - c, b), "u"))
             FRACTION -> {
-                val first = min(a, b)
-                val second = min(c, input[3])
-                listOf(LabMeasurement("Fracción A", first / b), LabMeasurement("Fracción B", second / input[3]),
-                    LabMeasurement("Diferencia", abs(first / b - second / input[3])))
+                val d = input[3]
+                listOf(LabMeasurement("Fracción A", a / b), LabMeasurement("Fracción B", c / d),
+                    LabMeasurement("Diferencia", abs(a * d - c * b) / (b * d)))
             }
         }
     }

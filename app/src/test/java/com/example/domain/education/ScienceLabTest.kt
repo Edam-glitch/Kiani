@@ -50,6 +50,9 @@ class ScienceLabTest {
 
     @Test fun equivalenceAndValidationUseClosedDomain() {
         assertEquals(0.0, ScienceLab.FRACTION.sample(listOf(1.0, 2.0, 3.0, 6.0)).last().value, 0.0)
+        val improper = ScienceLab.FRACTION.sample(listOf(4.0, 2.0, 6.0, 3.0))
+        assertEquals(2.0, improper.first().value, 0.0)
+        assertEquals(0.0, improper.last().value, 0.0)
         assertThrows(IllegalArgumentException::class.java) { ScienceLab.FRACTION.sample(listOf(1.0, 0.0, 3.0, 6.0)) }
     }
 }
