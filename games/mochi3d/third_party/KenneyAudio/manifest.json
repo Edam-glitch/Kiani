@@ -1,0 +1,28 @@
+{
+  "source": "OmniTender-Systems/game-audio-assets",
+  "revision": "378269191f4219775f113d52dcf7ce7d5c810b5f",
+  "license": "CC0",
+  "scope": "Four selected unmodified OGG cues; not full packs; audio quality and event mapping not yet tested",
+  "files": [
+    {
+      "path": "vendor/kenney/interface-sounds/Audio/click_001.ogg",
+      "target": "games/mochi3d/assets/audio/interface/click_001.ogg",
+      "sha": "7ca77c7186126ce177640aad0c7ccc4c59bf4446"
+    },
+    {
+      "path": "vendor/kenney/interface-sounds/Audio/confirmation_001.ogg",
+      "target": "games/mochi3d/assets/audio/interface/confirmation_001.ogg",
+      "sha": "78f119c626bd8e9c18a19c0c9175d3e37d3a7a22"
+    },
+    {
+      "path": "vendor/kenney/impact-sounds/Audio/footstep_wood_000.ogg",
+      "target": "games/mochi3d/assets/audio/impact/footstep_wood_000.ogg",
+      "sha": "1a519c74dc71da391a93e033aa63eb641da80dd9"
+    },
+    {
+      "path": "vendor/kenney/music-jingles/Audio/Pizzicato jingles/jingles_PIZZI00.ogg",
+      "target": "games/mochi3d/assets/audio/jingles/jingles_PIZZI00.ogg",
+      "sha": "1d45f5fa830ffc9be27b54cac57b70a68b5b0686"
+    }
+  ]
+}
