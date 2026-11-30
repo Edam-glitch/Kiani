@@ -268,7 +268,7 @@ private fun LessonMicroIntroView(
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("DESCUBRE ALGO NUEVO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("CLASE CON MOCHI", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(lesson.microIntroTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("Comprende · Practica · Recuerda", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
@@ -279,7 +279,7 @@ private fun LessonMicroIntroView(
         NarrationControl(
             text = listOf(lesson.microIntroTitle, lesson.microIntroBody, lesson.colombianExample)
                 .filter { it.isNotBlank() }.joinToString("\n\n"),
-            label = "Escuchar clase"
+            label = "Escuchar a Mochi"
         )
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -417,11 +417,25 @@ private fun LessonActivityView(
             )
         }
 
-        Text(
-            text = activity.prompt,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            PetAvatarView(pet = pet, size = 64.dp, animateFloat = false)
+            Column(
+                modifier = Modifier.weight(1f).testTag("lesson_mochi_teacher"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text("Mochi · Tu profesor", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = activity.prompt,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         if (activity.contextCard.isNotBlank()) {
             Surface(
@@ -450,7 +464,7 @@ private fun LessonActivityView(
                 else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
             }
         }.joinToString("\n\n")
-        NarrationControl(text = speech, label = "Escuchar reto")
+        NarrationControl(text = speech, label = "Escuchar el reto de Mochi")
 
         // Render interactive control according to ActivityKind
         when (activity.kind) {
