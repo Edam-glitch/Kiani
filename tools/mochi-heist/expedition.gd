@@ -39,7 +39,7 @@ func step(delta: float) -> void:
 		shells = mini(100000, shells + 1 + upgrades[2])
 
 func capacity() -> int:
-	return 4 + upgrades[0] * 2
+	return 1 + upgrades[0]
 
 func take(kind: String, position: Vector2) -> bool:
 	if not carrying.is_empty() or not kind in SPECIES:
@@ -82,6 +82,7 @@ func advance_season() -> bool:
 	season = mini(season + 1, 999)
 	trail = mini(trail + 1, 999)
 	deliveries = 0
+	stock.clear()
 	shells = 0
 	elapsed = 0.0
 	shelter_until = 0.0
@@ -114,6 +115,8 @@ func restore(data: Dictionary) -> bool:
 	var saved_journal: Variant = data.get("journal")
 	var saved_stock: Variant = data.get("stock")
 	if not species_list(saved_journal) or not species_list(saved_stock):
+		return false
+	if saved_stock.size() > 1 + int(saved_upgrades[0]):
 		return false
 	for kind in saved_stock:
 		if not kind in saved_journal:

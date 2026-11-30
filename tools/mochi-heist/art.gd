@@ -72,6 +72,27 @@ func ring(parent: Node3D, point: Vector3, inner: float, outer: float, color: Col
 	mesh.ring_segments = 8
 	return shape(parent, mesh, point, color, true)
 
+func batch_shapes(root: Node3D) -> void:
+	var surfaces: Dictionary = {}
+	for node in root.get_children():
+		var mesh := node as MeshInstance3D
+		if not mesh or not mesh.material_override:
+			continue
+		var material := mesh.material_override
+		if not surfaces.has(material):
+			var surface := SurfaceTool.new()
+			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+			surfaces[material] = surface
+		var surface: SurfaceTool = surfaces[material]
+		surface.append_from(mesh.mesh, 0, mesh.transform)
+		mesh.free()
+	for material in surfaces:
+		var surface: SurfaceTool = surfaces[material]
+		var instance := MeshInstance3D.new()
+		instance.mesh = surface.commit()
+		instance.material_override = material
+		root.add_child(instance)
+
 func landscape(root: Node3D) -> void:
 	var level := PlaneMesh.new()
 	level.size = Vector2(190, 190)
@@ -82,39 +103,42 @@ func landscape(root: Node3D) -> void:
 	sea.shader = shade
 	water.material_override = sea
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var terrain := Node3D.new()
+	root.add_child(terrain)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4021
 	for i in range(12):
 		var a := TAU * float(i) / 12.0
 		var p := Vector3(cos(a) * 26.0, -0.55, sin(a) * 19.0)
-		orb(root, p, Vector3(12, 0.9, 6), Color("#976563"), false, 14)
+		orb(terrain, p, Vector3(12, 0.9, 6), Color("#976563"), false, 14)
 	for entry in [[Vector3(-17, -0.43, 0), Vector3(17, 1.15, 31)],
 		[Vector3(5, -0.43, 0), Vector3(24, 1.1, 28)],
 		[Vector3(20, -0.43, -2), Vector3(13, 1.0, 22)]]:
-		orb(root, entry[0], entry[1], Color("#cdae80"), false, 24)
+		orb(terrain, entry[0], entry[1], Color("#cdae80"), false, 24)
 	# Purpose-built deck sections mark raised crossings over the tidal strips.
 	for i in range(39):
 		var tone := Color("#946451") if i % 3 == 0 else Color("#a9775c")
-		box(root, Vector3(-19.0 + i, -0.12, 0), Vector3(0.96, 0.27, 2.5), tone)
+		box(terrain, Vector3(-19.0 + i, -0.12, 0), Vector3(0.96, 0.27, 2.5), tone)
 		if i % 4 == 0:
 			for z in [-1.36, 1.36]:
-				post(root, Vector3(-19.0 + i, 0.02, z), 0.11, 0.48, Color("#59443f"))
+				post(terrain, Vector3(-19.0 + i, 0.02, z), 0.11, 0.48, Color("#59443f"))
 	for i in range(33):
 		var x := rng.randf_range(-21, 21)
 		var z := rng.randf_range(-12, 11)
 		if absf(z) < 2 or (absf(x) > 13 and absf(z) < 5):
 			continue
 		var h := rng.randf_range(0.35, 1.28)
-		orb(root, Vector3(x, -0.17, z), Vector3(h * 1.5, h * 0.58, h), Color("#746a65"), false, 9)
+		orb(terrain, Vector3(x, -0.17, z), Vector3(h * 1.5, h * 0.58, h), Color("#746a65"), false, 9)
 		if i % 2 == 0:
 			for j in range(4):
-				var stem := post(root, Vector3(x + j * 0.16, 0.16, z + 0.24), 0.045, 0.53, Color("#698e73"), 5)
+				var stem := post(terrain, Vector3(x + j * 0.16, 0.16, z + 0.24), 0.045, 0.53, Color("#698e73"), 5)
 				stem.rotation.z = float(j - 2) * 0.22
-				orb(root, stem.position + Vector3(0, 0.28, 0), Vector3(0.15, 0.28, 0.16), Color("#a7b57c"), false, 7)
+				orb(terrain, stem.position + Vector3(0, 0.28, 0), Vector3(0.15, 0.28, 0.16), Color("#a7b57c"), false, 7)
 	for i in range(19):
 		var a := TAU * float(i) / 19.0
 		var p := Vector3(cos(a) * rng.randf_range(37, 54), -0.2, sin(a) * rng.randf_range(30, 43))
-		post(root, p, rng.randf_range(1.7, 3.9), rng.randf_range(1.0, 3.6), Color("#426875"), 7)
+		post(terrain, p, rng.randf_range(1.7, 3.9), rng.randf_range(1.0, 3.6), Color("#426875"), 7)
+	batch_shapes(terrain)
 
 func harbor(parent: Node3D, point: Vector3, tint: Color) -> Node3D:
 	var dock := Node3D.new()
@@ -129,9 +153,9 @@ func harbor(parent: Node3D, point: Vector3, tint: Color) -> Node3D:
 		orb(dock, v + Vector3(0, 0.61, 0), Vector3.ONE * 0.32, tint, true)
 	var pillar := post(dock, Vector3(0, 1.02, -1.74), 0.33, 1.52, Color("#566f7a"), 8)
 	pillar.rotation.z = 0.06
-	var lens := orb(dock, Vector3(0, 1.86, -1.74), Vector3(0.75, 0.46, 0.75), tint, true)
-	lens.name = "Lens"
+	orb(dock, Vector3(0, 1.86, -1.74), Vector3(0.75, 0.46, 0.75), tint, true)
 	ring(dock, Vector3(0, 1.86, -1.74), 0.48, 0.55, Color("#57434c"))
+	batch_shapes(dock)
 	return dock
 
 func courier(parent: Node3D, accent: Color) -> Node3D:
@@ -148,6 +172,7 @@ func courier(parent: Node3D, accent: Color) -> Node3D:
 	box(character, Vector3(0.41, 0.26, -0.12), Vector3(0.35, 0.14, 0.4), accent).rotation.z = -0.29
 	orb(character, Vector3(-0.16, 1.045, 0), Vector3(0.46, 0.18, 0.48), accent)
 	orb(character, Vector3(0, 0.63, -0.50), Vector3(0.69, 0.61, 0.37), Color("#31566a"))
+	batch_shapes(character)
 	return character
 
 func capsule(parent: Node3D, kind: int) -> Node3D:
@@ -159,4 +184,5 @@ func capsule(parent: Node3D, kind: int) -> Node3D:
 	ring(root, Vector3(0, 0.43, 0), 0.345, 0.40, color)
 	for x in [-0.12, 0.12]:
 		orb(root, Vector3(x, 0.53, 0.32), Vector3(0.081, 0.13, 0.049), Color("#403754"))
+	batch_shapes(root)
 	return root

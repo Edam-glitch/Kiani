@@ -54,6 +54,7 @@ var beacon_button: Button
 var next_season_button: Button
 var show_time := 0.0
 var capture_path := ""
+var capture_journal := false
 
 func _ready() -> void:
 	low_graphics = OS.has_feature("mobile")
@@ -61,12 +62,17 @@ func _ready() -> void:
 	for option in options:
 		if option.begins_with("--heist-capture=") and OS.is_debug_build():
 			capture_path = option.get_slice("=", 1)
+	capture_journal = not capture_path.is_empty() and "--heist-capture-journal" in options
+	if not capture_path.is_empty() and "--heist-capture-light" in options:
+		low_graphics = true
 	save_file = store.path_from(options, OS.has_feature("mobile"))
 	if not save_file.is_empty():
 		save_status = store.load_run(save_file, expedition)
 	_build_world()
 	_build_hud()
 	_spawn_intro()
+	if capture_journal:
+		show_journal = true
 	if not expedition.carrying.is_empty():
 		_show_cargo()
 	if save_status == "damaged":
@@ -268,7 +274,8 @@ func _process(delta: float) -> void:
 		if show_time > 2.3:
 			var image := get_viewport().get_texture().get_image()
 			var status := image.save_png(capture_path)
-			print("CAPTURE path=", capture_path, " status=", status, " fps=", Engine.get_frames_per_second())
+			print("CAPTURE path=", capture_path, " status=", status, " fps=", Engine.get_frames_per_second(),
+				" draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			get_tree().quit(status)
 			capture_path = ""
 	if not paused and not show_journal:

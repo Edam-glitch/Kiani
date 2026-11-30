@@ -31,12 +31,15 @@ func run() -> void:
 		require_true(model.take(Rules.SPECIES[i % 4], Vector2.ZERO), "pick up %d" % i)
 		require_true(not model.take(Rules.SPECIES[0], Vector2.ZERO), "one object carried")
 		require_true(model.deposit(), "deposit %d" % i)
+	require_true(model.stock.size() == 1 and model.journal.size() == 4, "discovery independent from shelter capacity")
+	require_true(model.upgrade(0) and model.capacity() == 2, "shelter expansion increases capacity")
+	require_true(model.take("Azahar", Vector2.ZERO) and model.deposit() and model.stock.size() == 2, "expansion houses a second species")
 	require_true(model.upgrade(1), "ward upgrade")
 	require_true(model.activate_ward(), "ward can be acquired")
 	require_true(not model.activate_ward(), "no duplicate charge while ward active")
 	require_true(model.ready(), "season requirements")
 	require_true(model.advance_season(), "season advance")
-	require_true(model.journal.size() == 4 and model.trail == 1 and model.deliveries == 0 and model.season == 2, "progression retention")
+	require_true(model.journal.size() == 4 and model.stock.is_empty() and model.trail == 1 and model.deliveries == 0 and model.season == 2, "progression retention")
 	var base := "user://heist-test-" + str(OS.get_process_id())
 	require_true(store.save_run(base, model), "first save")
 	require_true(model.take("Bruma", Vector2(3, 6)), "pickup after reset")
@@ -97,8 +100,9 @@ func run() -> void:
 		world._advance(0.1)
 	require_true(world.rivals_delivered > 0, "autonomous couriers complete a delivery")
 	require_true(world.pods.size() <= 18, "bounded spawn count")
-	await process_frame
+	world.sound.stop()
+	await create_timer(0.15).timeout
 	world.queue_free()
 	await process_frame
 	print("MOCHI HEIST checks=", assertions, " status=", "FAIL" if failed else "PASS")
-	quit(1 if failed else 0)
+	call_deferred("quit", 1 if failed else 0)
