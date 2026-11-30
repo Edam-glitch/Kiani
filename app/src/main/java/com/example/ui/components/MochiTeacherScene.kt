@@ -22,12 +22,15 @@ internal fun MochiTeacherScene(
     Row(modifier.fillMaxWidth().testTag("mochi_teacher_scene"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PetAvatarView(pet = pet, size = 92.dp, animateFloat = false,
-            previewEmoteId = when (positive) {
-                true -> "v2_emote_22"
-                false -> "v2_emote_01"
-                null -> null
-            })
+        Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            PetAvatarView(pet = pet, size = 92.dp, animateFloat = false,
+                previewEmoteId = when (positive) {
+                    true -> "v2_emote_22"
+                    false -> "v2_emote_01"
+                    null -> null
+                })
+            if (positive == true) KianiCelebration(1, Modifier.matchParentSize())
+        }
         Surface(shape = MaterialTheme.shapes.large,
             color = when (positive) {
                 true -> MaterialTheme.colorScheme.tertiaryContainer
