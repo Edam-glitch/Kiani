@@ -1,0 +1,31 @@
+{
+  "method": "Original vendored mobile source detector; no device rendering",
+  "detector": "c6a95f07aa050a0aa2c2c0df8688eade834ed60b",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/ui/components/CloneAssessmentControls.kt",
+      "sha": "53022cc853568cbd0c4e4e95148d592fb9623d43",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuizAppControls.kt",
+      "sha": "ae3352c501541bd2301e4d8f27c777aec76d194a",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/MochiTeacherScene.kt",
+      "sha": "08002df2674bb8c287b2fc3c99f5d5b0dff98e16",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/OfflineLessonReader.kt",
+      "sha": "7d9c67ea1dd15dde732473a21e3d797af1e4ce19",
+      "findings": []
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/LessonPlayerScreen.kt",
+      "sha": "8a5ee236f77043d0a4be90ea8fdd4666517e27ba",
+      "findings": []
+    }
+  ]
+}
