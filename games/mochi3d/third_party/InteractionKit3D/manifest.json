@@ -1,0 +1,208 @@
+{
+  "repository": "sempitern0/interaction-kit-3d",
+  "revision": "7c9249c9e9e92de7d34ffe41ea5ab36c3796688c",
+  "license": "MIT",
+  "files": [
+    {
+      "path": "games/mochi3d/third_party/InteractionKit3D/LICENSE",
+      "sha": "78311c44dc4d9ef6daca1fe8ca84766c1d4ee9c4"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/door.svg",
+      "sha": "873e07cf716b38092c88d08a1fd8d9680b712fdf"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/door.svg.import",
+      "sha": "ff934934ddefac47067cc2c2260346284b01833e"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/grabbable.svg",
+      "sha": "67bec9948ca70e19bfbe2e0d5d5c72dd6af8ab5b"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/grabbable.svg.import",
+      "sha": "24ebd97c3a84daf2645500f2724f42c79e8c8ef0"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/grabber.svg",
+      "sha": "08806930c623ff2ed5086cbfed5dcf12d2093359"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/grabber.svg.import",
+      "sha": "a60eef5daa685646b143ca9ced70cf93b65db597"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/interaction_kit_3d.svg",
+      "sha": "aa73d6127c7ea281a9e8724fa8bed2aa0fd129e3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/interaction_kit_3d.svg.import",
+      "sha": "183ecd1cef00ede4c95741949a46bf6c2c136fab"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/interactor_3d.svg",
+      "sha": "6b1f4a668cd3f24db0bfa8144ee7993e6a8a2f28"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/assets/interactor_3d.svg.import",
+      "sha": "1313187c4de5f005b1beafa1f1f7ff936171c0d6"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/ninetailsrabbit.interaction_kit_3d.gd",
+      "sha": "4858287d883ab8535fe8e9af4e85d7c07d37e2ad"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/ninetailsrabbit.interaction_kit_3d.gd.uid",
+      "sha": "408f75a085d9c69246a67ce29275855ac41b4a83"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/plugin.cfg",
+      "sha": "6e9056bf438c92fd9780dc5f436b2db0f08a5cf9"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/settings/plugin_settings.gd",
+      "sha": "589f133455658bf4c2cc0d6bd0b164155522b9aa"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/settings/plugin_settings.gd.uid",
+      "sha": "01f1956b7016c8ecc243579148592dc309d27cf3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/doors/door.gd",
+      "sha": "f9073047e1e7a1298a3b54282dd6074b3221078f"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/doors/door.gd.uid",
+      "sha": "1fb72a376f6cabb998b9e72610db0289f1cba635"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/global_interaction_events.gd",
+      "sha": "b174693c5c55b738f5f80dded633f5750c84c81c"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/global_interaction_events.gd.uid",
+      "sha": "5a48586e8215256ab1d1863998868d72213bf5e1"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactable_3d.gd",
+      "sha": "e43316f2dc9a28a5d77a8bce9182d66748365218"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactable_3d.gd.uid",
+      "sha": "269391330a7153a7448a070bcabb8245095f0442"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/grabbable_raycast_interactor_3d.gd",
+      "sha": "b7648322d756fbe52f2df26c1b67a9c1f2d34b9c"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/grabbable_raycast_interactor_3d.gd.uid",
+      "sha": "a3996f6c9a825b34ae0801732635279a036646f9"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/mouse_raycast_interactor_3d.gd",
+      "sha": "cf6abc4216ab0ac1835f76788bdb833c3e80daf5"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/mouse_raycast_interactor_3d.gd.uid",
+      "sha": "461d745a78db2adb81baa87195e0938aebcfb195"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/raycast_interactor_3d.gd",
+      "sha": "12b3300261e68750389d294b3ed87a59c0847c03"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/interactors/raycast_interactor_3d.gd.uid",
+      "sha": "3a2a786cd0fe4d2cac2f7b287a784b4d837e9b91"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabbable_3d.gd",
+      "sha": "2b6b161551e708cb6bdb7fd01fac974e7443b6a3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabbable_3d.gd.uid",
+      "sha": "94b83874426db431f062530116456f72113ca4df"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabbable_area_detector_3d.gd",
+      "sha": "561bc40c2261102a7272190e651edcf0d2b79be8"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabbable_area_detector_3d.gd.uid",
+      "sha": "7fb3a487e9e298a59e71fbd5a9f1607ad78473ed"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabber_3d.gd",
+      "sha": "3e6582e1555ec18bffd7951eeda2df034e840309"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/grabber_3d.gd.uid",
+      "sha": "6078f69ace96595e2fb4be85651caa13876afd14"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/push_wave_area_3d.gd",
+      "sha": "21f99007a76af0644325d1d9a1975e78e3f128f3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/pickup/push_wave_area_3d.gd.uid",
+      "sha": "c0c35fe930659d1e8f0d61c6f13c82f54010e929"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/mouse_rotator_component_3d.gd",
+      "sha": "879f50f7bcc6985ea67d7ef36790b5e64fad0c4f"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/mouse_rotator_component_3d.gd.uid",
+      "sha": "8932498caa8b7d767492d9c6164b1784e417be44"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/rotator.svg",
+      "sha": "6124faaf894b8510c7d50eb4825cca26999e07e3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/rotator.svg.import",
+      "sha": "462a6c45f430a3a97d630166b6d1ce1327e6ba71"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable.gd",
+      "sha": "9ef63ab100f088cf8adc70e233993a93f62c484e"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable.gd.uid",
+      "sha": "e1997d7d46982cf94b26983a016815f2a628a216"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable.tscn",
+      "sha": "65682b83a124205b0ec6eacbee286ad48dbec36f"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable_layer.gd",
+      "sha": "791941130ad975cde718ed6cfdd709d8bc7060c3"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable_layer.gd.uid",
+      "sha": "db47c73c42c2bc790e2d3d69bbc6038577490831"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/scan/scan_interactable_layer.tscn",
+      "sha": "293c3c0b132fded3c92ab1dcd337b43be26193ff"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/shaders/pixel_perfect_outline.gdshader",
+      "sha": "75bcf42b7210a058dde8c1d044cfc209289def6f"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/src/shaders/pixel_perfect_outline.gdshader.uid",
+      "sha": "6862521c0cf79bb40d4775db437312d352fd2712"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/utils/plugin_utilities.gd",
+      "sha": "b0cc46a6b15481359237556aea3f3068c6177167"
+    },
+    {
+      "path": "games/mochi3d/addons/ninetailsrabbit.interaction_kit_3d/utils/plugin_utilities.gd.uid",
+      "sha": "4d7fba81f8a67ce61d0c77e7bc2c50320f048479"
+    }
+  ],
+  "status": "complete original addon and license; runtime not yet verified"
+}
