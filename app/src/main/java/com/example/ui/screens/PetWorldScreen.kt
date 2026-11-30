@@ -71,6 +71,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,6 +88,7 @@ import com.example.ui.components.KoinsWalletButton
 import com.example.ui.components.KoinsWalletDialog
 import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
+import com.example.ui.components.atelier.MochiAtelier
 import com.example.ui.components.MochiCareMotion
 import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.MochiArcadeSection
@@ -196,6 +198,11 @@ internal fun SharedMochiWorld(
     val visibleCatalog = remember(availableShopIds, extraShopItems) {
         (ShopCatalog.items + extraShopItems).distinctBy { it.catalogId }
             .filter { availableShopIds == null || it.catalogId in availableShopIds }
+    }
+    var atelierOpen by rememberSaveable(profileId) { mutableStateOf(false) }
+    val atelierEnabled = com.example.BuildConfig.DEBUG && localLedger
+    if (atelierEnabled && atelierOpen) {
+        MochiAtelier(pet, profileId, balance, visibleCatalog, inventory, onBuyItem, onEquipItem) { atelierOpen = false }
     }
     BackHandler { onBack() }
     val gameAudioContext = LocalContext.current
@@ -376,6 +383,8 @@ internal fun SharedMochiWorld(
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (onRename != null) OutlinedButton(onClick = { draftName = pet.name; renameOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Cambiar nombre") }
+                        if (atelierEnabled) FilledTonalButton(onClick = { atelierOpen = true },
+                            modifier = Modifier.fillMaxWidth().testTag("open_mochi_atelier")) { Text("Abrir Atelier Mochi") }
                         HabitacionRoomSection(pet = pet, inventory = inventory, onEquip = onEquipItem, catalog = visibleCatalog)
                         MochiWardrobeGallery(pet = pet)
                         com.example.ui.components.MochiGoalEmote(pet,profileId,guestStorage,
