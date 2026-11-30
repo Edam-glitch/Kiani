@@ -1,0 +1,108 @@
+{
+  "repository": "derdrache/DragAndDrop3D",
+  "revision": "69129d3df8fa695bca6a0a51235d22dba0bf201b",
+  "license": "MIT",
+  "files": [
+    {
+      "path": "games/mochi3d/third_party/DragAndDrop3D/LICENSE",
+      "sha": "f7ecebc29277f387146a814389c68922a84c6067"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/DragAndDropGroupHelper.gd",
+      "sha": "d182e7a058d1c0b9aa23ec0650a815b6d851e616"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/DragAndDropGroupHelper.gd.uid",
+      "sha": "2631df46b5001875b6d4d8998d3b8671415f37ce"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/assets/dragIcon.png",
+      "sha": "c28cb799ec39c3178a951e432338fbdf26c0c5a8"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/assets/dragIcon.png.import",
+      "sha": "69a660554a98f7a8b4bc50a89c669be4ef7ecbe5"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/assets/gdignore.txt",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/DragAndDrop3D.tscn",
+      "sha": "86d14ff9b7701b9a3d1a5972ca4cfebb4bdf8a5e"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/DraggingObject3D.tscn",
+      "sha": "550f19037a549d31991708adc9b7302eb912a4bf"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/drag_and_drop_3d.gd",
+      "sha": "31325a263d32e3056b0108595ac9a11e04da33a1"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/drag_and_drop_3d.gd.uid",
+      "sha": "cf0385684393e1176a54b8ca885a251e08530cf8"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/dragging_object_3d.gd",
+      "sha": "21eea37b36ac300210eab28bb6cfa783f3e2acdb"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/nodes/dragging_object_3d.gd.uid",
+      "sha": "5eaa6735762e29adaacad9ff92dc2541ba214ac7"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/plugin.cfg",
+      "sha": "61c80323c84772425b69a66af993527b6c902160"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/plugin.gd",
+      "sha": "467a042b55f2d65dd98ea9966b4319845e95891c"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/plugin.gd.uid",
+      "sha": "da3480214c3ee22c8449aac3260e662bf7d63fc8"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/tes31FC.tmp",
+      "sha": "ae89c4204021257cbf104866f07bbfcfa56f2172"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/tes58EC.tmp",
+      "sha": "238477cf62b290f8135bd3607cdf14968f8df5e0"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/tes9BE4.tmp",
+      "sha": "cf3e7d2f246127fc1a34beb56c88ce749c959a9f"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test.gd",
+      "sha": "d4554c9162dee82263ad807a0592806ef6d02549"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test.gd.uid",
+      "sha": "b89145a917e1a546b1e1190757e11691146cabda"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test_object_1.tscn",
+      "sha": "7e1662c6807ef558ff65d207b225f6964702945b"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test_scene.gd",
+      "sha": "dfd798d41b0b10e7f952d26170c8b34c15050a03"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test_scene.gd.uid",
+      "sha": "648e63f5a476c9b409ad5269c28fec12cd7d9757"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test_scene.tscn",
+      "sha": "194379dce726ffb481f2a6a6309cb678eba6768f"
+    },
+    {
+      "path": "games/mochi3d/addons/DragAndDrop3D/test/test_snap_scene.tscn",
+      "sha": "b0c6d09dfcfdbf7b1c896cefa30903d8149964dc"
+    }
+  ],
+  "status": "complete upstream addon directory and root license; not enabled or runtime tested"
+}
