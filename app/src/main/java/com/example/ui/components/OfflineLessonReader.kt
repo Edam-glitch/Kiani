@@ -82,7 +82,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     item(key = "format_intro") {
                     MochiTeacherScene(pet, "Empezaremos con la forma de aprender que te ha servido. Puedes cambiarla cuando quieras.", heading = "Aprendamos juntos", narrate = true)
                     Spacer(Modifier.height(10.dp))
-                    Text("Elige cómo aprender", style = MaterialTheme.typography.titleMedium)
+                    Text("Elige cómo practicar", style = MaterialTheme.typography.titleMedium)
                     Text("La sugerencia es flexible. Puedes probar otra forma sin cambiar tu diagnóstico.", style = MaterialTheme.typography.bodySmall)
                     }
                     items((listOf(
@@ -112,6 +112,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             AdaptiveDraftPanel(id,lessonFormat,requireNotNull(experimentalAge))
                         }
                     }
+                    val guide = when (lessonFormat) {
+                        "simulation" -> "Prueba distintos valores y observa cómo cambia el resultado. Después explica lo que descubriste."
+                        "reading" -> "Lee por partes. Al terminar cada sección, intenta explicar su idea principal con tus palabras."
+                        "debate" -> "Escucha las dos posturas y distingue sus argumentos de las evidencias."
+                        "visual" -> "Explora los elementos del esquema y descubre cómo se relacionan."
+                        "comic" -> "Sigue las escenas del capítulo y toma decisiones a medida que avanza la historia."
+                        "example" -> "Primero veremos una situación concreta. Luego encontraremos la idea que explica lo que ocurre."
+                        "recall" -> "Intenta recordar la idea antes de consultar una pista. No tienes límite de tiempo."
+                        else -> "Veamos la idea central y luego cómo podemos aplicarla en una situación real."
+                    }
+                    MochiTeacherScene(pet, guide, heading = "Nuestra forma de aprender")
                     if (lessonFormat == "simulation" && supportsSimulation) OfflineLessonSimulation(id)
                     if (presentations.any { it.first == lessonFormat }) OfflineStudyPresentation(lesson, lessonFormat) { studioOpen = true }
                     val exampleFirst = lessonFormat == "example" || lessonFormat == "simulation"
@@ -228,7 +239,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         if (resultError) Text("No se pudo guardar el resultado. Reintenta para conservar tu avance y tus recompensas.", color = MaterialTheme.colorScheme.error)
         if (checked && stage in 0 until total) {
             val q = lesson.questions[questionIndices[stage]]
-            MochiTeacherScene(pet, q.explanation, heading = if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", positive = selected == q.correctIndex)
+            Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                MochiTeacherScene(pet, q.explanation, heading = if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", positive = selected == q.correctIndex)
+            }
         }
         QuizAppAction(
             onClick = {
