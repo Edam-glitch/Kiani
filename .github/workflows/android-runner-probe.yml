@@ -1,0 +1,17 @@
+name: Kiani Android runner probe
+
+on:
+  pull_request:
+    branches:
+      - integracion/kiani-local-ai-v4
+
+permissions: {}
+
+jobs:
+  startup:
+    if: github.event.pull_request.number == 19
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner startup
+        run: printf '%s\n' 'Hosted runner reached the first shell step'
