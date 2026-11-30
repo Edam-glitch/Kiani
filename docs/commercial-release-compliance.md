@@ -11,6 +11,7 @@ Revisión inicial: 2026-11-27. Estado: NO APROBADO para lanzamiento público. No
 ## Inventario inicial de componentes incorporados
 | Componente | Versión/origen | Licencia o régimen | Estado |
 |---|---|---|---|
+| QuizApp assessment drawables | KeyboardException/QuizApp f35857e3b1cc01cb846346f4e7ee8d0335a55180 | MIT | Three original XML drawables verified identical by Git blob hashes; MIT notice in assets/licenses/quizapp-mit.txt; native palette at runtime; no server, accounts, third-party brand or demo questions imported |
 | Lottie Compose | 6.6.7; https://github.com/airbnb/lottie-android | Apache-2.0 | Licencia empaquetada en assets/licenses/lottie-apache-2.0.txt; avisos transitivos pendientes |
 | Jetsurvey (adapted survey source) | android/compose-samples v2024.05.00 | Apache-2.0 | Original copyright notices retained; license in assets/licenses/jetsurvey-apache-2.0.txt; not the standalone sample app |
 | Adaptive personality engine (Kotlin specialization) | davidcagoh/mbti-quiz-adaptive-engine at 543d94e7eb62359f3ee51429dc3ec184c2843d17 | MIT | Upstream Bayesian math and variance/information selection adapted for local preference probes; original MIT notice in assets/licenses/adaptive-engine-mit.txt; no original questions, MBTI labels, Python or remote runtime; not calibrated psychometrics |
