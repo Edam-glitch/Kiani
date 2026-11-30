@@ -500,7 +500,7 @@ private fun LessonActivityView(
                                 }
                                 Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
                                     color = when {
-                                        checked && isRightOpt -> Color(0xFF065F46)
+                                        checked && isRightOpt -> MaterialTheme.colorScheme.onTertiaryContainer
                                         checked && isSelected -> MaterialTheme.colorScheme.onErrorContainer
                                         else -> MaterialTheme.colorScheme.onSurface
                                     })
@@ -511,84 +511,29 @@ private fun LessonActivityView(
             }
 
             ActivityKind.FILL_BLANK -> {
-                OutlinedTextField(
-                    value = textAnswer,
-                    onValueChange = { if (!checked) textAnswer = it },
-                    label = { Text("Completa la respuesta") },
-                    placeholder = { Text("Escribe la palabra o expresión...") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("fill_blank_input")
-                )
+                com.example.ui.components.CloneWrittenAnswer(textAnswer, { textAnswer = it },
+                    "Completa la respuesta", checked, Modifier.testTag("fill_blank_input"))
                 if (activity.options.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        activity.options.forEach { chipWord ->
-                            OutlinedButton(
-                                onClick = { if (!checked) textAnswer = chipWord },
-                                shape = CircleShape
-                            ) {
-                                Text(chipWord)
-                            }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        activity.options.forEach { word ->
+                            com.example.ui.components.CloneTaskTile(word, textAnswer == word, {
+                                com.example.ui.components.KianiUiAudio.play(context, "select")
+                                textAnswer = word
+                            }, enabled = !checked)
                         }
                     }
                 }
             }
 
             ActivityKind.ORDER_STEPS -> {
-                Text(
-                    text = "Toca los elementos en el orden correcto:",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                // Selected order box
-                MentiCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (orderedSteps.isEmpty()) {
-                            Text(
-                                text = "Tu secuencia aparecerá aquí...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            orderedSteps.forEachIndexed { idx, step ->
-                                Surface(
-                                    onClick = { if (!checked) orderedSteps.remove(step) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = "${idx + 1}. $step",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(10.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                // Remaining items
-                val remaining = activity.options.filter { it !in orderedSteps }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    remaining.forEach { item ->
-                        OutlinedButton(
-                            onClick = { if (!checked) orderedSteps.add(item) },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(item, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
-                        }
-                    }
-                }
+                com.example.ui.components.CloneWordBank(activity.options, orderedSteps.toList(), checked,
+                    onAdd = { word -> if (!checked && word !in orderedSteps) {
+                        com.example.ui.components.KianiUiAudio.play(context, "select"); orderedSteps.add(word)
+                    } },
+                    onRemove = { word -> if (!checked) {
+                        com.example.ui.components.KianiUiAudio.play(context, "select"); orderedSteps.remove(word)
+                    } })
             }
 
             ActivityKind.MATCH_PAIRS -> {
@@ -604,59 +549,35 @@ private fun LessonActivityView(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         activity.matchPairs.forEachIndexed { index, pair ->
-                            val selected = selectedLeftPair == pair.left
                             val linked = matchedPairs[pair.left]
-                            val verified = checked && linked != null && ObjectiveAnswerRules.matchesText(linked, pair.right)
-                            val fill = when {
-                                verified -> Color(0xFFD1FAE5)
-                                checked && linked != null -> MaterialTheme.colorScheme.errorContainer
-                                selected -> MaterialTheme.colorScheme.primaryContainer
-                                linked != null -> MaterialTheme.colorScheme.secondaryContainer
-                                else -> MaterialTheme.colorScheme.surface
-                            }
-                            Surface(onClick = { selectedLeftPair = pair.left }, enabled = !checked,
-                                shape = RoundedCornerShape(16.dp), color = fill,
-                                border = BorderStroke(if(selected) 2.dp else 1.dp, if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth().testTag("match_left_$index")) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(pair.left, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                                        color = if (verified) Color(0xFF065F46) else if (checked && linked != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
-                                    if (linked != null) Text("${if (verified) "✓" else if (checked) "×" else "↔"} ${index+1}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (verified) Color(0xFF065F46) else if (checked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer)
-                                }
-                            }
+                            val verified = if (checked && linked != null) ObjectiveAnswerRules.matchesText(linked, pair.right) else null
+                            com.example.ui.components.CloneTaskTile(pair.left,
+                                selectedLeftPair == pair.left || linked != null,
+                                onClick = {
+                                    com.example.ui.components.KianiUiAudio.play(context, "select")
+                                    selectedLeftPair = pair.left
+                                }, modifier = Modifier.fillMaxWidth().testTag("match_left_$index"),
+                                enabled = !checked, verified = verified,
+                                suffix = linked?.let { "${if (verified == true) "✓" else if (verified == false) "×" else "↔"} ${index + 1}" })
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        shuffledRights.forEachIndexed { index, rightText ->
-                            val linkedLeft = matchedPairs.entries.firstOrNull { it.value == rightText }?.key
+                        shuffledRights.forEachIndexed { index, word ->
+                            val linkedLeft = matchedPairs.entries.firstOrNull { it.value == word }?.key
                             val linkNumber = activity.matchPairs.indexOfFirst { it.left == linkedLeft } + 1
-                            val linkedCorrect = checked && activity.matchPairs.any { it.left == linkedLeft && ObjectiveAnswerRules.matchesText(rightText, it.right) }
-                            val fill = when {
-                                linkedCorrect -> Color(0xFFD1FAE5)
-                                checked && linkedLeft != null -> MaterialTheme.colorScheme.errorContainer
-                                linkedLeft != null -> MaterialTheme.colorScheme.secondaryContainer
-                                else -> MaterialTheme.colorScheme.surface
-                            }
-                            Surface(onClick = {
-                                selectedLeftPair?.let { left ->
-                                    val next = ObjectiveAnswerRules.link(matchedPairs.toMap(), left, rightText)
-                                    matchedPairs.clear()
-                                    matchedPairs.putAll(next)
-                                    selectedLeftPair = null
-                                }
-                            }, enabled = !checked && selectedLeftPair != null,
-                                shape = RoundedCornerShape(16.dp), color = fill,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth().testTag("match_right_$index")) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(rightText, style = MaterialTheme.typography.bodyMedium,
-                                        color = if (linkedCorrect) Color(0xFF065F46) else if (checked && linkedLeft != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
-                                    if (linkNumber > 0) Text("${if (linkedCorrect) "✓" else if (checked) "×" else "↔"} $linkNumber", style = MaterialTheme.typography.labelMedium,
-                                        color = if (linkedCorrect) Color(0xFF065F46) else if (checked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer)
-                                }
-                            }
+                            val verified = if (checked && linkedLeft != null) activity.matchPairs.any {
+                                it.left == linkedLeft && ObjectiveAnswerRules.matchesText(word, it.right)
+                            } else null
+                            com.example.ui.components.CloneTaskTile(word, linkedLeft != null,
+                                onClick = {
+                                    selectedLeftPair?.let { left ->
+                                        com.example.ui.components.KianiUiAudio.play(context, "select")
+                                        val next = ObjectiveAnswerRules.link(matchedPairs.toMap(), left, word)
+                                        matchedPairs.clear(); matchedPairs.putAll(next); selectedLeftPair = null
+                                    }
+                                }, modifier = Modifier.fillMaxWidth().testTag("match_right_$index"),
+                                enabled = !checked && selectedLeftPair != null, verified = verified,
+                                suffix = if (linkNumber > 0) "${if (verified == true) "✓" else if (verified == false) "×" else "↔"} $linkNumber" else null)
                         }
                     }
                 }
@@ -664,18 +585,9 @@ private fun LessonActivityView(
             }
 
             ActivityKind.OPEN_ENDED -> {
-                OutlinedTextField(
-                    value = textAnswer,
-                    onValueChange = { if (state.latestOpenGrade == null) textAnswer = it },
-                    label = { Text("Explica con tus propias palabras") },
-                    placeholder = { Text("Escribe tu análisis o solución...") },
-                    minLines = 3,
-                    maxLines = 6,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("open_ended_input")
-                )
+                com.example.ui.components.CloneWrittenAnswer(textAnswer, { textAnswer = it },
+                    "Explica con tus propias palabras", state.latestOpenGrade != null || state.evaluatingOpenAnswer,
+                    Modifier.testTag("open_ended_input"), multiline = true)
                 if (state.evaluatingOpenAnswer) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -827,7 +739,7 @@ private fun LessonActivityView(
         }
 
         if (!checked && openGrade == null) {
-            com.example.ui.components.QuizAppAction(
+            com.example.ui.components.CloneAssessmentAction(
                 onClick = {
                     if (activity.kind == ActivityKind.OPEN_ENDED) {
                         onEvaluateOpenAnswer(textAnswer.trim())
@@ -865,7 +777,7 @@ private fun LessonActivityView(
                 )
             }
         } else {
-            com.example.ui.components.QuizAppAction(
+            com.example.ui.components.CloneAssessmentAction(
                 onClick = {
                     val passedAct = openGrade?.understood ?: isCorrect
                     val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }
