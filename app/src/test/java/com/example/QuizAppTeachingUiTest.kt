@@ -21,6 +21,29 @@ import org.robolectric.annotation.Config
 class QuizAppTeachingUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun cloneWordBankMovesWordsAndLocksAfterChecking() {
+        val answer = androidx.compose.runtime.mutableStateListOf<String>()
+        val locked = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            MentiTheme {
+                Column {
+                    com.example.ui.components.CloneWordBank(listOf("Primero", "Después"), answer.toList(), locked.value,
+                        onAdd = { answer.add(it) }, onRemove = { answer.remove(it) })
+                    com.example.ui.components.CloneAssessmentAction(onClick = { locked.value = true },
+                        enabled = answer.size == 2) { Text("Comprobar") }
+                }
+            }
+        }
+        compose.onNodeWithText("Comprobar").assertIsNotEnabled()
+        compose.onNodeWithText("Después").performClick()
+        compose.onNodeWithText("1. Después").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Primero").performClick()
+        compose.onNodeWithText("Después").performClick()
+        compose.onNodeWithText("Comprobar").performClick()
+        compose.onNodeWithText("1. Primero").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(listOf("Primero", "Después"), answer.toList()) }
+    }
+
     @Test fun realResourcesRenderAndActionsRespectEnabledState() {
         var checks = 0
         compose.setContent {
