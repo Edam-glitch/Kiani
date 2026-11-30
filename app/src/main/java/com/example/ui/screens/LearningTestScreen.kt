@@ -51,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -83,6 +85,7 @@ fun LearningTestScreen(
     val targetProgress = if (total != null) (currentStep.toFloat() / total).coerceIn(0f, 0.99f) else 0f
     val progress by animateFloatAsState(targetProgress, tween(280), label = "diagnostic progress")
     var selectedOptionId by remember(state.currentQuestion) { mutableStateOf<String?>(null) }
+    var actionPending by remember(state.currentQuestion) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -253,6 +256,11 @@ fun LearningTestScreen(
                         modifier = Modifier.weight(1f),
                         label = "diagnosticQuestionCard"
                     ) { question ->
+                        val isCurrentQuestion = question == state.currentQuestion
+                        val canInteract = isCurrentQuestion && !actionPending
+                        val selectedOption = question.options.firstOrNull {
+                            isCurrentQuestion && it.id == selectedOptionId
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -314,7 +322,7 @@ fun LearningTestScreen(
                                 }
                             }
 
-                            if (question == state.currentQuestion) {
+                            if (isCurrentQuestion) {
                                 val spokenQuestion = buildList {
                                     add(question.questionText)
                                     if (question.scenarioContext.isNotBlank() &&
@@ -326,20 +334,23 @@ fun LearningTestScreen(
                                 NarrationControl(text = spokenQuestion, label = "Escuchar a Mochi")
                             }
 
-                            // 4 Tactile Option Buttons
+                            // Stage the answer before submitting it to the diagnostic engine.
                             val optionLetters = listOf("A", "B", "C", "D")
                             question.options.forEachIndexed { idx, opt ->
                                 Surface(
                                     onClick = {
-                                        if (selectedOptionId == null && question == state.currentQuestion) {
+                                        if (canInteract && !actionPending) {
                                             selectedOptionId = opt.id
                                             triggerOptionalHaptic(context, hapticsEnabled, 24L)
-                                            onSelectOption(opt)
                                         }
                                     },
-                                    enabled = selectedOptionId == null && question == state.currentQuestion,
+                                    enabled = canInteract,
                                     shape = RoundedCornerShape(20.dp),
-                                    color = if (selectedOptionId == opt.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                    color = if (selectedOption == opt) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
                                     tonalElevation = 2.dp,
                                     border = BorderStroke(
                                         1.dp,
@@ -348,6 +359,7 @@ fun LearningTestScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("diagnostic_option_$idx")
+                                        .semantics { selected = selectedOption == opt }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -380,14 +392,31 @@ fun LearningTestScreen(
                                 }
                             }
 
+                            // Compose port of the full-width check_button from the MIT-licensed
+                            // WordTask at rick2781/Duolingo-Clone@ec910260.
+                            Button(
+                                onClick = {
+                                    if (canInteract && !actionPending) {
+                                        question.options.firstOrNull { it.id == selectedOptionId }?.let {
+                                            actionPending = true
+                                            onSelectOption(it)
+                                        }
+                                    }
+                                },
+                                enabled = canInteract && selectedOption != null,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth().testTag("diagnostic_confirm_answer")
+                            ) {
+                                Text("Confirmar respuesta")
+                            }
                             TextButton(
                                 onClick = {
-                                    if (selectedOptionId == null && question == state.currentQuestion && !state.loading) {
-                                        selectedOptionId = "replace_question"
+                                    if (canInteract && !actionPending) {
+                                        actionPending = true
                                         onRetry()
                                     }
                                 },
-                                enabled = selectedOptionId == null && question == state.currentQuestion && !state.loading,
+                                enabled = canInteract,
                                 modifier = Modifier.fillMaxWidth().testTag("diagnostic_replace_question")
                             ) {
                                 Text("No entendí, quiero otro reto")
