@@ -343,7 +343,7 @@ private fun LessonMicroIntroView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        com.example.ui.components.KianiActionButton(
+        com.example.ui.components.QuizAppAction(
             onClick = onStartPractice,
             modifier = Modifier
                 .fillMaxWidth()
@@ -828,7 +828,7 @@ private fun LessonActivityView(
         }
 
         if (!checked && openGrade == null) {
-            com.example.ui.components.KianiActionButton(
+            com.example.ui.components.QuizAppAction(
                 onClick = {
                     if (activity.kind == ActivityKind.OPEN_ENDED) {
                         onEvaluateOpenAnswer(textAnswer.trim())
@@ -866,7 +866,7 @@ private fun LessonActivityView(
                 )
             }
         } else {
-            com.example.ui.components.KianiActionButton(
+            com.example.ui.components.QuizAppAction(
                 onClick = {
                     val passedAct = openGrade?.understood ?: isCorrect
                     val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }
