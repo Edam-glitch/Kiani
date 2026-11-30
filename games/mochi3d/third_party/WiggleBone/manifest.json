@@ -1,0 +1,153 @@
+{
+  "repository": "detomon/wigglebone",
+  "revision": "d45042dd05680149b4c1174771f1f666f262057d",
+  "version": "3.0.1",
+  "license": "MIT",
+  "files": [
+    {
+      "path": "games/mochi3d/addons/wigglebone/LICENSE",
+      "sha": "2386d584da7ccb051a4a55ee4085a9bff14f20bb"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/functions.gd",
+      "sha": "013032ff4538cbec546fb827bf1129c26000d076"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/functions.gd.uid",
+      "sha": "db78b1e34b4db51814f730f5957c22dd571adbea"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/gizmo_functions.gd",
+      "sha": "2268a0443d3bff85deb12847f7588d0221987de4"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/gizmo_functions.gd.uid",
+      "sha": "4695e7c30b03c9500726cbca6d357bed51b33700"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_bone.svg",
+      "sha": "5257a32011659c136552b9ee743733066e8f4cb6"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_bone.svg.import",
+      "sha": "15f426f2a9ee52a583ae212aca3ebd9d5705f200"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_position_modifier_3d.svg",
+      "sha": "49b0183202cfd6ad97a947490a201363b7b28b1f"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_position_modifier_3d.svg.import",
+      "sha": "d33dbefa0db4703a8cdfc01efa302af6fefa940d"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_position_properties_3d.svg",
+      "sha": "66e2f8f5c543b34f7ff6ca5df61c375f131e41b1"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_position_properties_3d.svg.import",
+      "sha": "834c74ec966b97a91e6cd1f3f0b423a3c0735be9"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_rotation_modifier_3d.svg",
+      "sha": "fd1d42fa9a4261a63e08f72f9f54d66634858fd4"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_rotation_modifier_3d.svg.import",
+      "sha": "705d3ad0f9325b9a54b7c1a2153c0dec1b78c6d5"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_rotation_properties_3d.svg",
+      "sha": "88634e173f6e7972d8e2fb9b07b5bdf73edb9ca3"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/icons/wiggle_rotation_properties_3d.svg.import",
+      "sha": "a3ca92b4c8204f3aed2b5594dbc6dc21ac04c7e1"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/plugin.cfg",
+      "sha": "59fe3ae44fa115160c81d30735184b1e864ccb9d"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/plugin.gd",
+      "sha": "b5f93b2460442f9b1273661a6d3d15963fa8a9b9"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/plugin.gd.uid",
+      "sha": "470f4f96818aa72ec10ff815280d0283a572f2c1"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_bone.gd",
+      "sha": "6aeab851aaf834d85bd8804286b74d3b2518bbc8"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_bone.gd.uid",
+      "sha": "930d4dbdadaacf19f7fd23b5eb1a5b8721b07804"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_gizmo_plugin.gd",
+      "sha": "7ad0dc5a6f72ea6f88d4a408af66c45190a0d057"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_gizmo_plugin.gd.uid",
+      "sha": "1e92ec1dbb7bf5da358554dcd1b88d51fee3b332"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_gizmo_plugin.gd",
+      "sha": "3bbebb56341f6182a02a7ba8fb1c40f2bb2ca17a"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_gizmo_plugin.gd.uid",
+      "sha": "0738dae8f99e75a1b78e20115f0d7035d9b3e45e"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_modifier_3d.gd",
+      "sha": "f586a53153f201f37729a2c4514f4ee527593e72"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_modifier_3d.gd.uid",
+      "sha": "3bdf9d88c6df87ae0e1efb9223cfced3b707a033"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_properties_3d.gd",
+      "sha": "883036db699c20ada0de909f6acdf35240f818f7"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_position_properties_3d.gd.uid",
+      "sha": "4d8ca3839886833fbd57380c5f3bd8adebfdafea"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_properties.gd",
+      "sha": "fe2878fab426e4fedb93d5b631a4a8947d283779"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_properties.gd.uid",
+      "sha": "b318670567bb7f7a0b366fc0029296af37a2ef59"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_gizmo_plugin.gd",
+      "sha": "d596c3299cb6791387325aca0d52516fb66c113d"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_gizmo_plugin.gd.uid",
+      "sha": "2d2a2838844a7f5a75e113042d444528cc174936"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_modifier_3d.gd",
+      "sha": "4d858a9b77412ae3d4e4a4c8c11dd191437d4cd9"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_modifier_3d.gd.uid",
+      "sha": "ddb6f2fa2ad943396f73fa0c4bac834ecc2adaa2"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_properties_3d.gd",
+      "sha": "c49b8c03b3f13af9c9f188bb6b69cd57ee3f84c2"
+    },
+    {
+      "path": "games/mochi3d/addons/wigglebone/wiggle_rotation_properties_3d.gd.uid",
+      "sha": "d0173a8aa5edc4cd3f91eef7cb0913889c005316"
+    }
+  ],
+  "status": "complete upstream addon directory including license; not enabled or runtime tested"
+}
