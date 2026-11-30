@@ -25,6 +25,7 @@ import com.example.data.ai.LocalGuidedLesson
 import com.example.data.ai.LocalLessonFormatPolicy
 import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.LocalLessonEvidence
+import com.example.data.model.VirtualPet
 import com.example.ui.components.manga.MangaStudioReader
 import com.example.ui.components.manga.StudioLearningContext
 import com.example.ui.components.manga.StudioLibrary
@@ -36,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null, studioProfile: String? = null, studioEvidence: LocalLessonEvidence? = null) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier, onIndependentSuccess: ((String, Boolean) -> Unit)? = null, hintsRemaining: Int = 0, onUseHint: (() -> Boolean)? = null, onPracticeResult: ((String,Int,Int,Boolean,Boolean) -> Boolean)? = null, preferredApproach: String? = null, onCompleted: ((String) -> Unit)? = null, suggestedFormat: String? = null, secondaryApproach: String? = null, experimentalAge: Int? = null, studioProfile: String? = null, studioEvidence: LocalLessonEvidence? = null, pet: VirtualPet? = null) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     val interactionContext = LocalContext.current
     val supportsSimulation = id in OfflineSimulationRules.supported
@@ -79,7 +80,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             when {
                 stage < 0 -> {
                     item(key = "format_intro") {
-                    Text("Elige cómo practicar", style = MaterialTheme.typography.titleMedium)
+                    MochiTeacherScene(pet, "Empezaremos con la forma de aprender que te ha servido. Puedes cambiarla cuando quieras.", heading = "Aprendamos juntos", narrate = true)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Elige cómo aprender", style = MaterialTheme.typography.titleMedium)
                     Text("La sugerencia es flexible. Puedes probar otra forma sin cambiar tu diagnóstico.", style = MaterialTheme.typography.bodySmall)
                     }
                     items((listOf(
@@ -136,7 +139,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     item(key = "question_header_$stage") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${if (reviewing) "Repaso" else "Reto"} ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
-                    Text(q.prompt, style = MaterialTheme.typography.titleLarge)
+                    MochiTeacherScene(pet, q.prompt, heading = "Tu reto")
                     NarrationControl(text = q.prompt + ". " + q.choices.joinToString(". "), label = "Escuchar reto")
                     if (!checked) {
                         TextButton(onClick = { showHelp = !showHelp; if (showHelp) usedHelp = true }) { Text(if (showHelp) "Ocultar apoyo" else "Necesito una pista") }
@@ -178,10 +181,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
-                    if (checked) item(key = "feedback_$stage") {
-                        Text(if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", style = MaterialTheme.typography.titleMedium)
-                        Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
-                    }
+
                 }
                 else -> {
                     item(key = "practice_result") {
@@ -189,7 +189,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(52.dp))
+                                PetAvatarView(pet = pet, size = 118.dp, animateFloat = false, previewEmoteId = "v2_emote_22")
                                 Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
                                 Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
                             }
@@ -226,7 +226,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             }
         }
         if (resultError) Text("No se pudo guardar el resultado. Reintenta para conservar tu avance y tus recompensas.", color = MaterialTheme.colorScheme.error)
-        com.example.ui.components.KianiActionButton(
+        if (checked && stage in 0 until total) {
+            val q = lesson.questions[questionIndices[stage]]
+            MochiTeacherScene(pet, q.explanation, heading = if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", positive = selected == q.correctIndex)
+        }
+        QuizAppAction(
             onClick = {
                 KianiUiAudio.play(interactionContext, "confirm")
                 when {
@@ -235,8 +239,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     !checked && selected >= 0 -> {
                         checked = true
                         val originalIndex = questionIndices[stage]
-                        if (selected == lesson.questions[originalIndex].correctIndex) correct++
-                        else missedMask = missedMask or (1 shl originalIndex)
+                        if (selected == lesson.questions[originalIndex].correctIndex) {
+                            correct++
+                            KianiUiAudio.play(interactionContext, "celebrate")
+                        } else missedMask = missedMask or (1 shl originalIndex)
                     }
                     checked -> {
                         if (stage + 1 == total && onPracticeResult != null) {
