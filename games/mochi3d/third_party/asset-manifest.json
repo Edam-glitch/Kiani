@@ -1,0 +1,64 @@
+{
+  "status": "Original assets imported; no character approved, no runtime integration",
+  "base": "91781cf8d4bdfab964c37f8e8cbe8b3d57aa2ab6",
+  "furniture": [
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/LICENSE.txt",
+      "blob": "26c4d90e623d141b8e996f05bc59ff0c89a10b54",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/armchair.gltf",
+      "blob": "9fe83262851c83177bcae0487efad7027c3090b5",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/bed_single_A.gltf",
+      "blob": "0cd40e1746db215eb8105d5eb0f8d4b3a754c737",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/cabinet_small.gltf",
+      "blob": "c333788276efd75725be3516659af59f75a0cfa2",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/chair_A.gltf",
+      "blob": "52f21fd34bfb9ebb1e110a13a4d4ec1b99d42785",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/couch.gltf",
+      "blob": "f29461a605a715871b1d8e0e2db2df61cc996dd7",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/lamp_table.gltf",
+      "blob": "5d89730df12784451e8affd63e7bd9b57ad050bf",
+      "ref": "0f96c9a"
+    },
+    {
+      "source": "tools/arcade/vendor/kaykit_furniture/manifest.json",
+      "blob": "4d7a5a3534790be01d6eed1b4b2dafe1e7070946",
+      "ref": "0f96c9a"
+    }
+  ],
+  "models": [
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Panda.gltf",
+      "target": "games/mochi3d/assets/candidates/Panda.gltf",
+      "blob": "3037418703e3ee37246718e09f02b5c457d8e3b1"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Ghost.gltf",
+      "target": "games/mochi3d/assets/candidates/Ghost.gltf",
+      "blob": "7dda7447441427edbf608df358de8f99d4af2aab"
+    }
+  ],
+  "errors": [],
+  "license": "KayKit CC0; Quaternius Cute Animated Monsters CC0 https://quaternius.com/packs/cutemonsters.html, mirror conversion only for evaluation"
+}

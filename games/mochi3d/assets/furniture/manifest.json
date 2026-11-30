@@ -1,0 +1,51 @@
+{
+  "source": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+  "revision": "96d5930a8dbdb363409bbc2d3341718b00e17c9c",
+  "license": "CC0-1.0",
+  "licenseBlob": "26c4d90e623d141b8e996f05bc59ff0c89a10b54",
+  "transformation": "Original glTF with unchanged binary and PNG embedded as data URIs",
+  "assets": [
+    {
+      "name": "armchair",
+      "modelBlob": "9688c7722a9650fefebb922620f9d5880fdafeee",
+      "bufferBlob": "162d03fbf28131b27dd005715006135fe13c9683",
+      "bytes": 17312,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    },
+    {
+      "name": "bed_single_A",
+      "modelBlob": "4f7db3128a0d5da65133dc3707fc7c8738cb41cb",
+      "bufferBlob": "018d6112b64aecc903cb401f5ffafbe32eacb848",
+      "bytes": 22044,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    },
+    {
+      "name": "chair_A",
+      "modelBlob": "0abce79347d23989cb358b8e11386d72a871935c",
+      "bufferBlob": "4d20cf35d0ddf7d11bc93f2b7f38f21b8f014007",
+      "bytes": 16504,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    },
+    {
+      "name": "lamp_table",
+      "modelBlob": "704f7442932f3b2e2ea726214d2277c4716d07d0",
+      "bufferBlob": "34bf0d250b4451fd0983bffdb5a8146a50843564",
+      "bytes": 12816,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    },
+    {
+      "name": "couch",
+      "modelBlob": "2967f09b107236305896af7a4ebd4a078c3a31d1",
+      "bufferBlob": "52db93595621209ee33d13660b8749fcc7acb231",
+      "bytes": 21416,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    },
+    {
+      "name": "cabinet_small",
+      "modelBlob": "a7e13c37e23e71a71bbaeb4bac5be6bfbfa20551",
+      "bufferBlob": "fdbd0fa7552ce2e79ef42203bc4bd5af8c059454",
+      "bytes": 19468,
+      "textureBlob": "2ede163e2773ee5cbb1d0cf0d824b427093c2454"
+    }
+  ]
+}
