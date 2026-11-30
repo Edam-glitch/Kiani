@@ -142,6 +142,7 @@ internal fun GuestHomeScreen(
                     secondaryApproach = GuestDiagnostic.recommendation(currentProgress.diagnosticAnswers)?.secondaryApproaches?.firstOrNull(),
                     experimentalAge = currentProgress.student.age,
                     studioProfile = profileScope.profileId, studioEvidence = currentProgress.lessonEvidence[activeLesson],
+                    pet = currentProgress.mochi.toPet(currentProgress, profileScope),
                     onCompleted = { id -> currentChange { it.complete(id) } },
                     onIndependentSuccess = { id, reviewing -> currentChange { state ->
                         val rewarded = state.earnDaily(if (reviewing || id in state.completed) LocalDailyKoins.REVIEW else LocalDailyKoins.LESSON)
