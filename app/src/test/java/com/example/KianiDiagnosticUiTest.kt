@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.data.model.DiagnosticOption
 import com.example.data.model.DiagnosticQuestion
 import com.example.ui.screens.LearningTestScreen
@@ -43,11 +44,13 @@ class KianiDiagnosticUiTest {
         }
         composeRule.onNodeWithText("RETO 1").assertIsDisplayed()
         composeRule.onNodeWithText("0 retos").assertIsDisplayed()
-        composeRule.onNodeWithTag("diagnostic_option_0").performClick()
+        composeRule.onNodeWithTag("diagnostic_option_0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("diagnostic_confirm_answer").performScrollTo().performClick()
         composeRule.onNodeWithTag("diagnostic_option_1").assertIsNotEnabled()
         composeRule.runOnIdle { assertEquals(1, count); state.value = state.value.copy(currentQuestion = question(1)) }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("diagnostic_option_0").performClick()
+        composeRule.onNodeWithTag("diagnostic_option_0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("diagnostic_confirm_answer").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(2, count) }
     }
 

@@ -51,10 +51,12 @@ class ExperimentalTutorRoutingTest {
 
     @Test fun minorNeverInvokesExperimentalGeneration() = runTest {
         val local = Local()
-        val gateway = HybridLearningGateway(UnavailableLearningGateway, experimentalTutor = local)
-        val result = runCatching { gateway.tutorForStudent("",emptyList(),unknown,12L,null).toList() }
-        assertTrue(result.isFailure)
-        assertEquals(0,local.calls)
+        val remote = Remote()
+        val gateway = HybridLearningGateway(remote, experimentalTutor = local)
+        val result = gateway.tutorForStudent("", emptyList(), unknown, 12L, null).toList()
+        assertTrue(result.single().contains("No se enviará a internet."))
+        assertEquals(0, local.calls)
+        assertEquals(0, remote.calls)
     }
 
     @Test fun localFailureNeverRetriesOnRemote() = runTest {
