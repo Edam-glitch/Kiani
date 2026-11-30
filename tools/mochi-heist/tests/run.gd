@@ -100,6 +100,16 @@ func run() -> void:
 		world._advance(0.1)
 	require_true(world.rivals_delivered > 0, "autonomous couriers complete a delivery")
 	require_true(world.pods.size() <= 18, "bounded spawn count")
+	world.avatar.position = world.HOME
+	world.expedition.deliveries = 6
+	world.expedition.journal.assign(["Lucero", "Bruma", "Marea"])
+	world.expedition.upgrades[1] = 1
+	world.next_appearance = 12
+	world._season()
+	require_true(world.expedition.season == 2 and world.next_appearance == 0 and world.rivals_delivered == 0, "new expedition resets spawn and courier counters")
+	var initial_pods: int = world.pods.size()
+	world._advance(5.1)
+	require_true(world.pods.size() > initial_pods, "new capsules spawn during the second expedition")
 	world.sound.stop()
 	await create_timer(0.15).timeout
 	world.queue_free()

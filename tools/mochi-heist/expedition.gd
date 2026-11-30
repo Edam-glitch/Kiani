@@ -74,7 +74,7 @@ func upgrade(slot: int) -> bool:
 	return true
 
 func ready() -> bool:
-	return deliveries >= 5 + season and journal.size() >= 3 and upgrades[1] >= 1
+	return deliveries >= 5 + season and journal.size() >= 3 and upgrades[1] >= 1 and carrying.is_empty()
 
 func advance_season() -> bool:
 	if not ready():
@@ -85,6 +85,7 @@ func advance_season() -> bool:
 	stock.clear()
 	shells = 0
 	elapsed = 0.0
+	timer = 0.0
 	shelter_until = 0.0
 	upgrades = [0, 0, 0]
 	return true

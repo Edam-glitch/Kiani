@@ -517,6 +517,8 @@ func _upgrade(slot: int) -> void:
 
 func _season() -> void:
 	if avatar.position.distance_to(HOME) < 3.8 and expedition.advance_season():
+		next_appearance = 0
+		rivals_delivered = 0
 		for pod in pods:
 			pod.node.queue_free()
 		pods.clear()
