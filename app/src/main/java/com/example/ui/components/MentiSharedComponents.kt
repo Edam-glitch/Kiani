@@ -214,6 +214,7 @@ fun PetAvatarView(
     previewSpeed: Float = 1f,
     previewRigGuides: Boolean = false,
     sceneAction: String? = null,
+    previewAccessories: List<String>? = null,
     onSceneTap: (() -> Unit)? = null
 ) {
     val audioContext = LocalContext.current
@@ -224,6 +225,7 @@ fun PetAvatarView(
     val body = MochiPalette.body(pet?.equippedSkin)
     val equippedHair = LocalEquippedMochiHair.current?.takeIf { it.first == pet?.userId }?.second
     val visibleHair = previewHairId ?: equippedHair
+    val accessoryLayers = previewAccessories ?: listOfNotNull(pet?.equippedAccessory)
     val studioPreview = previewEmoteId != null
     val lightweight = rememberLightweightGraphics()
     val motionVisible = kianiAmbientMotionVisible()
@@ -444,7 +446,7 @@ fun PetAvatarView(
             fun plush(x: Float, y: Float, w: Float, h: Float) {
                 drawOval(Brush.linearGradient(listOf(light, body, shade), start = pt(x,y), end = pt(x+w,y+h)), topLeft = pt(x,y), size = Size(w*u,h*u))
             }
-            drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,true)
+            accessoryLayers.forEach { drawCatalogAccessory(it,u,lift,phase-.5f,true) }
             // Separate feet and arms: no longer teleport the hand upward as a rectangle.
             withTransform({ rotate(-emote.lean*.13f, pivot=pt(28f,75f)) }) {
                 plush(12f, 74f-lift-emote.leftStep, 24f, 13f)
@@ -571,8 +573,11 @@ fun PetAvatarView(
             }
             drawMochiHair(visibleHair, u, top, (phase-.5f)*.5f + wiggle.value*.6f + hop.value*.4f)
             drawCatalogGarment(pet?.equippedOutfit, u, lift, phase)
-            drawMochiWearables(u, lift, pet?.equippedOutfit, pet?.equippedAccessory, phase)
-            drawCatalogAccessory(pet?.equippedAccessory,u,lift,phase-.5f,false)
+            drawMochiWearables(u, lift, pet?.equippedOutfit, null, phase)
+            accessoryLayers.forEach { id ->
+                drawMochiWearables(u, lift, null, id, phase)
+                drawCatalogAccessory(id,u,lift,phase-.5f,false)
+            }
             if (previewRigGuides && previewEmoteId != null) {
                 // QA-only shoulder axes and foot contact guides, subject to the same
                 // torso shift, lean, spin and squash transforms as the character.

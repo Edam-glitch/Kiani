@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.ui.components.education.ScienceLabScreen
 import com.example.ui.components.AdaptiveBankReader
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
@@ -46,6 +48,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var offlineLessonId by remember { mutableStateOf<String?>(null) }
     var comicOpen by remember { mutableStateOf(false) }
+    var scienceOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
@@ -85,6 +88,10 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
             selectedFormat != null -> selectedFormat = null
             else -> onClose()
         }
+    }
+    if (BuildConfig.DEBUG && scienceOpen) {
+        ScienceLabScreen(onExit = { scienceOpen = false })
+        return
     }
     if (comicOpen) {
         MangaStudioShelf(profile = null, onExit = { comicOpen = false })
@@ -131,6 +138,11 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                     item {
                         Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (BuildConfig.DEBUG) item {
+                        Button(onClick = { scienceOpen = true }, modifier = Modifier.fillMaxWidth().testTag("open_science_lab")) {
+                            Text("Abrir laboratorio de ciencias")
+                        }
                     }
                     items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
