@@ -49,6 +49,10 @@ git init -q "$work/lfs"
 )
 printf '%s\n' KIANI_LFS_OK
 
+if [[ "${KIANI_WITH_BLENDER:-1}" == 0 ]]; then
+    cp "$repo/games/mochi3d/assets/food/apple.glb" "$project/apple.glb"
+    printf "%s\n" "KIANI_BLENDER_AUTHORING_SKIPPED"
+else
 "$KIANI_BLENDER" --background --factory-startup --python-exit-code 1 --python-expr '
 import bpy
 import sys
@@ -64,6 +68,7 @@ assert "FINISHED" in bpy.ops.import_scene.gltf(filepath=output)
 assert any(obj.type == "MESH" for obj in bpy.context.scene.objects)
 print("KIANI_BLENDER_GLB_OK")
 ' -- "$repo/games/mochi3d/assets/food/apple.glb" "$project/apple.glb"
+fi
 
 cat > "$project/project.godot" <<'GODOT'
 config_version=5
