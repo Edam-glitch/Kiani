@@ -129,8 +129,24 @@ class MentiViewModel(
     private val profileState = observeResilient("profile", "No pudimos cargar tu perfil.") {
         repository.observeProfile(currentUserId)
     }
+    private val inventoryState = observeResilient("inventory", "Sincronización temporal de inventario pendiente.") {
+        repository.observeInventory(currentUserId)
+    }
     private val petState = observeResilient("pet", "Sincronización temporal de mascota pendiente.") {
         repository.observePet(currentUserId)
+            .combine(inventoryState) { pet, inventory ->
+                val owned = inventory.value.orEmpty().filter { it.quantity > 0L }.associateBy { it.catalogId }
+                pet?.copy(
+                    equippedSkin = pet.equippedSkin.takeIf { owned[it]?.category == "skin" } ?: "skin_default",
+                    equippedOutfit = pet.equippedOutfit.takeIf { owned[it]?.category == "ropa" }.orEmpty(),
+                    equippedAccessory = pet.equippedAccessory.takeIf { owned[it]?.category == "accesorio" }.orEmpty(),
+                    equippedDecor = pet.equippedDecor.takeIf { owned[it]?.category == "decoracion" }.orEmpty(),
+                    houseExpanded = pet.houseExpanded && "ampliacion_vivienda" in owned,
+                    unlockedAnimations = pet.unlockedAnimations.filter {
+                        it == "saludo" || (it == "baile_estelar" && "ventaja_animacion_mascota" in owned)
+                    }
+                )
+            }
     }
     private val topicsState = observeResilient("topics", "Sincronización temporal de temas pendiente.") {
         repository.observeTopics(currentUserId)
@@ -140,9 +156,6 @@ class MentiViewModel(
     }
     private val transactionsState = observeResilient("transactions", "Sincronización temporal de EduCoins pendiente.") {
         repository.observeTransactions(currentUserId)
-    }
-    private val inventoryState = observeResilient("inventory", "Sincronización temporal de inventario pendiente.") {
-        repository.observeInventory(currentUserId)
     }
     private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
         repository.observeTutorMessages(currentUserId)

@@ -84,23 +84,15 @@ service cloud.firestore {
       return next.streakDays <= prev.streakDays + 1 &&
              next.xp >= prev.xp &&
              next.xp - prev.xp <= 500 &&
-             (
-               next.eduCoins - prev.eduCoins <= 400 ||
-               (next.streakDays >= 30 &&
-                !(30 in prev.get('claimedStreakMilestones', [])) &&
-                (30 in next.get('claimedStreakMilestones', [])) &&
-                next.eduCoins - prev.eduCoins <= 800) ||
-               (next.streakDays >= 100 &&
-                !(100 in prev.get('claimedStreakMilestones', [])) &&
-                (100 in next.get('claimedStreakMilestones', [])) &&
-                next.eduCoins - prev.eduCoins <= 2800)
-             );
+             next.get('extraHints', 0) <= prev.get('extraHints', 0) &&
+             next.get('xpMultiplierRemaining', 0) <= prev.get('xpMultiplierRemaining', 0) &&
+             next.get('streakProtectors', 0) <= prev.get('streakProtectors', 0);
     }
 
     function isAllowedProfileAction(diffKeys, next, prev) {
       return diffKeys.hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'dailyGoalLessons', 'passingGrade', 'updatedAt']) ||
              diffKeys.hasOnly(['testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) ||
-             (diffKeys.hasOnly(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) &&
+             (diffKeys.hasOnly(['xp', 'level', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'evolutionNotice', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'updatedAt']) &&
               isValidGamificationDelta(next, prev));
     }
 
@@ -199,6 +191,124 @@ service cloud.firestore {
              (!('topicContext' in data) || (data.topicContext is string && data.topicContext.size() <= 120));
     }
 
+    // Canonical classic catalog. The emulator test checks parity with ShopCatalog.kt.
+    function koinOffer(id) {
+      return {
+        'fruta_lulo': [5, 'comida', true],
+        'comida_completa': [15, 'comida', true],
+        'juguete_basico': [40, 'juguete', false],
+        'material_escolar': [50, 'escolar', false],
+        'accesorio_deportivo': [80, 'deporte', false],
+        'decoracion_habitacion': [100, 'decoracion', false],
+        'ropa_basica': [120, 'ropa', false],
+        'accesorio_brote_mochi': [90, 'accesorio', false],
+        'accesorio_gafas_estudio': [110, 'accesorio', false],
+        'regalo_cajita_sorpresa': [30, 'regalo', true],
+        'skin_especial': [350, 'skin', false],
+        'skin_epica': [800, 'skin', false],
+        'ampliacion_vivienda': [1500, 'vivienda', false],
+        'skin_legendaria': [2000, 'skin', false],
+        'ventaja_pistas': [15, 'ventaja', true],
+        'ventaja_xp_2x': [75, 'ventaja', true],
+        'ventaja_protector_racha': [100, 'ventaja', true],
+        'ventaja_mision_especial': [100, 'ventaja', false],
+        'ventaja_tema_interfaz': [250, 'ventaja', false],
+        'ventaja_animacion_mascota': [300, 'ventaja', false]
+      }.get(id, [0, '', false]);
+    }
+
+    function koinUser(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function koinReceipt(uid, id) {
+      return /databases/$(database)/documents/users/$(uid)/transactions/$(id);
+    }
+
+    function koinStock(uid, item) {
+      return /databases/$(database)/documents/users/$(uid)/inventory/$(item);
+    }
+
+    function verifiedStock(uid, item, category) {
+      let stock = getAfter(koinStock(uid, item)).data;
+      return stock.get('koinVerified', false) == true && stock.userId == uid &&
+             stock.catalogId == item && stock.category == category && stock.quantity > 0;
+    }
+
+    function validKoinDebit(uid, id, receipt) {
+      let before = get(koinUser(uid)).data;
+      let after = getAfter(koinUser(uid)).data;
+      let offer = koinOffer(receipt.catalogId);
+      let path = koinStock(uid, receipt.catalogId);
+      let stock = getAfter(path).data;
+      let prior = exists(path) ? get(path).data.quantity : 0;
+      return before.get('koinPolicy', 0) == 1 && after.lastKoinReceipt == id &&
+             before.get('lastKoinReceipt', '') != id &&
+             receipt.amount == offer[0] && offer[0] > 0 &&
+             before.eduCoins >= offer[0] && after.eduCoins == before.eduCoins - offer[0] &&
+             receipt.balanceAfter == after.eduCoins &&
+             (offer[2]
+                ? id.matches('^koin_buy_' + receipt.catalogId + '_[a-f0-9]{32}$')
+                : id == 'koin_buy_' + receipt.catalogId && prior == 0) &&
+             (!exists(path) || get(path).data.get('koinVerified', false) == true) &&
+             stock.koinVerified == true && stock.userId == uid &&
+             stock.catalogId == receipt.catalogId && stock.category == offer[1] &&
+             stock.quantity == prior + 1;
+    }
+
+    function freshKoinPurchase(uid, after) {
+      let id = after.get('lastKoinReceipt', '');
+      let path = koinReceipt(uid, id);
+      return isValidId(id) && !exists(path) && existsAfter(path);
+    }
+
+    function paidStock(uid, itemId) {
+      let profile = getAfter(koinUser(uid)).data;
+      return freshKoinPurchase(uid, profile) &&
+             getAfter(koinReceipt(uid, profile.lastKoinReceipt)).data.catalogId == itemId;
+    }
+
+    function paymentPerk(before, after, item, field, perk, cap) {
+      let old = before.get(field, 0);
+      let next = after.get(field, 0);
+      return item == perk ? next == (old + 3 > cap ? cap : old + 3) : next == old;
+    }
+
+    function isKoinPurchaseProfile(uid, before, after, keys) {
+      // A receipt may accompany only its own debit and the catalog-defined perk.
+      return keys.hasOnly(['eduCoins', 'lastKoinReceipt', 'extraHints',
+                           'xpMultiplierRemaining', 'streakProtectors', 'updatedAt']) &&
+             keys.hasAll(['eduCoins', 'lastKoinReceipt']) &&
+             freshKoinPurchase(uid, after) &&
+             paymentPerks(before, after, getAfter(koinReceipt(uid, after.lastKoinReceipt)).data.catalogId);
+    }
+
+    function paymentPerks(before, after, item) {
+      return paymentPerk(before, after, item, 'extraHints', 'ventaja_pistas', 500) &&
+             paymentPerk(before, after, item, 'xpMultiplierRemaining', 'ventaja_xp_2x', 100) &&
+             (item == 'ventaja_protector_racha'
+                ? after.get('streakProtectors', 0) == (before.get('streakProtectors', 0) >= 100
+                    ? 100 : before.get('streakProtectors', 0) + 1)
+                : after.get('streakProtectors', 0) == before.get('streakProtectors', 0));
+    }
+
+    function appearanceAuthorized(uid, before, after) {
+      return appearanceSlot(uid, before, after, 'equippedSkin', 'skin', 'skin_default') &&
+             appearanceSlot(uid, before, after, 'equippedOutfit', 'ropa', '') &&
+             appearanceSlot(uid, before, after, 'equippedAccessory', 'accesorio', '') &&
+             appearanceSlot(uid, before, after, 'equippedDecor', 'decoracion', '') &&
+             (after.get('houseExpanded', false) == before.get('houseExpanded', false) ||
+                 verifiedStock(uid, 'ampliacion_vivienda', 'vivienda')) &&
+             (after.get('unlockedAnimations', ['saludo']) == before.get('unlockedAnimations', ['saludo']) ||
+                 (after.get('unlockedAnimations', []).toSet() == before.get('unlockedAnimations', ['saludo']).toSet().union(['baile_estelar'].toSet()) &&
+                    verifiedStock(uid, 'ventaja_animacion_mascota', 'ventaja')));
+    }
+
+    function appearanceSlot(uid, before, after, field, category, defaultId) {
+      let id = after.get(field, defaultId);
+      return id == before.get(field, defaultId) || id == defaultId || verifiedStock(uid, id, category);
+    }
+
     // --- USER PROFILE & NESTED SUBCOLLECTIONS ---
 
     match /users/{userId} {
@@ -208,8 +318,12 @@ service cloud.firestore {
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
                        incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'xp', 'level', 'eduCoins', 'streakDays', 'passingGrade', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt', 'koinPolicy']) &&
                        incoming().eduCoins == 0 &&
+                       incoming().get('koinPolicy', 0) == 1 &&
+                       incoming().get('extraHints', 0) <= 2 &&
+                       incoming().get('xpMultiplierRemaining', 0) == 0 &&
+                       incoming().get('streakProtectors', 0) == 0 &&
                        incoming().xp == 0 &&
                        incoming().level == 1 &&
                        incoming().streakDays == 0 &&
@@ -222,14 +336,14 @@ service cloud.firestore {
                        request.resource.data.userId == resource.data.userId &&
                        request.resource.data.createdAt == resource.data.createdAt &&
                        isValidTimestamp(request.resource.data.updatedAt) &&
-                       isAllowedProfileAction(
-                         request.resource.data.diff(resource.data).affectedKeys(),
-                         request.resource.data,
-                         resource.data
-                       ) &&
+                       isAllowedProfileAction(incoming().diff(existing()).affectedKeys(), incoming(), existing()) &&
                        isValidStudentProfile(request.resource.data, userId);
 
-      allow delete: if isOwner(userId) && isValidId(userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isKoinPurchaseProfile(userId, existing(), incoming(), incoming().diff(existing()).affectedKeys());
+
+      allow delete: if false;
 
       // Virtual Pet subcollection
       match /pets/{petId} {
@@ -242,7 +356,8 @@ service cloud.firestore {
                          incoming().keys().hasOnly(['userId', 'name', 'hatched', 'stage', 'emotionalState', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'giftCount', 'lastVisitEpochMs', 'equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'lastDialogue', 'memories', 'createdAt', 'updatedAt']) &&
                          isValidTimestamp(incoming().createdAt) &&
                          isValidTimestamp(incoming().updatedAt) &&
-                         isValidVirtualPet(incoming(), userId);
+                         isValidVirtualPet(incoming(), userId) &&
+                         appearanceAuthorized(userId, {}, incoming());
 
         allow update: if isOwner(userId) &&
                          isValidId(petId) &&
@@ -255,7 +370,7 @@ service cloud.firestore {
                            // Action 2: Care, train, gift, evolve, gentle absence recovery & dialogue
                            incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'emotionalState', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'giftCount', 'lastVisitEpochMs', 'lastDialogue', 'memories', 'updatedAt']) ||
                            // Action 3: Customize appearance, accessories, house & animations
-                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'emotionalState', 'happiness', 'affection', 'updatedAt'])
+                           incoming().diff(existing()).affectedKeys().hasOnly(['equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'emotionalState', 'happiness', 'affection', 'updatedAt']) && appearanceAuthorized(userId, existing(), incoming())
                          );
 
         allow delete: if isOwner(userId) && isValidId(petId);
@@ -311,12 +426,13 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(txId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
-                         isValidId(txId) &&
-                         incoming().keys().hasAll(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
-                         incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt']) &&
-                         isValidTimestamp(incoming().createdAt) &&
-                         isValidCoinTransaction(incoming(), userId, txId);
+        // Credits are issued by a trusted operator/service via Admin SDK.
+        allow create: if isOwner(userId) && isValidId(txId) &&
+                         incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt', 'catalogId', 'koinVerified']) &&
+                         incoming().txType == 'spend' && incoming().koinVerified == true && incoming().catalogId is string &&
+                         incoming().createdAt == request.time &&
+                         isValidCoinTransaction(incoming(), userId, txId) &&
+                         validKoinDebit(userId, txId, incoming());
 
         // Ledger records are immutable to prevent duplicate or tampered coin entries
         allow update: if false;
@@ -328,26 +444,24 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(itemId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
-                         isValidId(itemId) &&
-                         incoming().keys().hasAll(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt']) &&
-                         isValidTimestamp(incoming().createdAt) &&
-                         isValidTimestamp(incoming().updatedAt) &&
-                         isValidInventoryItem(incoming(), userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().keys().hasOnly(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt', 'koinVerified']) &&
+                         incoming().catalogId == itemId && incoming().quantity == 1 &&
+                         incoming().equipped == false && incoming().koinVerified == true &&
+                         incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+                         isValidInventoryItem(incoming(), userId) && paidStock(userId, itemId);
 
-        allow update: if isOwner(userId) &&
-                         isValidId(itemId) &&
+        allow update: if isOwner(userId) && isValidId(itemId) &&
                          isValidInventoryItem(incoming(), userId) &&
-                         incoming().userId == existing().userId &&
-                         incoming().catalogId == existing().catalogId &&
-                         incoming().createdAt == existing().createdAt &&
-                         isValidTimestamp(incoming().updatedAt) && (
-                           // Action: Consume/restock or toggle equipped state
-                           incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'equipped', 'updatedAt'])
-                         );
+                         existing().get('koinVerified', false) == true &&
+                         incoming().catalogId == itemId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'equipped', 'updatedAt']) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (incoming().quantity == existing().quantity ||
+                          (koinOffer(itemId)[2] && incoming().quantity == existing().quantity - 1) ||
+                          (incoming().quantity == existing().quantity + 1 && paidStock(userId, itemId)));
 
-        allow delete: if isOwner(userId) && isValidId(itemId);
+        allow delete: if false;
       }
 
       // AI Tutor Chat History subcollection

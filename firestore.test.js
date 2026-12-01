@@ -5,6 +5,11 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const firebase = require("firebase/compat/app").default;
+require("firebase/compat/firestore");
+const serverTimestamp = firebase.firestore.FieldValue.serverTimestamp;
+const { creditReviewedStudy, rewardKey, reconcileReviewedWallet } = require("./tools/koins/credit-reviewed-study.cjs");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -15,6 +20,18 @@ const [emulatorHost, emulatorPortStr] = (
   process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
 ).split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
+
+test("canonical Firestore prices and quantities match the Android catalog", () => {
+  const kotlin = fs.readFileSync(
+    "app/src/main/java/com/example/data/model/ShopCatalog.kt", "utf8"
+  );
+  const offers = [...kotlin.matchAll(/catalogId = "([^"]+)"[\s\S]*?price = (\d+)L,[\s\S]*?category = ShopCategory\.(\w+),[\s\S]*?consumable = (true|false),/g)]
+    .map(([, id, price, category, stackable]) => [id, Number(price), category.toLowerCase(), stackable === "true"]);
+  const rules = [...fs.readFileSync("firestore.rules", "utf8").matchAll(/'([^']+)': \[(\d+), '([^']+)', (true|false)\]/g)]
+    .map(([, id, price, category, stackable]) => [id, Number(price), category, stackable === "true"]);
+  assert.ok(offers.length > 0);
+  assert.deepEqual(rules.sort(), offers.sort());
+});
 
 function pastDate(offsetMs = 5000) {
   return new Date(Date.now() - offsetMs);
@@ -40,6 +57,7 @@ function validProfilePayload(uid, ts = pastDate()) {
     xp: 0,
     level: 1,
     eduCoins: 0,
+    koinPolicy: 1,
     streakDays: 0,
     longestStreak: 0,
     streakProtectors: 0,
@@ -140,7 +158,6 @@ test("Owner can create, read, and partially update StudentProfile; ghost fields 
     aliceDb.collection("users").doc(ALICE_UID).update({
       xp: 120,
       level: 2,
-      eduCoins: 65,
       streakDays: 1,
       updatedAt: pastDate(1000),
     })
@@ -304,7 +321,7 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
 
   // CoinTransaction append-only (update & delete forbidden)
   const txRef = aliceDb.collection("users").doc(ALICE_UID).collection("transactions").doc("tx_lesson_1");
-  await assertSucceeds(
+  await assertFails(
     txRef.set({
       userId: ALICE_UID,
       txType: "earn",
@@ -318,21 +335,15 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
   await assertFails(txRef.update({ amount: 9999 }));
   await assertFails(txRef.delete());
 
-  // InventoryItem create & update
   const invRef = aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("fruta_lulo");
-  await assertSucceeds(
-    invRef.set({
-      userId: ALICE_UID,
-      catalogId: "fruta_lulo",
-      name: "Lulo fresco",
-      category: "comida",
-      quantity: 2,
-      equipped: false,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(invRef.path).set({
+      userId: ALICE_UID, catalogId: "fruta_lulo", name: "Lulo fresco", category: "comida",
+      quantity: 2, equipped: false, createdAt: ts, updatedAt: ts, koinVerified: true,
+    });
+  });
   await assertSucceeds(invRef.update({ quantity: 1, updatedAt: pastDate(1000) }));
+  await assertFails(invRef.update({ quantity: 2, updatedAt: pastDate(1000) }));
 
   // TutorMessage create succeeds; update forbidden
   const msgRef = aliceDb.collection("users").doc(ALICE_UID).collection("tutor_messages").doc("msg_1");
@@ -379,7 +390,7 @@ test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rul
       emotionalState: "radiante",
       giftCount: 2,
       lastVisitEpochMs: Date.now() - 1000,
-      equippedAccessory: "accesorio_brote_mochi",
+      equippedAccessory: "",
     })
   );
   // Action 1: Rename pet from Yuls to Kiani
@@ -421,32 +432,6 @@ test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rul
     })
   );
 
-  // New inventory categories: regalo & accesorio
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("regalo_cajita_sorpresa").set({
-      userId: ALICE_UID,
-      catalogId: "regalo_cajita_sorpresa",
-      name: "Cajita Sorpresa",
-      category: "regalo",
-      quantity: 1,
-      equipped: false,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("accesorio_brote_mochi").set({
-      userId: ALICE_UID,
-      catalogId: "accesorio_brote_mochi",
-      name: "Brote de Matcha",
-      category: "accesorio",
-      quantity: 1,
-      equipped: true,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-
   // Invalid inventory category rejected
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("inventory").doc("bad_cat").set({
@@ -484,24 +469,8 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
   // 2. Valid zero-start profile creation succeeds
   await assertSucceeds(userRef.set(validProfilePayload(ALICE_UID, ts)));
 
-  // 3. Legitimate single-session earn (+150 coins, +120 XP, streakDays 0 -> 1) succeeds
-  await assertSucceeds(
-    userRef.update({
-      eduCoins: 150,
-      xp: 120,
-      level: 1,
-      streakDays: 1,
-      updatedAt: pastDate(3000),
-    })
-  );
-
-  // 4. Legitimate spend (150 -> 110) succeeds
-  await assertSucceeds(
-    userRef.update({
-      eduCoins: 110,
-      updatedAt: pastDate(2500),
-    })
-  );
+  await assertSucceeds(userRef.update({ xp: 120, level: 1, streakDays: 1, updatedAt: pastDate() }));
+  await assertFails(userRef.update({ eduCoins: 150, updatedAt: pastDate() }));
 
   // 5. Reject inflated EduCoins jump (+890 > 400 normal cap)
   await assertFails(
@@ -563,31 +532,6 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
     })
   );
 
-  // 10. Deterministic transaction succeeds once and cannot be overwritten/replayed
-  const dupTxRef = userRef.collection("transactions").doc("tx_lesson_algebra_0");
-  await assertSucceeds(
-    dupTxRef.set({
-      userId: ALICE_UID,
-      txType: "earn",
-      amount: 15,
-      reason: "Lección completada",
-      referenceKey: "tx_lesson_algebra_0",
-      balanceAfter: 125,
-      createdAt: pastDate(1200),
-    })
-  );
-  await assertFails(
-    dupTxRef.set({
-      userId: ALICE_UID,
-      txType: "earn",
-      amount: 15,
-      reason: "Lección completada",
-      referenceKey: "tx_lesson_algebra_0",
-      balanceAfter: 140,
-      createdAt: pastDate(1000),
-    })
-  );
-
   // 11. Legitimate 29 -> 30 day streak milestone (+640 coins) succeeds, and replaying 30-day bonus fails
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("users").doc(ALICE_UID).update({
@@ -599,7 +543,6 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
     userRef.update({
       streakDays: 30,
       claimedStreakMilestones: [7, 30],
-      eduCoins: 750,
       updatedAt: pastDate(800),
     })
   );
@@ -641,25 +584,25 @@ test("Mochi shop transaction commits balance, catalog ownership and ledger toget
   const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
   const user = owner.collection("users").doc(ALICE_UID);
   const item = user.collection("inventory").doc("ropa_basica");
-  const ledger = user.collection("transactions").doc("spend_unique_ropa_basica");
+  const ledger = user.collection("transactions").doc("koin_buy_ropa_basica");
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("users").doc(ALICE_UID)
       .set({ ...validProfilePayload(ALICE_UID), eduCoins: 119 });
   });
 
-  const buy = () => owner.runTransaction(async (tx) => {
+  const buy = (price = 120) => owner.runTransaction(async (tx) => {
     const [profile, ownership, entry] = await Promise.all([tx.get(user), tx.get(item), tx.get(ledger)]);
     const balance = profile.data().eduCoins;
     if (balance < 120 || ownership.exists || entry.exists) throw new Error("Purchase rejected");
-    tx.update(user, { eduCoins: balance - 120, updatedAt: pastDate() });
+    tx.update(user, { eduCoins: balance - price, lastKoinReceipt: ledger.id, updatedAt: serverTimestamp() });
     tx.set(item, {
       userId: ALICE_UID, catalogId: "ropa_basica", name: "Chaqueta universitaria Kiani",
-      category: "ropa", quantity: 1, equipped: false, createdAt: pastDate(), updatedAt: pastDate(),
+      category: "ropa", quantity: 1, equipped: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), koinVerified: true,
     });
     tx.set(ledger, {
-      userId: ALICE_UID, txType: "spend", amount: 120, reason: "Compra: Chaqueta universitaria Kiani",
-      referenceKey: ledger.id, balanceAfter: balance - 120, createdAt: pastDate(),
+      userId: ALICE_UID, txType: "spend", catalogId: item.id, amount: price, koinVerified: true, reason: "Compra: Chaqueta universitaria Kiani",
+      referenceKey: ledger.id, balanceAfter: balance - price, createdAt: serverTimestamp(),
     });
   });
 
@@ -669,11 +612,48 @@ test("Mochi shop transaction commits balance, catalog ownership and ledger toget
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("users").doc(ALICE_UID).update({ eduCoins: 250 });
   });
+  await assertFails(buy(1));
   const outcomes = await Promise.allSettled([buy(), buy()]);
-  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1,
+    outcomes.map((outcome) => outcome.reason?.message).join("\n"));
   assert.equal((await user.get({ source: "server" })).data().eduCoins, 130);
   assert.equal((await item.get({ source: "server" })).data().quantity, 1);
   assert.equal((await ledger.get({ source: "server" })).data().amount, 120);
+});
+
+test("one debit grants exactly one catalog unit and its defined benefit", async () => {
+  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = db.collection("users").doc(ALICE_UID);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(user.path).set({...validProfilePayload(ALICE_UID), eduCoins: 100});
+  });
+
+  const item = user.collection("inventory").doc("ventaja_pistas");
+  const other = user.collection("inventory").doc("fruta_lulo");
+  const stack = (doc, category) => ({
+    userId: ALICE_UID, catalogId: doc.id, name: doc.id, category, quantity: 1, equipped: false,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), koinVerified: true,
+  });
+  const receipt = (key) => user.collection("transactions").doc("koin_buy_ventaja_pistas_" + key.repeat(32));
+  const buy = (doc, balanceAfter, hints, extraStock = false, restock = false) => {
+    const batch = db.batch();
+    batch.update(user, {eduCoins: balanceAfter, lastKoinReceipt: doc.id, extraHints: hints, updatedAt: serverTimestamp()});
+    batch.set(doc, {userId: ALICE_UID, txType: "spend", amount: 15, reason: "Pistas", catalogId: item.id,
+      referenceKey: doc.id, balanceAfter, createdAt: serverTimestamp(), koinVerified: true});
+    if (restock) batch.update(item, {quantity: 2, updatedAt: serverTimestamp()});
+    else batch.set(item, stack(item, "ventaja"));
+    if (extraStock) batch.set(other, stack(other, "comida"));
+    return batch.commit();
+  };
+  await assertFails(buy(receipt("a"), 85, 500));
+  await assertFails(buy(receipt("a"), 85, 5, true));
+  assert.equal((await other.get()).exists, false);
+  await assertSucceeds(buy(receipt("a"), 85, 5));
+  await assertFails(buy(receipt("a"), 70, 8, false, true));
+  await assertSucceeds(buy(receipt("b"), 70, 8, false, true));
+  assert.equal((await user.get()).data().extraHints, 8);
+  assert.equal((await user.get()).data().eduCoins, 70);
+  assert.equal((await item.get()).data().quantity, 2);
 });
 
 test("Mochi care and wardrobe transactions survive contention, slot changes and rejected writes", async () => {
@@ -688,7 +668,7 @@ test("Mochi care and wardrobe transactions survive contention, slot changes and 
   const sprout = inventory.doc("accesorio_brote_mochi");
   const details = (id, category, equipped = false) => ({
     userId: ALICE_UID, category, catalogId: id, name: id, quantity: 1, equipped,
-    createdAt: pastDate(), updatedAt: pastDate(),
+    createdAt: pastDate(), updatedAt: pastDate(), koinVerified: true,
   });
 
   const equip = (next) => db.runTransaction(async (tx) => {
@@ -703,16 +683,19 @@ test("Mochi care and wardrobe transactions survive contention, slot changes and 
 
   await companion.set({ ...validPetPayload(ALICE_UID), food: 55 });
   await assert.rejects(equip(sprout), /Ownership required/);
-  await glasses.set(details(glasses.id, "accesorio"));
-  await sprout.set(details(sprout.id, "accesorio"));
+  await assertFails(companion.update({ equippedAccessory: sprout.id, updatedAt: pastDate() }));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const stock = ctx.firestore().collection("users").doc(ALICE_UID).collection("inventory");
+    for (const [doc, category] of [[glasses, "accesorio"], [sprout, "accesorio"], [food, "comida"], [toy, "juguete"]]) {
+      await stock.doc(doc.id).set(details(doc.id, category));
+    }
+  });
   await equip(glasses);
   await equip(sprout);
   assert.equal((await companion.get({ source: "server" })).data().equippedAccessory, sprout.id);
   assert.equal((await glasses.get({ source: "server" })).data().equipped, false);
   assert.equal((await sprout.get({ source: "server" })).data().equipped, true);
 
-  await food.set(details(food.id, "comida"));
-  await toy.set(details(toy.id, "juguete"));
   const feed = () => db.runTransaction(async (tx) => {
     const [pet, portion] = await Promise.all([tx.get(companion), tx.get(food)]);
     if (portion.data().quantity < 1) throw new Error("Out of food");
@@ -738,4 +721,74 @@ test("Mochi care and wardrobe transactions survive contention, slot changes and 
   await assertFails(failed.commit());
   assert.equal((await companion.get({ source: "server" })).data().food, 73);
   assert.equal((await food.get({ source: "server" })).data().quantity, 0);
+});
+
+test("clients cannot mint Koins or grant themselves stock", async () => {
+  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = owner.collection("users").doc(ALICE_UID);
+  await user.set(validProfilePayload(ALICE_UID));
+  await assertFails(user.update({ eduCoins: 15, updatedAt: pastDate() }));
+  await assertFails(user.collection("inventory").doc("ropa_basica").set({
+    userId: ALICE_UID, catalogId: "ropa_basica", name: "Chaqueta universitaria Kiani",
+    category: "ropa", quantity: 1, equipped: false, createdAt: pastDate(), updatedAt: pastDate(),
+  }));
+});
+
+test("reviewed study credits the canonical amount once under concurrent retries", async () => {
+  const assert = require("node:assert/strict");
+  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = owner.collection("users").doc(ALICE_UID);
+  await user.set(validProfilePayload(ALICE_UID));
+  const kind = "COMPLETE_LESSON";
+  const sourceKey = "verified_lesson_2";
+  const id = rewardKey(kind, sourceKey);
+  const evidence = user.collection("reviewedStudy").doc(id);
+  const review = {userId: ALICE_UID, kind, sourceKey, approved: true, reviewRef: "staff-review-2"};
+  await assertFails(evidence.set(review));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await assert.rejects(creditReviewedStudy(db, serverTimestamp, ALICE_UID, id), /revisión/);
+    await db.doc(evidence.path).set(review);
+    const grants = await Promise.all(Array.from({length: 5},
+      () => creditReviewedStudy(db, serverTimestamp, ALICE_UID, id)));
+    assert.equal(grants.filter((grant) => !grant.replayed).length, 1);
+    assert.ok(grants.every((grant) => grant.amount === 15 && grant.balanceAfter === 15));
+  });
+  assert.equal((await user.get()).data().eduCoins, 15);
+  const history = await user.collection("transactions").get();
+  assert.equal(history.size, 1);
+  await assertFails(history.docs[0].ref.update({amount: 50}));
+  await assertFails(user.update({eduCoins: 30, updatedAt: pastDate()}));
+});
+
+test("legacy balances and stock require one verified reconciliation", async () => {
+  const assert = require("node:assert/strict");
+  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = owner.collection("users").doc(ALICE_UID);
+  const item = user.collection("inventory").doc("fruta_lulo");
+  const approval = user.collection("koinReconciliation").doc("approval");
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const legacy = validProfilePayload(ALICE_UID);
+    delete legacy.koinPolicy;
+    await db.doc(user.path).set({...legacy, eduCoins: 200});
+    await db.doc(item.path).set({userId: ALICE_UID, catalogId: item.id, name: "Lulo",
+      category: "comida", quantity: 4, equipped: false, createdAt: pastDate(), updatedAt: pastDate()});
+    await assert.rejects(reconcileReviewedWallet(db, serverTimestamp, ALICE_UID), /conciliación/);
+  });
+  await assertFails(user.update({koinPolicy: 1, updatedAt: serverTimestamp()}));
+  await assertFails(user.delete());
+  await assertFails(item.update({quantity: 3, updatedAt: serverTimestamp()}));
+  const reviewed = {userId: ALICE_UID, approved: true, reviewRef: "wallet-review-1",
+    observedBalance: 200, balance: 115, stock: [{itemId: item.id, quantity: 2}]};
+  await assertFails(approval.set(reviewed));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(approval.path).set(reviewed);
+    assert.equal(await reconcileReviewedWallet(db, serverTimestamp, ALICE_UID), true);
+    assert.equal(await reconcileReviewedWallet(db, serverTimestamp, ALICE_UID), false);
+  });
+  assert.equal((await user.get()).data().eduCoins, 115);
+  assert.equal((await item.get()).data().quantity, 2);
+  assert.equal((await item.get()).data().koinVerified, true);
 });

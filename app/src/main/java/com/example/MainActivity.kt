@@ -109,7 +109,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 internal const val ROUTE_HOME = "home"
@@ -203,10 +202,8 @@ private fun AuthenticatedMentiApp(
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
                 MentiViewModel(
-                    repository = MentiFirestoreRepository(db),
+                    repository = MentiFirestoreRepository(app),
                     aiRepository = GeminiAiRepository(
                         gateway = BuildConfig.KIANI_AI_GATEWAY_URL.takeIf { it.isNotBlank() }
                             ?.let(::KianiHttpsLearningGateway)

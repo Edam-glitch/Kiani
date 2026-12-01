@@ -4,7 +4,6 @@ import android.content.Context
 import com.example.R
 import com.example.data.model.CoinTransaction
 import com.example.data.model.DailyMissionsCatalog
-import com.example.data.model.EduCoinRewards
 import com.example.data.model.EvaluationRecord
 import com.example.data.model.EvaluationType
 import com.example.data.model.InventoryItem
@@ -22,7 +21,6 @@ import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.resilience.EduCoinLedgerGuard
-import com.example.data.resilience.PendingCoinReward
 import com.example.data.security.PrivacySanitizer
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.SubjectCurriculumCatalog
@@ -41,6 +39,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
@@ -68,14 +68,16 @@ data class AssessmentOutcome(
     val petEvolvedTo: PetStage?
 )
 
-class MentiFirestoreRepository(
+class MentiFirestoreRepository private constructor(
     private val db: FirebaseFirestore,
+    private val purchaseAttempts: android.content.SharedPreferences,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        ),
+        purchaseAttempts = context.applicationContext.getSharedPreferences("kiani_koin_attempts", Context.MODE_PRIVATE)
     )
 
     private fun requireUserId(): String {
@@ -111,6 +113,7 @@ class MentiFirestoreRepository(
                 .map { snap ->
                     if (snap.exists()) {
                         snap.toObject(StudentProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                            ?.let { if (snap.getLong("koinPolicy") == 1L) it else it.copy(eduCoins = 0L) }
                     } else null
                 }
                 .catch { error ->
@@ -186,7 +189,8 @@ class MentiFirestoreRepository(
                 .limit(40)
                 .snapshots()
                 .map { snap ->
-                    snap.toObjects(CoinTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    snap.documents.filter { it.getBoolean("koinVerified") == true }
+                        .mapNotNull { it.toObject(CoinTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                 }
                 .catch { error ->
                     logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
@@ -203,7 +207,8 @@ class MentiFirestoreRepository(
                 .collection("inventory")
                 .snapshots()
                 .map { snap ->
-                    snap.toObjects(InventoryItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    snap.documents.filter { it.getBoolean("koinVerified") == true }
+                        .mapNotNull { it.toObject(InventoryItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                 }
                 .catch { error ->
                     logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
@@ -303,6 +308,7 @@ class MentiFirestoreRepository(
                         "xp" to 0L,
                         "level" to 1L,
                         "eduCoins" to 0L,
+                        "koinPolicy" to 1L,
                         "streakDays" to 0L,
                         "longestStreak" to 0L,
                         "streakProtectors" to 0L,
@@ -762,98 +768,24 @@ class MentiFirestoreRepository(
                     ).await()
             }
 
-            // 3. Anti-farming EduCoins, Streak, XP & Profile commit inside ONE atomic Firestore transaction
+            // Academic progress remains available without authority to credit the wallet.
             val today = todayDateString()
             val yesterday = yesterdayDateString()
-            val candidateRewards = mutableListOf<PendingCoinReward>()
-
-            fun enqueueReward(refKey: String, amount: Long, reason: String) {
-                if (amount <= 0L) return
-                candidateRewards.add(
-                    PendingCoinReward(
-                        txId = EduCoinLedgerGuard.deterministicTxId(refKey),
-                        amount = amount,
-                        reason = reason
-                    )
-                )
-            }
-
-            if (passed) {
-                when (evaluationType) {
-                    EvaluationType.QUIZ_LECCION -> {
-                        enqueueReward("lesson_${topicId}_${lessonIndex}", EduCoinRewards.COMPLETE_LESSON, "Lección completada")
-                        enqueueReward("quiz_${topicId}_${lessonIndex}_${today}", EduCoinRewards.PASS_QUIZ, "Quiz aprobado")
-                    }
-                    EvaluationType.EXAMEN_TEMA, EvaluationType.SEMANAL, EvaluationType.ACUMULATIVO -> {
-                        enqueueReward("exam_${topicId}_${evaluationType.key}_${today}", EduCoinRewards.PASS_QUIZ, "${evaluationType.label} aprobado")
-                    }
-                    EvaluationType.EXAMEN_SORPRESA -> {
-                        enqueueReward("surprise_${topicId}_${today}", EduCoinRewards.PASS_SURPRISE_EXAM, "Examen sorpresa aprobado")
-                    }
-                    EvaluationType.REPASO_ESPACIADO -> {
-                        enqueueReward("recall_${topicId}_${today}", EduCoinRewards.RECALL_OLD_TOPIC, "Recordaste un tema anterior")
-                    }
-                    EvaluationType.MINIJUEGO -> {
-                        enqueueReward("minigame_${topicId}_${today}", EduCoinRewards.COMPLETE_LESSON, "Minijuego educativo completado")
-                    }
-                    EvaluationType.MINITEST_ADAPTATIVO -> {
-                        enqueueReward("minitest_${topicId}_${today}", EduCoinRewards.RECALL_OLD_TOPIC, "Minitest adaptativo superado")
-                    }
-                }
-                if (awardedFirstLessonBonus) {
-                    enqueueReward("new_topic_first_${topicId}", EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS, "Primera lección de tema nuevo")
-                }
-                if (awardedTopicCompletionBonus) {
-                    enqueueReward("topic_complete_${topicId}", EduCoinRewards.COMPLETE_TOPIC, "Tema académico completado")
-                }
-                if (safeGrade >= 4.5) {
-                    enqueueReward(
-                        "outstanding_${topicId}_${evaluationType.key}_${today}",
-                        EduCoinRewards.OUTSTANDING_GRADE_BONUS,
-                        "Calificación sobresaliente (${String.format(Locale.US, "%.1f", safeGrade)})"
-                    )
-                }
-            }
-
-            // Conditional daily streak & mission deterministic candidates (evaluated against live profile inside tx)
-            val dailyStreakTxId = EduCoinLedgerGuard.deterministicTxId("streak_day_${today}")
-            val streak7TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_7")
-            val streak30TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_30")
-            val streak100TxId = EduCoinLedgerGuard.deterministicTxId("streak_milestone_100")
-            val missionLessonTxId = EduCoinLedgerGuard.deterministicTxId("mission_mision_leccion_${today}")
-            val missionReviewTxId = EduCoinLedgerGuard.deterministicTxId("mission_mision_tutor_o_repaso_${today}")
-
-            val allCandidateTxIds = (candidateRewards.map { it.txId } +
-                listOf(dailyStreakTxId, streak7TxId, streak30TxId, streak100TxId, missionLessonTxId, missionReviewTxId))
-                .distinct()
-
             val userRef = db.collection("users").document(uid)
-            val txRefs = allCandidateTxIds.associateWith { txId ->
-                userRef.collection("transactions").document(txId)
-            }
 
             data class AtomicCreditResult(
-                val coinsEarned: Long,
                 val xpEarned: Long,
-                val rewardDetails: List<String>,
                 val streakUpdatedTo: Long,
                 val badgesAfter: List<String>
             )
 
             val atomicResult = db.runTransaction { tx ->
-                // PHASE A: Read ALL documents first (Firestore transaction requirement)
                 val liveUserSnap = tx.get(userRef)
-                val existingTxIds = txRefs.entries
-                    .filter { (_, ref) -> tx.get(ref).exists() }
-                    .map { it.key }
-                    .toSet()
-
-                val liveCoins = liveUserSnap.getLong("eduCoins") ?: profile.eduCoins
                 val liveXp = liveUserSnap.getLong("xp") ?: profile.xp
                 val liveStreak = liveUserSnap.getLong("streakDays") ?: profile.streakDays
                 val liveLongest = liveUserSnap.getLong("longestStreak") ?: profile.longestStreak
                 val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
-                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
+                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: 0L
                 val liveLastActive = liveUserSnap.getString("lastActiveDate") ?: profile.lastActiveDate
                 val liveDailyLessons = liveUserSnap.getLong("dailyLessonsCompleted") ?: profile.dailyLessonsCompleted
                 @Suppress("UNCHECKED_CAST")
@@ -876,8 +808,6 @@ class MentiFirestoreRepository(
                 val updatedActiveDates = (liveActiveDates + today).distinct().takeLast(365)
                 val newDailyLessons = if (liveLastActive == today) liveDailyLessons + 1L else 1L
 
-                val sessionRewards = candidateRewards.toMutableList()
-
                 if (liveLastActive != today) {
                     newStreak = when {
                         liveLastActive == yesterday -> liveStreak + 1L
@@ -888,9 +818,6 @@ class MentiFirestoreRepository(
                         else -> 1L
                     }
                     newLongest = max(liveLongest, newStreak)
-                    sessionRewards.add(
-                        PendingCoinReward(dailyStreakTxId, EduCoinRewards.DAILY_STREAK_MAINTAINED, "Racha diaria activa ($newStreak días)")
-                    )
                 }
 
                 if ("primera_leccion" !in liveBadges && passed) liveBadges.add("primera_leccion")
@@ -905,46 +832,24 @@ class MentiFirestoreRepository(
                 if (newStreak >= 7L && 7L !in liveClaimedMilestones) {
                     liveClaimedMilestones.add(7L)
                     if ("racha_7" !in liveBadges) liveBadges.add("racha_7")
-                    sessionRewards.add(PendingCoinReward(streak7TxId, EduCoinRewards.STREAK_7_DAYS, "¡Meta de 7 días de racha!"))
                 }
                 if (newStreak >= 30L && 30L !in liveClaimedMilestones) {
                     liveClaimedMilestones.add(30L)
                     if ("racha_30" !in liveBadges) liveBadges.add("racha_30")
-                    sessionRewards.add(PendingCoinReward(streak30TxId, EduCoinRewards.STREAK_30_DAYS, "¡Meta de 30 días de racha!"))
                 }
                 if (newStreak >= 100L && 100L !in liveClaimedMilestones) {
                     liveClaimedMilestones.add(100L)
                     if ("racha_100" !in liveBadges) liveBadges.add("racha_100")
-                    sessionRewards.add(PendingCoinReward(streak100TxId, EduCoinRewards.STREAK_100_DAYS, "¡Leyenda de 100 días de racha!"))
                 }
 
                 if (evaluationType == EvaluationType.QUIZ_LECCION && passed && "mision_leccion" !in liveMissionIds) {
                     liveMissionIds.add("mision_leccion")
-                    sessionRewards.add(PendingCoinReward(missionLessonTxId, EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: 1 lección"))
                 }
                 if ((evaluationType == EvaluationType.REPASO_ESPACIADO || evaluationType == EvaluationType.EXAMEN_SORPRESA) &&
                     passed && "mision_tutor_o_repaso" !in liveMissionIds
                 ) {
                     liveMissionIds.add("mision_tutor_o_repaso")
-                    sessionRewards.add(PendingCoinReward(missionReviewTxId, EduCoinRewards.COMPLETE_DAILY_MISSION, "Misión diaria: Repaso"))
                 }
-
-                val claimed30Now = newStreak >= 30L && 30L in liveClaimedMilestones && streak30TxId !in existingTxIds &&
-                    sessionRewards.any { it.txId == streak30TxId }
-                val claimed100Now = newStreak >= 100L && 100L in liveClaimedMilestones && streak100TxId !in existingTxIds &&
-                    sessionRewards.any { it.txId == streak100TxId }
-                val maxSessionDelta = when {
-                    claimed100Now -> EduCoinLedgerGuard.MAX_MILESTONE_100_SESSION_EARN_DELTA
-                    claimed30Now -> EduCoinLedgerGuard.MAX_MILESTONE_30_SESSION_EARN_DELTA
-                    else -> EduCoinLedgerGuard.MAX_NORMAL_SESSION_EARN_DELTA
-                }
-                val acceptedRewards = EduCoinLedgerGuard.filterNewRewards(
-                    candidates = sessionRewards,
-                    existingTxIds = existingTxIds,
-                    maxSessionDelta = maxSessionDelta
-                )
-                val totalCoinsToAdd = acceptedRewards.sumOf { it.amount }
-                val rewardDetails = acceptedRewards.map { "+${it.amount} EduCoins · ${it.reason}" }
 
                 // XP & Level calculation (bounded <= 500 per update to match Firestore rules)
                 val baseXp = if (passed) (30L + (safeGrade * 10.0).toLong()) else 15L
@@ -953,31 +858,9 @@ class MentiFirestoreRepository(
                 val newXp = liveXp + xpEarned
                 val newLevel = (newXp / 200L) + 1L
                 val newMultiplierRemaining = if (hasMultiplier) max(0L, liveMultiplier - 1L) else 0L
-                val newCoinBalance = liveCoins + totalCoinsToAdd
-
-                // PHASE B: Commit all ledger entries and profile update atomically
-                var runningBalance = liveCoins
-                for (reward in acceptedRewards) {
-                    runningBalance += reward.amount
-                    val txDocRef = txRefs[reward.txId] ?: userRef.collection("transactions").document(reward.txId)
-                    tx.set(
-                        txDocRef,
-                        mapOf(
-                            "userId" to uid,
-                            "txType" to "earn",
-                            "amount" to reward.amount,
-                            "reason" to reward.reason.take(135),
-                            "referenceKey" to reward.txId,
-                            "balanceAfter" to runningBalance,
-                            "createdAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                }
-
                 val profileUpdate = mutableMapOf<String, Any>(
                     "xp" to newXp,
                     "level" to newLevel,
-                    "eduCoins" to newCoinBalance,
                     "streakDays" to newStreak,
                     "longestStreak" to newLongest,
                     "streakProtectors" to newProtectors,
@@ -1019,17 +902,13 @@ class MentiFirestoreRepository(
                 tx.update(userRef, profileUpdate)
 
                 AtomicCreditResult(
-                    coinsEarned = totalCoinsToAdd,
                     xpEarned = xpEarned,
-                    rewardDetails = rewardDetails,
                     streakUpdatedTo = newStreak,
                     badgesAfter = liveBadges.distinct()
                 )
             }.await()
 
-            val totalCoinsToAdd = atomicResult.coinsEarned
             val xpEarned = atomicResult.xpEarned
-            val rewardDetails = atomicResult.rewardDetails
             val newStreak = atomicResult.streakUpdatedTo
             val badges = atomicResult.badgesAfter
 
@@ -1088,9 +967,9 @@ class MentiFirestoreRepository(
                 AssessmentOutcome(
                     grade = safeGrade,
                     passed = passed,
-                    coinsEarned = totalCoinsToAdd,
+                    coinsEarned = 0L,
                     xpEarned = xpEarned,
-                    rewardDetails = rewardDetails,
+                    rewardDetails = emptyList(),
                     newMasteryStatus = newMastery,
                     nextReviewDays = nextReviewDays,
                     streakUpdatedTo = newStreak,
@@ -1137,7 +1016,11 @@ class MentiFirestoreRepository(
                     ?: throw IllegalStateException("No encontramos a tu mascota.")
                 require(livePet.hatched) { "Primero debe nacer tu mascota." }
                 val liveItem = invRef?.let { ref ->
-                    val owned = tx.get(ref).toObject(InventoryItem::class.java)
+                    val snapshot = tx.get(ref)
+                    require(snapshot.getBoolean("koinVerified") == true) {
+                        "El objeto necesita verificación."
+                    }
+                    val owned = snapshot.toObject(InventoryItem::class.java)
                         ?: throw IllegalStateException("El objeto ya no está disponible.")
                     val catalog = ShopCatalog.byId(owned.catalogId)
                         ?: throw IllegalStateException("El objeto no pertenece al catálogo.")
@@ -1186,7 +1069,7 @@ class MentiFirestoreRepository(
 
             // Secondary daily mission reward is isolated so a transient failure never fails pet care
             runCatching {
-                completeDailyMissionIfEligible(profile, "mision_mascota", "Misión diaria: Cuidaste a tu mascota")
+                completeDailyMissionIfEligible(uid, "mision_mascota")
             }.onFailure { err ->
                 if (err is CancellationException) throw err
             }
@@ -1236,12 +1119,20 @@ class MentiFirestoreRepository(
             val invDocId = sanitizeDocId(item.catalogId)
             val invRef = userRef.collection("inventory").document(invDocId)
             val petRef = userRef.collection("pets").document("companion")
+            val attemptKey = "${uid}_${item.catalogId}"
             val txId = if (item.consumable) {
-                sanitizeDocId("spend_${item.catalogId}_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}")
-            } else {
-                // Deterministic ID for non-consumables prevents duplicate purchase even under multi-device races
-                sanitizeDocId("spend_unique_${item.catalogId}")
-            }
+                withContext(Dispatchers.IO) {
+                    synchronized(purchaseAttempts) {
+                        purchaseAttempts.getString(attemptKey, null) ?: run {
+                            val id = "koin_buy_${item.catalogId}_${UUID.randomUUID().toString().replace("-", "")}"
+                            check(purchaseAttempts.edit().putString(attemptKey, id).commit()) {
+                                "No pudimos guardar el identificador de compra."
+                            }
+                            id
+                        }
+                    }
+                }
+            } else "koin_buy_${item.catalogId}"
             val txRef = userRef.collection("transactions").document(txId)
 
             db.runTransaction { tx ->
@@ -1253,9 +1144,16 @@ class MentiFirestoreRepository(
                 val livePetSnap = if (needsPetUpdate) tx.get(petRef) else null
 
                 if (liveTxSnap.exists()) {
-                    throw IllegalStateException("Esta compra ya fue procesada anteriormente.")
+                    require(liveTxSnap.getBoolean("koinVerified") == true &&
+                        liveTxSnap.getString("catalogId") == item.catalogId &&
+                        liveTxSnap.getString("txType") == "spend") { "Identificador de compra inválido." }
+                    return@runTransaction
                 }
 
+                require(liveUserSnap.getLong("koinPolicy") == 1L) { "Tu saldo requiere revisión antes de comprar." }
+                require(!liveInvSnap.exists() || liveInvSnap.getBoolean("koinVerified") == true) {
+                    "Este artículo requiere revisión en tu inventario."
+                }
                 val liveCoins = liveUserSnap.getLong("eduCoins") ?: 0L
                 val liveOwnedQty = if (liveInvSnap.exists()) (liveInvSnap.getLong("quantity") ?: 0L) else 0L
                 val serverError = EduCoinLedgerGuard.validatePurchase(liveCoins, item, liveOwnedQty)
@@ -1264,9 +1162,9 @@ class MentiFirestoreRepository(
                 }
 
                 val newBalance = liveCoins - item.price
-                val liveExtraHints = liveUserSnap.getLong("extraHints") ?: profile.extraHints
-                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: profile.xpMultiplierRemaining
-                val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: profile.streakProtectors
+                val liveExtraHints = liveUserSnap.getLong("extraHints") ?: 0L
+                val liveMultiplier = liveUserSnap.getLong("xpMultiplierRemaining") ?: 0L
+                val liveProtectors = liveUserSnap.getLong("streakProtectors") ?: 0L
 
                 // PHASE B: Atomic ledger write + EduCoins deduction + inventory upsert + pet perk
                 tx.set(
@@ -1274,6 +1172,8 @@ class MentiFirestoreRepository(
                     mapOf(
                         "userId" to uid,
                         "txType" to "spend",
+                        "catalogId" to item.catalogId,
+                        "koinVerified" to true,
                         "amount" to item.price,
                         "reason" to "Compra: ${item.name}".take(135),
                         "referenceKey" to txId,
@@ -1284,6 +1184,7 @@ class MentiFirestoreRepository(
 
                 val profileUpdates = mutableMapOf<String, Any>(
                     "eduCoins" to newBalance,
+                    "lastKoinReceipt" to txId,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 when (item.catalogId) {
@@ -1311,6 +1212,7 @@ class MentiFirestoreRepository(
                             "category" to item.category.key,
                             "quantity" to 1L,
                             "equipped" to false,
+                            "koinVerified" to true,
                             "createdAt" to FieldValue.serverTimestamp(),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
@@ -1346,6 +1248,15 @@ class MentiFirestoreRepository(
                 }
             }.await()
 
+            if (item.consumable) {
+                withContext(Dispatchers.IO) {
+                    synchronized(purchaseAttempts) {
+                        if (purchaseAttempts.getString(attemptKey, null) == txId) {
+                            purchaseAttempts.edit().remove(attemptKey).commit()
+                        }
+                    }
+                }
+            }
             Result.success("¡Compraste ${item.name} por ${item.price} EduCoins!")
         } catch (e: CancellationException) {
             throw e
@@ -1378,7 +1289,11 @@ class MentiFirestoreRepository(
                 require(livePet.exists() && livePet.getBoolean("hatched") == true) {
                     "Primero debe nacer tu mascota."
                 }
-                val owned = tx.get(invRef).toObject(InventoryItem::class.java)
+                val snapshot = tx.get(invRef)
+                require(snapshot.getBoolean("koinVerified") == true) {
+                    "El objeto necesita verificación."
+                }
+                val owned = snapshot.toObject(InventoryItem::class.java)
                     ?: throw IllegalStateException("No tienes este objeto.")
                 require(owned.userId == uid && owned.catalogId == catalog.catalogId &&
                     owned.category == catalog.category.key && owned.quantity > 0L) {
@@ -1404,7 +1319,7 @@ class MentiFirestoreRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 if (previousRef != null && previousRef != invRef &&
-                    previousOwned?.exists() == true &&
+                    previousOwned?.getBoolean("koinVerified") == true &&
                     previousOwned.getString("catalogId") == previous &&
                     previousOwned.getString("category") == catalog.category.key) {
                     tx.update(previousRef, mapOf(
@@ -1472,9 +1387,8 @@ class MentiFirestoreRepository(
             if (safeSender == "user" && profileForMission != null) {
                 runCatching {
                     completeDailyMissionIfEligible(
-                        profileForMission,
-                        "mision_tutor_o_repaso",
-                        "Misión diaria: Consulta al Tutor IA"
+                        uid,
+                        "mision_tutor_o_repaso"
                     )
                 }.onFailure { err ->
                     if (err is CancellationException) throw err
@@ -1489,55 +1403,22 @@ class MentiFirestoreRepository(
         }
     }
 
-    private suspend fun completeDailyMissionIfEligible(
-        profile: StudentProfile,
-        missionId: String,
-        reason: String
-    ) {
-        val uid = auth.currentUser?.uid ?: return
+    private suspend fun completeDailyMissionIfEligible(uid: String, missionId: String) {
         val today = todayDateString()
-        val txId = EduCoinLedgerGuard.deterministicTxId("mission_${missionId}_${today}")
         val userRef = db.collection("users").document(uid)
-        val txRef = userRef.collection("transactions").document(txId)
-
         db.runTransaction { tx ->
-            val userSnap = tx.get(userRef)
-            val txSnap = tx.get(txRef)
-            if (txSnap.exists() || !userSnap.exists()) return@runTransaction
-
-            val liveMissionDate = userSnap.getString("completedMissionsDate").orEmpty()
-            @Suppress("UNCHECKED_CAST")
-            val completedToday = if (liveMissionDate == today) {
-                (userSnap.get("completedMissionIds") as? List<String>).orEmpty()
+            val user = tx.get(userRef)
+            if (!user.exists()) return@runTransaction
+            val completed = if (user.getString("completedMissionsDate") == today) {
+                (user.get("completedMissionIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
             } else emptyList()
-            if (missionId in completedToday) return@runTransaction
-
-            val liveCoins = userSnap.getLong("eduCoins") ?: profile.eduCoins
-            val reward = EduCoinRewards.COMPLETE_DAILY_MISSION
-            val newBalance = liveCoins + reward
-
-            tx.set(
-                txRef,
-                mapOf(
-                    "userId" to uid,
-                    "txType" to "earn",
-                    "amount" to reward,
-                    "reason" to reason.take(135),
-                    "referenceKey" to txId,
-                    "balanceAfter" to newBalance,
-                    "createdAt" to FieldValue.serverTimestamp()
-                )
-            )
-
-            tx.update(
-                userRef,
-                mapOf(
-                    "eduCoins" to newBalance,
+            if (missionId !in completed) {
+                tx.update(userRef, mapOf(
                     "completedMissionsDate" to today,
-                    "completedMissionIds" to (completedToday + missionId).distinct().take(20),
+                    "completedMissionIds" to (completed + missionId).take(20),
                     "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
+                ))
+            }
         }.await()
     }
 }
