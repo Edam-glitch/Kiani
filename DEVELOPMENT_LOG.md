@@ -502,3 +502,8 @@ Repositorio: `Edam-glitch/Kiani`
 
 ### Ajustes de acceso y estabilidad
 - CI #389: 103/104 pruebas; Firestore #202 aprobado. XML de artefacto 15249614814 confirma fallo al localizar mochi_feed_accessible mediante contenedor seleccionado por .onLast(), viewport 198px. PetWorldScreen.kt mueve el control accesible antes de ilustración de 320dp y asigna pet_room_scroll a LazyColumn; KianiNavigationAndStateTest.kt usa contenedor exacto, índice 0 y visibilidad del botón. Conserva flujo de dos pasos y comprobación de una sola alimentación; arrastre requiere prueba real. Nuevo CI pendiente; causa definitiva no demostrada. Sin dependencia ni coste adicional.
+
+## Infraestructura reutilizable — 2026-12-01
+
+- Rama `integracion/mochi-3d-clasica`, base `e744141`. `tools/dev/setup.sh` instala o reutiliza Godot 4.7.2 con plantillas Android, Blender 4.3.2, Android SDK 36.1, NDK r27b persistente, Gradle 9.3.1, JDK 21, CMake, Git LFS y Effekseer 1.80.5.1. Genera `env.sh` fuera del checkout. `tools/dev/verify.sh` comprueba ejecución Java, compilación nativa Linux/Android, Git LFS, GLB por Blender, importación y ejecución en Godot, carga nativa de Effekseer y exportación del APK ARM64 de prueba.
+- Gradle produjo el APK debug de Kiani y aprobó 104/104 pruebas. Firestore aprobó 7/7 en un emulador local demo. `compile_applet` indisponible. Registro e instrucciones en [docs/entorno-desarrollo.md](docs/entorno-desarrollo.md). Se conservan Firebase y la configuración de firma. Pendiente prueba física de renderizado de Effekseer.
