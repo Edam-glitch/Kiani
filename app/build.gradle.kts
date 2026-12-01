@@ -14,7 +14,16 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
   "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
 }
 
+val mochi3dRoot = providers.gradleProperty("kianiMochi3dRoot").orNull?.let(::file)
+
 android {
+  if (mochi3dRoot != null) {
+    sourceSets.getByName("debug").apply {
+      kotlin.directories += "src/mochi3d/java"
+      manifest.srcFile("src/mochi3d/AndroidManifest.xml")
+      assets.directories += mochi3dRoot.resolve("assets").path
+    }
+  }
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
@@ -57,6 +66,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      if (mochi3dRoot != null) ndk.abiFilters += listOf("arm64-v8a", "x86_64")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -90,6 +100,13 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  if (mochi3dRoot != null) {
+    check(mochi3dRoot.resolve("godot.aar").isFile && mochi3dRoot.resolve("assets/mochi/mochi.pck").isFile) {
+      "Run tools/dev/build-mochi-android-pack.sh before building the Mochi host."
+    }
+    debugImplementation(files(mochi3dRoot.resolve("godot.aar")))
+    debugImplementation("androidx.fragment:fragment:1.5.7")
+  }
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)

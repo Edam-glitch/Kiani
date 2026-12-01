@@ -1224,20 +1224,11 @@ class MentiFirestoreRepository(
     suspend fun purchaseShopItem(
         profile: StudentProfile,
         pet: VirtualPet?,
-        item: ShopItem,
-        existingInventory: List<InventoryItem>
+        item: ShopItem
     ): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        if (ShopCatalog.byId(item.catalogId) != item) {
+        if (profile.userId != uid || !EduCoinLedgerGuard.isCanonicalOffer(item)) {
             return Result.failure(IllegalArgumentException("El artículo o su precio no coincide con el catálogo."))
-        }
-        val localValidationError = EduCoinLedgerGuard.validatePurchase(
-            liveEduCoins = profile.eduCoins,
-            item = item,
-            liveOwnedQuantity = existingInventory.firstOrNull { it.catalogId == item.catalogId }?.quantity ?: 0L
-        )
-        if (localValidationError != null) {
-            return Result.failure(IllegalStateException(localValidationError))
         }
 
         return try {
@@ -1267,7 +1258,6 @@ class MentiFirestoreRepository(
 
                 val liveCoins = liveUserSnap.getLong("eduCoins") ?: 0L
                 val liveOwnedQty = if (liveInvSnap.exists()) (liveInvSnap.getLong("quantity") ?: 0L) else 0L
-                require(liveOwnedQty < 999L) { "Tu inventario está lleno para este objeto." }
                 val serverError = EduCoinLedgerGuard.validatePurchase(liveCoins, item, liveOwnedQty)
                 if (serverError != null) {
                     throw IllegalStateException(serverError)
@@ -1307,7 +1297,7 @@ class MentiFirestoreRepository(
                     tx.update(
                         invRef,
                         mapOf(
-                            "quantity" to min(999L, liveOwnedQty + 1L),
+                            "quantity" to liveOwnedQty + 1L,
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )

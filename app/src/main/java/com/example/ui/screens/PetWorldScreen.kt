@@ -123,7 +123,9 @@ import com.example.ui.theme.MentiEmerald
 import com.example.ui.theme.MentiIndigo
 import com.example.ui.theme.MentiMint
 import com.example.ui.theme.MentiSky
+import com.example.data.resilience.EduCoinLedgerGuard
 import com.example.ui.viewmodel.DashboardData
+import com.example.ui.viewmodel.MochiCareFeedback
 
 private enum class PetRoom(val label: String, val icon: ImageVector) {
     CASA("Casa", Icons.Rounded.Home),
@@ -146,7 +148,10 @@ fun PetWorldScreen(
     onBuyItem: (ShopItem) -> Unit,
     onEquipItem: (InventoryItem) -> Unit,
     onLaunchMinigame: (LearningTopic) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMochi3d: (() -> Unit)? = null,
+    mochiCareFeedback: MochiCareFeedback? = null,
+    onMochiClipComplete: (Long) -> Unit = {}
 ) {
     BackHandler { onBack() }
     val profile = data.profile ?: return
@@ -244,6 +249,13 @@ fun PetWorldScreen(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (onOpenMochi3d != null && pet.hatched && currentRoom != PetRoom.TIENDA) {
+                item {
+                    OutlinedButton(onClick = onOpenMochi3d, modifier = Modifier.testTag("open_mochi_3d")) {
+                        Text("Abrir Mochi en 3D")
+                    }
+                }
+            }
             // Pet Interactive Stage Hero
             item {
                 PetStageHeroCard(
@@ -254,7 +266,9 @@ fun PetWorldScreen(
                     onActivity = { action -> onCareAction(action, null) },
                     requestedActivity = requestedActivity,
                     activityRequestId = activityRequestId,
-                    onActivityRequestConsumed = { requestedActivity = null }
+                    onActivityRequestConsumed = { requestedActivity = null },
+                    mochiCareFeedback = mochiCareFeedback,
+                    onMochiClipComplete = onMochiClipComplete
                 )
             }
 
@@ -330,16 +344,19 @@ private fun PetStageHeroCard(
     onActivity: (String) -> Unit,
     requestedActivity: String?,
     activityRequestId: Int,
-    onActivityRequestConsumed: () -> Unit
+    onActivityRequestConsumed: () -> Unit,
+    mochiCareFeedback: MochiCareFeedback?,
+    onMochiClipComplete: (Long) -> Unit
 ) {
     val audioContext = LocalContext.current
     var soundEnabled by remember { mutableStateOf(!MochiAudio.muted(audioContext)) }
     var soundVolume by remember { mutableStateOf(MochiAudio.volume(audioContext)) }
     var activeObject by remember(room) { mutableStateOf("") }
+    var pendingAction by remember(room) { mutableStateOf<String?>(null) }
+    var animationSequence by remember(room) { mutableStateOf<Long?>(null) }
     var fruitReady by rememberSaveable(room) { mutableStateOf(false) }
     var dragOffset by remember(room) { mutableStateOf(Offset.Zero) }
-    fun beginAction(action: String) {
-        if (activeObject.isNotEmpty()) return
+    fun playConfirmedAction(action: String) {
         activeObject = action
         fruitReady = false
         dragOffset = Offset.Zero
@@ -352,7 +369,30 @@ private fun PetStageHeroCard(
             "preview_play" -> "play"
             else -> "pet"
         })
-        if (action != "preview_play" && action != "touch") onActivity(action)
+    }
+    fun beginAction(action: String) {
+        if (activeObject.isNotEmpty() || pendingAction != null) return
+        if (action == "preview_play" || action == "touch") playConfirmedAction(action)
+        else {
+            pendingAction = action
+            onActivity(action)
+        }
+    }
+    LaunchedEffect(mochiCareFeedback) {
+        val feedback = mochiCareFeedback ?: return@LaunchedEffect
+        if (feedback.request == pendingAction) {
+            pendingAction = null
+            feedback.animationSequence?.let {
+                animationSequence = it
+                playConfirmedAction(feedback.request)
+            }
+        }
+    }
+    LaunchedEffect(pendingAction) {
+        if (pendingAction != null) {
+            delay(20_000)
+            pendingAction = null
+        }
     }
     LaunchedEffect(activityRequestId) {
         if (activityRequestId > 0) requestedActivity?.let {
@@ -363,6 +403,8 @@ private fun PetStageHeroCard(
     LaunchedEffect(activeObject) {
         if (activeObject.isNotEmpty()) {
             delay(MochiCareMotion.duration(activeObject).coerceAtLeast(1).toLong())
+            animationSequence?.let(onMochiClipComplete)
+            animationSequence = null
             activeObject = ""
         }
     }
@@ -414,7 +456,7 @@ private fun PetStageHeroCard(
                         if (fruitReady) beginAction("feed_free")
                         else { fruitReady = true; MochiAudio.play(audioContext, "tap") }
                     },
-                    enabled = activeObject.isEmpty(),
+                    enabled = activeObject.isEmpty() && pendingAction == null,
                     modifier = Modifier.fillMaxWidth().testTag(if (fruitReady) "mochi_feed_accessible" else "pet_feed_free_button")
                 ) {
                     Text(if (fruitReady) "Dar fruta" else "Preparar fruta gratis")
@@ -663,7 +705,7 @@ private fun PetStageHeroCard(
                 }
                 Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     objects.forEach { (label, action) ->
-                        FilterChip(selected = activeObject == action, enabled = activeObject.isEmpty(),
+                        FilterChip(selected = activeObject == action, enabled = activeObject.isEmpty() && pendingAction == null,
                             onClick = { beginAction(action) }, label = { Text(label) },
                             modifier = Modifier.testTag(if (action == "bathe") "pet_bathe_button" else if(action == "sleep") "pet_sleep_button" else "scene_$action"))
                     }
@@ -975,25 +1017,30 @@ private fun TiendaRoomSection(
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
+    fun quantity(item: ShopItem): Long = inventory.firstOrNull {
+        it.userId == pet.userId && it.catalogId == item.catalogId && it.category == item.category.key
+    }?.quantity ?: 0L
     val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
-        val owned = !detail.consumable && inventory.any { it.catalogId == detail.catalogId && it.quantity > 0L }
+        val stock = quantity(detail)
+        val owned = !detail.consumable && stock > 0L
+        val eligibility = EduCoinLedgerGuard.validatePurchase(eduCoins, detail, stock)
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
                 Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
+                if (!owned && eligibility != null) Text(eligibility, style = MaterialTheme.typography.bodySmall)
             }
-        }, confirmButton = { TextButton(enabled = !owned && eduCoins >= detail.price, onClick = {
+        }, confirmButton = { TextButton(enabled = eligibility == null, onClick = {
             detailId = null; confirmId = detail.catalogId
         }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
     val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
     val confirmation = ShopCatalog.items.firstOrNull { it.catalogId == confirmId }
     if (confirmation != null) {
-        val owned = inventory.any { it.catalogId == confirmation.catalogId && it.quantity > 0L }
-        val eligible = eduCoins >= confirmation.price && (confirmation.consumable || !owned)
+        val eligible = EduCoinLedgerGuard.validatePurchase(eduCoins, confirmation, quantity(confirmation)) == null
         AlertDialog(
             onDismissRequest = { confirmId = null },
             title = { Text("Confirmar compra") },
@@ -1176,7 +1223,11 @@ private fun HabitacionRoomSection(
     val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
     var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
     var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
-    val owned = inventory.filter { it.quantity > 0L && it.category in categories.map { c -> c.key } }
+    val owned = inventory.filter { it.userId == pet.userId && it.quantity > 0L &&
+        ShopCatalog.byId(it.catalogId)?.category?.let { category ->
+            category in categories && category.key == it.category
+        } == true
+    }
     val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
     val previewPet = when (preview?.category) {
         ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
@@ -1220,7 +1271,10 @@ private fun HabitacionRoomSection(
             if (preview != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { previewId = null }) { Text("Cancelar prueba") }
-                    Button(enabled = selectedOwned != null && equipped != previewId, onClick = { selectedOwned?.let(onEquip); previewId = null }) { Text("Equipar") }
+                    Button(enabled = selectedOwned != null, onClick = {
+                        selectedOwned?.let(onEquip)
+                        previewId = null
+                    }) { Text(if (equipped == previewId) "Desequipar" else "Equipar") }
                 }
                 if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }

@@ -40,7 +40,7 @@ def jacket(rig):
     for sign, side in [(-1, "L"), (1, "R")]:
         ellipsoid("Catalog_ropa_basica_Sleeve_"+side,
                   (sign*.78, -.08, .60), (.225,.255,.215),
-                  trim, rig, "arm."+side, sign*-27)
+                  fabric, rig, "arm."+side, sign*-27)
     ellipsoid("Catalog_ropa_basica_Seam", (0,-.647,.47),
               (.022,.019,.16), trim, rig, "body")
     ellipsoid("Catalog_ropa_basica_Badge", (.27,-.607,.54),
@@ -57,8 +57,23 @@ def glasses(rig):
         obj.name = "Catalog_accesorio_gafas_estudio_Ring_"+side
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         bind(obj, frame, rig, "face")
-        ellipsoid("Catalog_accesorio_gafas_estudio_Temple_"+side,
-                  (sign*.49,-.53,.96), (.068,.12,.015), frame, rig, "face")
+        curve = bpy.data.curves.new("Study glasses temple " + side, "CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = .014
+        points = curve.splines.new("BEZIER").bezier_points
+        points.add(2)
+        for point, coordinate in zip(points, [
+            (sign*.430, -.656, .964), (sign*.54, -.552, .966), (sign*.62, -.380, .948),
+        ]):
+            point.co = coordinate
+            point.handle_left_type = point.handle_right_type = "AUTO"
+        temple = bpy.data.objects.new("Catalog_accesorio_gafas_estudio_Temple_"+side, curve)
+        bpy.context.collection.objects.link(temple)
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = temple
+        temple.select_set(True)
+        bpy.ops.object.convert(target="MESH")
+        bind(temple, frame, rig, "face")
     ellipsoid("Catalog_accesorio_gafas_estudio_Bridge", (0,-.655,.966),
               (.184,.016,.018), frame, rig, "face")
 

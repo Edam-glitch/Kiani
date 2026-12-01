@@ -84,6 +84,7 @@ import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
+import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
@@ -100,6 +101,7 @@ import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.MentiViewModel
+import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.TutorUiState
@@ -324,6 +326,7 @@ private fun AuthenticatedMentiApp(
             }
 
             // 4 & 5. Persistent 5-Tab Main Shell with Non-Destructive Full-Screen Overlays
+            val mochiCareFeedback by viewModel.mochiCareFeedback.collectAsStateWithLifecycle()
             KianiMainShell(
                 data = data,
                 pet = pet,
@@ -361,6 +364,11 @@ private fun AuthenticatedMentiApp(
                 onCareForPet = { action, item -> viewModel.careForPet(action, item) },
                 onBuyShopItem = { item -> viewModel.buyShopItem(item) },
                 onEquipItem = { item -> viewModel.equipItem(item) },
+                mochiCareFeedback = mochiCareFeedback,
+                onMochiClipComplete = viewModel::onMochiAnimationCompleted,
+                onOpenMochi3d = if (remember(context) { Mochi3dConnection.available(context) }) {
+                    { Mochi3dConnection.open(context, scope, viewModel) }
+                } else null,
                 onSetThemeMode = { mode -> scope.launch { a11yPrefs.setThemeMode(mode) } },
                 onSetHighContrast = { enabled -> scope.launch { a11yPrefs.setHighContrast(enabled) } },
                 onSetFontStyle = { style -> scope.launch { a11yPrefs.setFontStyle(style) } },
@@ -428,7 +436,10 @@ internal fun KianiMainShell(
     onSaveProfileSettings: (String, String, Int, Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onRetrySync: () -> Unit = {}
+    onRetrySync: () -> Unit = {},
+    onOpenMochi3d: (() -> Unit)? = null,
+    mochiCareFeedback: MochiCareFeedback? = null,
+    onMochiClipComplete: (Long) -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
@@ -568,7 +579,10 @@ internal fun KianiMainShell(
                                     onBuyItem = onBuyShopItem,
                                     onEquipItem = onEquipItem,
                                     onLaunchMinigame = onStartMinigame,
-                                    onBack = { navigateToTab(petReturnRoute) }
+                                    onBack = { navigateToTab(petReturnRoute) },
+                                    onOpenMochi3d = onOpenMochi3d,
+                                    mochiCareFeedback = mochiCareFeedback,
+                                    onMochiClipComplete = onMochiClipComplete
                                 )
                             }
 

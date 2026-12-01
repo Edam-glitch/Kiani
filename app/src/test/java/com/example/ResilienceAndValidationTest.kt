@@ -10,6 +10,7 @@ import com.example.data.model.EduCoinRewards
 import com.example.data.model.EvaluationType
 import com.example.data.model.GeneratedLesson
 import com.example.data.model.LessonActivity
+import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.resilience.EduCoinLedgerGuard
@@ -351,4 +352,18 @@ class ResilienceAndValidationTest {
         // Duplicate non-consumable rejected
         assertNotNull(EduCoinLedgerGuard.validatePurchase(liveEduCoins = 5000L, item = uniqueHouse, liveOwnedQuantity = 1L))
     }
+    @Test
+    fun `wardrobe purchase rejects a modified offer and validates confirmed balance and stack limits`() {
+        val jacket = requireNotNull(ShopCatalog.byId("ropa_basica"))
+        val food = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+        assertTrue(EduCoinLedgerGuard.isCanonicalOffer(jacket))
+        assertFalse(EduCoinLedgerGuard.isCanonicalOffer(jacket.copy(price = 1L)))
+        assertFalse(EduCoinLedgerGuard.isCanonicalOffer(jacket.copy(consumable = true)))
+        assertNull(EduCoinLedgerGuard.validatePurchase(jacket.price, jacket, 0L))
+        assertNotNull(EduCoinLedgerGuard.validatePurchase(jacket.price - 1L, jacket, 0L))
+        assertNotNull(EduCoinLedgerGuard.validatePurchase(jacket.price, jacket, 1L))
+        assertNull(EduCoinLedgerGuard.validatePurchase(food.price, food, 998L))
+        assertNotNull(EduCoinLedgerGuard.validatePurchase(food.price, food, 999L))
+    }
+
 }

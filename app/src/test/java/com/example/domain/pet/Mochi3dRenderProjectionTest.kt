@@ -32,11 +32,14 @@ class Mochi3dRenderProjectionTest {
         assertTrue(state.wardrobeIds.isEmpty())
     }
 
-    @Test fun unsupportedOwnedSkinKeepsClassicRenderer() {
-        val state = Mochi3dRenderProjection.project(pet.copy(equippedSkin = "skin_epica"),
-            listOf(item("skin_epica", "skin")), animation)
-        assertFalse(state.supported)
-        assertEquals(listOf("skin_epica"), state.unsupportedIds)
+    @Test fun confirmedSkinAndDecorCanCombineWithOutfit() {
+        val state = Mochi3dRenderProjection.project(
+            pet.copy(equippedSkin = "skin_epica", equippedDecor = "decoracion_habitacion"),
+            listOf(item("skin_epica", "skin"), item("decoracion_habitacion", "decoracion"),
+                item("ropa_basica", "ropa")), animation
+        )
+        assertTrue(state.supported)
+        assertEquals(listOf("ropa_basica", "skin_epica", "decoracion_habitacion"), state.wardrobeIds)
     }
 
     @Test fun eggAndEvolutionAreNotMisrepresented() {

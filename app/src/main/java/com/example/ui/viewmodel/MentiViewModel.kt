@@ -53,6 +53,13 @@ private data class StreamSnapshot<T>(
     val error: String? = null
 )
 
+data class MochiCareFeedback(
+    val request: String,
+    val attempt: Long,
+    val animationSequence: Long?,
+    val message: String
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
     private val repository: MentiFirestoreRepository,
@@ -66,6 +73,9 @@ class MentiViewModel(
     private val reevaluationEngine = ContinuousReevaluationEngine()
     private val deduplicator = RequestDeduplicator()
 
+    private val _mochiCareFeedback = MutableStateFlow<MochiCareFeedback?>(null)
+    val mochiCareFeedback = _mochiCareFeedback.asStateFlow()
+    private var mochiCareAttempt = 0L
     val mochiAnimationController = MochiAnimationController()
     val mochiAnimationState: StateFlow<MochiAnimationState> = mochiAnimationController.state
 
@@ -999,6 +1009,12 @@ class MentiViewModel(
                 } else {
                     _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage
                 }
+                _mochiCareFeedback.value = MochiCareFeedback(
+                    action, ++mochiCareAttempt,
+                    transition?.let { mochiAnimationState.value.eventSequenceId },
+                    transition?.feedbackMessage ?: res.exceptionOrNull()?.localizedMessage
+                        ?: "No pudimos completar el cuidado."
+                )
             }
         }
     }
@@ -1011,8 +1027,10 @@ class MentiViewModel(
         careForPet("play_toy", item)
     }
 
-    fun onMochiAnimationCompleted() {
-        mochiAnimationController.onClipCompleted()
+    fun onMochiAnimationCompleted(sequence: Long) {
+        if (mochiAnimationState.value.eventSequenceId == sequence) {
+            mochiAnimationController.onClipCompleted()
+        }
     }
 
     fun askPetToTalk(contextHint: String) {
@@ -1043,7 +1061,7 @@ class MentiViewModel(
         val profile = data.profile ?: return
         viewModelScope.launch {
             deduplicator.runExclusive("shop_buy_${item.catalogId}") {
-                val res = repository.purchaseShopItem(profile, data.pet, item, data.inventory)
+                val res = repository.purchaseShopItem(profile, data.pet, item)
                 _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
             }
         }

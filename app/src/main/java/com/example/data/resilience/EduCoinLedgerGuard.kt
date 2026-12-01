@@ -1,11 +1,12 @@
 package com.example.data.resilience
 
+import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopItem
 import java.util.UUID
 
 /**
  * Pure domain guard for EduCoins economy integrity.
- * Mirrors the exact invariants enforced by Firestore Security Rules and atomic transactions:
+ * Client-side invariants applied before writes in Firestore transactions:
  * - Deterministic transaction IDs prevent duplicate reward farming.
  * - Single-session reward delta is strictly capped (<= 750 EduCoins).
  * - Purchases validate live balance and non-consumable ownership before deducting coins.
@@ -22,6 +23,9 @@ object EduCoinLedgerGuard {
     const val MAX_MILESTONE_30_SESSION_EARN_DELTA = 800L
     const val MAX_MILESTONE_100_SESSION_EARN_DELTA = 2800L
     const val MAX_SINGLE_TX_AMOUNT = 2500L
+    const val MAX_ITEM_QUANTITY = 999L
+
+    fun isCanonicalOffer(item: ShopItem): Boolean = ShopCatalog.byId(item.catalogId) == item
 
     fun deterministicTxId(referenceKey: String): String {
         val cleaned = "tx_$referenceKey"
@@ -65,6 +69,9 @@ object EduCoinLedgerGuard {
     ): String? {
         if (item.price <= 0L || item.price > MAX_SINGLE_TX_AMOUNT) {
             return "El precio del artículo no es válido."
+        }
+        if (liveOwnedQuantity >= MAX_ITEM_QUANTITY) {
+            return "Tu inventario está lleno para este objeto."
         }
         if (liveEduCoins < item.price) {
             return "Necesitas ${item.price} EduCoins para comprar ${item.name}."

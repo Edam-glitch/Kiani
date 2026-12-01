@@ -24,6 +24,9 @@ object Mochi3dRenderProjection {
         "accesorio_gafas_estudio", "accesorio_brote_mochi"
     )
 
+    private val supportedSkins = setOf("skin_especial", "skin_epica", "skin_legendaria")
+    private val supportedDecor = setOf("decoracion_habitacion")
+
     fun project(
         pet: VirtualPet,
         inventory: List<InventoryItem>,
@@ -44,8 +47,9 @@ object Mochi3dRenderProjection {
         add(pet.equippedOutfit, ShopCategory.ROPA, supportedClothes)
         add(pet.equippedAccessory, ShopCategory.ACCESORIO, supportedAccessories)
         if (pet.equippedSkin != "skin_default") {
-            add(pet.equippedSkin, ShopCategory.SKIN, emptySet())
+            add(pet.equippedSkin, ShopCategory.SKIN, supportedSkins)
         }
+        add(pet.equippedDecor, ShopCategory.DECORACION, supportedDecor)
         // The approved GLB does not contain egg or evolution geometry.
         val clip = animation.activeClip
         val supportedClip = clip != MochiAnimClip.EGG_WOBBLE &&

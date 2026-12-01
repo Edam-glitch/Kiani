@@ -635,3 +635,107 @@ test("Registration supports adult and independent learners without relaxing owne
     grade: "autodidacta", updatedAt: pastDate()
   }));
 });
+
+test("Mochi shop transaction commits balance, catalog ownership and ledger together", async () => {
+  const assert = require("node:assert/strict");
+  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = owner.collection("users").doc(ALICE_UID);
+  const item = user.collection("inventory").doc("ropa_basica");
+  const ledger = user.collection("transactions").doc("spend_unique_ropa_basica");
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID)
+      .set({ ...validProfilePayload(ALICE_UID), eduCoins: 119 });
+  });
+
+  const buy = () => owner.runTransaction(async (tx) => {
+    const [profile, ownership, entry] = await Promise.all([tx.get(user), tx.get(item), tx.get(ledger)]);
+    const balance = profile.data().eduCoins;
+    if (balance < 120 || ownership.exists || entry.exists) throw new Error("Purchase rejected");
+    tx.update(user, { eduCoins: balance - 120, updatedAt: pastDate() });
+    tx.set(item, {
+      userId: ALICE_UID, catalogId: "ropa_basica", name: "Chaqueta universitaria Kiani",
+      category: "ropa", quantity: 1, equipped: false, createdAt: pastDate(), updatedAt: pastDate(),
+    });
+    tx.set(ledger, {
+      userId: ALICE_UID, txType: "spend", amount: 120, reason: "Compra: Chaqueta universitaria Kiani",
+      referenceKey: ledger.id, balanceAfter: balance - 120, createdAt: pastDate(),
+    });
+  });
+
+  await assert.rejects(buy(), /Purchase rejected/);
+  assert.equal((await item.get()).exists, false);
+  assert.equal((await ledger.get()).exists, false);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).update({ eduCoins: 250 });
+  });
+  const outcomes = await Promise.allSettled([buy(), buy()]);
+  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  assert.equal((await user.get({ source: "server" })).data().eduCoins, 130);
+  assert.equal((await item.get({ source: "server" })).data().quantity, 1);
+  assert.equal((await ledger.get({ source: "server" })).data().amount, 120);
+});
+
+test("Mochi care and wardrobe transactions survive contention, slot changes and rejected writes", async () => {
+  const assert = require("node:assert/strict");
+  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const user = db.collection("users").doc(ALICE_UID);
+  const companion = user.collection("pets").doc("companion");
+  const inventory = user.collection("inventory");
+  const food = inventory.doc("fruta_lulo");
+  const toy = inventory.doc("juguete_basico");
+  const glasses = inventory.doc("accesorio_gafas_estudio");
+  const sprout = inventory.doc("accesorio_brote_mochi");
+  const details = (id, category, equipped = false) => ({
+    userId: ALICE_UID, category, catalogId: id, name: id, quantity: 1, equipped,
+    createdAt: pastDate(), updatedAt: pastDate(),
+  });
+
+  const equip = (next) => db.runTransaction(async (tx) => {
+    const [pet, owned] = await Promise.all([tx.get(companion), tx.get(next)]);
+    if (!owned.exists || owned.data().quantity < 1) throw new Error("Ownership required");
+    const previous = pet.data().equippedAccessory;
+    const old = previous ? await tx.get(inventory.doc(previous)) : null;
+    tx.update(companion, { equippedAccessory: next.id, updatedAt: pastDate() });
+    tx.update(next, { equipped: true, updatedAt: pastDate() });
+    if (old?.exists) tx.update(old.ref, { equipped: false, updatedAt: pastDate() });
+  });
+
+  await companion.set({ ...validPetPayload(ALICE_UID), food: 55 });
+  await assert.rejects(equip(sprout), /Ownership required/);
+  await glasses.set(details(glasses.id, "accesorio"));
+  await sprout.set(details(sprout.id, "accesorio"));
+  await equip(glasses);
+  await equip(sprout);
+  assert.equal((await companion.get({ source: "server" })).data().equippedAccessory, sprout.id);
+  assert.equal((await glasses.get({ source: "server" })).data().equipped, false);
+  assert.equal((await sprout.get({ source: "server" })).data().equipped, true);
+
+  await food.set(details(food.id, "comida"));
+  await toy.set(details(toy.id, "juguete"));
+  const feed = () => db.runTransaction(async (tx) => {
+    const [pet, portion] = await Promise.all([tx.get(companion), tx.get(food)]);
+    if (portion.data().quantity < 1) throw new Error("Out of food");
+    tx.update(food, { quantity: portion.data().quantity - 1, updatedAt: pastDate() });
+    tx.update(companion, { food: pet.data().food + 18, updatedAt: pastDate() });
+  });
+  const outcomes = await Promise.allSettled([feed(), feed()]);
+  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  assert.equal((await food.get({ source: "server" })).data().quantity, 0);
+  assert.equal((await companion.get({ source: "server" })).data().food, 73);
+
+  await db.runTransaction(async (tx) => {
+    const [pet, owned] = await Promise.all([tx.get(companion), tx.get(toy)]);
+    if (!owned.exists || owned.data().quantity < 1) throw new Error("Ownership required");
+    tx.update(companion, { creativity: pet.data().creativity + 8, updatedAt: pastDate() });
+  });
+  assert.equal((await toy.get({ source: "server" })).data().quantity, 1);
+  assert.equal((await companion.get({ source: "server" })).data().creativity, 20);
+
+  const failed = db.batch();
+  failed.update(companion, { food: 88, updatedAt: pastDate() });
+  failed.update(food, { quantity: -1, updatedAt: pastDate() });
+  await assertFails(failed.commit());
+  assert.equal((await companion.get({ source: "server" })).data().food, 73);
+  assert.equal((await food.get({ source: "server" })).data().quantity, 0);
+});
