@@ -7,10 +7,14 @@ case "${1:-}" in
     -h|--help)
         printf '%s\n' 'Usage: tools/dev/setup.sh [--check]' \
             'KIANI_DEV_ROOT defaults to ~/.local/share/kiani-dev.' \
-            'KIANI_DOWNLOAD_TMPDIR sets the temporary archive location.'
+            'KIANI_DOWNLOAD_TMPDIR sets the temporary archive location.' \
+            'KIANI_WITH_BLENDER=0 skips authoring-only Blender; default is 1.'
         exit ;;
     *) exit 2 ;;
 esac
+
+with_blender=${KIANI_WITH_BLENDER:-1}
+[[ "$with_blender" == 0 || "$with_blender" == 1 ]] || { echo "KIANI_WITH_BLENDER must be 0 or 1" >&2; exit 2; }
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 [[ "$(uname -sm)" == 'Linux x86_64' ]] || die "Linux x86_64 required."
@@ -64,7 +68,9 @@ if [[ ! -x "$godot" ]] && command -v godot >/dev/null &&
     godot="$(command -v godot)"
 fi
 if [[ ! -x "$lfs" ]] && command -v git-lfs >/dev/null; then lfs="$(command -v git-lfs)"; fi
-if [[ ! -x "$blender" ]] && command -v blender >/dev/null &&
+if [[ "$with_blender" == 0 ]]; then
+    blender=""
+elif [[ ! -x "$blender" ]] && command -v blender >/dev/null &&
     [[ "$(blender --version | sed -n '1p')" == 'Blender 4.3.2' ]]; then
     blender="$(command -v blender)"
 fi
@@ -104,7 +110,7 @@ if ! $check; then
     [[ -x "$lfs" ]] || install_archive "$root/git-lfs-3.6.1" tar \
         https://github.com/git-lfs/git-lfs/releases/download/v3.6.1/git-lfs-linux-amd64-v3.6.1.tar.gz \
         2138d2e405a12f1a088272e06790b76699b79cb90d0317b77aafaf35de908d76
-    [[ -x "$blender" ]] || install_archive "$root/blender-4.3.2" tar-xz \
+    [[ "$with_blender" == 0 || -x "$blender" ]] || install_archive "$root/blender-4.3.2" tar-xz \
         https://mirrors.dotsrc.org/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz \
         4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6
     cache="$root/gradle-cache"
@@ -112,7 +118,7 @@ if ! $check; then
     mkdir -p "$root"/{xdg-config/godot,xdg-data}
     {
         printf 'export %s=%q\n' JAVA_HOME "$root/jdk" ANDROID_HOME "$sdk" ANDROID_SDK_ROOT "$sdk" \
-            ANDROID_NDK_HOME "$ndk" GRADLE_USER_HOME "$cache" KIANI_GODOT "$godot" KIANI_EFFEKSEER "$addon" KIANI_BLENDER "$blender" \
+            ANDROID_NDK_HOME "$ndk" GRADLE_USER_HOME "$cache" KIANI_GODOT "$godot" KIANI_EFFEKSEER "$addon" KIANI_BLENDER "$blender" KIANI_WITH_BLENDER "$with_blender" \
             XDG_DATA_HOME "$root/xdg-data" XDG_CONFIG_HOME "$root/xdg-config" XDG_CACHE_HOME "$root/xdg-cache"
         printf 'export PATH=%q:"$PATH"\n' "$root/jdk/bin:$root/gradle-9.3.1/bin:$sdk/platform-tools:$sdk/cmake/3.22.1/bin:$(dirname "$lfs")"
     } > "$root/env.sh"
@@ -130,7 +136,7 @@ if not settings.exists():
 PY
 fi
 
-for file in "$root/jdk/bin/javac" "$root/gradle-9.3.1/bin/gradle" "$godot" "$blender" "$lfs" "$manager" \
+for file in "$root/jdk/bin/javac" "$root/gradle-9.3.1/bin/gradle" "$godot" "$lfs" "$manager" \
     "$sdk/platform-tools/adb" "$sdk/cmake/3.22.1/bin/cmake" "$sdk/build-tools/36.0.0/aapt2" \
     "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"; do
     [[ -x "$file" ]] || die "Missing executable: $file"
@@ -145,6 +151,11 @@ libraries="$(ldd "$addon/bin/linux/libeffekseer.x86_64.so")"
 "$sdk/platform-tools/adb" version
 "$sdk/cmake/3.22.1/bin/cmake" --version
 "$godot" --version
-"$blender" --version
+if [[ "$with_blender" == 1 ]]; then
+    [[ -x "$blender" ]] || die "Missing Blender executable: $blender"
+    "$blender" --version
+else
+    printf "%s\n" "Blender authoring checks intentionally disabled."
+fi
 "$lfs" version
 printf 'Environment: %s/env.sh\n' "$root"
