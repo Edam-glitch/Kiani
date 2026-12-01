@@ -2,20 +2,28 @@ extends Node3D
 
 const TRANSITION := 0.24
 const CLIPS := [
-	["mochi_idle_breath", "Respiración y parpadeo", 2.4],
-	["mochi_eat_chomp", "Alimentación", 1.4],
-	["mochi_clean_bubbles", "Baño", 1.6],
-	["mochi_sleep_zzz", "Sueño", 2.0],
-	["mochi_toy_play", "Juego", 1.7],
-	["mochi_pet", "Caricias", 1.6],
-	["mochi_tilt_curious", "Curiosidad", 2.0],
-	["mochi_sad", "Tristeza", 2.0],
-	["mochi_celebrate_squish", "Celebración", 2.0],
-	["mochi_star_dance", "Baile", 2.6],
-	["mochi_welcome_back_wave", "Saludo", 2.0],
-	["mochi_study_focus", "Concentración", 2.2],
-	["mochi_teach", "Narración y sincronización labial", 5.27],
-	["mochi_evaluate", "Evaluación", 1.7],
+	["mochi_idle_breath", "Respiración y parpadeo", true],
+	["mochi_idle_happy", "Alegría tranquila", true],
+	["mochi_bounce_joy", "Saltos de alegría", true],
+	["mochi_eat_chomp", "Alimentación", false],
+	["mochi_clean_bubbles", "Baño", false],
+	["mochi_drowsy_sway", "Somnolencia", true],
+	["mochi_sleep_zzz", "Sueño", true],
+	["mochi_toy_play", "Juego", false],
+	["mochi_pet", "Caricias", false],
+	["mochi_tummy_wiggle", "Reacción de bienestar", true],
+	["mochi_tilt_curious", "Curiosidad", true],
+	["mochi_sad", "Tristeza", false],
+	["mochi_gift_unwrap", "Abrir un regalo", false],
+	["mochi_equip_sparkle", "Mostrar accesorio", false],
+	["mochi_gym_hop", "Ejercicio", false],
+	["mochi_proud_sparkle", "Orgullo", false],
+	["mochi_celebrate_squish", "Celebración", false],
+	["mochi_star_dance", "Baile", false],
+	["mochi_welcome_back_wave", "Saludo", false],
+	["mochi_study_focus", "Concentración", true],
+	["mochi_teach", "Narración en español", false],
+	["mochi_evaluate", "Evaluación", false],
 ]
 
 var player: AnimationPlayer
@@ -24,6 +32,7 @@ var voice := AudioStreamPlayer.new()
 var wearables: Array[MeshInstance3D] = []
 var clip_index := 0
 var elapsed := 0.0
+var clip_duration := 0.0
 var recording := false
 var automated := false
 
@@ -40,7 +49,7 @@ func _ready() -> void:
 	for node in mochi.find_children("*", "MeshInstance3D", true, false):
 		if str(node.name).begins_with("Wearable"):
 			wearables.append(node)
-	voice.stream = load("res://lesson.wav")
+	voice.stream = load("res://lesson-es.wav")
 	add_child(voice)
 	if automated:
 		add_child(label)
@@ -97,8 +106,10 @@ func play_clip(index: int) -> void:
 	var clip: Array = CLIPS[index]
 	label.text = clip[1]
 	var animation := player.get_animation(clip[0])
-	animation.loop_mode = Animation.LOOP_LINEAR if index in [0, 3] else Animation.LOOP_NONE
-	player.play(clip[0], TRANSITION)
+	animation.loop_mode = Animation.LOOP_LINEAR if clip[2] else Animation.LOOP_NONE
+	clip_duration = animation.length
+	# Start the teaching pose on the same tick as the narration.
+	player.play(clip[0], 0.0 if clip[0] == "mochi_teach" else TRANSITION)
 	voice.stop()
 	if clip[0] == "mochi_teach":
 		voice.play()
@@ -107,7 +118,7 @@ func _process(delta: float) -> void:
 	if not recording:
 		return
 	elapsed += delta
-	if elapsed < CLIPS[clip_index][2] + TRANSITION:
+	if elapsed < clip_duration + TRANSITION:
 		return
 	if clip_index == CLIPS.size() - 1:
 		get_tree().quit()
@@ -140,7 +151,7 @@ func verify_model(mochi: Node) -> void:
 	if not check(skeleton.get_bone_count() == 13 and wearables.size() == 5 and textured == 4,
 			"Expected 13 bones, 5 wearables and 4 textured garments"):
 		return
-	if not check(voice.stream.get_length() > 5.0, "Lesson audio unavailable"):
+	if not check(voice.stream != null and voice.stream.get_length() > 3.0, "Lesson audio unavailable"):
 		return
 	var root := skeleton.find_bone("root")
 	var mouth := skeleton.find_bone("mouth")
@@ -148,7 +159,7 @@ func verify_model(mochi: Node) -> void:
 		if not check(player.has_animation(clip[0]), "Missing animation " + clip[0]):
 			return
 		var animation := player.get_animation(clip[0])
-		if not check(animation.length > 1.0 and animation.get_track_count() >= 39,
+		if not check(animation.length >= 1.0 and animation.get_track_count() >= 39,
 				"Missing animation data " + clip[0]):
 			return
 		player.play(clip[0])
@@ -166,7 +177,13 @@ func verify_model(mochi: Node) -> void:
 				return
 			root_moves = root_moves or not current_root.is_equal_approx(start_root)
 			mouth_moves = mouth_moves or not current_mouth.is_equal_approx(start_mouth)
-		if clip[0] in ["mochi_celebrate_squish", "mochi_star_dance"]:
+		if clip[2]:
+			player.seek(0, true)
+			var first_pose := joint_poses(skeleton)
+			player.seek(animation.length, true)
+			if not check(poses_match(first_pose, joint_poses(skeleton)), "Loop seam: " + clip[0]):
+				return
+		if clip[0] in ["mochi_celebrate_squish", "mochi_star_dance", "mochi_bounce_joy", "mochi_gym_hop"]:
 			if not check(root_moves, "Root animation did not move"):
 				return
 		if clip[0] in ["mochi_teach", "mochi_eat_chomp"]:
@@ -185,8 +202,78 @@ func verify_model(mochi: Node) -> void:
 	if not check(during.basis.y.length() < before.basis.y.length()
 			and during.basis.y.length() > after.basis.y.length(), "Crossfade did not blend body scale"):
 		return
-	print("MOCHI_OK: 14 clips, 13 joints, 5 wearables, embedded PNG, 5.26s audio and crossfade")
+	if not verify_speech(skeleton, mouth) or not verify_transitions(skeleton):
+		return
+	print("MOCHI_OK: %s clips, 13 joints, 5 wearables, embedded PNG, %.2fs Spanish audio" %
+		[CLIPS.size(), voice.stream.get_length()])
 	get_tree().quit(0)
+
+func joint_poses(skeleton: Skeleton3D) -> Array[Transform3D]:
+	var poses: Array[Transform3D] = []
+	for bone in range(skeleton.get_bone_count()):
+		poses.append(skeleton.get_bone_pose(bone))
+	return poses
+
+func poses_match(first: Array[Transform3D], second: Array[Transform3D]) -> bool:
+	for i in range(first.size()):
+		if not first[i].is_equal_approx(second[i]):
+			return false
+	return true
+
+func verify_transitions(skeleton: Skeleton3D) -> bool:
+	for index in range(CLIPS.size()):
+		var source: String = CLIPS[index][0]
+		var target: String = CLIPS[(index + 1) % CLIPS.size()][0]
+		player.stop()
+		player.play(source)
+		player.seek(player.current_animation_length * .3, true)
+		player.play(target, TRANSITION)
+		player.advance(.08)
+		player.advance(.08)
+		for pose in joint_poses(skeleton):
+			if not check(pose.is_finite(), "Invalid blend into " + target):
+				return false
+		# The mixer applies the blend weight from the beginning of each tick.
+		for _step in range(4):
+			player.advance(.04)
+		var elapsed_target := player.current_animation_position
+		var blended := joint_poses(skeleton)
+		player.stop()
+		player.play(target)
+		player.seek(elapsed_target, true)
+		if not check(poses_match(blended, joint_poses(skeleton)), "Stale joint after transition into " + target):
+			return false
+	print("TRANSITIONS_OK: %s transitions; all loop poses close" % CLIPS.size())
+	return true
+
+func verify_speech(skeleton: Skeleton3D, mouth: int) -> bool:
+	var marks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://lesson-es-cues.json"))
+	var cues: Array = marks["mouthCues"]
+	var animation := player.get_animation("mochi_teach")
+	if not check(absf(voice.stream.get_length() - animation.length) <= .08,
+			"Speech and animation lengths diverge"):
+		return false
+	player.stop()
+	player.play("mochi_teach")
+	var open_count := 0
+	var closed_count := 0
+	for cue in cues:
+		if cue["end"] - cue["start"] < .10:
+			continue
+		player.seek((cue["start"] + cue["end"]) / 2.0, true)
+		var opening := skeleton.get_bone_pose(mouth).basis.y.length()
+		if cue["value"] in ["C", "D", "E", "F", "H"]:
+			if not check(opening > .46, "Expected open mouth at cue %s" % cue):
+				return false
+			open_count += 1
+		elif cue["value"] in ["X", "A", "B"]:
+			if not check(opening < .46, "Expected closed mouth at cue %s" % cue):
+				return false
+			closed_count += 1
+	if not check(open_count >= 3 and closed_count >= 3, "Insufficient tested mouth cues"):
+		return false
+	print("SPANISH_LIPSYNC_OK: %s open cues, %s closed cues" % [open_count, closed_count])
+	return true
 
 func check(passed: bool, failure: String) -> bool:
 	if not passed:

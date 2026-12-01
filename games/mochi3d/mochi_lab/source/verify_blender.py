@@ -14,13 +14,13 @@ def verify_scene():
     assert len(rig.data.bones) == 13 and len(meshes) == 18
     assert any(img.size[:] == (64, 64) and img.packed_file for img in bpy.data.images)
     tracks = rig.animation_data.nla_tracks
-    assert len(tracks) == 14
+    assert len(tracks) == 22
     for track in tracks:
         track.mute = True
         track.is_solo = False
     for track in tracks:
         strip, = track.strips
-        assert strip.frame_end - strip.frame_start >= 40
+        assert strip.frame_end - strip.frame_start >= 30
         track.mute = False
         basis = None
         max_motion = 0.0

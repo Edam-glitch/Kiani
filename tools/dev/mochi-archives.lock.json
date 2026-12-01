@@ -34,5 +34,23 @@
     "url": "https://github.com/effekseer/Effekseer/releases/download/1805/Effekseer1.80.5Linux.zip",
     "sha256": "a570ea25da6dae346949213fcbe5eaead99929eca82b0dd8997fc81a2bb930bf",
     "files": 816
+  },
+  {
+    "name": "kenney-food-kit-original",
+    "url": "https://opengameart.org/sites/default/files/kenney_food-kit.zip",
+    "sha256": "cdad90853682499b94c9fda2f87678b24bfd8f3264e0ed323f6b6a27fd7c6f6f",
+    "files": 1009
+  },
+  {
+    "name": "kenney-furniture-kit-original",
+    "url": "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/kenney_furniture-kit.zip",
+    "sha256": "e67652d0932cee41683f74711c03d3e192a2af9979ef8e6b237711f5482d46b0",
+    "files": 1546
+  },
+  {
+    "name": "kenney-interface-sounds-original",
+    "url": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+    "sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+    "files": 103
   }
 ]
