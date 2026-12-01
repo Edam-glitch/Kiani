@@ -7906,5 +7906,80 @@
         "size": 2459987
       }
     ]
+  },
+  {
+    "source": "effekseer/effekseer.github.io",
+    "revision": "a0845d83aa1d6fc5f5435c0585b13415c1822a8e",
+    "name": "effekseer-cc0",
+    "prefixes": [
+      "contributes/"
+    ],
+    "files": [
+      {
+        "path": "contributes/AndrewFM01.zip",
+        "sha": "75f5a0e66020fb740882e9f3baf4b466a50763c7",
+        "size": 1546893
+      },
+      {
+        "path": "contributes/Effekseer01.zip",
+        "sha": "10966b675d844000841253726e0fc38d040fc2e6",
+        "size": 397310
+      },
+      {
+        "path": "contributes/HATO01.zip",
+        "sha": "c5322d2446edfe8619cddb17f738687bab99833e",
+        "size": 1602157
+      },
+      {
+        "path": "contributes/MAGICALxSPIRAL.zip",
+        "sha": "ab50f176b50b1b15b62be2371478935be90b286b",
+        "size": 4469419
+      },
+      {
+        "path": "contributes/NextSoft01.zip",
+        "sha": "1d16243463c87071396e035d4cbdcd3902b371d4",
+        "size": 1459907
+      },
+      {
+        "path": "contributes/Pierre01.zip",
+        "sha": "7503c9a5729b5a6d85a5c7aaccbe29e08457a395",
+        "size": 1669395
+      },
+      {
+        "path": "contributes/Pierre01_130.zip",
+        "sha": "59910e6841850964c506abae6f728fb84f00d099",
+        "size": 1669405
+      },
+      {
+        "path": "contributes/Pierre02.zip",
+        "sha": "49a53529cef4ab4c681992e8e26f1c7753329481",
+        "size": 2774265
+      },
+      {
+        "path": "contributes/Pierre02_130.zip",
+        "sha": "459dd1f96f82f2204c061a8f914c2894907aa13e",
+        "size": 2773840
+      },
+      {
+        "path": "contributes/Suzuki01.zip",
+        "sha": "c45c0f0312f0225441d0a2bffa1ec363837339cd",
+        "size": 4621629
+      },
+      {
+        "path": "contributes/tktk01.zip",
+        "sha": "7e256c2c9ebc75fefb8d14bc4dedfd5563fe4753",
+        "size": 3959275
+      },
+      {
+        "path": "contributes/tktk02.zip",
+        "sha": "ad93e73d7e154c407d605735c23afc416cb6f0df",
+        "size": 8743294
+      },
+      {
+        "path": "en/contribute.html",
+        "sha": "0d7aa1cfc6da38d4f3c42ae5f40ff53ff925c9c4",
+        "size": 19462
+      }
+    ]
   }
 ]
