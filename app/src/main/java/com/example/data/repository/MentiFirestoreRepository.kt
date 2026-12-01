@@ -1117,30 +1117,50 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
         return try {
-            val transition = MochiPetEngine.applyCareAction(
-                pet = pet,
-                action = action,
-                item = consumeInventoryItem
-            )
-            val nextPet = transition.updatedPet
-
-            if (consumeInventoryItem != null && consumeInventoryItem.id.isNotBlank() && consumeInventoryItem.quantity > 0L) {
-                db.collection("users").document(uid)
-                    .collection("inventory").document(consumeInventoryItem.id)
-                    .update(
-                        mapOf(
-                            "quantity" to max(0L, consumeInventoryItem.quantity - 1L),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    ).await()
+            val userRef = db.collection("users").document(uid)
+            val petRef = userRef.collection("pets").document("companion")
+            val expectedCategory = when (action) {
+                "feed_item" -> ShopCategory.COMIDA
+                "give_gift" -> ShopCategory.REGALO
+                "play_toy" -> ShopCategory.JUGUETE
+                else -> null
             }
-
-            db.collection("users").document(uid)
-                .collection("pets").document("companion")
-                .update(
+            require((consumeInventoryItem != null) == (expectedCategory != null)) {
+                "Selecciona un objeto válido para esta actividad."
+            }
+            val invRef = consumeInventoryItem?.let {
+                require(it.id.isNotBlank() && !it.id.contains('/')) { "Objeto inválido." }
+                userRef.collection("inventory").document(it.id)
+            }
+            val transition = db.runTransaction { tx ->
+                val livePet = tx.get(petRef).toObject(VirtualPet::class.java)
+                    ?: throw IllegalStateException("No encontramos a tu mascota.")
+                require(livePet.hatched) { "Primero debe nacer tu mascota." }
+                val liveItem = invRef?.let { ref ->
+                    val owned = tx.get(ref).toObject(InventoryItem::class.java)
+                        ?: throw IllegalStateException("El objeto ya no está disponible.")
+                    val catalog = ShopCatalog.byId(owned.catalogId)
+                        ?: throw IllegalStateException("El objeto no pertenece al catálogo.")
+                    require(owned.userId == uid && owned.quantity > 0L &&
+                        owned.catalogId == consumeInventoryItem?.catalogId &&
+                        owned.category == catalog.category.key && catalog.category == expectedCategory) {
+                        "No tienes un objeto válido para esta actividad."
+                    }
+                    owned
+                }
+                val result = MochiPetEngine.applyCareAction(livePet, action, liveItem)
+                val nextPet = result.updatedPet
+                if (invRef != null && liveItem != null &&
+                    ShopCatalog.byId(liveItem.catalogId)?.consumable == true) {
+                    tx.update(invRef, mapOf(
+                        "quantity" to liveItem.quantity - 1L,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
+                tx.update(petRef,
                     mapOf(
                         "stage" to nextPet.stage,
-                        "emotionalState" to transition.emotionalState.key,
+                        "emotionalState" to result.emotionalState.key,
                         "food" to nextPet.food,
                         "happiness" to nextPet.happiness,
                         "energy" to nextPet.energy,
@@ -1157,10 +1177,12 @@ class MentiFirestoreRepository(
                         "petXp" to nextPet.petXp,
                         "giftCount" to nextPet.giftCount,
                         "lastVisitEpochMs" to nextPet.lastVisitEpochMs,
-                        "lastDialogue" to (customDialogue ?: transition.feedbackMessage).take(580),
+                        "lastDialogue" to (customDialogue ?: result.feedbackMessage).take(580),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
+                result
+            }.await()
 
             // Secondary daily mission reward is isolated so a transient failure never fails pet care
             runCatching {
@@ -1206,6 +1228,9 @@ class MentiFirestoreRepository(
         existingInventory: List<InventoryItem>
     ): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        if (ShopCatalog.byId(item.catalogId) != item) {
+            return Result.failure(IllegalArgumentException("El artículo o su precio no coincide con el catálogo."))
+        }
         val localValidationError = EduCoinLedgerGuard.validatePurchase(
             liveEduCoins = profile.eduCoins,
             item = item,
@@ -1242,6 +1267,7 @@ class MentiFirestoreRepository(
 
                 val liveCoins = liveUserSnap.getLong("eduCoins") ?: 0L
                 val liveOwnedQty = if (liveInvSnap.exists()) (liveInvSnap.getLong("quantity") ?: 0L) else 0L
+                require(liveOwnedQty < 999L) { "Tu inventario está lleno para este objeto." }
                 val serverError = EduCoinLedgerGuard.validatePurchase(liveCoins, item, liveOwnedQty)
                 if (serverError != null) {
                     throw IllegalStateException(serverError)
@@ -1343,47 +1369,62 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val petPath = "users/$uid/pets/companion"
         return try {
-            val field = when (item.category) {
-                ShopCategory.SKIN.key -> "equippedSkin"
-                ShopCategory.ROPA.key -> "equippedOutfit"
-                ShopCategory.ACCESORIO.key -> "equippedAccessory"
-                ShopCategory.DECORACION.key -> "equippedDecor"
-                else -> return Result.failure(IllegalArgumentException("Este objeto no es equipable."))
+            val catalog = ShopCatalog.byId(item.catalogId)
+                ?: throw IllegalArgumentException("Objeto desconocido.")
+            require(!catalog.consumable && catalog.category.key == item.category &&
+                item.id.isNotBlank() && !item.id.contains('/')) { "Objeto no equipable." }
+            val field = when (catalog.category) {
+                ShopCategory.SKIN -> "equippedSkin"
+                ShopCategory.ROPA -> "equippedOutfit"
+                ShopCategory.ACCESORIO -> "equippedAccessory"
+                ShopCategory.DECORACION -> "equippedDecor"
+                else -> throw IllegalArgumentException("Este objeto no es equipable.")
             }
-            val alreadyEquipped = when (field) {
-                "equippedSkin" -> pet.equippedSkin == item.catalogId
-                "equippedOutfit" -> pet.equippedOutfit == item.catalogId
-                "equippedAccessory" -> pet.equippedAccessory == item.catalogId
-                "equippedDecor" -> pet.equippedDecor == item.catalogId
-                else -> false
-            }
-            val nextValue = if (alreadyEquipped) {
-                if (field == "equippedSkin") "skin_default" else ""
-            } else {
-                item.catalogId
-            }
-
-            db.collection("users").document(uid)
-                .collection("pets").document("companion")
-                .update(
-                    mapOf(
-                        field to nextValue,
-                        "emotionalState" to MochiEmotionalState.ORGULLOSO.key,
-                        "happiness" to min(100L, pet.happiness + 5L),
+            val userRef = db.collection("users").document(uid)
+            val petRef = userRef.collection("pets").document("companion")
+            val invRef = userRef.collection("inventory").document(item.id)
+            val equipped = db.runTransaction { tx ->
+                val livePet = tx.get(petRef)
+                require(livePet.exists() && livePet.getBoolean("hatched") == true) {
+                    "Primero debe nacer tu mascota."
+                }
+                val owned = tx.get(invRef).toObject(InventoryItem::class.java)
+                    ?: throw IllegalStateException("No tienes este objeto.")
+                require(owned.userId == uid && owned.catalogId == catalog.catalogId &&
+                    owned.category == catalog.category.key && owned.quantity > 0L) {
+                    "No tienes este objeto."
+                }
+                val previous = livePet.getString(field).orEmpty()
+                val alreadyEquipped = previous == catalog.catalogId
+                val previousRef = previous.takeIf {
+                    it.isNotBlank() && it != "skin_default" && !alreadyEquipped
+                }?.let { userRef.collection("inventory").document(sanitizeDocId(it)) }
+                val previousOwned = previousRef?.let { tx.get(it) }
+                val nextValue = if (alreadyEquipped) {
+                    if (field == "equippedSkin") "skin_default" else ""
+                } else catalog.catalogId
+                tx.update(petRef, mapOf(
+                    field to nextValue,
+                    "emotionalState" to MochiEmotionalState.ORGULLOSO.key,
+                    "happiness" to min(100L, (livePet.getLong("happiness") ?: 85L) + 5L),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.update(invRef, mapOf(
+                    "equipped" to !alreadyEquipped,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                if (previousRef != null && previousRef != invRef &&
+                    previousOwned?.exists() == true &&
+                    previousOwned.getString("catalogId") == previous &&
+                    previousOwned.getString("category") == catalog.category.key) {
+                    tx.update(previousRef, mapOf(
+                        "equipped" to false,
                         "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-
-            db.collection("users").document(uid)
-                .collection("inventory").document(item.id)
-                .update(
-                    mapOf(
-                        "equipped" to !alreadyEquipped,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-
-            Result.success(if (alreadyEquipped) "Objeto desequipado" else "¡${item.name} equipado!")
+                    ))
+                }
+                !alreadyEquipped
+            }.await()
+            Result.success(if (equipped) "¡${catalog.name} equipado!" else "Objeto desequipado")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
