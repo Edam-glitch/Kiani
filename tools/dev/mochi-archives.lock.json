@@ -1,0 +1,38 @@
+[
+  {
+    "name": "universal-animation-library-standard",
+    "url": "https://store.godotengine.org/asset/quaternius/universal-animation-library/download/44/",
+    "sha256": "18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2",
+    "files": 7
+  },
+  {
+    "name": "effekseer-official",
+    "url": "https://effekseer.github.io/contributes/Effekseer01.zip",
+    "sha256": "1557697fcaeb3eaa89d62d7fc884e838513a9bd4e18a1aeaf16209ff6e0bd751",
+    "files": 38
+  },
+  {
+    "name": "effekseer-pierre-1",
+    "url": "https://effekseer.github.io/contributes/Pierre01.zip",
+    "sha256": "879bf23f1a81d79d6de317087dc244c6798baf97a67985045e0792f8dd7ceb9c",
+    "files": 32
+  },
+  {
+    "name": "effekseer-pierre-2",
+    "url": "https://effekseer.github.io/contributes/Pierre02.zip",
+    "sha256": "e2b61cb57b2f4d25b88abf8bdc554c310abeb6512074190100b9f10858f90775",
+    "files": 53
+  },
+  {
+    "name": "rhubarb-linux",
+    "url": "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip",
+    "sha256": "bd260905e88d0bdadbd4d7b452cae3b78a880fe27d10d51586772f84aac69f71",
+    "files": 97
+  },
+  {
+    "name": "effekseer-editor-linux",
+    "url": "https://github.com/effekseer/Effekseer/releases/download/1805/Effekseer1.80.5Linux.zip",
+    "sha256": "a570ea25da6dae346949213fcbe5eaead99929eca82b0dd8997fc81a2bb930bf",
+    "files": 816
+  }
+]

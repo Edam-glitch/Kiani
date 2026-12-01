@@ -1,7 +1,7 @@
 # DEVELOPMENT_LOG.md — Registro Técnico de Colaboración (Kiani)
 
 Repositorio: `Edam-glitch/Kiani`  
-Última actualización: 2026-11-27
+Última actualización: 2026-12-01
 
 ---
 
@@ -507,3 +507,10 @@ Repositorio: `Edam-glitch/Kiani`
 
 - Rama `integracion/mochi-3d-clasica`, base `e744141`. `tools/dev/setup.sh` instala o reutiliza Godot 4.7.2 con plantillas Android, Blender 4.3.2, Android SDK 36.1, NDK r27b persistente, Gradle 9.3.1, JDK 21, CMake, Git LFS y Effekseer 1.80.5.1. Genera `env.sh` fuera del checkout. `tools/dev/verify.sh` comprueba ejecución Java, compilación nativa Linux/Android, Git LFS, GLB por Blender, importación y ejecución en Godot, carga nativa de Effekseer y exportación del APK ARM64 de prueba.
 - Gradle produjo el APK debug de Kiani y aprobó 104/104 pruebas. Firestore aprobó 7/7 en un emulador local demo. `compile_applet` indisponible. Registro e instrucciones en [docs/entorno-desarrollo.md](docs/entorno-desarrollo.md). Se conservan Firebase y la configuración de firma. Pendiente prueba física de renderizado de Effekseer.
+
+## 2026-12-01 · Importaciones y estudio Mochi 3D
+
+- `tools/dev/import-mochi-packs.py` descarga objetos Git por lotes, contrasta los árboles de origen, resuelve LFS por huella y permite verificar la caché sin red. Se verificaron los 1.563 archivos iniciales y los 19 añadidos en GitHub durante la iteración, incluidos diez objetos LFS.
+- `tools/dev/import-mochi-archives.py`, `mochi-archives.lock.json`, `audit-mochi-packs.py`, `prepare-mochi-effekseer.py`, `convert-mochi-effekseer.sh` y los dos scripts `verify-mochi-*.gd` reproducen y comprueban ZIP oficiales, referencias, efectos y marcas de boca.
+- `games/mochi3d/mochi_lab/` contiene el estudio editable de Blender, GLB, textura, guion de generación y prueba de Blender, narración y marcas, escena Godot y captura real. Blender validó 14 acciones en el editable y en el GLB reimportado. Godot comprobó las 14 acciones, la textura y la mezcla de poses.
+- `games/mochi3d/third_party/pack-archives/` contiene los respaldos redistribuibles y sus SHA-256. Godot importó e instanció otros 398 modelos glTF/GLB de las colecciones. El complemento Baked Lipsync produjo 30 marcas TSV con Rhubarb. Se convirtieron 312 proyectos Effekseer y se conservaron cuatro efectos nativos. Faltan tres WAV originales para dos proyectos NextSoft. Gradle ejecutó 104 pruebas unitarias y el emulador Firestore ejecutó siete pruebas, todas aprobadas. Las descargas, licencias, instrucciones, almacenamiento y bloqueos están en [el informe del estudio](docs/mochi-3d-continuacion.md).

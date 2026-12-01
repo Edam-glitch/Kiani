@@ -1,0 +1,16 @@
+; Isolated desktop scene for visual checks of the Mochi GLB.
+config_version=5
+
+[application]
+config/name="Mochi 3D"
+run/main_scene="res://preview.tscn"
+
+[display]
+window/size/viewport_width=640
+window/size/viewport_height=480
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.83, 0.87, 0.93, 1)

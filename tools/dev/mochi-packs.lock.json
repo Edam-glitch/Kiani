@@ -7911,6 +7911,7 @@
     "source": "effekseer/effekseer.github.io",
     "revision": "a0845d83aa1d6fc5f5435c0585b13415c1822a8e",
     "name": "effekseer-cc0",
+    "selection": "explicit",
     "prefixes": [
       "contributes/"
     ],
