@@ -6956,5 +6956,915 @@
         "size": 131
       }
     ]
+  },
+  {
+    "source": "fbcosentino/godot-baked-lipsync",
+    "revision": "f3619c19f5e0a486b3c58c2d174b1169516bf5c7",
+    "name": "baked-lipsync",
+    "prefixes": [
+      ""
+    ],
+    "files": [
+      {
+        "path": ".gitattributes",
+        "sha": "8ad74f78d9c9b9b8f3d68772c6d5aa0cb3fe47e9",
+        "size": 80
+      },
+      {
+        "path": ".gitignore",
+        "sha": "5c2b1d1357a9d01c8b87b3a9354e73bf49c8be43",
+        "size": 219
+      },
+      {
+        "path": "LICENSE",
+        "sha": "717c7273b786f72de9e4253a0a54256215ea4ab5",
+        "size": 1068
+      },
+      {
+        "path": "README.md",
+        "sha": "4f569ad603a56494afa351edb0b8de1b590202ae",
+        "size": 2636
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview2D/ShapePreview2D.gd",
+        "sha": "2a9995d82b6c7d020cc3b4fe686259c30be3e60b",
+        "size": 1354
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview2D/ShapePreview2D.tscn",
+        "sha": "b91ae3dab3559ea2892e6fb75d1813f2617bd13c",
+        "size": 991
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/ShapePreview3D.gd",
+        "sha": "dff16c330d505618ce3a8a186694da722669b5f5",
+        "size": 823
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/ShapePreview3D.tscn",
+        "sha": "6b22a7a4de4a26936501a59c242e234fdbd64ace",
+        "size": 2348
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/ShapeTester.gd",
+        "sha": "871d4d63076c1619550078cdd6a8ef79018da396",
+        "size": 547
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/ShapeTester.tscn",
+        "sha": "a55a7a11ba4baee82150d16488d208ec2c5e26da",
+        "size": 1489
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/cubehead.glb",
+        "sha": "55e48aad470d3a9fd6466c4cc3689b4aa0560e73",
+        "size": 4760460
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/cubehead.glb.import",
+        "sha": "37b5af361b263a19b694edb4c7d4bb324755d899",
+        "size": 907
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/cubehead_animtree.tres",
+        "sha": "f239dcb4dbc5c9ce2c9bbdda07cf98295f974dea",
+        "size": 6378
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/cubehead_expression_animlib.tres",
+        "sha": "c7cc402ddeaaef22e82be1e4412189b2d4359aaf",
+        "size": 82872
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreview3D/cubehead_mouth_animlib.tres",
+        "sha": "96f3c22bce9d45aafff954b88145be728ef9b5aa",
+        "size": 23153
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreviewSimple/ShapePreviewSimple.gd",
+        "sha": "b18178555b6778c242475ae3e2546704b0c9ac8b",
+        "size": 1085
+      },
+      {
+        "path": "addons/baked_lipsync/ShapePreviewSimple/ShapePreviewSimple.tscn",
+        "sha": "a4fa8e09641300d2ffef53d82fc847ac6a12e262",
+        "size": 1010
+      },
+      {
+        "path": "addons/baked_lipsync/audio_preview/AudioStreamPreview.gd",
+        "sha": "8117682608e0a1c4ecb5db2603c0c01acf7071ff",
+        "size": 1159
+      },
+      {
+        "path": "addons/baked_lipsync/audio_preview/AudioStreamPreview.tscn",
+        "sha": "f8eb9246a7cbaab382bb48c2aa1301cb93413eeb",
+        "size": 529
+      },
+      {
+        "path": "addons/baked_lipsync/audio_preview/voice_preview_generator.gd",
+        "sha": "5c6ab87394c4cf64bd4e78ed3e5fce2871478896",
+        "size": 4275
+      },
+      {
+        "path": "addons/baked_lipsync/audio_preview/voice_preview_generator.tscn",
+        "sha": "fb92789dea50a30abb8a942b2d687c59e18caec8",
+        "size": 258
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/editor_panel.gd",
+        "sha": "e608013af2660bdfe8fa7f93416f9bce16068ef4",
+        "size": 9949
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/editor_panel.tscn",
+        "sha": "0ee18b5983a713f4e841178b72b97624b586c745",
+        "size": 4825
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/lipsync_editor.gd",
+        "sha": "ca333f80b5e4f85d12c49fc3edf4dffa1a1e4fe0",
+        "size": 15168
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/lipsync_editor.tscn",
+        "sha": "a94cf76b80acdf7bbfcb4ecd38906526524e31a4",
+        "size": 17016
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/timeline_item_expression.gd",
+        "sha": "d6b1ecc83fb04238ce943f0fbda08afd8a775c47",
+        "size": 1476
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/timeline_item_expression.tscn",
+        "sha": "a3e7b06a291225f93ac41fd3f5dbfce2030f3947",
+        "size": 3769
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/timeline_item_mouth_shape.gd",
+        "sha": "b6dbd1222838cb2fed121a6f26d1c1961a9017d3",
+        "size": 1267
+      },
+      {
+        "path": "addons/baked_lipsync/editor_panel/timeline_item_mouth_shape.tscn",
+        "sha": "6d6445ff7e2e882042012921f85ed6c8f7b8132d",
+        "size": 1725
+      },
+      {
+        "path": "addons/baked_lipsync/images/docs/.gdignore",
+        "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size": 0
+      },
+      {
+        "path": "addons/baked_lipsync/images/docs/baked_lipsync_examples.mp4",
+        "sha": "09397d68993ab95f61c09b6b7fec16de3ca35f79",
+        "size": 2337735
+      },
+      {
+        "path": "addons/baked_lipsync/images/docs/editor_panel1.png",
+        "sha": "63daed272c8f6dc60d10a5155f65064a91ff37b1",
+        "size": 55920
+      },
+      {
+        "path": "addons/baked_lipsync/images/docs/editor_panel2.png",
+        "sha": "8bfadd9dc439f7ec1f0f4007e6761735a453355f",
+        "size": 59172
+      },
+      {
+        "path": "addons/baked_lipsync/images/docs/lipsync_panel.png",
+        "sha": "92b096eb164bda1db2edca20b14a7cc7847b7c49",
+        "size": 18089
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/arrow_up.png",
+        "sha": "ac527e3d53f4d51f86ba923d4c30259aa6e352c1",
+        "size": 631
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/arrow_up.png.import",
+        "sha": "e59118f3ce8b5b6be654714373f34e7b19321efb",
+        "size": 792
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/reload.png",
+        "sha": "d4f892faa27bacadb9f1be6b489e464af4789c2e",
+        "size": 862
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/reload.png.import",
+        "sha": "f90aabb222fc8d375076735256271dde5af90f8f",
+        "size": 786
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-A.png",
+        "sha": "03ec038be4447a25471403b207d663d18685b3f1",
+        "size": 8758
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-A.png.import",
+        "sha": "a849c68bf5594fc7a5b5dc12f658fe781a9e99d3",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-B.png",
+        "sha": "c1f367556417aad3d9194c8fbfffca2c70832cea",
+        "size": 10362
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-B.png.import",
+        "sha": "6cf9500c5ee6f427df36c4d0aae75976fbdc46b4",
+        "size": 788
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-C.png",
+        "sha": "bfa42be8da5965da4ee8fe9d82cdcf1edb074f23",
+        "size": 11767
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-C.png.import",
+        "sha": "d048f44f08015053fb741edc95887070f39b875f",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-D.png",
+        "sha": "daea31a4ec3d356e380390da3eb3c96a47e81ab1",
+        "size": 12583
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-D.png.import",
+        "sha": "ae7ebc92d3d0e98d1365202b0ca8765b0d538511",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-E.png",
+        "sha": "8cd19c44aaff76ee4bf66bfd079f0ba506e55cac",
+        "size": 9622
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-E.png.import",
+        "sha": "0bd1d899a4f01f67ac0acec64b1bcdf5b9300106",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-F.png",
+        "sha": "b117452c5961bb0700d7f6be0d9e3145c24dde4d",
+        "size": 7821
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-F.png.import",
+        "sha": "9d5842aeeea87541f852b3c06974e90dedfba2fb",
+        "size": 788
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-G.png",
+        "sha": "c37c48b4435b59b4ddb264d369c365564dce9290",
+        "size": 7399
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-G.png.import",
+        "sha": "c201130807bb128796b99099db50c574548df528",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-H.png",
+        "sha": "6f57e095c4d9b48d5595f0c222c07c556177b743",
+        "size": 9919
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-H.png.import",
+        "sha": "4f9339fde8407798a1c64849c03cf9a4b7523531",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-X.png",
+        "sha": "6df63247dadd22b08af65e00b633aaae13f04a47",
+        "size": 9038
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/shape-X.png.import",
+        "sha": "2c301afda491678570eb23f8730aa76104f34de6",
+        "size": 789
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_less.png",
+        "sha": "2839b5d2120c331dbf0d5f8307697ca9c98fd67d",
+        "size": 572
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_less.png.import",
+        "sha": "4e527a25a3b5c448557d4ffbbfda22d356991f91",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_more.png",
+        "sha": "f39b058d712e9a2beaacba6e6d20ab4cf7e961b1",
+        "size": 587
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_more.png.import",
+        "sha": "e229219077818f0d0e825097edc4ee30d15a7a79",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_reset.png",
+        "sha": "dd572884a5a6ead476b67bc11c7b3c5134274d20",
+        "size": 645
+      },
+      {
+        "path": "addons/baked_lipsync/images/icons/zoom_reset.png.import",
+        "sha": "8c4253dedc7571af0240f6b9d6f5e1584aa27cb5",
+        "size": 798
+      },
+      {
+        "path": "addons/baked_lipsync/images/plugin_icon.png",
+        "sha": "e535e979ce427c09e1e2ff4069adb985d683a7e6",
+        "size": 93579
+      },
+      {
+        "path": "addons/baked_lipsync/images/plugin_icon.png.import",
+        "sha": "cec1763b23de0215bdf1c26b8a6fc7faa78f97fb",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-A.png",
+        "sha": "48eea6ee74350c5516a0fe386f1006479b2e349a",
+        "size": 6638
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-A.png.import",
+        "sha": "4fb4d35ebb567c5daba58279d3b127ac39352720",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-B.png",
+        "sha": "9ea6434c0e9361fe64726d486e060e5b08d69736",
+        "size": 10745
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-B.png.import",
+        "sha": "68bae7bf38d2c043ccf19e4b48a2cd991cd03d3f",
+        "size": 794
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-C.png",
+        "sha": "602cc11a7bbe1c2ec54d21aa439877fbcbefdd84",
+        "size": 12144
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-C.png.import",
+        "sha": "2ee5667e088a659c5c045499b6e04099cf0ccaa3",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-D.png",
+        "sha": "6dbab1d6d8c006fd8a710e391dd022e14e303b57",
+        "size": 13857
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-D.png.import",
+        "sha": "49dea6f1fc120d4677ae39cff4e354b67b29b669",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-E.png",
+        "sha": "073e0bdf38c5942eab4c47ed5e1feb44c0da346c",
+        "size": 9511
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-E.png.import",
+        "sha": "580e20ec64140c1935ebebba83ddc0f8c064f506",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-F.png",
+        "sha": "4c47310d33b21e99cc0d6f4ff3f6e90afd8db12e",
+        "size": 7217
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-F.png.import",
+        "sha": "38c7d4680ebd906e630bba40b0e2f63cbd4e9d31",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-G.png",
+        "sha": "a8f889a51f0ff1ae3febcaab23533b89eab2a50d",
+        "size": 6015
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-G.png.import",
+        "sha": "45f2edff8a50922cf8050727d0d63effc510166b",
+        "size": 794
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-H.png",
+        "sha": "5f6af1f3514be41d9ef9d81f099a78c66ff4b521",
+        "size": 13386
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-H.png.import",
+        "sha": "6c37c816c64ca9580e4c9c53ed45743808c8d8d8",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-X.png",
+        "sha": "ccd17770bc8c835d259abb62bf61f90f746d0f35",
+        "size": 7392
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/lisa-X.png.import",
+        "sha": "8c1d9009f2682ff29e6131aa9df8277c9f99ae12",
+        "size": 795
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_C.png",
+        "sha": "2bfa705a3b09b0eff804d88f3a3f3006a8861561",
+        "size": 81222
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_C.png.import",
+        "sha": "db979724070eea095e41a6aa94ff03e16915397b",
+        "size": 816
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_D.png",
+        "sha": "343eb347d3882f567bf36fa7dd6a7b8abe0fee80",
+        "size": 83893
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_D.png.import",
+        "sha": "7b72eec0bcf68e6f668c268e3123f42f87eee43c",
+        "size": 816
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_X.png",
+        "sha": "9e4f020f9cb8dc469a88058182db1e504163b0f4",
+        "size": 79786
+      },
+      {
+        "path": "addons/baked_lipsync/images/preview_images/puppet_head_X.png.import",
+        "sha": "9f26d9d15dbb9ed91bcdca00a28862a8f91842e6",
+        "size": 816
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync/AudioStreamPlayerLipsync.gd",
+        "sha": "8317c54e63518d14938ec732ee9da86a290da353",
+        "size": 2112
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync/AudioStreamPlayerLipsync.png",
+        "sha": "baeb100ce4499839c2364fa36d77ca3c45536664",
+        "size": 736
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync/AudioStreamPlayerLipsync.png.import",
+        "sha": "dd15ae4da41a33ec5d5e86a1fdb6207d9ce00925",
+        "size": 858
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync/AudioStreamPlayerLipsync.svg",
+        "sha": "cf4ff3175eb9c6c48af92c8bc1ac6000778f16ba",
+        "size": 3800
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync/AudioStreamPlayerLipsync.svg.import",
+        "sha": "9aa819605becd7418e756fc15c9c879856131027",
+        "size": 955
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync2D/AudioStreamPlayerLipsync2D.gd",
+        "sha": "5fc24d8ee22b5bf5cd5f51bb322eda8cdf4f0d9c",
+        "size": 2091
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync2D/AudioStreamPlayerLipsync2D.png",
+        "sha": "ab6313343725a51acf24a432b1a715834556e723",
+        "size": 760
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync2D/AudioStreamPlayerLipsync2D.png.import",
+        "sha": "31b90badfebcb4f4f6d13e66f520d64ec77cdff2",
+        "size": 866
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync2D/AudioStreamPlayerLipsync2D.svg",
+        "sha": "1c956db3e9688f852e1753563d7926e46f0d4942",
+        "size": 3875
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync2D/AudioStreamPlayerLipsync2D.svg.import",
+        "sha": "fee43051fdb6d6f16c683e09b2cf0111123e4977",
+        "size": 963
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync3D/AudioStreamPlayerLipsync3D.gd",
+        "sha": "44a12c16d9136f58e26448d1a97efbc4313b7031",
+        "size": 2091
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync3D/AudioStreamPlayerLipsync3D.png",
+        "sha": "ed5a3160d1bc448e2b658a88659c3482ff94cefa",
+        "size": 738
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync3D/AudioStreamPlayerLipsync3D.png.import",
+        "sha": "beaf2fc8af6912cbe78262a3a78ecd40da5be3df",
+        "size": 866
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync3D/AudioStreamPlayerLipsync3D.svg",
+        "sha": "424737a8a5b28893c56973523131cf4aca43db09",
+        "size": 3879
+      },
+      {
+        "path": "addons/baked_lipsync/nodes/AudioStreamPlayerLipsync3D/AudioStreamPlayerLipsync3D.svg.import",
+        "sha": "98e27428bb3c52bf2e8bdc9029cea15c3a53970e",
+        "size": 963
+      },
+      {
+        "path": "addons/baked_lipsync/oven/animation_baker.gd",
+        "sha": "b93ae5254faae20fa4fbcfd198fd51f6585a3694",
+        "size": 4403
+      },
+      {
+        "path": "addons/baked_lipsync/oven/rhubarb_runner.gd",
+        "sha": "1ad4f9110c8b463e059a954dd7cd1118b77ab703",
+        "size": 1626
+      },
+      {
+        "path": "addons/baked_lipsync/plugin.cfg",
+        "sha": "e156a96989641af4e173dca1db4657dee27d7403",
+        "size": 406
+      },
+      {
+        "path": "addons/baked_lipsync/plugin_bakedlipsync.gd",
+        "sha": "7bf260febf5c0050b9c499f54470bc3405ae6fc9",
+        "size": 1130
+      },
+      {
+        "path": "addons/baked_lipsync/resources/audio_stream_lipsync.gd",
+        "sha": "aeb747b2dd03b6bc406660d932dd280659358038",
+        "size": 245
+      },
+      {
+        "path": "addons/baked_lipsync/resources/button_hover.stylebox",
+        "sha": "f1e1a58709d62d81935a3170a271a2ef4dee0e24",
+        "size": 492
+      },
+      {
+        "path": "addons/baked_lipsync/resources/button_normal.stylebox",
+        "sha": "302bb67259d8fd7dc87dfac9e5244208ed87b4d2",
+        "size": 481
+      },
+      {
+        "path": "addons/baked_lipsync/resources/button_pressed.stylebox",
+        "sha": "eb441f578a973a3bb6279f2511a946cca1f8f908",
+        "size": 490
+      },
+      {
+        "path": "example/assets/2d_figure/body_arms_up.png",
+        "sha": "e834c086bf2c3b91259f9fa26a8ff61dda9b0028",
+        "size": 177714
+      },
+      {
+        "path": "example/assets/2d_figure/body_arms_up.png.import",
+        "sha": "3d44e36c29bd27a647a4cab49105b72e91b24e63",
+        "size": 795
+      },
+      {
+        "path": "example/assets/2d_figure/body_neutral.png",
+        "sha": "087a7354f61f93513424b2219483e996ea303827",
+        "size": 177783
+      },
+      {
+        "path": "example/assets/2d_figure/body_neutral.png.import",
+        "sha": "6bd217c6da4d2423b642e3bc558d025d41228f1f",
+        "size": 795
+      },
+      {
+        "path": "example/assets/2d_figure/body_palm_up.png",
+        "sha": "58df1b629cba788fa36a7924019aceb86b0345c2",
+        "size": 177090
+      },
+      {
+        "path": "example/assets/2d_figure/body_palm_up.png.import",
+        "sha": "7f861425bf53b897fdac61957d4a113369b3603b",
+        "size": 794
+      },
+      {
+        "path": "example/assets/2d_figure/body_pointing.png",
+        "sha": "011ce4a2316dac1a8ff1c1009fa338b4c947a87e",
+        "size": 177982
+      },
+      {
+        "path": "example/assets/2d_figure/body_pointing.png.import",
+        "sha": "2a082fb618c0f0fd321da50f4593645553982ba4",
+        "size": 798
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_angry.png",
+        "sha": "099ebc5b056b8810dc23a97c5c11556f458bbb33",
+        "size": 118122
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_angry.png.import",
+        "sha": "f4ccbe8e475e9ba3d22cc391a40c8ffa1d717ca4",
+        "size": 789
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_annoyed.png",
+        "sha": "7ca5f95a5f5b3b5dcb2d10ab2ab289d78a918641",
+        "size": 117974
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_annoyed.png.import",
+        "sha": "940601a0b359ee9c0b560fdaccac40d3dda1fede",
+        "size": 795
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_joy.png",
+        "sha": "5ae4ed5e56a9f71091414e7d9da28bae0708abb3",
+        "size": 117604
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_joy.png.import",
+        "sha": "c16404d62e054fc06b821859b5321dcdb7735b21",
+        "size": 783
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_neutral.png",
+        "sha": "d5bb37a5209a18ccb1b92befc751b566f7b052cc",
+        "size": 119225
+      },
+      {
+        "path": "example/assets/2d_figure/eyes_neutral.png.import",
+        "sha": "9cebe5b7afb3d39f1aaef225effade24ca5a7b50",
+        "size": 795
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_a_x.png",
+        "sha": "7ca0683fc54166f7721329fad8a581506dd97ad9",
+        "size": 111473
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_a_x.png.import",
+        "sha": "2de3033decba425a32bf504afaf0c6408b0b974c",
+        "size": 785
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_b.png",
+        "sha": "b858c93c1a11a97c3472d720796828d22321737a",
+        "size": 113128
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_b.png.import",
+        "sha": "b9cdbb58a303706c1c6cadef828253d3c4d87111",
+        "size": 779
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_c.png",
+        "sha": "1ee8d6bc61d7e5f613ebaaded1af5d1b72ee9d1c",
+        "size": 114939
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_c.png.import",
+        "sha": "8e1ccd9a1d6b8626a4a81e3f52dd705f77516e9c",
+        "size": 780
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_d.png",
+        "sha": "11e44512dc849ae6b9ed6e5a97fef2a18db3ac31",
+        "size": 116030
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_d.png.import",
+        "sha": "59410d6b6eab1a053ca06db11b584f584219ee79",
+        "size": 779
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_e.png",
+        "sha": "6a5847cc0e99b72b10b45b7a57f86c941105cd03",
+        "size": 113930
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_e.png.import",
+        "sha": "1c5ddb57dc07d9d04d00ddba28361c238f7a3d13",
+        "size": 779
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_f.png",
+        "sha": "dbc7d847b16bdf887709517093117d3c489b9268",
+        "size": 111845
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_f.png.import",
+        "sha": "bf203e8c53ba6d08745b3e6371b19e93a4b52a9e",
+        "size": 780
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_g.png",
+        "sha": "43d4819fee1e3e1ec2c6b9a1239d2c85a838bf8d",
+        "size": 112930
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_g.png.import",
+        "sha": "606357fd5bf8d822f3babcb7472c296a78c2a972",
+        "size": 780
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_h.png",
+        "sha": "d863f466140c4b67cbf59851e8d7736ba945b68a",
+        "size": 115934
+      },
+      {
+        "path": "example/assets/2d_figure/mouth_h.png.import",
+        "sha": "1f3ae250f6a6f55efaa1f2f18fb9a45b9945c7ad",
+        "size": 779
+      },
+      {
+        "path": "example/assets/lipsync-chan/body_clothes.material",
+        "sha": "c8386441b3f25d836ccde1602534953e3cb79620",
+        "size": 1186
+      },
+      {
+        "path": "example/assets/lipsync-chan/face.material",
+        "sha": "aefaed43321f58906ef033f1eeca9d5b04873ae9",
+        "size": 658
+      },
+      {
+        "path": "example/assets/lipsync-chan/hair.material",
+        "sha": "ddd95344045e418b4f4d2dae16815be253e76f07",
+        "size": 1189
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated.glb",
+        "sha": "25b21fd3e80cc76fbb4c2f46f4901245f35e0d75",
+        "size": 13229480
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated.glb.import",
+        "sha": "25565f90a97e6d4393ee7d3ad6fe7d1cac2416b9",
+        "size": 938
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_body_color_lit.png",
+        "sha": "cdcd40f5389b2dd65497d125f003cd64c4931e09",
+        "size": 418713
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_body_color_lit.png.import",
+        "sha": "f813177f6ff443f56ef997b4eb41e9b1e0836e63",
+        "size": 985
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_body_normal.png",
+        "sha": "a40587acfbcf29e304ff0a5ab160334a37bb6641",
+        "size": 296901
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_body_normal.png.import",
+        "sha": "2e9e4c93d3795dbb4e23666fb1132482f36f34ef",
+        "size": 1046
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_face_color_lit.png",
+        "sha": "a9d7839dd2669fc7c3eac233fa3a0c04da5b455a",
+        "size": 722275
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_face_color_lit.png.import",
+        "sha": "3d196a3de2d68b7cf1d269e2f09b88d2551c9f5c",
+        "size": 984
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_face_normal.png",
+        "sha": "06c7e3f6498ba781d217c4c43e76b1a19bd9ff99",
+        "size": 21260
+      },
+      {
+        "path": "example/assets/lipsync-chan/lipsync-chan_animated_face_normal.png.import",
+        "sha": "9a093c09bc73830b3e01e50ebf03259316c20ac4",
+        "size": 1047
+      },
+      {
+        "path": "example/assets/lipsync-chan/simple_toon.gdshader",
+        "sha": "1ff456464a04db7b383b2e52a0796ce2a24221c0",
+        "size": 2388
+      },
+      {
+        "path": "example/assets/tv_images/background.png",
+        "sha": "336de14afbb94ee584360aee15b4ecacc7e4b788",
+        "size": 517706
+      },
+      {
+        "path": "example/assets/tv_images/background.png.import",
+        "sha": "59b18ccd7b3ff4c31f567acf8191784f356b98a6",
+        "size": 788
+      },
+      {
+        "path": "example/assets/tv_images/glow.png",
+        "sha": "f8f30f81afe2fedeb18bbf1d54ad8e171737cdb2",
+        "size": 587370
+      },
+      {
+        "path": "example/assets/tv_images/glow.png.import",
+        "sha": "59bd526e9e329471f42d35bb2d71a5970b2af1d0",
+        "size": 771
+      },
+      {
+        "path": "example/assets/voices/audio1.wav",
+        "sha": "4633587d0e60c54face52e4813cfbc30bfd69bcd",
+        "size": 1254766
+      },
+      {
+        "path": "example/assets/voices/audio1.wav-lipsync.tres",
+        "sha": "2b370cd93f263dbb47dd0456b977dd350af1fdf8",
+        "size": 4056
+      },
+      {
+        "path": "example/assets/voices/audio1.wav.import",
+        "sha": "ec58d39942e1056392276e5c4e8e283c103055e9",
+        "size": 497
+      },
+      {
+        "path": "example/assets/voices/audio2.wav",
+        "sha": "383c3e610204c7705d5f01c410d047cec8576b9c",
+        "size": 369468
+      },
+      {
+        "path": "example/assets/voices/audio2.wav-lipsync.tres",
+        "sha": "db9f7914849eeb2f758c731d50d7a7814aa6afe4",
+        "size": 2365
+      },
+      {
+        "path": "example/assets/voices/audio2.wav.import",
+        "sha": "036b3540a1f285a164ff2e32f7da885c1f4b0ca6",
+        "size": 498
+      },
+      {
+        "path": "example/assets/voices/audio3.wav",
+        "sha": "8ca245546f5d793747492f643c58d44295bbe115",
+        "size": 428294
+      },
+      {
+        "path": "example/assets/voices/audio3.wav-lipsync.tres",
+        "sha": "2177e20fb85065396bf477a59a64fc913d75a8df",
+        "size": 2878
+      },
+      {
+        "path": "example/assets/voices/audio3.wav.import",
+        "sha": "e38f3dc45454cf9ceb9e974fe258ba00b693c146",
+        "size": 498
+      },
+      {
+        "path": "example/assets/voices/audio4.wav",
+        "sha": "20a0efe8ed54ae79ef2d071c7992d5970d01a2dd",
+        "size": 157904
+      },
+      {
+        "path": "example/assets/voices/audio4.wav-lipsync.tres",
+        "sha": "97562b559db25358b356b47096db9fb14b005e6e",
+        "size": 2033
+      },
+      {
+        "path": "example/assets/voices/audio4.wav.import",
+        "sha": "07f2e5b8620de02212ed107ac4ddeb7235be8ede",
+        "size": 498
+      },
+      {
+        "path": "example/example1/example1.gd",
+        "sha": "7a0c744d1677406f478083515f6ad29a7ff703e3",
+        "size": 3324
+      },
+      {
+        "path": "example/example1/example1.tscn",
+        "sha": "30ecd6b6d88464e1e3f6041fdaa5c13fe4790eb6",
+        "size": 65926
+      },
+      {
+        "path": "example/example2/example_2.gd",
+        "sha": "1758a7753b48ac3a1a3a53528d784614904a7ab3",
+        "size": 2516
+      },
+      {
+        "path": "example/example2/example_2.tscn",
+        "sha": "83d16f9016899a7bd5cad7fd11d40a39a8c00892",
+        "size": 2774
+      },
+      {
+        "path": "icon.svg",
+        "sha": "9d8b7fa14f06c0de54ca2d69fe2ca52875b38017",
+        "size": 994
+      },
+      {
+        "path": "icon.svg.import",
+        "sha": "4e63cf21a889514859b1ad0daa3d59f69259a8b1",
+        "size": 843
+      },
+      {
+        "path": "project.godot",
+        "sha": "9ff414815ad220aa29c2e345ad47fc3e37a23800",
+        "size": 797
+      }
+    ]
   }
 ]

@@ -47,9 +47,79 @@
     {
       "source": "agentkaerf/FreeModels",
       "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
-      "path": "Cute Animated Monsters - Aug 2020/glTF/Panda.gltf",
-      "target": "games/mochi3d/assets/candidates/Panda.gltf",
-      "blob": "3037418703e3ee37246718e09f02b5c457d8e3b1"
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Alien.gltf",
+      "target": "games/mochi3d/assets/candidates/Alien.gltf",
+      "blob": "1744407f196b52be0f161fd997c59aa193f00966"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Alien_Tall.gltf",
+      "target": "games/mochi3d/assets/candidates/Alien_Tall.gltf",
+      "blob": "0f37851291863a9654f52515030fdc422bfb0007"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Bat.gltf",
+      "target": "games/mochi3d/assets/candidates/Bat.gltf",
+      "blob": "483d61a0d540cd85cc8162eb4401dc8560255c8c"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Bee.gltf",
+      "target": "games/mochi3d/assets/candidates/Bee.gltf",
+      "blob": "b488ec0e00808e080439dda97314bd2ae50f5056"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Cactus.gltf",
+      "target": "games/mochi3d/assets/candidates/Cactus.gltf",
+      "blob": "0977411eb3e61604af2644a9b91d60ea7bb1cd25"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Chicken.gltf",
+      "target": "games/mochi3d/assets/candidates/Chicken.gltf",
+      "blob": "24e4b00da00b23ca62159df22bf0789ba0267668"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Crab.gltf",
+      "target": "games/mochi3d/assets/candidates/Crab.gltf",
+      "blob": "c21d0bfa3c815a41a3d563d16ed922ada33d171d"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Cthulhu.gltf",
+      "target": "games/mochi3d/assets/candidates/Cthulhu.gltf",
+      "blob": "b3966bfed266c17f0393eafaf727b60177c59c87"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Cyclops.gltf",
+      "target": "games/mochi3d/assets/candidates/Cyclops.gltf",
+      "blob": "0a9e148b2f76e7d4a713f9ac3311c6711c621372"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Deer.gltf",
+      "target": "games/mochi3d/assets/candidates/Deer.gltf",
+      "blob": "b1d6a49ef36555f6ed11c7df87c90c58813610b9"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Demon.gltf",
+      "target": "games/mochi3d/assets/candidates/Demon.gltf",
+      "blob": "49c22c8e724f2defea133428cf6ad02a6ffeb55b"
     },
     {
       "source": "agentkaerf/FreeModels",
@@ -57,8 +127,81 @@
       "path": "Cute Animated Monsters - Aug 2020/glTF/Ghost.gltf",
       "target": "games/mochi3d/assets/candidates/Ghost.gltf",
       "blob": "7dda7447441427edbf608df358de8f99d4af2aab"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/GreenDemon.gltf",
+      "target": "games/mochi3d/assets/candidates/GreenDemon.gltf",
+      "blob": "b26a42e357a5532b91d04ce5ffcbfa834a9a1e6a"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Mushroom.gltf",
+      "target": "games/mochi3d/assets/candidates/Mushroom.gltf",
+      "blob": "39d6f0ad3e2010c6700bf624e7c45b774641daaf"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Panda.gltf",
+      "target": "games/mochi3d/assets/candidates/Panda.gltf",
+      "blob": "3037418703e3ee37246718e09f02b5c457d8e3b1"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Penguin.gltf",
+      "target": "games/mochi3d/assets/candidates/Penguin.gltf",
+      "blob": "1ca15adaa39730b0d63f256d9a936a0f6f374e0f"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Pig.gltf",
+      "target": "games/mochi3d/assets/candidates/Pig.gltf",
+      "blob": "71db2f9bee478d2a412b22505fa03de897406251"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Skull.gltf",
+      "target": "games/mochi3d/assets/candidates/Skull.gltf",
+      "blob": "f79568e11ba4c34e9e8117dbcd903e2600615c95"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Tree.gltf",
+      "target": "games/mochi3d/assets/candidates/Tree.gltf",
+      "blob": "cc22b9a1ef4d144997855824fec12ae9992f3cf6"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/YellowDragon.gltf",
+      "target": "games/mochi3d/assets/candidates/YellowDragon.gltf",
+      "blob": "ca89552cd0724ea18f1d59ea7f7be1b858f77e78"
+    },
+    {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/glTF/Yeti.gltf",
+      "target": "games/mochi3d/assets/candidates/Yeti.gltf",
+      "blob": "5f5b35880cced1226f7215afc242f6095821216a"
     }
   ],
   "errors": [],
-  "license": "KayKit CC0; Quaternius Cute Animated Monsters CC0 https://quaternius.com/packs/cutemonsters.html, mirror conversion only for evaluation"
+  "license": "KayKit CC0; Quaternius Cute Animated Monsters CC0 https://quaternius.com/packs/cutemonsters.html, mirror conversion only for evaluation",
+  "collection": {
+    "status": "Complete 21-model glTF collection from pinned mirror; no runtime validation",
+    "preview": {
+      "source": "agentkaerf/FreeModels",
+      "ref": "db3df04d1e4714298a09510b26fb6de6645138a2",
+      "path": "Cute Animated Monsters - Aug 2020/Preview.jpg",
+      "target": "games/mochi3d/third_party/Quaternius/Preview.jpg",
+      "blob": "cf53650a5570a50116abefa18fc75d31b5576f46"
+    }
+  }
 }
