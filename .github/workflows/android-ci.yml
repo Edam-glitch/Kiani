@@ -6,7 +6,8 @@ on:
       - main
       - chatgpt/diseno-kiani
       - chatgpt/correcciones-fase-1
-      - 'integracion/**'
+      - integracion/**
+      - rescate/**
   pull_request:
     branches:
       - main
