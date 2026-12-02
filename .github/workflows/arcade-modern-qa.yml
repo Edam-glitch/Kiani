@@ -40,6 +40,16 @@ jobs:
           source env.sh
           "$KIANI_GODOT" --version
           df -h .
+      - name: Install and verify audio conversion tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: Restore exact game source revisions
         run: bash tools/arcade/fetch-prototypes.sh "$RUNNER_TEMP/kiani-arcade"
       - name: Build and verify the existing Mochi host
