@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-import shutil
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,14 +50,15 @@ def plan(catalog, worklist, packs):
         if not f or (f["sha"], f["size"]) != (source["sha"], source["size"]):
             raise ValueError("Candidate differs from pinned source: " + ident)
         selected.append((ident, source))
-    return selected
+    notices = {name: locked[("kenney-models", name)] for name in ("LICENSE", "README.md")}
+    return selected, notices
 
 
-def stage(cache, output, selected):
+def stage(cache, output, selected, notices):
     if output.exists() or output.is_symlink():
         raise ValueError("Use a new output directory")
     cache = cache.resolve(strict=True)
-    output = output.absolute()
+    output = output.resolve()
     if output.is_relative_to(cache) or output.is_relative_to(ROOT):
         raise ValueError("Output must be outside cache and repository")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,10 @@ def stage(cache, output, selected):
             p = cache / "kenney-models" / name
             if p.is_symlink() or not p.resolve(strict=True).is_relative_to(cache):
                 raise ValueError("Unexpected notice path")
-            shutil.copyfile(p, target / ("upstream-" + name))
+            data = p.read_bytes()
+            if len(data) != notices[name]["size"] or git_blob(data) != notices[name]["sha"]:
+                raise ValueError("Upstream notice differs from lock: " + name)
+            (target / ("upstream-" + name)).write_bytes(data)
         (target / "manifest.json").write_text(json.dumps({"productionEnabled": False, "models": manifest}, indent=2) + "\n")
         target.rename(output)
 
@@ -94,14 +97,14 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    selected = plan(read_json(ROOT / "docs/catalog/mochi-v2.json"),
+    selected, notices = plan(read_json(ROOT / "docs/catalog/mochi-v2.json"),
                     read_json(ROOT / "docs/catalog/mochi-asset-worklist.json"),
                     read_json(ROOT / "tools/dev/mochi-packs.lock.json"))
     print(f"{len(selected)} pinned GLB candidates; not production approved")
     if not args.check:
         if args.cache is None or args.output is None:
             parser.error("--cache and --output are required for staging")
-        stage(args.cache, args.output, selected)
+        stage(args.cache, args.output, selected, notices)
 
 
 if __name__ == "__main__":
