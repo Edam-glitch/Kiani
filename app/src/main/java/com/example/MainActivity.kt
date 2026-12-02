@@ -231,8 +231,9 @@ private fun AuthenticatedMentiApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
-        if (!snackbarMessage.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(snackbarMessage!!)
+        val message = snackbarMessage
+        if (!message.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(message)
             viewModel.consumeSnackbar()
         }
     }
@@ -287,6 +288,7 @@ private fun AuthenticatedMentiApp(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
                     saveError = onboardingError,
+                    onChangeAccount = { signOutUser(credentialManager, scope) },
                     onComplete = { nick, age, gender, grade ->
                         viewModel.completeOnboarding(nick, age, gender, grade)
                     }

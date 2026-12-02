@@ -32,7 +32,14 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import com.example.jetsnack.ui.components.JetsnackButton
+import com.example.jetsnack.ui.components.JetsnackCard
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -72,7 +79,8 @@ fun OnboardingScreen(
     hapticsEnabled: Boolean,
     onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
     submitting: Boolean = false,
-    saveError: String? = null
+    saveError: String? = null,
+    onChangeAccount: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -119,12 +127,10 @@ fun OnboardingScreen(
                     Spacer(modifier = Modifier.size(48.dp))
                 }
 
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(10.dp)
-                        .clip(CircleShape),
+                        .weight(1f),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -189,9 +195,20 @@ fun OnboardingScreen(
             }
 
             if (saveError != null) {
-                Text(saveError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).testTag("onboarding_save_error"))
+                JetsnackCard(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    elevation = 0.dp
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(saveError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("onboarding_save_error"))
+                        if (onChangeAccount != null) TextButton(onClick = onChangeAccount, enabled = !submitting) { Text("Cambiar cuenta") }
+                    }
+                }
             }
-            Button(
+            JetsnackButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
@@ -204,7 +221,7 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .heightIn(min = 58.dp)
                     .testTag("onboarding_next_button")
             ) {
                 Text(
@@ -218,10 +235,8 @@ fun OnboardingScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null
-                )
+                if (submitting) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                else Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
             }
         }
     }
@@ -402,15 +417,15 @@ private fun SelectableBigCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+    JetsnackCard(
+        shape = RoundedCornerShape(24.dp),
+        elevation = 0.dp,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         ),
-        modifier = modifier
+        modifier = modifier.selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
     ) {
         Row(
             modifier = Modifier
