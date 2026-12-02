@@ -1,0 +1,28 @@
+name: Kiani - verifica e importa recursos recuperados
+on:
+  push:
+    branches: [preparacion/recursos-deepseek]
+    paths: ['tools/dev/verify-restored-assets.py', '.github/workflows/deepseek-assets.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kiani-restored-assets
+  cancel-in-progress: true
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Catalog staging regression
+        run: python3 tools/dev/test-stage-catalog-models.py
+      - name: Verify originals and fetch exact free model candidates
+        run: python3 tools/dev/verify-restored-assets.py "$RUNNER_TEMP/kiani-catalog-candidates"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiani-15-catalog-candidates
+          path: ${{ runner.temp }}/kiani-catalog-candidates
+          retention-days: 1
+          if-no-files-found: error
