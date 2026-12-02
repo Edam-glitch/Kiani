@@ -1,0 +1,129 @@
+name: Kiani DeepSeek - agente aislado
+on:
+  push:
+    branches: ['agente/deepseek-kiani']
+    paths: ['tools/agente/orden.json']
+permissions:
+  contents: read
+concurrency:
+  group: kiani-deepseek-agente
+  cancel-in-progress: false
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      patch: ${{ steps.run_agent.outputs.patch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar orden y disponibilidad de credencial
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$OPENCODE_API_KEY" || { echo "::error::Falta el secreto OPENCODE_API_KEY; no se ejecutará el agente."; exit 1; }
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          o = json.loads(Path("tools/agente/orden.json").read_text())
+          assert o["mode"] in ("probe", "develop")
+          assert isinstance(o["prompt"], str) and 0 < len(o["prompt"]) <= 24000
+          assert o["budget_confirmed"] is True
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar versión fija de OpenCode
+        run: |
+          npm install --global @opencode/cli@2.4.3
+          opencode --version
+      - name: Preparar copia de trabajo sin credenciales
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/kiani-agent-work"
+          mkdir -p "$work" "$RUNNER_TEMP/kiani-agent-result"
+          mode=$(python3 -c 'import json; print(json.load(open("tools/agente/orden.json"))["mode"])')
+          if [ "$mode" = develop ]; then
+            git archive HEAD | tar -x -C "$work"
+            rm -rf "$work/.github" "$work/tools/agente" "$work/.opencode"
+            find "$work" -type f \( -iname '.env*' -o -iname '*keystore*' -o -iname '*.jks' -o -iname '*.pem' -o -iname '*.p12' -o -iname '*.key' -o -iname 'google-services.json' -o -iname 'firebase_applet_config.xml' -o -iname '*credentials*' -o -iname '*secrets*' \) -delete
+          fi
+          cp tools/agente/opencode.json "$work/opencode.json"
+          cp tools/agente/orden.json "$RUNNER_TEMP/kiani-agent-order.json"
+          cd "$work"
+          git init -q
+          git add -f .
+          git -c user.name=KianiBaseline -c user.email=baseline@invalid commit -qm baseline
+      - name: Ejecutar exclusivamente DeepSeek gratuito
+        id: run_agent
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kiani-agent-work"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/kiani-agent-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/kiani-agent-data"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/kiani-agent-cache"
+          mode=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/kiani-agent-order.json"))["mode"])')
+          prompt=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/kiani-agent-order.json"))["prompt"])')
+          model=opencode/deepseek-v4.1-flash-free
+          # Fallar si el modelo explícito ya no está disponible; sin sustituto de pago.
+          opencode models opencode --standalone > "$RUNNER_TEMP/kiani-models.txt"
+          grep -Fxq "$model" "$RUNNER_TEMP/kiani-models.txt" || { echo "::error::El catálogo no muestra el modelo gratuito requerido."; exit 1; }
+          if [ "$mode" = probe ]; then
+            opencode run --standalone --model "$model" --agent plan "Responde únicamente KIANI_DEEPSEEK_OK. No uses herramientas ni cambies archivos." | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
+            grep -q 'KIANI_DEEPSEEK_OK' "$RUNNER_TEMP/kiani-agent-result/report.txt"
+          else
+            opencode run --standalone --model "$model" --agent build --auto "$prompt" | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
+          fi
+          unset OPENCODE_API_KEY
+          git add -A
+          if [ "$mode" = probe ]; then
+            git diff --cached --exit-code
+            echo "patch=false" >> "$GITHUB_OUTPUT"
+          elif git diff --cached --quiet; then
+            echo "patch=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::El agente no produjo modificaciones."
+          else
+            git diff --cached --binary --no-ext-diff > "$RUNNER_TEMP/kiani-agent-result/changes.patch"
+            git diff --cached --stat
+            echo "patch=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Conservar evidencia privada
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-deepseek-result
+          path: ${{ runner.temp }}/kiani-agent-result/
+          retention-days: 1
+          if-no-files-found: ignore
+  save_proposal:
+    needs: agent
+    if: needs.agent.outputs.patch == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kiani-deepseek-result
+          path: ${{ runner.temp }}/kiani-agent-result
+      - name: Validar parche sin ejecutar código del agente
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/agente/deepseek-kiani"
+          patch="$RUNNER_TEMP/kiani-agent-result/changes.patch"
+          test "$(wc -c < "$patch")" -le 1048576
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          python3 tools/agente/validar-parche.py
+          git diff --cached --check
+      - name: Guardar propuesta solo en rama aislada
+        run: |
+          set -euo pipefail
+          git -c user.name="Kiani DeepSeek proposal" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" -c core.hooksPath=/dev/null commit -m "Propuesta de DeepSeek: revisar antes de compilar"
+          git push origin HEAD:refs/heads/agente/deepseek-kiani

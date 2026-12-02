@@ -1,0 +1,5 @@
+{
+  "mode": "develop",
+  "budget_confirmed": false,
+  "prompt": "Eres el desarrollador principal de Kiani, independiente de ChatGPT. Lee AGENTS.md y CLAUDE.md (el propietario autoriza tus cambios de UI y backend en esta rama aislada). Primera prioridad: arreglar la compilación real. CI 46816068656 falló en checkDebugAarMetadata con 13 incompatibilidades: Compose BOM 2026.11.01 sigue resolviendo Material 3 1.5.0 y Animation 1.13.0, que requieren compileSdk 37; el proyecto usa 36.1. La reducción aislada de Material 3 a 1.4.1 ya falló. Corrige el conjunto de dependencias de forma coherente, conserva Material 3 Expressive y minSdk. No desactives pruebas, no ocultes errores, no introduzcas pagos ni modifiques credenciales, firma o producción. Registra cambios y pruebas pendientes. Después de que CI confirme la compilación, se enviará la siguiente orden para registro y UI. No afirmes que has ejecutado pruebas que no puedes ejecutar."
+}
