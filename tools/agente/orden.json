@@ -1,5 +1,6 @@
 {
   "mode": "probe",
   "budget_confirmed": true,
-  "prompt": "Responde únicamente KIANI_DEEPSEEK_OK. No uses herramientas ni cambies archivos."
+  "prompt": "Responde únicamente KIANI_DEEPSEEK_OK. No uses herramientas ni cambies archivos.",
+  "attempt": 2
 }
