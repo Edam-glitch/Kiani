@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -42,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.LearningApproach
@@ -69,11 +73,21 @@ fun TutorScreen(
     LaunchedEffect(data.tutorMessages.size, tutorState.streamingReply.length) {
         val totalItems = data.tutorMessages.size + if (tutorState.streaming) 1 else 0
         if (totalItems > 0) {
-            listState.animateScrollToItem(totalItems)
+            // LazyListState indexes are 0-based; scrolling to totalItems used to
+            // request the item just past the end on every non-streaming update.
+            listState.animateScrollToItem((totalItems - 1).coerceAtLeast(0))
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val sendCurrentMessage: () -> Unit = {
+        val toSend = inputText.trim()
+        if (toSend.isNotBlank() && !tutorState.streaming) {
+            inputText = ""
+            onSendMessage(toSend)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         // Header
         Column(
             modifier = Modifier
@@ -149,7 +163,9 @@ fun TutorScreen(
                     Surface(
                         shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tutor_welcome_card")
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
@@ -167,7 +183,7 @@ fun TutorScreen(
                                 )
                             }
                             Text(
-                                text = "Conozco tu progreso y cómo aprendes mejor. Pregúntame cualquier duda de 10.° u 11.° y te guiaré paso a paso para que lo domines tú mismo.",
+                                text = "Conozco tu progreso y cómo aprendes mejor. Pregúntame lo que no entiendas de tu nivel (${profile.gradeLabel}) y te guiaré paso a paso para que lo domines tú mismo.",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -194,7 +210,7 @@ fun TutorScreen(
                         Text(
                             text = msg.text,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(14.dp)
                         )
                     }
@@ -238,7 +254,9 @@ fun TutorScreen(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tutor_error_banner")
                     ) {
                         Text(
                             text = tutorState.error,
@@ -266,6 +284,7 @@ fun TutorScreen(
                             onSendMessage(prompt)
                         }
                     },
+                    enabled = !tutorState.streaming,
                     label = { Text(prompt, style = MaterialTheme.typography.labelSmall) }
                 )
             }
@@ -282,21 +301,19 @@ fun TutorScreen(
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { inputText = it },
+                enabled = !tutorState.streaming,
                 placeholder = { Text("Escribe tu duda o pide un ejemplo...") },
                 shape = RoundedCornerShape(22.dp),
                 maxLines = 3,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendCurrentMessage() }),
                 modifier = Modifier
                     .weight(1f)
                     .testTag("tutor_message_input")
             )
             Surface(
-                onClick = {
-                    val toSend = inputText.trim()
-                    if (toSend.isNotBlank() && !tutorState.streaming) {
-                        inputText = ""
-                        onSendMessage(toSend)
-                    }
-                },
+                onClick = sendCurrentMessage,
+                enabled = inputText.isNotBlank() && !tutorState.streaming,
                 shape = CircleShape,
                 color = if (inputText.isNotBlank() && !tutorState.streaming) {
                     MaterialTheme.colorScheme.primary

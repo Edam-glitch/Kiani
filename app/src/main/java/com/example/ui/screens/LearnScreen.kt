@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -29,10 +31,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
+import com.example.jetsnack.ui.components.JetsnackButton as Button
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
@@ -278,7 +280,7 @@ private fun TopicPathCard(
                 )
             }
 
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { topic.progressFraction },
                 modifier = Modifier
                     .fillMaxWidth()

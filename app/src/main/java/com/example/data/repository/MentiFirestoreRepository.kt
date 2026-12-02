@@ -271,10 +271,26 @@ class MentiFirestoreRepository private constructor(
             } else "prefiero_no_responder"
             val safeGrade = EducationLevels.requireValid(grade)
             val docRef = db.collection("users").document(uid)
+            // firestore.rules validates the *whole* profile on every update, so a
+            // legacy/partial users/{uid} document cannot be repaired by this
+            // six-field registration update. Detect that shape explicitly and
+            // surface FAILED_PRECONDITION (REG-CONF) instead of a misleading
+            // PERMISSION_DENIED. Full repair would require an authorized
+            // migration, not a client-side merge.
+            val requiredExistingFields = listOf(
+                "userId", "testCompleted", "xp", "level", "eduCoins",
+                "streakDays", "passingGrade", "createdAt", "updatedAt"
+            )
             db.runTransaction { transaction ->
             val snap = transaction.get(docRef)
             if (snap.exists()) {
                 if (snap.getBoolean("onboardingCompleted") == true) return@runTransaction Unit
+                if (requiredExistingFields.any { !snap.contains(it) }) {
+                    throw FirebaseFirestoreException(
+                        "Perfil existente incompleto: el registro no puede completarlo con el esquema actual.",
+                        FirebaseFirestoreException.Code.FAILED_PRECONDITION
+                    )
+                }
                 transaction.update(docRef,
                     mapOf(
                         "nickname" to cleanNick,

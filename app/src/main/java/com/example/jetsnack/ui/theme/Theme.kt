@@ -10,6 +10,8 @@ object JetsnackTheme {
     val colors: KianiJetsnackColors
         @Composable get() {
             val s = MaterialTheme.colorScheme
+            // Interactive text must contrast with the interactive gradient (primary).
+            // Mapping it to onSurfaceVariant made JetsnackButton labels low-contrast.
             return KianiJetsnackColors(s.surface, s.outline, s.onSurface, s.onSurfaceVariant,
                 s.onPrimary, s.onSurfaceVariant, listOf(s.primary, s.primary),
                 listOf(s.surfaceVariant, s.surfaceVariant))

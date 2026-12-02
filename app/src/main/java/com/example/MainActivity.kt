@@ -226,6 +226,7 @@ private fun AuthenticatedMentiApp(
     val petDialogueLoading by viewModel.petDialogueLoading.collectAsStateWithLifecycle()
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val profileSettingsSaving by viewModel.profileSettingsSaving.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
 
@@ -337,6 +338,7 @@ private fun AuthenticatedMentiApp(
                 petDialogueLoading = petDialogueLoading,
                 surpriseDismissed = surpriseDismissed,
                 snackbarHostState = snackbarHostState,
+                profileSettingsSaving = profileSettingsSaving,
                 onGenerateTopics = { input, onDone ->
                     viewModel.generateLearningPathForTopics(input, onDone)
                 },
@@ -438,7 +440,8 @@ internal fun KianiMainShell(
     onRetrySync: () -> Unit = {},
     onOpenMochi3d: (() -> Unit)? = null,
     mochiCareFeedback: MochiCareFeedback? = null,
-    onMochiClipComplete: (Long) -> Unit = {}
+    onMochiClipComplete: (Long) -> Unit = {},
+    profileSettingsSaving: Boolean = false
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
@@ -611,7 +614,8 @@ internal fun KianiMainShell(
                                     onSaveProfileSettings = onSaveProfileSettings,
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
-                                    onSignOut = onSignOut
+                                    onSignOut = onSignOut,
+                                    saving = profileSettingsSaving
                                 )
                             }
                         }

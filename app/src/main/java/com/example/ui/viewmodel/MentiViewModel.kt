@@ -245,6 +245,9 @@ class MentiViewModel(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
+    private val _profileSettingsSaving = MutableStateFlow(false)
+    val profileSettingsSaving: StateFlow<Boolean> = _profileSettingsSaving.asStateFlow()
+
     init {
         // Keep the technical mochi animation controller synchronized with Firestore pet state
         // and apply gentle, zero-guilt absence recovery once per session.
@@ -304,7 +307,7 @@ class MentiViewModel(
             FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
                 "No pudimos conectar con el servidor. Intenta nuevamente cuando tengas conexión (REG-NET)."
             FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
-                "La configuración del registro requiere revisión (REG-CONF)."
+                "Tu cuenta tiene un perfil anterior que no se puede completar automáticamente. No vuelvas a escribir tus datos: necesitamos revisarlo para no perder tu progreso (REG-CONF)."
             else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
         }
     }
@@ -316,7 +319,10 @@ class MentiViewModel(
             try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _onboardingError.value = onboardingFailureMessage(res.exceptionOrNull())
+                    val error = res.exceptionOrNull()
+                    _onboardingError.value = onboardingFailureMessage(error)
+                } else {
+                    _onboardingError.value = null
                 }
                 onSaved(res.isSuccess)
             } catch (e: CancellationException) {
@@ -1181,14 +1187,39 @@ class MentiViewModel(
         _snackbarMessage.value = "Desafío aplazado sin penalización. ¡Cuando quieras!"
     }
 
+    private fun profileSettingsFailureMessage(error: Throwable?): String {
+        val code = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()?.code
+        return when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                "El servidor rechazó el cambio de preferencias. Revisa tu sesión e inténtalo de nuevo (PERM)."
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (AUTH)."
+            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+                "No pudimos conectar con el servidor. Inténtalo de nuevo cuando tengas conexión (NET)."
+            else -> "No pudimos guardar tus preferencias. Inténtalo de nuevo."
+        }
+    }
+
     fun updateSettings(nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) {
         viewModelScope.launch {
             deduplicator.runExclusive("profile_settings") {
-                val res = repository.updateProfileSettings(nickname, grade, dailyGoal, passingGrade)
-                _snackbarMessage.value = if (res.isSuccess) {
-                    "Preferencias guardadas"
-                } else {
-                    res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar los cambios."
+                _profileSettingsSaving.value = true
+                try {
+                    val res = repository.updateProfileSettings(nickname, grade, dailyGoal, passingGrade)
+                    _snackbarMessage.value = if (res.isSuccess) {
+                        "Preferencias guardadas"
+                    } else {
+                        val error = res.exceptionOrNull()
+                        profileSettingsFailureMessage(error)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _snackbarMessage.value = profileSettingsFailureMessage(e)
+                } finally {
+                    _profileSettingsSaving.value = false
                 }
             }
         }

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -35,7 +37,7 @@ import com.example.jetsnack.ui.components.JetsnackButton as Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -183,7 +185,7 @@ fun HomeScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(
+                        LinearWavyProgressIndicator(
                             progress = { dailyProgress },
                             modifier = Modifier
                                 .fillMaxWidth()

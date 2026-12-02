@@ -22,7 +22,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +48,7 @@ import com.example.data.model.EducationLevels
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
+import com.example.jetsnack.ui.components.JetsnackButton as Button
 import com.example.ui.components.MentiCard
 import com.example.ui.components.shareLearningProfileCard
 import com.example.ui.viewmodel.DashboardData
@@ -68,7 +69,8 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null,
+    saving: Boolean = false
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -83,6 +85,7 @@ fun ProfileScreen(
     var dailyGoal by remember(profile.dailyGoalLessons) { mutableIntStateOf(profile.dailyGoalLessons.toInt()) }
     var passingGrade by remember(profile.passingGrade) { mutableDoubleStateOf(profile.passingGrade) }
     val unlockedCustomThemes = data.inventory.any { it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L }
+    val canSave = !saving && nickname.trim().length >= 2 && grade in EducationLevels.labels
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -279,12 +282,23 @@ fun ProfileScreen(
 
                     Button(
                         onClick = { onSaveProfileSettings(nickname, grade, dailyGoal, passingGrade) },
+                        enabled = canSave,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_save_button")
                     ) {
-                        Text("Guardar cambios", fontWeight = FontWeight.Bold)
+                        if (saving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("Guardando…", fontWeight = FontWeight.Bold)
+                        } else {
+                            Text("Guardar cambios", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -338,9 +352,13 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .testTag("profile_sign_out_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Logout,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cerrar sesión")
+                        Text("Cerrar sesión", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

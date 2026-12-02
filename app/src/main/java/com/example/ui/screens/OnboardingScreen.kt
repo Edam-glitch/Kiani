@@ -31,13 +31,16 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.jetsnack.ui.components.JetsnackCard
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
@@ -132,7 +135,10 @@ fun OnboardingScreen(
                 LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
-                        .weight(1f),
+                        .weight(1f)
+                        .semantics {
+                            contentDescription = "Progreso del registro: paso ${step + 1} de $totalSteps"
+                        },
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -164,14 +170,17 @@ fun OnboardingScreen(
                     0 -> OnboardingIntroStep()
                     1 -> NicknameStep(
                         nickname = nickname,
+                        enabled = !submitting,
                         onNicknameChange = { nickname = it.take(36) }
                     )
                     2 -> AgeStep(
                         ageText = ageText,
+                        enabled = !submitting,
                         onAgeChange = { ageText = it.filter(Char::isDigit).take(3) }
                     )
                     3 -> GenderStep(
                         selectedGender = gender,
+                        enabled = !submitting,
                         onSelectGender = {
                             gender = it
                             triggerOptionalHaptic(context, hapticsEnabled, 18L)
@@ -179,6 +188,7 @@ fun OnboardingScreen(
                     )
                     else -> GradeStep(
                         selectedGrade = grade,
+                        enabled = !submitting,
                         onSelectGrade = {
                             grade = it
                             triggerOptionalHaptic(context, hapticsEnabled, 18L)
@@ -189,11 +199,31 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val ageValue = ageText.toIntOrNull()
+            val ageValid = ageValue != null && ageValue in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE
             val canProceed = when (step) {
                 1 -> nickname.trim().length >= 2
-                2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
+                2 -> ageValid
                 4 -> grade in EducationLevels.labels
                 else -> true
+            }
+            val canSubmitProfile = !submitting &&
+                nickname.trim().length >= 2 &&
+                ageValid &&
+                grade in EducationLevels.labels
+            // Re-validates at click time so a retry from the error card can never
+            // resubmit stale or incomplete onboarding data.
+            val submitProfile: () -> Unit = {
+                val safeAge = ageText.toIntOrNull()
+                if (!submitting &&
+                    nickname.trim().length >= 2 &&
+                    safeAge != null &&
+                    safeAge in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE &&
+                    grade in EducationLevels.labels
+                ) {
+                    triggerOptionalHaptic(context, hapticsEnabled, 25L)
+                    onComplete(nickname.trim(), safeAge, gender, grade)
+                }
             }
 
             if (saveError != null) {
@@ -205,18 +235,41 @@ fun OnboardingScreen(
                     elevation = 0.dp
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Text(saveError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("onboarding_save_error"))
-                        if (onChangeAccount != null) TextButton(onClick = onChangeAccount, enabled = !submitting) { Text("Cambiar cuenta") }
+                        Text(
+                            text = saveError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .testTag("onboarding_save_error")
+                                .semantics { liveRegion = LiveRegionMode.Assertive }
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = submitProfile,
+                                enabled = canSubmitProfile,
+                                modifier = Modifier.testTag("onboarding_retry_button")
+                            ) {
+                                Text("Reintentar guardado")
+                            }
+                            if (onChangeAccount != null) {
+                                TextButton(
+                                    onClick = onChangeAccount,
+                                    enabled = !submitting,
+                                    modifier = Modifier.testTag("onboarding_change_account_button")
+                                ) {
+                                    Text("Cambiar cuenta")
+                                }
+                            }
+                        }
                     }
                 }
             }
             JetsnackButton(
                 onClick = {
-                    triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {
+                        triggerOptionalHaptic(context, hapticsEnabled, 25L)
                         step += 1
-                    } else if (!submitting) {
-                        ageText.toIntOrNull()?.let { onComplete(nickname.trim(), it, gender, grade) }
+                    } else {
+                        submitProfile()
                     }
                 },
                 enabled = canProceed && !submitting,
@@ -237,7 +290,7 @@ fun OnboardingScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                if (submitting) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                if (submitting) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, strokeWidth = 2.dp)
                 else Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
             }
         }
@@ -294,6 +347,7 @@ private fun OnboardingIntroStep() {
 @Composable
 private fun NicknameStep(
     nickname: String,
+    enabled: Boolean,
     onNicknameChange: (String) -> Unit
 ) {
     Column(
@@ -314,6 +368,7 @@ private fun NicknameStep(
         OutlinedTextField(
             value = nickname,
             onValueChange = onNicknameChange,
+            enabled = enabled,
             label = { Text("Tu nombre o apodo") },
             placeholder = { Text("Ej: Vale, Sebas, Pipe, Sofi...") },
             singleLine = true,
@@ -326,7 +381,7 @@ private fun NicknameStep(
 }
 
 @Composable
-private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
+private fun AgeStep(ageText: String, enabled: Boolean, onAgeChange: (String) -> Unit) {
     val valid = ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -339,6 +394,7 @@ private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
         OutlinedTextField(
             value = ageText,
             onValueChange = onAgeChange,
+            enabled = enabled,
             label = { Text("Edad en años") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
@@ -353,6 +409,7 @@ private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
 @Composable
 private fun GenderStep(
     selectedGender: String,
+    enabled: Boolean,
     onSelectGender: (String) -> Unit
 ) {
     val options = listOf(
@@ -382,6 +439,7 @@ private fun GenderStep(
                     title = label,
                     subtitle = null,
                     selected = selectedGender == key,
+                    enabled = enabled,
                     onClick = { onSelectGender(key) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -393,7 +451,7 @@ private fun GenderStep(
 }
 
 @Composable
-private fun GradeStep(selectedGrade: String, onSelectGrade: (String) -> Unit) {
+private fun GradeStep(selectedGrade: String, enabled: Boolean, onSelectGrade: (String) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -404,6 +462,7 @@ private fun GradeStep(selectedGrade: String, onSelectGrade: (String) -> Unit) {
         EducationLevels.labels.forEach { (key, label) ->
             SelectableBigCard(
                 title = label, subtitle = null, selected = selectedGrade == key,
+                enabled = enabled,
                 onClick = { onSelectGrade(key) },
                 modifier = Modifier.fillMaxWidth().testTag("grade_$key")
             )
@@ -417,7 +476,8 @@ private fun SelectableBigCard(
     subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     JetsnackCard(
         shape = RoundedCornerShape(24.dp),
@@ -427,7 +487,7 @@ private fun SelectableBigCard(
             width = if (selected) 2.dp else 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         ),
-        modifier = modifier.selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+        modifier = modifier.selectable(selected = selected, enabled = enabled, onClick = onClick, role = Role.RadioButton)
     ) {
         Row(
             modifier = Modifier

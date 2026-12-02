@@ -87,7 +87,15 @@ jobs:
             opencode run --standalone --model "$model" --agent plan "Responde únicamente KIANI_DEEPSEEK_OK. No uses herramientas ni cambies archivos." | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
             grep -q 'KIANI_DEEPSEEK_OK' "$RUNNER_TEMP/kiani-agent-result/report.txt"
           else
-            opencode run --standalone --model "$model" --agent build --auto "$prompt" | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
+            # Finish the model process before the job deadline so the patch can be saved.
+            set +e
+            timeout --signal=TERM --kill-after=15s 12m opencode run --standalone --model "$model" --agent build --auto "$prompt" | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
+            agent_rc=${PIPESTATUS[0]}
+            set -e
+            echo "OpenCode exit status: $agent_rc" >> "$RUNNER_TEMP/kiani-agent-result/report.txt"
+            if [ "$agent_rc" -ne 0 ]; then
+              echo "::warning::Agent stopped early (exit $agent_rc); saving candidate changes for review."
+            fi
           fi
           unset OPENCODE_API_KEY
           git add -A
