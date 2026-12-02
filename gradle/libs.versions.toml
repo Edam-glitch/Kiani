@@ -14,9 +14,9 @@ kotlin = "2.4.21"
 # BOM 2026.11.01 resolves Compose 1.13.0/Animation 1.13.0 and Material 3 1.5.0,
 # whose AAR metadata requires compileSdk 37 and breaks checkDebugAarMetadata.
 composeBom = "2025.10.00"
-# Material 3 Expressive stays on the 1.4.x line; this explicit pin also prevents
-# the BOM from upgrading Material 3 beyond the compileSdk 36.1-compatible set.
-material3 = "1.4.1"
+# Material 3 1.5.0-alpha04: candidate from DeepSeek's second proposal.
+# Verify resolution, AAR metadata and Expressive APIs in CI.
+material3 = "1.5.0-alpha04"
 googleDevtoolsKsp = "2.3.5"
 navigationCompose = "2.8.9"
 roomRuntime = "2.7.0"

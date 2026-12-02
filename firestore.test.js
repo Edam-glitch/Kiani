@@ -816,3 +816,28 @@ test("Fresh university profile uses the Android registration fields and protecte
   }
   await assertFails(profile.update({eduCoins: 5000, updatedAt: serverTimestamp()}));
 });
+
+test("Incomplete profile can finish onboarding as a 22-year-old university student", async () => {
+  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const profile = db.collection("users").doc(ALICE_UID);
+  await assertSucceeds(profile.set({
+    ...validProfilePayload(ALICE_UID),
+    onboardingCompleted: false,
+    age: 16,
+    grade: "decimo",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(profile.update({
+    nickname: "Vale",
+    age: 22,
+    gender: "prefiero_no_responder",
+    grade: "universitario",
+    onboardingCompleted: true,
+    updatedAt: serverTimestamp(),
+  }));
+  const saved = (await profile.get()).data();
+  if (saved.grade !== "universitario" || saved.age !== 22 ||
+      saved.onboardingCompleted !== true || saved.koinPolicy !== 1) {
+    throw new Error("Incorrect onboarding update persistence");
+  }
+});
