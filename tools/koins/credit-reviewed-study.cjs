@@ -40,27 +40,48 @@ async function creditReviewedStudy(db, serverTimestamp, uid, evidenceId) {
         rewardKey(review.kind, review.sourceKey) !== evidenceId) {
       throw new Error("Falta una revisión de estudio válida.");
     }
-    const receipt = user.collection("transactions").doc(evidenceId);
-    const previous = await tx.get(receipt);
-    if (previous.exists) {
-      const old = previous.data();
-      if (old.evidenceId !== evidenceId || old.txType !== "earn" || old.userId !== uid) {
+    const profile = (await tx.get(user)).data();
+    const [credit] = await applyStudyCredits(tx, serverTimestamp, user, profile, [review]);
+    return credit;
+  });
+}
+
+// Call after reading other transaction inputs, before writing any changes.
+async function applyStudyCredits(tx, serverTimestamp, user, profile, reviews) {
+  const entries = reviews.map((review) => {
+    const id = rewardKey(review.kind, review.sourceKey);
+    return {id, review, receipt: user.collection("transactions").doc(id)};
+  });
+  if (new Set(entries.map(({id}) => id)).size !== entries.length) throw new Error("Recompensa repetida.");
+  const previous = await Promise.all(entries.map(({receipt}) => tx.get(receipt)));
+  if (profile?.koinPolicy !== 1 || !Number.isSafeInteger(profile.eduCoins) || profile.eduCoins < 0) {
+    throw new Error("La cuenta requiere conciliación.");
+  }
+  let balanceAfter = profile.eduCoins;
+  const credits = entries.map(({id, review, receipt}, index) => {
+    if (previous[index].exists) {
+      const old = previous[index].data();
+      if (old.evidenceId !== id || old.txType !== "earn" || old.userId !== user.id || old.koinVerified !== true) {
         throw new Error("El identificador ya tiene otro recibo.");
       }
-      return { amount: old.amount, balanceAfter: old.balanceAfter, replayed: true };
-    }
-    const profile = (await tx.get(user)).data();
-    if (profile?.koinPolicy !== 1 || !Number.isSafeInteger(profile.eduCoins) || profile.eduCoins < 0) {
-      throw new Error("La cuenta requiere conciliación.");
+      return {amount: old.amount, balanceAfter: old.balanceAfter, replayed: true};
     }
     const [amount, reason] = rewards[review.kind];
-    const balanceAfter = profile.eduCoins + amount;
+    balanceAfter += amount;
     if (balanceAfter > 10000000) throw new Error("Saldo fuera de límite.");
-    tx.set(receipt, { userId: uid, txType: "earn", amount, reason, referenceKey: evidenceId,
-      balanceAfter, createdAt: serverTimestamp(), evidenceId, koinVerified: true });
-    tx.update(user, { eduCoins: balanceAfter, updatedAt: serverTimestamp() });
-    return { amount, balanceAfter, replayed: false };
+    const timestamp = serverTimestamp();
+    if (review.automatic === true) {
+      tx.set(user.collection("reviewedStudy").doc(id), {userId: user.id, kind: review.kind,
+        sourceKey: review.sourceKey, approved: true, reviewRef: review.reviewRef, createdAt: timestamp});
+    }
+    tx.set(receipt, {userId: user.id, txType: "earn", amount, reason, referenceKey: id, balanceAfter,
+      createdAt: timestamp, evidenceId: id, koinVerified: true});
+    return {amount, balanceAfter, replayed: false};
   });
+  if (balanceAfter !== profile.eduCoins) {
+    tx.update(user, {eduCoins: balanceAfter, updatedAt: serverTimestamp()});
+  }
+  return credits;
 }
 
 // The protected approval must be populated after checking independent evidence.
@@ -116,7 +137,7 @@ async function reconcileReviewedWallet(db, serverTimestamp, uid) {
   });
 }
 
-module.exports = { creditReviewedStudy, rewardKey, reconcileReviewedWallet };
+module.exports = { creditReviewedStudy, applyStudyCredits, documentId, rewardKey, rewards, reconcileReviewedWallet };
 
 if (require.main === module) {
   (async () => {

@@ -60,3 +60,22 @@ Los archivos de Godot, Effekseer y NDK llegaron desde los distribuidores oficial
 La primera compilación se interrumpió por espacio. La repetición pasó tras retirar el AVD desechable y cachés regenerables de la sesión previa y usar temporales de pruebas en RAM. Al cierre quedaron aproximadamente 205 MiB libres en el volumen persistente. Para una reinstalación limpia o compilaciones en paralelo, usar un volumen con más espacio.
 
 Godot abortó en la primera prueba al combinar importación headless del editor y carga de Effekseer. El script verificado importa el GLB primero y carga el complemento al ejecutar la prueba. El APK de prueba verifica la exportación y el empaquetado ARM64. La rama contiene recursos de Mochi 3D, y la prueba ejecutó el proyecto desechable generado por el script. El renderizado de Effekseer y la instalación de los APK en un teléfono quedan por verificar.
+
+## Modo de ejecución sin Blender
+
+Para reutilizar la herramienta instalada y desactivar solo la autoría 3D:
+
+```bash
+export KIANI_DEV_ROOT=/workspace/kiani-toolchain
+KIANI_WITH_BLENDER=0 bash tools/dev/setup.sh
+KIANI_WITH_BLENDER=0 bash tools/dev/setup.sh --check
+bash tools/dev/verify.sh
+bash tools/dev/build-mochi-android-pack.sh /ruta/escribible/mochi-android
+gradle -PkianiMochi3dRoot=/ruta/escribible/mochi-android :app:assembleDebug :app:testDebugUnitTest
+```
+
+Si se vuelve a necesitar Blender para editar los originales, ejecutar `KIANI_WITH_BLENDER=1 bash tools/dev/setup.sh` con el mismo directorio. Se reutiliza Blender 4.3.2 si ya está instalado y, en un entorno sin esa versión, se verifica y extrae la distribución fijada. Los originales están en `games/mochi3d/mochi_lab/source/`.
+
+El 2 de diciembre de 2026 se recuperaron los dos editables y los dos GLB de GitHub en `64038abe`. Los cuatro coincidieron byte a byte con el checkout. Blender 4.3.2 era un paquete Debian de sistema en `/usr/bin/blender` y no existía una instalación aislada en `KIANI_DEV_ROOT`. Se conservó el paquete compartido y quedó desactivado en `env.sh`. `df -B1` registró 230.109.184 bytes libres antes y después de esa decisión. `setup.sh`, `--check`, `verify.sh`, la reconstrucción del PCK y el APK firmado se ejecutaron con la autoría desactivada. Las 109 pruebas de Gradle pasaron.
+
+El preflight `python3 tools/dev/check-google-qa.py --apk <APK>` confirmó el paquete y la firma. Devolvió 1 por falta del archivo OAuth privado y de un dispositivo autorizado. La firma de depuración no se pudo cotejar con las huellas registradas en QA.
