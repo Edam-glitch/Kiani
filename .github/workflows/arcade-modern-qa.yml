@@ -12,12 +12,11 @@ jobs:
   games:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      KIANI_DEV_ROOT: ${{ runner.temp }}/kiani-godot
-      XDG_DATA_HOME: ${{ runner.temp }}/kiani-godot/data
-      XDG_CONFIG_HOME: ${{ runner.temp }}/kiani-godot/config
-      XDG_CACHE_HOME: ${{ runner.temp }}/kiani-godot/cache
     steps:
+      - name: Initialize isolated runner paths
+        shell: bash
+        run: |
+          printf '%s\n' "KIANI_DEV_ROOT=$RUNNER_TEMP/kiani-godot" "XDG_DATA_HOME=$RUNNER_TEMP/kiani-godot/data" "XDG_CONFIG_HOME=$RUNNER_TEMP/kiani-godot/config" "XDG_CACHE_HOME=$RUNNER_TEMP/kiani-godot/cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
