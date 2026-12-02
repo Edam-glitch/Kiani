@@ -70,8 +70,19 @@ jobs:
           prompt=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/kiani-agent-order.json"))["prompt"])')
           model=opencode/deepseek-v4.1-flash-free
           # Fallar si el modelo explícito ya no está disponible; sin sustituto de pago.
-          opencode models opencode --standalone > "$RUNNER_TEMP/kiani-models.txt"
-          grep -Fxq "$model" "$RUNNER_TEMP/kiani-models.txt" || { echo "::error::El catálogo no muestra el modelo gratuito requerido."; exit 1; }
+          curl --fail --silent --show-error --max-time 30 -H "Authorization: Bearer $OPENCODE_API_KEY" https://opencode.ai/console/api/v1/models > "$RUNNER_TEMP/kiani-models.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          catalog = json.loads((Path(os.environ["RUNNER_TEMP"])/"kiani-models.json").read_text())
+          model = catalog["opencode"]["models"]["deepseek-v4.1-flash-free"]
+          cost = model["cost"]["text"]
+          assert cost["input"]["price"] == 0 and cost["output"]["price"] == 0, "Model is not free"
+          for value in cost["input"].get("cache", {}).values():
+              assert value == 0, "Cache is not free"
+          print("Verified exact model and zero text pricing.")
+          PY
+          rm -f "$RUNNER_TEMP/kiani-models.json"
           if [ "$mode" = probe ]; then
             opencode run --standalone --model "$model" --agent plan "Responde únicamente KIANI_DEEPSEEK_OK. No uses herramientas ni cambies archivos." | tee "$RUNNER_TEMP/kiani-agent-result/report.txt"
             grep -q 'KIANI_DEEPSEEK_OK' "$RUNNER_TEMP/kiani-agent-result/report.txt"
