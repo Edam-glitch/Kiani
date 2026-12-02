@@ -1,0 +1,52 @@
+name: Recupera propuesta DeepSeek revisada
+on:
+  push:
+    branches: [preparacion/recuperar-propuesta-deepseek]
+    paths: ['.github/workflows/recover-deepseek-patch.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kiani-deepseek-result
+          run-id: 46917975536
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-patch
+      - name: Verify and save reviewed candidate without executing it
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/reviewed-patch/changes.patch"
+          echo "db1ee93b4abd1f07b8b9c877daab520277dc3df8ae75750efd45ca6eb3162cef  $patch" | sha256sum -c -
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          expected = {
+              "DEVELOPMENT_LOG.md",
+              "app/src/main/java/com/example/ui/screens/OnboardingScreen.kt",
+              "app/src/test/java/com/example/KianiNavigationAndStateTest.kt",
+              "app/src/test/java/com/example/KianiOnboardingUiTest.kt",
+              "app/src/test/java/com/example/KianiTutorUiTest.kt",
+              "docs/rescate-recuperacion-deepseek.md",
+          }
+          paths = set(subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().strip("\0").split("\0"))
+          assert paths == expected, paths
+          for name in expected:
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink()
+              p.write_bytes(p.read_bytes().rstrip(b"\n") + b"\n")
+          subprocess.run(["git","add","--",*sorted(expected)],check=True)
+          PY
+          python3 tools/agente/validar-parche.py
+          git diff --cached --check
+          git config user.name "Kiani review bot"
+          git config user.email "kiani-review@users.noreply.github.com"
+          git commit -m "Recupera las seis modificaciones de DeepSeek y normaliza el final de archivo"
+          git push origin HEAD:refs/heads/preparacion/recuperar-propuesta-deepseek
