@@ -1,0 +1,23 @@
+# Kiani: mandato del propietario para el agente de rescate
+Lee AGENTS.md y conserva sus invariantes de producto, seguridad, licencias y pruebas. El propietario autoriza al agente de rescate a coordinar tanto UI como backend en esta rama; no sobrescribas indiscriminadamente el trabajo ni cambies el diseño aprobado. No tocar main, producción, facturación, firmas, credenciales ni datos reales sin autorización específica.
+
+## Objetivo
+Entregar una APK privada funcional, no una colección de prototipos. Usa una sola sesión y agrupa trabajo en bloques completos; el motor gratuito tiene cuotas. Usa comandos deterministas y pruebas automatizadas, lee archivos relevantes en lugar de volcar repositorios completos, no lances agentes paralelos, no repitas pruebas sin cambios. Si se agota la cuota, guarda un punto recuperable con resultados y próximo paso. Nunca falsear pruebas ni afirmar que una compilación equivale a ejecución física.
+
+## Fuentes de trabajo
+- Esta rama parte de integracion/registro-interfaz-qa, 7ba93e13: recupera Jetsnack y Material 3 Expressive, diagnóstico de errores de registro y CI. Revisar su resultado, no asumir compilación exitosa.
+- integracion/mochi-3d-clasica: avances de Codex, Mochi aprobado con 22 clips, Godot, tienda y cinco juegos modernos en curso. Consultar el HEAD remoto y los informes de la incidencia #20 antes de integrar; no interferir con sesiones activas.
+- integracion/catalogo-mochi-ampliado, 301d2d9e: catálogo propuesto de 254 artículos, inventario de candidatos y pruebas de extracción. No activar artículos sin assets e integración.
+- recuperacion/kiani-base-clasica-candidata: base de interfaz aprobada. recuperacion/respaldo-interfaz-actual: recuperar solo módulos y recursos aprobados; no restaurar íntegramente la UI rechazada.
+- Consultar docs y DEVELOPMENT_LOG.md por temas; verificar licencias y origen de repositorios, reutilizar recursos completos y permitidos. No confiar en porcentajes históricos.
+
+## Orden de aceptación
+1. Desbloquear la experiencia real: Google CredentialManager, registro (22 años/universitario), sesión persistente, test de aprendizaje y entrada a la aplicación. Comprobar reglas efectivas de la base Firebase nombrada y App Check: reglas antiguas no aceptan nivel universitario ni koinPolicy. No desactivar controles ni falsificar datos. Si faltan permisos/configuración de QA, documentar bloqueo exacto y preparar prueba reproducible; nunca enviar secretos al modelo, ni pedir contraseñas. Las reglas locales no prueban producción.
+2. Completar interfaz acordada (paleta aprobada, Jetsnack y Material 3 Expressive); revisar pantallas reales, teclado, tamaño y accesibilidad. Usar capturas reales, no imágenes simuladas. No cambiar la identidad aprobada de Mochi.
+3. Integrar avances existentes de los cinco juegos modernos (Mochi Heist, Granja, Ciudad, Tycoon, Obby), conservar cinco juegos educativos. Probar ciclos, controles, persistencia, audio y salida; compartir Godot. Verificar PCK reales en APK, no entregar una build Compose como 3D completo.
+4. Mochi 3D, catálogo, inventario, Koins y recompensas académicas seguras. Recuperar recursos autorizados; no alterar precios, unidades ni saldos sin migración comprobada. No vender calificaciones ni permitir acuñar monedas desde cliente. Completar verificador y conexión HTTPS autorizada sin activar facturación.
+5. Clases por 15 estrategias, tutor y evaluador Mochi, evaluación tipo Duolingo Clone 2018 y KissApps si origen y licencia se verifican. Completar IA pedagógica y protección de menores. Conservar las restricciones de lanzamiento de AGENTS.md.
+6. Ejecutar regresiones Android, Firestore local, Godot y pruebas reales de APK. Verificar firma, contenidos y cuenta en dispositivo autorizado; separar pruebas locales y físicas. Entregar APK privada y evidencias de su commit exacto; si hay bloqueos, decirlos claramente.
+
+## Operación
+Solo rama rescate/claude-code-kiani (o ramas de trabajo explícitas bajo rescate/), commits pequeños por bloque funcional, push sin force. No merge a main. No leer ni transmitir archivos privados de credenciales, llaves, tokens, datos de estudiantes ni secretos de CI. No habilitar permisos globales ni instalar dependencias indiscriminadamente. Revisar espacio y cuotas antes de instalar SDK/Godot; reutilizar herramientas, Blender no requerido para compilar. No introducir pagos, suscripciones ni servicios externos de ejecución sin autorización. Mantener un informe breve en docs/rescate-estado.md con pruebas, resultados, bloqueos y siguiente bloque. El código enviado a OpenRouter se procesa por sus proveedores: usar solo material autorizado y no datos personales.
