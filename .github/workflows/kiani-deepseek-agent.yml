@@ -138,7 +138,7 @@ jobs:
           patch="$RUNNER_TEMP/kiani-agent-result/changes.patch"
           test "$(wc -c < "$patch")" -le 1048576
           git apply --check --index "$patch"
-          git apply --index "$patch"
+          git apply --index --whitespace=fix "$patch"
           python3 tools/agente/validar-parche.py
           git diff --cached --check
       - name: Guardar propuesta solo en rama aislada

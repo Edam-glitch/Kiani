@@ -499,6 +499,8 @@ class KianiNavigationAndStateTest {
         composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
             .performScrollToNode(hasText("Historial de EduCoins"))
         composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasText("Lección completada"))
         composeRule.onNodeWithText("Lección completada").assertIsDisplayed()
         composeRule.onNodeWithText("+15").assertIsDisplayed()
     }
