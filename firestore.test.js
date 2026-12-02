@@ -792,3 +792,27 @@ test("legacy balances and stock require one verified reconciliation", async () =
   assert.equal((await item.get()).data().quantity, 2);
   assert.equal((await item.get()).data().koinVerified, true);
 });
+
+
+test("Fresh university profile uses the Android registration fields and protected wallet", async () => {
+  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const profile = db.collection("users").doc(ALICE_UID);
+  const data = {
+    ...validProfilePayload(ALICE_UID),
+    age: 22,
+    grade: "universitario",
+    gender: "prefiero_no_responder",
+    secondaryApproaches: ["activo"],
+    approachScores: Object.fromEntries(["experiencial", "significativo", "descubrimiento", "problemas", "observacional", "reflexivo", "activo", "multisensorial"].map(key => [key, 50])),
+    strengths: [], strategies: [], profileExplanation: "", confidencePercent: 0,
+    lastActiveDate: "", activeDates: [], unlockedBadges: [],
+    strategyEvidenceScores: {}, subjectStrategyMap: {}, stagnationAlertTopicId: "",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  };
+  await assertSucceeds(profile.set(data));
+  const saved = (await profile.get()).data();
+  if (saved.grade !== "universitario" || saved.age !== 22 || saved.koinPolicy !== 1 || saved.eduCoins !== 0) {
+    throw new Error("Incorrect registration persistence");
+  }
+  await assertFails(profile.update({eduCoins: 5000, updatedAt: serverTimestamp()}));
+});
