@@ -1,0 +1,100 @@
+name: Kiani - integración de cinco juegos modernos
+on:
+  push:
+    branches: [preparacion/arcade-moderno-deepseek]
+    paths: ['.github/workflows/arcade-modern-qa.yml', 'tools/dev/build-arcade-android-packs.sh', 'tools/arcade/**', 'tools/mochi-heist/**', 'app/src/**']
+permissions:
+  contents: read
+concurrency:
+  group: kiani-modern-arcade
+  cancel-in-progress: true
+jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KIANI_DEV_ROOT: ${{ runner.temp }}/kiani-godot
+      XDG_DATA_HOME: ${{ runner.temp }}/kiani-godot/data
+      XDG_CONFIG_HOME: ${{ runner.temp }}/kiani-godot/config
+      XDG_CACHE_HOME: ${{ runner.temp }}/kiani-godot/cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Godot and Android templates only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$KIANI_DEV_ROOT" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          templates="$XDG_DATA_HOME/godot/export_templates/4.7.2.stable"
+          mkdir -p "$templates"
+          cd "$KIANI_DEV_ROOT"
+          curl -fLsS --retry 2 --max-time 240 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          rm godot.zip
+          curl -fLsS --retry 2 --max-time 300 -o templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz' | sha256sum -c -
+          unzip -qj templates.tpz 'templates/android_*' templates/version.txt -d "$templates"
+          rm templates.tpz
+          printf 'export KIANI_GODOT=%q\n' "$KIANI_DEV_ROOT/Godot_v4.7.2-stable_linux.x86_64" > env.sh
+          source env.sh
+          "$KIANI_GODOT" --version
+          df -h .
+      - name: Restore exact game source revisions
+        run: bash tools/arcade/fetch-prototypes.sh "$RUNNER_TEMP/kiani-arcade"
+      - name: Build and verify the existing Mochi host
+        run: bash tools/dev/build-mochi-android-pack.sh "$RUNNER_TEMP/kiani-host"
+      - name: Assemble, test and export all five modern games
+        run: bash tools/dev/build-arcade-android-packs.sh "$RUNNER_TEMP/kiani-arcade" "$RUNNER_TEMP/kiani-host"
+      - name: Preserve real Godot logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-arcade-validation-logs
+          path: |
+            ${{ runner.temp }}/kiani-host/arcade-logs/
+            ${{ runner.temp }}/kiani-host/arcade-packs.sha256
+            ${{ runner.temp }}/kiani-arcade/PROVENANCE.txt
+          retention-days: 1
+          if-no-files-found: warn
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Prepare isolated QA configuration without production credentials
+        run: |
+          set -euo pipefail
+          test -f app/src/main/res/values/firebase_applet_config.xml
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Kiani isolated QA'
+      - name: Compile and test Android with shared Godot host
+        run: gradle -PkianiMochi3dRoot="$RUNNER_TEMP/kiani-host" -PkianiArcade3d=true :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Verify all six packs and shared engine in the APK
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kiani-host"
+          apk, = pathlib.Path("app/build/outputs/apk/debug").glob("*.apk")
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              for path in ["mochi/mochi.pck", *[f"arcade/{g}.pck" for g in ["obby","city","farm","tycoon","heist"]]]:
+                  data = z.read("assets/" + path)
+                  assert data and hashlib.sha256(data).digest() == hashlib.sha256((root/"assets"/path).read_bytes()).digest(), path
+              for abi in ["arm64-v8a","x86_64"]:
+                  assert names.count(f"lib/{abi}/libgodot_android.so") == 1, abi
+          print("Verified six packs and one Godot engine per ABI. QA build only; no device or live login verified.")
+          PY
+      - name: Preserve test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-modern-arcade-tests
+          path: app/build/test-results/testDebugUnitTest/
+          retention-days: 1
+          if-no-files-found: warn
