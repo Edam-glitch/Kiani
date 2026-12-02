@@ -1,7 +1,7 @@
 # DEVELOPMENT_LOG.md — Registro Técnico de Colaboración (Kiani)
 
 Repositorio: `Edam-glitch/Kiani`  
-Última actualización: 2026-12-01
+Última actualización: 2026-12-02
 
 ---
 
@@ -541,3 +541,14 @@ Repositorio: `Edam-glitch/Kiani`
 - Recuperados los dos `.blend` y los dos GLB de GitHub, con las cuatro huellas igualadas a la copia local. Solo se encontró el Blender Debian compartido. Se conservó y quedó deshabilitado para Kiani. La prueba no liberó espacio persistente por desinstalación. Se ejecutaron setup, check, verificación Java/NDK/LFS/Godot/Effekseer y se reconstruyeron el PCK y el APK. `:app:assembleDebug :app:testDebugUnitTest` pasó con 109 pruebas en 30 suites. El APK firmado tuvo SHA-256 `04346635b2f2596e89f88273b5766225a488ef68856d308c120fb691f101c050`. [Modo sin Blender](docs/entorno-desarrollo.md)
 - El preflight de Google pasó paquete y firma. Faltaron `google-services.json` privado de QA y un dispositivo autorizado. Quedaron pendientes inicio y cancelación, salida, aislamiento y persistencia con Google real. El servicio académico se probó en proyectos demo sin facturación ni despliegue.
 - Trazadas las rutas de Compose, los cinco juegos nativos y las piezas recuperables de ocho ramas. Mochi Heist, restaurado desde `bda58a85`, ejecutó 53 comprobaciones de Godot con estado PASS y produjo una captura real. Godot informó recursos retenidos al salir y falló el controlador de audio del escritorio. [Auditoría y captura](docs/auditoria-interfaz-2026-12-02.md)
+
+## 2026-12-02 · Desbloqueo de compilación: Compose y Material 3 alineados con compileSdk 36.1
+
+- **Fallo de CI:** ejecución `46816068656`, tarea `checkDebugAarMetadata`. El BOM de Compose `2026.11.01` resolvía Compose/Animation `1.13.0` y Material 3 `1.5.0`, cuyos metadatos AAR exigen `compileSdk 37`. El proyecto compila con `compileSdk 36.1` (`minorApiLevel = 1`), por lo que la reducción aislada de `material3` a `1.4.1` no bastaba: el resto del conjunto Compose seguía en `1.13.0`.
+- **Corrección aplicada:** en `gradle/libs.versions.toml` se fijó `composeBom = "2025.10.00"`, un BOM anterior al salto a `compileSdk 37` que evita resolver Compose/Animation `1.13.0`. Se conservó `material3 = "1.4.1"` como pin explícito para no perder Material 3 Expressive y evitar que el BOM lo eleve a `1.5.0`. No se cambió `compileSdk`, `targetSdk` ni `minSdk = 24`. La resolución exacta de versiones y su compatibilidad con `compileSdk 36.1` deben confirmarse en CI; aquí no se ejecutó Gradle.
+- **Ajuste de código asociado:** se añadió `@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)` en `ui/theme/Theme.kt` (uso de `MaterialExpressiveTheme`) y en `ui/screens/OnboardingScreen.kt` (uso de `LinearWavyProgressIndicator`). Es la declaración de uso de API experimental de Material 3 Expressive; no cambia diseño, textos ni comportamiento. Si Material 3 `1.4.1` ya las considera estables, el opt-in es inocuo.
+- **Archivos modificados:** `gradle/libs.versions.toml` (BOM de Compose y comentarios de justificación), `app/src/main/java/com/example/ui/theme/Theme.kt`, `app/src/main/java/com/example/ui/screens/OnboardingScreen.kt` y `DEVELOPMENT_LOG.md`.
+- **Sin cambios en:** firma, credenciales, Firebase, reglas, facturación/pagos, producción, tests o checks de CI. No se desactivó ninguna prueba ni se ocultaron errores.
+- **Verificación realizada en este entorno:** solo lectura estática de la configuración. No hay acceso a shell, Gradle, SDK Android ni red desde esta sesión, por lo que **no se ejecutaron** `checkDebugAarMetadata`, `:app:testDebugUnitTest`, `assembleDebug` ni las pruebas de Firestore, y no se afirma que la compilación haya pasado.
+- **Pendiente de confirmación por CI:** volver a ejecutar la compilación de la rama y comprobar que `checkDebugAarMetadata` ya no reporta artefactos que requieran `compileSdk 37`. Después, `gradle :app:testDebugUnitTest` y la compilación de depuración. Si el BOM elegido todavía resolviera algún artefacto con requisito de API 37, el siguiente paso es retroceder al último BOM anterior al salto a Compose `1.13`/Material 3 `1.5` y registrar el resultado real, sin subir `compileSdk` ni desactivar la tarea.
+- **Pendiente funcional:** confirmar que `MaterialExpressiveTheme` y `LinearWavyProgressIndicator` compilan con Material 3 `1.4.1` con el opt-in aplicado. La comprobación real queda para la ejecución de CI/Gradle; no se declara verificada aquí.

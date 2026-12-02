@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
