@@ -110,9 +110,13 @@ func run() -> void:
 	var initial_pods: int = world.pods.size()
 	world._advance(5.1)
 	require_true(world.pods.size() > initial_pods, "new capsules spawn during the second expedition")
-	world.sound.stop()
-	await create_timer(0.15).timeout
+	world.set_process(false)
+	world._release_audio()
+	require_true(world.sound.stream == null and not world.sound.playing, "audio released before scene shutdown")
+	await create_timer(0.35).timeout
 	world.queue_free()
 	await process_frame
+	await create_timer(0.25).timeout
+	require_true(not is_instance_valid(world), "shipping scene released")
 	print("MOCHI HEIST checks=", assertions, " status=", "FAIL" if failed else "PASS")
 	call_deferred("quit", 1 if failed else 0)
