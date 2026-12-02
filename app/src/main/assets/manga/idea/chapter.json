@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "id": "idea",
+  "title": "La portada imposible",
+  "subject": "Lengua castellana",
+  "topic": "Idea principal",
+  "synopsis": "Tres fotografías y un titular compiten por la primera página. Luna y Simón deben descubrir qué historia cuentan juntas.",
+  "level": "Introducción · secundaria",
+  "objectives": [
+    "Identificar un mensaje que abarque los detalles relevantes.",
+    "Distinguir un detalle vistoso del tema central."
+  ],
+  "strategies": [
+    "Aprendizaje basado en problemas",
+    "Recuperación activa",
+    "Metacognición"
+  ],
+  "characters": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "description": "Estudiante curiosa, de cabello negro corto, gancho en forma de luna y buzo turquesa."
+    },
+    {
+      "id": "simon",
+      "name": "Simón",
+      "description": "Compañero observador, con gafas redondas y chaqueta terracota."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "redaccion",
+      "name": "Redacción escolar",
+      "description": "Mesa de trabajo con fotografías y recortes de la jornada."
+    },
+    {
+      "id": "pasillo",
+      "name": "Pasillo escolar",
+      "description": "Lugar donde presentan la primera página a sus compañeros."
+    }
+  ],
+  "pages": 2,
+  "start": "inicio",
+  "panels": [
+    {
+      "id": "inicio",
+      "page": 1,
+      "scenario": "redaccion",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Hay fotografías y notas de una jornada de limpieza sobre la mesa de redacción.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "Faltan minutos para cerrar la edición del periódico escolar."
+        },
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Tenemos fotos de la limpieza, la clasificación de residuos y los vecinos trabajando juntos."
+        }
+      ],
+      "next": "borrador",
+      "choices": [],
+      "activity": null
+    },
+    {
+      "id": "borrador",
+      "page": 1,
+      "scenario": "redaccion",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Los amigos ordenan tres recortes relacionados sobre una superficie iluminada.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Quiero un titular que explique qué pasó en conjunto."
+        },
+        {
+          "speaker": "simon",
+          "kind": "THOUGHT",
+          "text": "Puedo agrupar las acciones o comparar dos titulares."
+        }
+      ],
+      "next": null,
+      "choices": [
+        {
+          "id": "ruta-1",
+          "label": "Agrupar las acciones que coinciden",
+          "target": "consulta"
+        },
+        {
+          "id": "ruta-2",
+          "label": "Comparar los titulares candidatos",
+          "target": "reparacion"
+        }
+      ],
+      "activity": null
+    },
+    {
+      "id": "consulta",
+      "page": 2,
+      "scenario": "redaccion",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna aparta una foto llamativa mientras Simón mira la serie de la jornada.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Recoger basura y separar materiales son detalles. La colaboración para limpiar la quebrada explica ambos."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-detalle",
+        "prompt": "¿Cuál cubre mejor toda la jornada?",
+        "options": [
+          {
+            "id": "a",
+            "text": "La comunidad colaboró para cuidar la quebrada"
+          },
+          {
+            "id": "b",
+            "text": "Había bolsas de varios colores"
+          },
+          {
+            "id": "c",
+            "text": "La cámara era nueva"
+          }
+        ],
+        "correct": "a",
+        "feedback": "La colaboración explica por qué ocurrieron las distintas acciones de la jornada.",
+        "hint": "Un resumen incluye la información común a varios detalles."
+      }
+    },
+    {
+      "id": "reparacion",
+      "page": 2,
+      "scenario": "redaccion",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Los amigos comparan la foto aislada con las imágenes de vecinos trabajando.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Una foto llamativa no basta. El titular debe tener sentido junto a las demás evidencias."
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-titular",
+        "prompt": "¿Qué pregunta ayuda a comparar titulares?",
+        "options": [
+          {
+            "id": "a",
+            "text": "¿Cuál usa menos letras?"
+          },
+          {
+            "id": "b",
+            "text": "¿Cuál explica la mayoría de las acciones del texto?"
+          },
+          {
+            "id": "c",
+            "text": "¿Cuál habla de la foto más brillante?"
+          }
+        ],
+        "correct": "b",
+        "feedback": "El mejor titular mantiene la idea que reúne los detalles de la noticia.",
+        "hint": "Prueba si el titular explica acciones distintas."
+      }
+    },
+    {
+      "id": "cierre",
+      "page": 2,
+      "scenario": "pasillo",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Las compañeras y los compañeros se reúnen para ver la edición terminada.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "La portada anuncia cómo la comunidad cuidó su quebrada."
+        },
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Cada foto cuenta un detalle. Juntas explican lo importante."
+        }
+      ],
+      "next": null,
+      "choices": [],
+      "activity": null
+    }
+  ],
+  "assessment": [
+    {
+      "id": "e-resume",
+      "prompt": "Si omites un detalle secundario, ¿qué debes conservar?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cada palabra del texto"
+        },
+        {
+          "id": "b",
+          "text": "El mensaje central"
+        },
+        {
+          "id": "c",
+          "text": "La última oración siempre"
+        }
+      ],
+      "correct": "b",
+      "feedback": "Un resumen puede omitir ejemplos si conserva la idea principal.",
+      "hint": "Piensa qué necesita saber alguien que no leyó el texto."
+    },
+    {
+      "id": "e-evidencia",
+      "prompt": "¿Qué función cumple «separaron plástico y papel»?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Es un detalle que apoya la historia de colaboración"
+        },
+        {
+          "id": "b",
+          "text": "Reemplaza todas las acciones de los vecinos"
+        },
+        {
+          "id": "c",
+          "text": "Es necesariamente el mensaje principal"
+        }
+      ],
+      "correct": "a",
+      "feedback": "Es una acción concreta que apoya la historia más amplia de la jornada.",
+      "hint": "Distingue la acción concreta de lo que ocurrió en conjunto."
+    }
+  ]
+}

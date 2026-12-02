@@ -1,0 +1,2156 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 2,
+  "pricingRevision": 3,
+  "productionEnabled": false,
+  "sourceCommit": "1c4ac9973917b90e5bfc1af6a438d36598133e4d",
+  "notes": "Candidates are not completed assets, do not grant ownership or change prices. Verify license, geometry, presentation, rig, interactions and approval before activation. Classic visual references are not migration aliases; special skins require unique geometry/materials.",
+  "items": [
+    {
+      "id": "v2_color_01",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_02",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_03",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_04",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_05",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_06",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_07",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_08",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_09",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_10",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_11",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_12",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_13",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_14",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_15",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_16",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_17",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_18",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_19",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_color_20",
+      "category": "color",
+      "slot": "color",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_01",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_02",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_03",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_04",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_05",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_06",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_07",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_08",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_09",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_10",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_11",
+      "category": "skin",
+      "slot": "skin",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "skin_especial",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_12",
+      "category": "skin",
+      "slot": "skin",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "skin_epica",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_13",
+      "category": "skin",
+      "slot": "skin",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "skin_legendaria",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_14",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_skin_15",
+      "category": "skin",
+      "slot": "skin",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_01",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_02",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_03",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_04",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "ropa_basica",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_05",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_06",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_07",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_08",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_09",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_10",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_11",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_12",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_13",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_14",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_15",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_16",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_17",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_18",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_19",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_20",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_21",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_22",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_23",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_24",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_25",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_26",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_27",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_28",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_29",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_30",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_31",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_32",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_33",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_34",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_35",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_36",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_37",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_38",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_39",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_ropa_40",
+      "category": "ropa",
+      "slot": "ropa",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_01",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_02",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_03",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_04",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_05",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_06",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_07",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_08",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_09",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_10",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_11",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_12",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_13",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_14",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_15",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_16",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_17",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_18",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_19",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_20",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_21",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_22",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_23",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_24",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cabello_25",
+      "category": "cabello",
+      "slot": "cabello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_01",
+      "category": "accesorio",
+      "slot": "cuello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_02",
+      "category": "accesorio",
+      "slot": "cara",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "accesorio_gafas_estudio",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_03",
+      "category": "accesorio",
+      "slot": "cara",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_04",
+      "category": "accesorio",
+      "slot": "cara",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_05",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_06",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_07",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_08",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_09",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_10",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_11",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_12",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_13",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_14",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_15",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": {
+        "type": "classic_visual_reference",
+        "classicId": "accesorio_brote_mochi",
+        "path": "games/mochi3d/mochi_lab/mochi-wardrobe.glb"
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_16",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_17",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_18",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_19",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_20",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_21",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_22",
+      "category": "accesorio",
+      "slot": "cuello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_23",
+      "category": "accesorio",
+      "slot": "espalda",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_24",
+      "category": "accesorio",
+      "slot": "espalda",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_25",
+      "category": "accesorio",
+      "slot": "espalda",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_26",
+      "category": "accesorio",
+      "slot": "espalda",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_27",
+      "category": "accesorio",
+      "slot": "cuello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_28",
+      "category": "accesorio",
+      "slot": "cuello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_29",
+      "category": "accesorio",
+      "slot": "cuello",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_30",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_31",
+      "category": "accesorio",
+      "slot": "cara",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_32",
+      "category": "accesorio",
+      "slot": "cara",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_33",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_34",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_35",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_36",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_37",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_38",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_39",
+      "category": "accesorio",
+      "slot": "espalda",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_accesorio_40",
+      "category": "accesorio",
+      "slot": "cabeza",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_01",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_02",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_03",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_04",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_05",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_06",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_07",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_08",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_09",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_10",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_11",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_12",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_13",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_14",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_15",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_16",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_17",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_18",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_19",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_20",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_21",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_22",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_23",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_24",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_25",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_26",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_27",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_28",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_29",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_emote_30",
+      "category": "emote",
+      "slot": "emote",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_01",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_02",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_03",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_04",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_05",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_06",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_07",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_08",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_09",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_10",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_11",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_12",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_13",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_14",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_vehiculo_15",
+      "category": "vehiculo",
+      "slot": "vehiculo",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_01",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_02",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/bedsingle.glb",
+        "sha": "eb79d7ae7cb9a69dc8e27c5c37db72e6759ce0a0",
+        "size": 18636
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_03",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/lamproundtable.glb",
+        "sha": "53776bc3e72a8bd09d96a227adb959153e00debe",
+        "size": 6604
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_04",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/desk.glb",
+        "sha": "8ca187070cd666239ab1d93dda2e98105f7de776",
+        "size": 15048
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_05",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/chair.glb",
+        "sha": "2d57af4fef2a32910e3af9283d1e45f177068d63",
+        "size": 10756
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_06",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/bookcaseopen.glb",
+        "sha": "9a0cce7691e94277f3409719e9e68c910c25aa2c",
+        "size": 18020
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_07",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/rugrectangle.glb",
+        "sha": "2ca3bb1a8a54f863d782c62d2bcc32bb15c9a733",
+        "size": 3188
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_08",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/pottedplant.glb",
+        "sha": "774d659a2d2be3f9af3fea78e13b2f250fdbb262",
+        "size": 7576
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_09",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/loungesofa.glb",
+        "sha": "7761b15cc9d53b9cd5e28d5a5dc5eaea72a648a7",
+        "size": 9644
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_10",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/table.glb",
+        "sha": "8add1baf8a97bd813524a441c947a9e1457f4b13",
+        "size": 8196
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_11",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_12",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_13",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_14",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/pillow.glb",
+        "sha": "fdd1e10ba99257f89202549431a7617c848589fe",
+        "size": 5044
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_15",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_16",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_17",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_18",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_19",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_20",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_21",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_22",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/furniture-kit/televisionmodern.glb",
+        "sha": "f047576f3d77a469e59059b1ae0aa1cdbbae7d0f",
+        "size": 6368
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_23",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_24",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_25",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_26",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_27",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_28",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_29",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_30",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_31",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_32",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_33",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_34",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_35",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_36",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_37",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_38",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_39",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_mueble_40",
+      "category": "mueble",
+      "slot": "decoracion",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_01",
+      "category": "voz",
+      "slot": "speech_stage",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_02",
+      "category": "voz",
+      "slot": "speech_stage",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_03",
+      "category": "voz",
+      "slot": "speech_stage",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_04",
+      "category": "voz",
+      "slot": "speech_stage",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_05",
+      "category": "voz",
+      "slot": "speech_stage",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_06",
+      "category": "voz",
+      "slot": "voice_style",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_07",
+      "category": "voz",
+      "slot": "voice_style",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_08",
+      "category": "voz",
+      "slot": "voice_style",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_09",
+      "category": "voz",
+      "slot": "voice_style",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_voz_10",
+      "category": "voz",
+      "slot": "voice_style",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_01",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_02",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_03",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_04",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_05",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_06",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_07",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_08",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_09",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/food-kit/apple.glb",
+        "sha": "ca37b42743688c2f12b5af8032002836ef8b3f68",
+        "size": 25120
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_10",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/food-kit/bowl-soup.glb",
+        "sha": "d17b517379a9dbe61b0ca1bb4aff414cf1f3f54d",
+        "size": 21932
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_11",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/food-kit/rice-ball.glb",
+        "sha": "c119c607fb0941a095cdbfdba0e04e30154ef3cd",
+        "size": 16948
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_12",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_13",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": {
+        "type": "pinned_model_candidate",
+        "pack": "kenney-models",
+        "path": "packs/food-kit/cookie.glb",
+        "sha": "af66b9a8df6a96e57347427ee699bf0960e526e1",
+        "size": 18276
+      },
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_14",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_cuidado_15",
+      "category": "cuidado",
+      "slot": "consumible",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_body_1",
+      "category": "body",
+      "slot": "body",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_body_2",
+      "category": "body",
+      "slot": "body",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_body_3",
+      "category": "body",
+      "slot": "body",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    },
+    {
+      "id": "v2_body_4",
+      "category": "body",
+      "slot": "body",
+      "source": null,
+      "status": "pending_review",
+      "productionEnabled": false
+    }
+  ]
+}
