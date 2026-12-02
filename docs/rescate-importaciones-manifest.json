@@ -1,0 +1,575 @@
+{
+  "base": "7c2841e934c5f17bfcc71abaff8f0a7d78af7774",
+  "scope": "Original files restored byte-for-byte in isolated staging branch, not yet compiled, adapted or activated.",
+  "files": [
+    {
+      "path": "app/src/androidTest/java/com/example/ui/components/RealInkRasterTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "62867003b1e1bef5a12c3436e80a4cad0dcce9d0",
+      "size": 1878,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/licenses/blade-ink-apache-2.0.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "size": 11358,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/licenses/blade-ink-mit.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab55b2f7f771eff75dc8a1d0f038e5e72b095aed",
+      "size": 1080,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/licenses/ink-mit.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25f347be37007f41e1003e4a0862b8ab83615c30",
+      "size": 1067,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/licenses/panelview-mit.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "389a4b4dda13df56820deafa01a26110b434c80f",
+      "size": 1071,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/chapter.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ff4e347c4101654599010453b1190d0cbb21bd3b",
+      "size": 7540,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/page-1-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6db63db9f15ebc6066e0b178d07866e08308340e",
+      "size": 255946,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/page-1-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "16ea9263e61b6933c0c2f754454cf1066ac85293",
+      "size": 68204,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/page-2-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d3a964e7cd26b51a02d6f06b37a5407d963f72dd",
+      "size": 355632,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/page-2-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cb92c7813757f99b0d65c7141fef16418d402c71",
+      "size": 95942,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/agua/story.ink.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "928f803099dd2654c830df52b69490964038227a",
+      "size": 651,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/chapter.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d98720e8b1c96366a692692aca292a1a2cf982f0",
+      "size": 7359,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/page-1-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "89b1d66b5786e266d26efff5e61650a660be377d",
+      "size": 276922,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/page-1-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5daa080d914a5037443472d6702f5a971a55425",
+      "size": 74926,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/page-2-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cb392d244cb519eca6a882d0e271e28706c44abd",
+      "size": 261538,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/page-2-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7c5cb0d673d86e6554eba00b1d202b8c4f9db780",
+      "size": 72374,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/ecuaciones/story.ink.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbec1127b56ba7450a4bf193810f297362ed6554",
+      "size": 685,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/chapter.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "16b2115db64d0af6a6592c68fadac9ecb8f62b18",
+      "size": 7468,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/page-1-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47e07180b7d17c72ebc8dd21babc88c5556d49bd",
+      "size": 281130,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/page-1-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f5b101e5ffcbca37332bbf0f889252120248d19",
+      "size": 79428,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/page-2-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "db422be501ae088a58389c551a6e676eda971648",
+      "size": 279858,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/page-2-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8d95e32da154f8bc1efb3ab915d93a27d0713139",
+      "size": 78476,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/english/story.ink.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "862f5c6622fe17514cb1b317cf179b4bd89190d0",
+      "size": 670,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/chapter.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c353bd8abdd3a69d4351ec25cadc0eb5350d3788",
+      "size": 7782,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/page-1-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "056ed82e622694d960ea8bfb7f1ca9bcfa9ed43c",
+      "size": 230846,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/page-1-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9c4794d062e06266428e21f5ff3a389864c1c470",
+      "size": 66348,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/page-2-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa4f97aef4ad67d04d5cce39b0dabc2e8bbf80ee",
+      "size": 272634,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/page-2-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf3439deb566af930bc3984e86df40efe785a8b9",
+      "size": 77946,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/idea/story.ink.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3923a958c6f7064014d57f4f09d7d05e8b6b1535",
+      "size": 685,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/chapter.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dcdc144649c79a96e9eed8e8ba638ccbd767e5de",
+      "size": 8607,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/page-1-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7b60b4f77063dcac9ea9cb34a0482d24d9e5b10c",
+      "size": 286982,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/page-1-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84dbda4b67b18c8157caccbdf55cbbbee3502e0a",
+      "size": 77724,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/page-2-high.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b1207b9cc272e77618229d474d684d634112a163",
+      "size": 272996,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/page-2-low.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "20a8cfb91325a014ec55d1d2536a11d9fa8a10bf",
+      "size": 76654,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/assets/manga/peticion/story.ink.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22201e0db17b9ed6ac4696bf4d250600513585bf",
+      "size": 692,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/CareerCivicKnowledge.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0e3a9b4fd3577461e08d36ea55f8ee9901583b0d",
+      "size": 9300,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/ExtendedKnowledge.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b4ac00e5b2e1a9680a5cf11af7dc4890f04cbce",
+      "size": 13421,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/KianiKnowledgeBase.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d344311a4ff593da09b7e7393e0a2f853f220969",
+      "size": 14765,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/KnowledgePractice.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2878789d7b834d0cf5fd35587933c61e42b39465",
+      "size": 7346,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/KnowledgeProgress.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4b00ff38bad4cc3a26bbc70c1353817054fafb7",
+      "size": 4643,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/KnowledgeVariants.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b32d57f77760f5f17aa09b6ded9b5ef861706c1",
+      "size": 5866,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/PracticalKnowledge.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2d3e0a021d7240eca400b824dfea0280d27cf1f3",
+      "size": 10191,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/ProfessionalKnowledge.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12b48526e6377fb0c5326c39f991b2ba5be4f0c0",
+      "size": 10997,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/ai/SchoolKnowledge.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4523e9f7d5db3869fb33f2ad8ddbdd2cc46ce9fa",
+      "size": 6970,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/data/preferences/KnowledgeProgressStore.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74ebae0efddf6cf7dca5ce9895c01b9d420031e4",
+      "size": 6933,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/manga/StudioChapter.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e96183c0481a183cacf6128f92da7c7b73541cf2",
+      "size": 7789,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/manga/StudioGeometry.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0b8917bcdd2a0be0385f8f6254ae45096ac83f5f",
+      "size": 2697,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/manga/StudioSession.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3e8dda771568b4b9e72cba505f4084500fc4fb0a",
+      "size": 5272,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeLibraryPanel.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3365189c8a3d66c5ad31686bc5766b5836e378a4",
+      "size": 4908,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/KnowledgeRoutesPanel.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c3e2174db5379d421dfa82b9dc2944dda6bb385d",
+      "size": 12767,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/MangaStudio.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e3583d80a40bdca81f564860027e6af87cdee56c",
+      "size": 30200,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/StudioArtwork.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a8393cc09ffa5a72bedbbcf61d4ad4dfcf5eac91",
+      "size": 9888,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/manga/StudioLibrary.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fa77fe04d269e604d05ecee1f50b06ce9782c244",
+      "size": 5504,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/test/java/com/example/MangaStudioTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f8243090063ed29517580d8d628ade394fecc1ac",
+      "size": 6439,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/test/java/com/example/data/ai/KianiKnowledgeBaseTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5505c8c71ffaefcee90c4d110b7ec80e2df72390",
+      "size": 6067,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/test/java/com/example/data/ai/KnowledgePracticeTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "993be8aa8f961f16acf0a65180d06efdafbcb79f",
+      "size": 1867,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/test/java/com/example/data/ai/KnowledgeProgressTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a0658b371af5ddff8c59b41d5767c576dfeefc80",
+      "size": 4083,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "app/src/test/java/com/example/data/preferences/KnowledgeProgressStoreTest.kt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98aa6a8237a2b90e6de2b26f1520807c6b0ef6fc",
+      "size": 3734,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "docs/manga-studio/INTEGRACION.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "113ec66ce75cd7d4de3ea57c0329d9dd68eb96e9",
+      "size": 5706,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "docs/manga-studio/REFERENCIA.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8ce8e2ff125779e43dbac3e87e6da3aff76440e6",
+      "size": 4260,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "docs/manga-studio/RENDIMIENTO.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3542b3da230f7f39c59026b93cf419c8ad73fef2",
+      "size": 3420,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "docs/manga-studio/chapter-v1.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "539c6f28d9db4ba7adbc514968825cea3daee518",
+      "size": 5279,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "tools/manga/VerifyInk.java",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "640f0d128f225164a06a8924bb242540152a7186",
+      "size": 1865,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "tools/manga/compile-stories.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f63e7e0373cbc9dcdd0012deec7c14d931f81d0",
+      "size": 2259,
+      "source": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b"
+    },
+    {
+      "path": "docs/catalog/mochi-asset-worklist.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "138bb65b304ebfbf656dd7df276276a2454ba0bd",
+      "size": 50914,
+      "source": "301d2d9ed93cb0f565ce97d2e99fae4f47c1b2f5"
+    },
+    {
+      "path": "tools/dev/stage-catalog-models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ed508851f0d862b6e725b3381ce946ce1168ec21",
+      "size": 5657,
+      "source": "301d2d9ed93cb0f565ce97d2e99fae4f47c1b2f5"
+    },
+    {
+      "path": "tools/dev/test-stage-catalog-models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "172de3ae4137f12d90cc3c44693dd6d650c04bf8",
+      "size": 2424,
+      "source": "301d2d9ed93cb0f565ce97d2e99fae4f47c1b2f5"
+    },
+    {
+      "path": "app/src/main/assets/licenses/rick2781-duolingo-clone-mit.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "328b741f0f5f1af39110f4dc1a7f22497d5b8bef",
+      "size": 1061,
+      "source": "0f96c9ae7a6f5988db7049843f3db8bf79e38671"
+    }
+  ],
+  "html_paths": [
+    {
+      "ref": "7c2841e934c5f17bfcc71abaff8f0a7d78af7774",
+      "paths": []
+    },
+    {
+      "ref": "81b4ff36af11eee6fefa09372bd7f51f73b0f78b",
+      "paths": []
+    },
+    {
+      "ref": "301d2d9ed93cb0f565ce97d2e99fae4f47c1b2f5",
+      "paths": []
+    },
+    {
+      "ref": "0f96c9ae7a6f5988db7049843f3db8bf79e38671",
+      "paths": []
+    }
+  ],
+  "limits": [
+    "Existing files never overwritten.",
+    "Manga requires checking Blade Ink dependency, integration with Google-only profile and tests.",
+    "Catalog worklist is not an active inventory.",
+    "Duolingo license notice is not the source implementation; KissApps source unverified.",
+    "Godot branch content paths already present in base; binary/export verification pending."
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "id": "english",
+  "title": "Hola, Amara",
+  "subject": "Inglés",
+  "topic": "Presentaciones personales",
+  "synopsis": "En la bienvenida escolar, un saludo y una pregunta ayudan a abrir una conversación con una nueva compañera.",
+  "level": "Introducción · secundaria",
+  "objectives": [
+    "Saludar, presentarse y responder con frases corteses.",
+    "Formular una pregunta simple sobre otra persona."
+  ],
+  "strategies": [
+    "Aprendizaje basado en problemas",
+    "Recuperación activa",
+    "Metacognición"
+  ],
+  "characters": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "description": "Estudiante curiosa, de cabello negro corto, gancho en forma de luna y buzo turquesa."
+    },
+    {
+      "id": "simon",
+      "name": "Simón",
+      "description": "Compañero observador, con gafas redondas y chaqueta terracota."
+    },
+    {
+      "id": "amara",
+      "name": "Amara",
+      "description": "Estudiante de intercambio con una libreta de bocetos y chaqueta mostaza."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "atrio",
+      "name": "Atrio de la escuela",
+      "description": "Llegada del grupo de intercambio."
+    },
+    {
+      "id": "patio",
+      "name": "Patio de bienvenida",
+      "description": "Una libreta de dibujos reúne a los tres amigos."
+    }
+  ],
+  "pages": 2,
+  "start": "inicio",
+  "panels": [
+    {
+      "id": "inicio",
+      "page": 1,
+      "scenario": "atrio",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Luna y Simón conocen a Amara en el atrio de la escuela.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "amara",
+          "kind": "SPEECH",
+          "text": "Hi! My name is Amara."
+        },
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "Amara se presenta. Luna busca una manera de responder con naturalidad."
+        }
+      ],
+      "next": "borrador",
+      "choices": [],
+      "activity": null
+    },
+    {
+      "id": "borrador",
+      "page": 1,
+      "scenario": "atrio",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Luna sonríe frente a Amara y se prepara para continuar la presentación.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "luna",
+          "kind": "SPEECH",
+          "text": "Hi, Amara! I’m Luna. Nice to meet you."
+        },
+        {
+          "speaker": "simon",
+          "kind": "THOUGHT",
+          "text": "Puedo preguntar de dónde viene o qué le gusta dibujar."
+        }
+      ],
+      "next": null,
+      "choices": [
+        {
+          "id": "ruta-1",
+          "label": "Preguntar de dónde viene",
+          "target": "consulta"
+        },
+        {
+          "id": "ruta-2",
+          "label": "Preguntar por sus intereses",
+          "target": "reparacion"
+        }
+      ],
+      "activity": null
+    },
+    {
+      "id": "consulta",
+      "page": 2,
+      "scenario": "patio",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Los tres amigos miran el cuaderno de Amara sentados al aire libre.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "Where are you from?"
+        },
+        {
+          "speaker": "amara",
+          "kind": "SPEECH",
+          "text": "I’m from London. What about you?"
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-origen",
+        "prompt": "¿Cuál pregunta pide el lugar de origen?",
+        "options": [
+          {
+            "id": "a",
+            "text": "What’s your name?"
+          },
+          {
+            "id": "b",
+            "text": "Where are you from?"
+          },
+          {
+            "id": "c",
+            "text": "What do you like?"
+          }
+        ],
+        "correct": "b",
+        "feedback": "Where are you from? pregunta por el lugar de origen.",
+        "hint": "Where pregunta por un lugar."
+      }
+    },
+    {
+      "id": "reparacion",
+      "page": 2,
+      "scenario": "patio",
+      "rect": [
+        0,
+        0.0,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.018,
+        0.93,
+        0.464
+      ],
+      "description": "Simón conversa con Amara sobre los dibujos de su libreta.",
+      "effect": "DRIFT",
+      "dialogue": [
+        {
+          "speaker": "simon",
+          "kind": "SPEECH",
+          "text": "What do you like to draw?"
+        },
+        {
+          "speaker": "amara",
+          "kind": "SPEECH",
+          "text": "I like to draw animals. What about you?"
+        }
+      ],
+      "next": "cierre",
+      "choices": [],
+      "activity": {
+        "id": "a-interes",
+        "prompt": "¿Cuál frase expresa un interés personal?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Where is the door?"
+          },
+          {
+            "id": "b",
+            "text": "What’s your name?"
+          },
+          {
+            "id": "c",
+            "text": "I like to draw animals."
+          }
+        ],
+        "correct": "c",
+        "feedback": "I like to draw animals expresa lo que a Amara le gusta dibujar.",
+        "hint": "I like introduce algo que te gusta."
+      }
+    },
+    {
+      "id": "cierre",
+      "page": 2,
+      "scenario": "patio",
+      "rect": [
+        0,
+        0.5,
+        1,
+        0.5
+      ],
+      "camera": [
+        0.035,
+        0.518,
+        0.93,
+        0.464
+      ],
+      "description": "Los tres amigos saludan a otros estudiantes junto al mural de bienvenida.",
+      "effect": "GLOW",
+      "dialogue": [
+        {
+          "speaker": null,
+          "kind": "CAPTION",
+          "text": "Al final de la jornada, el grupo ya tiene una libreta llena de ideas."
+        },
+        {
+          "speaker": "amara",
+          "kind": "SPEECH",
+          "text": "Great to meet you both!"
+        }
+      ],
+      "next": null,
+      "choices": [],
+      "activity": null
+    }
+  ],
+  "assessment": [
+    {
+      "id": "e-nombre",
+      "prompt": "¿Cómo dices «Mi nombre es Luna»?",
+      "options": [
+        {
+          "id": "a",
+          "text": "My name is Luna."
+        },
+        {
+          "id": "b",
+          "text": "I’m from Luna."
+        },
+        {
+          "id": "c",
+          "text": "Where is Luna?"
+        }
+      ],
+      "correct": "a",
+      "feedback": "My name is permite decir tu nombre. I’m Luna también sirve en una presentación.",
+      "hint": "Busca la frase con my name."
+    },
+    {
+      "id": "e-saludo",
+      "prompt": "¿Qué respuesta es apropiada después de «Nice to meet you»?",
+      "options": [
+        {
+          "id": "a",
+          "text": "What time is it?"
+        },
+        {
+          "id": "b",
+          "text": "Nice to meet you, too."
+        },
+        {
+          "id": "c",
+          "text": "I am the bus."
+        }
+      ],
+      "correct": "b",
+      "feedback": "Nice to meet you, too devuelve el saludo de manera natural.",
+      "hint": "Too significa «también» en esta frase."
+    }
+  ]
+}
