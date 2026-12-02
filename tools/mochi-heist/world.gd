@@ -551,7 +551,16 @@ func _announce(message: String) -> void:
 	notice = message
 	notice_until = expedition.elapsed + 10.5
 
+func _release_audio() -> void:
+	if is_instance_valid(sound):
+		sound.stop()
+		sound.stream = null
+
+func _exit_tree() -> void:
+	_release_audio()
+
 func _play(key: String) -> void:
+	_release_audio()
 	sound.stream = load("res://assets/%s.wav" % key)
 	if sound.stream != null:
 		sound.play()
@@ -565,6 +574,7 @@ func _save() -> void:
 
 func _exit_game() -> void:
 	_save()
+	_release_audio()
 	get_tree().quit()
 
 func _refresh_hud() -> void:
