@@ -292,6 +292,23 @@ class MentiViewModel(
     private val _onboardingError = MutableStateFlow<String?>(null)
     val onboardingError = _onboardingError.asStateFlow()
 
+    private fun onboardingFailureMessage(error: Throwable?): String {
+        val code = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()?.code
+        return when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                "El servidor rechazó el registro. No cambies tus datos: necesitamos comprobar la configuración de Kiani (REG-PERM)."
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
+            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+                "No pudimos conectar con el servidor. Intenta nuevamente cuando tengas conexión (REG-NET)."
+            FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+                "La configuración del registro requiere revisión (REG-CONF)."
+            else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
+        }
+    }
+
     fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
         if (!_onboardingSaving.compareAndSet(false, true)) return
         _onboardingError.value = null
@@ -299,13 +316,13 @@ class MentiViewModel(
             try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _onboardingError.value = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
+                    _onboardingError.value = onboardingFailureMessage(res.exceptionOrNull())
                 }
                 onSaved(res.isSuccess)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _onboardingError.value = "No pudimos guardar tu perfil. Vuelve a intentarlo."
+                _onboardingError.value = onboardingFailureMessage(e)
                 onSaved(false)
             } finally {
                 _onboardingSaving.value = false
