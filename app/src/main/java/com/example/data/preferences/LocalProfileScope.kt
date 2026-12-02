@@ -14,7 +14,9 @@ internal sealed class LocalProfileScope {
 
     val mayUseCloudBackup: Boolean get() = this is Google
     val profileId: String get() = when (this) {
-        Guest -> GuestGameStorage.PROFILE_ID
+        // Legacy local namespace only. The shipped UI requires Google Sign-In and never offers
+        // guest access; this keeps old device files addressable without creating a guest path.
+        Guest -> LEGACY_GUEST_PROFILE_ID
         is Google -> uid
     }
     val ownerId: String? get() = (this as? Google)?.uid
@@ -30,16 +32,19 @@ internal sealed class LocalProfileScope {
     }
 
     val artPreferences: String get() = when (this) {
-        Guest -> GuestGameStorage.ART_PREFS
+        Guest -> LEGACY_GUEST_ART_PREFS
         is Google -> "kiani_art_v1_" + digest(uid)
     }
 
     val arcadeNamespace: String get() = when (this) {
-        Guest -> digest("kiani-arcade-guest-v1:" + GuestGameStorage.PROFILE_ID)
+        Guest -> digest("kiani-arcade-guest-v1:" + LEGACY_GUEST_PROFILE_ID)
         is Google -> digest("kiani-arcade-profile-v1:" + uid)
     }
 
     companion object {
+        private const val LEGACY_GUEST_PROFILE_ID = "guest"
+        private const val LEGACY_GUEST_ART_PREFS = "kiani_art_guest_v1"
+
         fun fromOwnerId(ownerId: String?): LocalProfileScope =
             if (ownerId == null) Guest else Google(ownerId)
 

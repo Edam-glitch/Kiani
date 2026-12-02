@@ -63,7 +63,9 @@ fun LearnScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onGoHomeToAddTopics: () -> Unit
+    onGoHomeToAddTopics: () -> Unit,
+    onOpenKnowledge: () -> Unit,
+    onOpenMangaStudio: () -> Unit
 ) {
     val profile = data.profile ?: return
 
@@ -112,6 +114,81 @@ fun LearnScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
+                    }
+                }
+            }
+        }
+
+        item {
+            MentiCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("learn_knowledge_entry")
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.School,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Mochi docente y biblioteca",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Rutas por materia, práctica con retroalimentación y cinco capítulos de Manga Studio.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onOpenKnowledge,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.testTag("learn_open_knowledge")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Rutas y evaluación")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenMangaStudio,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.testTag("learn_open_manga_studio")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Manga Studio")
+                        }
                     }
                 }
             }

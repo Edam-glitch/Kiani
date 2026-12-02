@@ -132,6 +132,10 @@ dependencies {
   implementation("com.airbnb.android:lottie-compose:6.6.7")
   // BSD-2-Clause offline Markdown parser for native learning content.
   implementation("org.commonmark:commonmark:0.24.0")
+  // Blade Ink 1.3.3 (MIT declared by the repository, Apache-2.0 declared by its POM). Both notices
+  // are preserved in app/src/main/assets/licenses/blade-ink-mit.txt and blade-ink-apache-2.0.txt.
+  // It is the offline runtime for the five bundled Manga Studio chapters; no transitive AI runtime.
+  implementation(libs.blade.ink)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)

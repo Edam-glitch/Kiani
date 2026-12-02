@@ -86,7 +86,10 @@ import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.AuthScreen
+import com.example.ui.components.manga.MangaStudioShelf
+import com.example.ui.components.manga.StudioLearningContext
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.KnowledgeLearningScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.screens.LessonPlayerScreen
@@ -117,6 +120,8 @@ internal const val ROUTE_TUTOR = "tutor"
 internal const val ROUTE_PROGRESS = "progress"
 internal const val ROUTE_PROFILE = "profile"
 internal const val ROUTE_PET = "pet"
+internal const val ROUTE_KNOWLEDGE = "knowledge"
+internal const val ROUTE_STUDIO = "studio"
 
 private enum class MainTab(
     val route: String,
@@ -386,7 +391,8 @@ private fun AuthenticatedMentiApp(
                 onRetrySync = { viewModel.retrySync() },
                 onSignOut = {
                     signOutUser(credentialManager, scope)
-                }
+                },
+                currentUserId = currentUserId
             )
         }
     }
@@ -441,9 +447,13 @@ internal fun KianiMainShell(
     onOpenMochi3d: (() -> Unit)? = null,
     mochiCareFeedback: MochiCareFeedback? = null,
     onMochiClipComplete: (Long) -> Unit = {},
-    profileSettingsSaving: Boolean = false
+    profileSettingsSaving: Boolean = false,
+    currentUserId: String = ""
 ) {
     val profile = data.profile ?: return
+    // Knowledge routes and Manga Studio saves are scoped by the authenticated Google UID, never by
+    // nickname or a device-wide guest namespace.
+    val learningOwnerId = currentUserId.ifBlank { profile.userId }
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
@@ -568,7 +578,37 @@ internal fun KianiMainShell(
                                     onStartMinigame = onStartMinigame,
                                     onDeleteTopic = onDeleteTopic,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
+                                    onOpenKnowledge = {
+                                        navController.navigate(ROUTE_KNOWLEDGE) { launchSingleTop = true }
+                                    },
+                                    onOpenMangaStudio = {
+                                        navController.navigate(ROUTE_STUDIO) { launchSingleTop = true }
+                                    }
+                                )
+                            }
+
+                            composable(ROUTE_KNOWLEDGE) {
+                                KnowledgeLearningScreen(
+                                    ownerId = learningOwnerId,
+                                    preferredApproach = profile.primaryApproach,
+                                    subjectApproaches = profile.subjectStrategyMap,
+                                    petName = pet.name,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(ROUTE_STUDIO) {
+                                MangaStudioShelf(
+                                    profile = learningOwnerId,
+                                    onExit = { navController.popBackStack() },
+                                    contextFor = {
+                                        StudioLearningContext(
+                                            primary = profile.primaryApproach,
+                                            secondary = profile.secondaryApproaches.firstOrNull(),
+                                            age = profile.age.toInt()
+                                        )
+                                    }
                                 )
                             }
 

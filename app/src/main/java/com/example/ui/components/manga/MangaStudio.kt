@@ -35,19 +35,12 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.example.BuildConfig
-import com.example.data.ai.AdaptiveLessonDraft
 import com.example.data.ai.LocalLessonFormatPolicy
-import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.preferences.LocalLessonEvidence
 import com.example.domain.manga.*
 import com.example.ui.components.NarrationControl
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class StudioLearningContext(
     val lessonId: String? = null, val primary: String? = null, val secondary: String? = null,
@@ -395,9 +388,8 @@ private fun PanelActions(
         }
         if (objective) chapter.objectives.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
-    if (BuildConfig.DEBUG && (learning.age ?: 0) >= 18 && panel.id == chapter.start && learning.format != "recall") {
-        LocalStudioDraft(chapter, learning)
-    }
+    // The bundled curriculum and chapter questions are the complete practice flow. The base does
+    // not ship a local inference factory, so no experimental AI draft is offered here.
     panel.question?.let { question ->
         StudioQuestionUi(question, progress.answers[question.id], progress.fontScale, learning.scaffold, onAnswer)
     }
@@ -407,48 +399,6 @@ private fun PanelActions(
                 Text(choice.label, fontSize = (14 * progress.fontScale).sp)
             }
         }
-    }
-}
-
-@Composable
-private fun LocalStudioDraft(chapter: StudioChapter, learning: StudioLearningContext) {
-    val context = LocalContext.current.applicationContext
-    val model = remember(context) { createExperimentalLocalTutor(context, remoteConfigured = false) } ?: return
-    val scope = rememberCoroutineScope()
-    var task by remember { mutableStateOf<Job?>(null) }
-    var draft by remember { mutableStateOf<AdaptiveLessonDraft.Draft?>(null) }
-    var unavailable by remember { mutableStateOf(false) }
-    if (task != null) {
-        TextButton(onClick = { task?.cancel() }) { Text("Cancelar borrador local") }
-    } else {
-        TextButton(onClick = {
-            unavailable = false
-            draft = null
-            task = scope.launch {
-                try {
-                    draft = withTimeoutOrNull(45_000) {
-                        withContext(Dispatchers.Default) {
-                            val lessonId = learning.lessonId
-                            if (lessonId != null) AdaptiveLessonDraft.generate(model, learning.age, lessonId, learning.format)
-                            else AdaptiveLessonDraft.generateFromCurriculum(model, learning.age, chapter.topic,
-                                chapter.objectives.joinToString(" "), learning.format)
-                        }
-                    }
-                    unavailable = draft == null
-                } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { unavailable = true }
-                finally { task = null }
-            }
-        }) { Text("Borrador de práctica · IA local experimental") }
-    }
-    if (unavailable) Text("Continúa con el capítulo original. El modelo local no entregó un borrador válido.")
-    draft?.let {
-        Text("Práctica adicional sin calificación · verifica la información", style = MaterialTheme.typography.labelMedium)
-        Text(it.objective)
-        Text(it.explanation)
-        Text(it.example)
-        Text(it.activity)
-        Text(it.review)
     }
 }
 

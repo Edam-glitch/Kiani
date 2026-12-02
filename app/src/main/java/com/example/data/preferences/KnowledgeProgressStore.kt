@@ -96,27 +96,8 @@ internal class KnowledgeProgressStore(context: Context, ownerId: String?) {
         }
     }
 
-    fun accountRestoreToken(): Result<String> = synchronized(lock) { runCatching {
-        require(scope is LocalProfileScope.Google)
-        LocalAccountSnapshot.fingerprint(encode(read()))
-    } }
-
-    fun accountSnapshotForToken(expected: String): Result<LocalAccountSnapshot> = synchronized(lock) { runCatching {
-        require(scope is LocalProfileScope.Google)
-        val bytes = encode(read())
-        require(LocalAccountSnapshot.fingerprint(bytes) == expected) { "Las prácticas cambiaron. Vuelve a revisar." }
-        LocalAccountSnapshot.create(namespace, bytes.toString(Charsets.UTF_8), MAX_BYTES)
-    } }
-
-    /** Only local practice evidence is restored; no grade or authoritative ledger writes. */
-    fun restoreAccountSnapshot(snapshot: LocalAccountSnapshot, expected: String): Result<KnowledgeProgress> =
-        synchronized(lock) { runCatching {
-            require(scope is LocalProfileScope.Google)
-            val restored = decode(snapshot.verifiedBytes(namespace, MAX_BYTES))
-            require(accountRestoreToken().getOrThrow() == expected) { "Las prácticas cambiaron. Vuelve a revisar." }
-            write(restored)
-            restored
-        } }
+    // Account restore/snapshot helpers were not part of this base and had no caller. Knowledge
+    // practice stays device-local and account-scoped; no implicit cloud backup or guest restore.
 
     private fun readTrials(id: String, json: JSONObject): Map<TeachingComparison.Method, TeachingComparison.Trial> {
         require(json.length() <= TeachingComparison.Method.entries.size)

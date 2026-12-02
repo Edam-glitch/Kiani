@@ -67,7 +67,7 @@ internal fun KnowledgeRoutesPanel(ownerId: String? = null, preferredApproach: St
         Text("Rutas de aprendizaje", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Conceptos practicados: ${saved.concepts.size} · Por reforzar: ${saved.concepts.keys.count { saved.needsReview(it) }}")
         Text("Conceptos con dos o más variantes acertadas sin ayuda: ${saved.concepts.values.count { it.successfulVariants.size >= 2 }}")
-        Text(if (onGuestEvidence != null) "Gana Koins una vez por concepto acertado sin ayuda y por ruta completada. Las notas no cambian." else "Progreso guardado en este celular, separado por cuenta o invitado. No modifica notas ni Koins.")
+        Text(if (onGuestEvidence != null) "Gana Koins una vez por concepto acertado sin ayuda y por ruta completada. Las notas no cambian." else "Progreso guardado en este celular para tu cuenta de Google. No modifica notas ni Koins.")
         val subjects = KianiKnowledgeBase.concepts.filter { it.id in saved.concepts }.map { it.subject }.distinct()
         val recommendations = subjects.mapNotNull { subject ->
             TeachingComparison.preferred(subject, saved.concepts)?.let { subject to it }
