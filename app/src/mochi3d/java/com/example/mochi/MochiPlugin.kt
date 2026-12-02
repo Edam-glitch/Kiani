@@ -23,6 +23,6 @@ class MochiPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun closeRoom() {
-        activity?.let { host -> host.runOnUiThread { host.finish() } }
+        (activity as? MochiActivity)?.let { host -> host.runOnUiThread { host.finish() } }
     }
 }

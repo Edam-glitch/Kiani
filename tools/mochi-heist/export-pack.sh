@@ -6,8 +6,8 @@ engine="${1:-godot}"
 dest="${2:-"$project/../../app/build/generated/arcade3d/assets/arcade/heist.pck"}"
 version="$("$engine" --version)"
 case "$version" in
-  4.6.stable.*) ;;
-  *) printf 'Se requiere Godot 4.6 estable, como el host Android. Se encontró %s\n' "$version" >&2; exit 2 ;;
+  4.7.2.stable.official.*) ;;
+  *) printf 'Se requiere Godot 4.7.2 estable, como el host Android. Se encontró %s\n' "$version" >&2; exit 2 ;;
 esac
 
 mkdir -p "$(dirname "$dest")"

@@ -89,6 +89,7 @@ import com.example.ui.components.KoinsCoin
 import com.example.ui.components.MochiWardrobeGallery
 import com.example.ui.components.MochiCareMotion
 import com.example.ui.components.MochiArcadeSection
+import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -313,6 +314,7 @@ fun PetWorldScreen(
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
                         )
+                        Arcade3DSection(profileId = profile.userId)
                         SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

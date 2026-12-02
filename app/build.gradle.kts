@@ -15,6 +15,14 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
 }
 
 val mochi3dRoot = providers.gradleProperty("kianiMochi3dRoot").orNull?.let(::file)
+val arcade3d = providers.gradleProperty("kianiArcade3d").orNull == "true"
+if (arcade3d) {
+  requireNotNull(mochi3dRoot) { "Arcade requires the shared Godot 4.7.2 host." }
+  listOf("obby", "city", "farm", "tycoon", "heist").forEach { game ->
+    val pack = mochi3dRoot.resolve("assets/arcade/$game.pck")
+    check(pack.isFile && pack.length() > 0) { "Missing arcade pack: $game. Build all five before compiling." }
+  }
+}
 
 android {
   if (mochi3dRoot != null) {
