@@ -1,6 +1,8 @@
 name: Kiani Firestore registration rules
 
 on:
+  push:
+    branches: ['integracion/registro-interfaz-qa']
   pull_request:
     branches: [main]
   workflow_dispatch:
