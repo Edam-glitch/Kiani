@@ -13,7 +13,6 @@ import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.LearningAiProvider
@@ -157,9 +156,6 @@ class MentiViewModel(
     private val transactionsState = observeResilient("transactions", "Sincronización temporal de EduCoins pendiente.") {
         repository.observeTransactions(currentUserId)
     }
-    private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
-        repository.observeTutorMessages(currentUserId)
-    }
 
     @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<SyncState<DashboardData>> = combine(
@@ -168,8 +164,7 @@ class MentiViewModel(
         topicsState,
         evaluationsState,
         transactionsState,
-        inventoryState,
-        tutorMessagesState
+        inventoryState
     ) { arr ->
         val p = arr[0] as StreamSnapshot<StudentProfile?>
         val pet = arr[1] as StreamSnapshot<VirtualPet?>
@@ -177,7 +172,6 @@ class MentiViewModel(
         val evals = arr[3] as StreamSnapshot<List<EvaluationRecord>>
         val txs = arr[4] as StreamSnapshot<List<CoinTransaction>>
         val inv = arr[5] as StreamSnapshot<List<InventoryItem>>
-        val msgs = arr[6] as StreamSnapshot<List<TutorMessage>>
 
         // Only block the app if the PRIMARY profile stream fails with no cached profile at all.
         if (p.error != null && p.value == null) {
@@ -190,8 +184,7 @@ class MentiViewModel(
                 topics.error,
                 evals.error,
                 txs.error,
-                inv.error,
-                msgs.error
+                inv.error
             )
             val profileData = p.value
             val topicList = topics.value.orEmpty()
@@ -209,7 +202,7 @@ class MentiViewModel(
                     evaluations = evalList,
                     transactions = txs.value.orEmpty(),
                     inventory = inv.value.orEmpty(),
-                    tutorMessages = msgs.value.orEmpty(),
+                    tutorMessages = emptyList(),
                     partialSyncWarnings = secondaryWarnings,
                     stagnationTopicId = stagnationTopic
                 )
@@ -1122,61 +1115,6 @@ class MentiViewModel(
                     }
                 }
                 _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
-            }
-        }
-    }
-
-    // --- AI TUTOR STREAMING CHAT ---
-
-    fun setTutorTopicContext(topicTitle: String) {
-        _tutorState.update { it.copy(selectedTopicContext = topicTitle) }
-    }
-
-    fun sendTutorMessage(question: String) {
-        val trimmed = question.trim()
-        if (trimmed.isEmpty() || trimmed.length > 1200) return
-        val data = currentData() ?: return
-        val profile = data.profile ?: return
-        val topicCtx = _tutorState.value.selectedTopicContext
-
-        viewModelScope.launch {
-            deduplicator.runExclusive("tutor_send") {
-                _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-                val accumulated = StringBuilder()
-                try {
-                    repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile).getOrThrow()
-                    aiRepository.streamTutorResponse(
-                        profile = profile,
-                        topics = data.topics,
-                        evaluations = data.evaluations,
-                        history = data.tutorMessages,
-                        userQuestion = trimmed,
-                        topicContext = topicCtx
-                    ).collect { chunk ->
-                        accumulated.append(chunk)
-                        _tutorState.update { it.copy(streamingReply = accumulated.toString()) }
-                    }
-                    val finalReply = accumulated.toString().trim()
-                    if (finalReply.isNotBlank()) {
-                        repository.saveTutorMessage("model", finalReply, topicCtx).getOrThrow()
-                        _tutorState.update { it.copy(streaming = false, streamingReply = "") }
-                    } else {
-                        _tutorState.update {
-                            it.copy(streaming = false, error = "El Tutor IA devolvió una respuesta vacía.")
-                        }
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    _tutorState.update {
-                        it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Tutor streaming failed", e)
-                    _tutorState.update {
-                        it.copy(streaming = false, streamingReply = "", error = "No pudimos completar la respuesta del tutor. Intenta de nuevo.")
-                    }
-                }
             }
         }
     }
