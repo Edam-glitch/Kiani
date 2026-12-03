@@ -217,24 +217,7 @@ class MentiFirestoreRepository private constructor(
         )
     }
 
-    fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
-        val path = "users/$userId/tutor_messages"
-        emitAll(
-            db.collection("users").document(userId)
-                .collection("tutor_messages")
-                .orderBy("createdAt", Query.Direction.ASCENDING)
-                .limit(80)
-                .snapshots()
-                .map { snap ->
-                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                }
-                .catch { error ->
-                    logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
-                    throw error
-                }
-        )
-    }
+    fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
     private fun logStreamErrorIfSignedIn(
         error: Throwable,
@@ -1366,42 +1349,7 @@ class MentiFirestoreRepository private constructor(
         text: String,
         topicContext: String,
         profileForMission: StudentProfile? = null
-    ): Result<Unit> {
-        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "users/$uid/tutor_messages"
-        return try {
-            val safeSender = if (sender == "model") "model" else "user"
-            val sanitizedText = if (safeSender == "user") {
-                PrivacySanitizer.redactPersonalData(text)
-            } else text.trim()
-            val docRef = db.collection("users").document(uid).collection("tutor_messages").document()
-            docRef.set(
-                mapOf(
-                    "userId" to uid,
-                    "sender" to safeSender,
-                    "text" to sanitizedText.take(3950).ifBlank { "..." },
-                    "topicContext" to topicContext.trim().take(115),
-                    "createdAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-            if (safeSender == "user" && profileForMission != null) {
-                runCatching {
-                    completeDailyMissionIfEligible(
-                        uid,
-                        "mision_tutor_o_repaso"
-                    )
-                }.onFailure { err ->
-                    if (err is CancellationException) throw err
-                }
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, path)
-            Result.failure(e)
-        }
-    }
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("Chat retirado de Kiani"))
 
     private suspend fun completeDailyMissionIfEligible(uid: String, missionId: String) {
         val today = todayDateString()
