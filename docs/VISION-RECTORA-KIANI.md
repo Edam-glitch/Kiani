@@ -44,3 +44,6 @@ Conservar interfaz clásica aprobada, mascota, Koins, cinco videojuegos, audio n
 11. Mochi, cinco videojuegos, recompensas y descanso.
 12. Integración, APK y validación Android.
 Cada etapa requiere evidencia reproducible, pruebas reales y registro de pendientes. No declarar concluida una etapa por una propuesta o compilación parcial. Coordinar ramas aisladas, preservar trabajo ajeno y comprobar seguridad de menores. Este documento no certifica funcionalidades existentes ni activa agentes.
+
+## Seguimiento obligatorio
+Cada informe al propietario debe terminar con el estado del plan maestro, paso y fase actuales, número de pasos certificados y restantes, prioridad inmediata y acción «Continuar con paso X». No avanzar sin evidencias de las puertas de calidad.
