@@ -3,11 +3,8 @@ package com.example.data.ai
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
@@ -21,21 +18,10 @@ import javax.net.ssl.HttpsURLConnection
 class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
     private val url = checkedEndpoint(endpoint).toURL()
 
-    override suspend fun complete(task: String, prompt: String, json: Boolean): String {
+    override suspend fun complete(task: String, prompt: String): String {
         require(task in TASKS)
         return request(JSONObject().put("version", 1).put("task", task)
-            .put("format", if (json) "json" else "text").put("prompt", prompt))
-    }
-
-    override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
-        val messages = JSONArray()
-        history.takeLast(8).forEach {
-            require(it.role in setOf("assistant", "user"))
-            messages.put(JSONObject().put("role", it.role).put("text", it.text))
-        }
-        // Deliberately emit only the fully moderated response, not unmoderated partial tokens.
-        emit(request(JSONObject().put("version", 1).put("task", "tutor_chat")
-            .put("format", "text").put("system", system).put("history", messages).put("question", question)))
+            .put("format", "json").put("prompt", prompt))
     }
 
     private suspend fun request(body: JSONObject): String {
@@ -87,7 +73,7 @@ class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
 
     companion object {
         private val TASKS = setOf("diagnostic_question", "profile_analysis", "topic_organizer",
-            "adaptive_lesson", "open_answer", "adaptive_minigame", "profile_evolution", "pet_dialogue")
+            "adaptive_lesson", "open_answer", "adaptive_minigame", "profile_evolution")
 
         internal fun checkedEndpoint(endpoint: String): URI {
             val uri = URI(endpoint)

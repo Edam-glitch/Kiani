@@ -50,7 +50,7 @@ Este documento define las responsabilidades, límites de edición y contratos t�
 
 - **Animaciones de la Mascota Mochi:** `MentiViewModel.mochiAnimationState: StateFlow<MochiAnimationState>` expone `clip`, `emotionalState`, `physics` (`squashX`, `squashY`, `bounceDp`, `breathScale`, `blushAlpha`, `sparkleIntensity`), `equippedSlots` y `evolutionStage`. ChatGPT puede conectar Compose Canvas, vectores o Lottie directamente a este estado sin tocar lógica interna.
 - **Protección contra respuestas duplicadas:** Mantener los guards en `MentiViewModel.submitDiagnosticAnswer` (`loading`, `analyzing`, `completedAnalysis`, `answers.any { it.stepIndex == question.stepIndex }`) + `RequestDeduplicator`.
-- **Resiliencia Firebase:** Errores en subcolecciones secundarias (`pet`, `topics`, `evaluations`, `transactions`, `inventory`, `tutor_messages`) **nunca bloquean** la pantalla completa; se exponen de forma no bloqueante en `DashboardData.partialSyncWarnings`.
+- **Resiliencia Firebase:** Errores en subcolecciones secundarias (`pet`, `topics`, `evaluations`, `transactions`, `inventory`) **nunca bloquean** la pantalla completa; se exponen de forma no bloqueante en `DashboardData.partialSyncWarnings`.
 - **Firebase & Gemini Invariants:**
   - `configureAppCheck(this, intent)` siempre al inicio de `MainActivity.onCreate()`.
   - `FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))` (nunca instancia sin argumentos).

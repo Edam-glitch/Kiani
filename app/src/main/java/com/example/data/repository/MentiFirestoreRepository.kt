@@ -18,7 +18,6 @@ import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.EducationLevels
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.resilience.EduCoinLedgerGuard
 import com.example.data.security.PrivacySanitizer
@@ -216,8 +215,6 @@ class MentiFirestoreRepository private constructor(
                 }
         )
     }
-
-    fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
     private fun logStreamErrorIfSignedIn(
         error: Throwable,
@@ -1066,27 +1063,6 @@ class MentiFirestoreRepository private constructor(
         }
     }
 
-    suspend fun updatePetDialogue(dialogue: String): Result<Unit> {
-        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "users/$uid/pets/companion"
-        return try {
-            db.collection("users").document(uid)
-                .collection("pets").document("companion")
-                .update(
-                    mapOf(
-                        "lastDialogue" to dialogue.take(580),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(e)
-        }
-    }
-
     suspend fun purchaseShopItem(
         profile: StudentProfile,
         pet: VirtualPet?,
@@ -1341,15 +1317,6 @@ class MentiFirestoreRepository private constructor(
             Result.failure(e)
         }
     }
-
-    // --- AI TUTOR MESSAGES ---
-
-    suspend fun saveTutorMessage(
-        sender: String,
-        text: String,
-        topicContext: String,
-        profileForMission: StudentProfile? = null
-    ): Result<Unit> = Result.failure(UnsupportedOperationException("Chat retirado de Kiani"))
 
     private suspend fun completeDailyMissionIfEligible(uid: String, missionId: String) {
         val today = todayDateString()

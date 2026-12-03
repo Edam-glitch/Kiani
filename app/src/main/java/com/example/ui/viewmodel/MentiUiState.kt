@@ -11,7 +11,6 @@ import com.example.data.model.LearningProfileAnalysis
 import com.example.data.model.LearningTopic
 import com.example.data.model.OpenAnswerGrade
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.repository.AssessmentOutcome
 
@@ -59,13 +58,6 @@ data class MinigameUiState(
     val error: String? = null
 )
 
-data class TutorUiState(
-    val streaming: Boolean = false,
-    val streamingReply: String = "",
-    val selectedTopicContext: String = "",
-    val error: String? = null
-)
-
 data class DashboardData(
     val profile: StudentProfile? = null,
     val pet: VirtualPet? = null,
@@ -73,7 +65,6 @@ data class DashboardData(
     val evaluations: List<EvaluationRecord> = emptyList(),
     val transactions: List<CoinTransaction> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
-    val tutorMessages: List<TutorMessage> = emptyList(),
     val partialSyncWarnings: List<String> = emptyList(),
     val stagnationTopicId: String? = null
 )

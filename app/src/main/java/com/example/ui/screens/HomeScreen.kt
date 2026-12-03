@@ -76,11 +76,9 @@ import java.util.Locale
 fun HomeScreen(
     data: DashboardData,
     generatingTopics: Boolean,
-    petDialogueLoading: Boolean,
     surpriseDismissed: Boolean,
     onGenerateTopics: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onRefreshPetDialogue: () -> Unit,
     onOpenProgress: () -> Unit,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
@@ -511,7 +509,7 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Text(
-                                        text = if (petDialogueLoading) "Pensando algo lindo..." else "“${pet.lastDialogue}”",
+                                        text = "“${pet.lastDialogue}”",
                                         style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.padding(10.dp)
                                     )

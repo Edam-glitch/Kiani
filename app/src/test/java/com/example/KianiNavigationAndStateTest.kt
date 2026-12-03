@@ -140,7 +140,6 @@ class KianiNavigationAndStateTest {
             evaluations = listOf(evaluation),
             transactions = listOf(transaction),
             inventory = emptyList(),
-            tutorMessages = emptyList()
         )
     }
 
@@ -185,11 +184,9 @@ class KianiNavigationAndStateTest {
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
@@ -222,6 +219,7 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         // 1. Starts on Home tab
         composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+        composeRule.onNodeWithText("Hablar").assertDoesNotExist()
 
         // Navigate to Learn tab
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
@@ -270,11 +268,9 @@ class KianiNavigationAndStateTest {
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { t, _, _ ->
                         startedCount += 1
                         lessonState = LessonSessionUiState(
@@ -378,11 +374,9 @@ class KianiNavigationAndStateTest {
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
@@ -434,6 +428,13 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
+        composeRule.onNodeWithTag("pet_room_escuela").performScrollTo().performClick()
+        composeRule.onNodeWithTag("pet_room_scroll").performScrollToNode(hasText("Estudiar juntos (+8 Int)"))
+        composeRule.onNodeWithText("Preguntar").assertDoesNotExist()
+        composeRule.onNodeWithText("Hablar").assertDoesNotExist()
+        composeRule.onNodeWithText("Estudiar juntos (+8 Int)").performScrollTo().performClick()
+        assertTrue("Expected the school care action", "study_school" in recordedCareActions)
+
         // Switch room inside Pet World (Tienda)
         composeRule.onNodeWithTag("pet_room_tienda").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -458,11 +459,9 @@ class KianiNavigationAndStateTest {
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
@@ -545,11 +544,9 @@ class KianiNavigationAndStateTest {
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},

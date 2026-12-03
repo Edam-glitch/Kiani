@@ -111,7 +111,6 @@ import kotlinx.coroutines.launch
 
 internal const val ROUTE_HOME = "home"
 internal const val ROUTE_LEARN = "learn"
-internal const val ROUTE_TUTOR = "tutor"
 internal const val ROUTE_PROGRESS = "progress"
 internal const val ROUTE_PROFILE = "profile"
 internal const val ROUTE_PET = "pet"
@@ -219,7 +218,6 @@ private fun AuthenticatedMentiApp(
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
     val minigameState by viewModel.minigameState.collectAsStateWithLifecycle()
     val generatingTopics by viewModel.generatingTopics.collectAsStateWithLifecycle()
-    val petDialogueLoading by viewModel.petDialogueLoading.collectAsStateWithLifecycle()
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
@@ -329,13 +327,11 @@ private fun AuthenticatedMentiApp(
                 minigameState = minigameState,
                 accessibility = accessibility,
                 generatingTopics = generatingTopics,
-                petDialogueLoading = petDialogueLoading,
                 surpriseDismissed = surpriseDismissed,
                 snackbarHostState = snackbarHostState,
                 onGenerateTopics = { input, onDone ->
                     viewModel.generateLearningPathForTopics(input, onDone)
                 },
-                onRefreshPetDialogue = { hint -> viewModel.askPetToTalk(hint) },
                 onStartLesson = { topic, idx, type ->
                     viewModel.startLessonOrAssessment(topic, idx, type)
                 },
@@ -395,11 +391,9 @@ internal fun KianiMainShell(
     minigameState: MinigameUiState,
     accessibility: AccessibilitySettings,
     generatingTopics: Boolean,
-    petDialogueLoading: Boolean,
     surpriseDismissed: Boolean,
     snackbarHostState: SnackbarHostState,
     onGenerateTopics: (String, () -> Unit) -> Unit,
-    onRefreshPetDialogue: (String) -> Unit,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
     onDeleteTopic: (String) -> Unit,
@@ -530,7 +524,6 @@ internal fun KianiMainShell(
                                 HomeScreen(
                                     data = data,
                                     generatingTopics = generatingTopics,
-                                    petDialogueLoading = petDialogueLoading,
                                     surpriseDismissed = surpriseDismissed,
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {
@@ -538,7 +531,6 @@ internal fun KianiMainShell(
                                         }
                                     },
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                                    onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
@@ -562,9 +554,7 @@ internal fun KianiMainShell(
                             composable(ROUTE_PET) {
                                 PetWorldScreen(
                                     data = data,
-                                    petDialogueLoading = petDialogueLoading,
                                     onCareAction = onCareForPet,
-                                    onAskPetToTalk = onRefreshPetDialogue,
                                     onBuyItem = onBuyShopItem,
                                     onEquipItem = onEquipItem,
                                     onLaunchMinigame = onStartMinigame,

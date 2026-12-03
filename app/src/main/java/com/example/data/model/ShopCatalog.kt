@@ -252,8 +252,8 @@ object DailyMissionsCatalog {
         ),
         DailyMission(
             id = "mision_tutor_o_repaso",
-            title = "Refuerza o pregunta al Tutor IA",
-            description = "Haz una consulta al Tutor IA o completa un repaso inteligente."
+            title = "Refuerza lo aprendido",
+            description = "Completa un repaso y demuestra lo que recuerdas."
         )
     )
 }

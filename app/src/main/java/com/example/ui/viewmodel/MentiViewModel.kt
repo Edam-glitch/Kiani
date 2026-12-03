@@ -202,7 +202,6 @@ class MentiViewModel(
                     evaluations = evalList,
                     transactions = txs.value.orEmpty(),
                     inventory = inv.value.orEmpty(),
-                    tutorMessages = emptyList(),
                     partialSyncWarnings = secondaryWarnings,
                     stagnationTopicId = stagnationTopic
                 )
@@ -223,14 +222,8 @@ class MentiViewModel(
     private val _minigameState = MutableStateFlow(MinigameUiState())
     val minigameState: StateFlow<MinigameUiState> = _minigameState.asStateFlow()
 
-    private val _tutorState = MutableStateFlow(TutorUiState())
-    val tutorState: StateFlow<TutorUiState> = _tutorState.asStateFlow()
-
     private val _generatingTopics = MutableStateFlow(false)
     val generatingTopics: StateFlow<Boolean> = _generatingTopics.asStateFlow()
-
-    private val _petDialogueLoading = MutableStateFlow(false)
-    val petDialogueLoading: StateFlow<Boolean> = _petDialogueLoading.asStateFlow()
 
     private val _surpriseDismissed = MutableStateFlow(false)
     val surpriseDismissed: StateFlow<Boolean> = _surpriseDismissed.asStateFlow()
@@ -1067,9 +1060,6 @@ class MentiViewModel(
             mochiAnimationController.onClipCompleted()
         }
     }
-
-    // Compatibility callback: no conversational AI or network request.
-    fun askPetToTalk(contextHint: String) = Unit
 
     fun buyShopItem(item: ShopItem) {
         val data = currentData() ?: return

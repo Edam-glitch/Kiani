@@ -1,9 +1,18 @@
 package com.example.data.ai
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
 class KianiHttpsLearningGatewayTest {
+    @Test fun rejectsRetiredConversationalTasksBeforeAuthentication() = runBlocking {
+        val gateway = KianiHttpsLearningGateway("https://learning.example.org/v1/learning/generate")
+        for (task in listOf("tutor_chat", "pet_dialogue")) {
+            val error = runCatching { gateway.complete(task, "Entrada de prueba") }.exceptionOrNull()
+            assertTrue(task, error is IllegalArgumentException)
+        }
+    }
+
     @Test fun acceptsExplicitHttpsEndpoint() {
         val uri = KianiHttpsLearningGateway.checkedEndpoint("https://learning.example.org/v1/learning/generate")
         assertEquals("learning.example.org", uri.host)

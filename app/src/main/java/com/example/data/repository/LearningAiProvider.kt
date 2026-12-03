@@ -18,11 +18,9 @@ import com.example.data.model.OpenAnswerGrade
 import com.example.data.model.OrganizedTopicDraft
 import com.example.data.model.ProfileEvolutionResult
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.AdaptiveInstructionalPlan
 import com.example.domain.pedagogy.DiagnosticStepDecision
-import kotlinx.coroutines.flow.Flow
 
 /** Provider-independent pedagogical contract. Implementations must independently satisfy audience, privacy and safety requirements. */
 interface LearningAiProvider {
@@ -77,20 +75,4 @@ interface LearningAiProvider {
         profile: StudentProfile,
         recentEvaluations: List<EvaluationRecord>
     ): ProfileEvolutionResult?
-
-    suspend fun generatePetDialogue(
-        profile: StudentProfile,
-        pet: VirtualPet,
-        topics: List<LearningTopic>,
-        contextHint: String
-    ): String
-
-    fun streamTutorResponse(
-        profile: StudentProfile,
-        topics: List<LearningTopic>,
-        evaluations: List<EvaluationRecord>,
-        history: List<TutorMessage>,
-        userQuestion: String,
-        topicContext: String
-    ): Flow<String>
 }

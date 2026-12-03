@@ -23,7 +23,6 @@ import com.example.data.model.OpenAnswerGrade
 import com.example.data.model.OrganizedTopicDraft
 import com.example.data.model.ProfileEvolutionResult
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.security.PrivacySanitizer
 import com.example.domain.pedagogy.AdaptiveInstructionalPlan
@@ -35,11 +34,8 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerationConfig
 import com.google.firebase.ai.type.Schema
-import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapNotNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -74,7 +70,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
     private suspend fun generateText(task: String, model: String, prompt: String,
         config: () -> GenerationConfig?): String? {
         val alternate = gateway
-        if (alternate != null) return alternate.complete(task, prompt, task != "pet_dialogue")
+        if (alternate != null) return alternate.complete(task, prompt)
         return getOrCreateModel(task, model, config()).generateContent(prompt).text
     }
 
@@ -741,23 +737,6 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             null
         }
     }
-
-    // Legacy interface retained until callers and test doubles are migrated.
-    override suspend fun generatePetDialogue(
-        profile: StudentProfile,
-        pet: VirtualPet,
-        topics: List<LearningTopic>,
-        contextHint: String
-    ): String = "¡Hoy es un gran día para aprender juntos!"
-
-    override fun streamTutorResponse(
-        profile: StudentProfile,
-        topics: List<LearningTopic>,
-        evaluations: List<EvaluationRecord>,
-        history: List<TutorMessage>,
-        userQuestion: String,
-        topicContext: String
-    ): Flow<String> = kotlinx.coroutines.flow.emptyFlow()
 
     private fun JSONArray?.toStringList(): List<String> {
         if (this == null) return emptyList()
