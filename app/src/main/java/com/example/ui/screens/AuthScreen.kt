@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
 
 @Composable
@@ -63,28 +61,12 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingAutoSignIn by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {
-                checkingAutoSignIn = false
-                onAuthSuccess()
-            },
-            onUnauthenticated = {
-                checkingAutoSignIn = false
-            },
-            scope = scope
-        )
-    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-.background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -181,6 +163,7 @@ fun AuthScreen(
 
             JetsnackButton(
                 onClick = {
+                    if (isLoading) return@JetsnackButton
                     errorMessage = null
                     isLoading = true
                     onGoogleSignInClicked(
@@ -200,14 +183,14 @@ fun AuthScreen(
                         }
                     )
                 },
-                enabled = !isLoading && !checkingAutoSignIn,
+                enabled = !isLoading,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 58.dp)
                     .testTag("google_sign_in_button")
             ) {
-                if (isLoading || checkingAutoSignIn) {
+                if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
@@ -215,7 +198,7 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = if (checkingAutoSignIn) "Verificando sesión..." else "Conectando...",
+                        text = "Conectando...",
                         style = MaterialTheme.typography.titleMedium
                     )
                 } else {

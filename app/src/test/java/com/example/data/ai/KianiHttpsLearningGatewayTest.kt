@@ -6,7 +6,7 @@ import org.junit.Test
 
 class KianiHttpsLearningGatewayTest {
     @Test fun rejectsRetiredConversationalTasksBeforeAuthentication() = runBlocking {
-        val gateway = KianiHttpsLearningGateway("https://learning.example.org/v1/learning/generate")
+        val gateway = KianiHttpsLearningGateway("https://learning.example.org/v1/learning/generate", "qa")
         for (task in listOf("tutor_chat", "pet_dialogue")) {
             val error = runCatching { gateway.complete(task, "Entrada de prueba") }.exceptionOrNull()
             assertTrue(task, error is IllegalArgumentException)

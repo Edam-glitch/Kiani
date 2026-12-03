@@ -74,6 +74,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.EducationLevels
+import com.example.data.model.StudentProfile
+import com.example.data.security.RegistrationPolicy
 import com.example.ui.components.triggerOptionalHaptic
 
 @Composable
@@ -82,14 +84,20 @@ fun OnboardingScreen(
     onComplete: (nickname: String, age: Int, gender: String, grade: String) -> Unit,
     submitting: Boolean = false,
     saveError: String? = null,
-    onChangeAccount: (() -> Unit)? = null
+    onChangeAccount: (() -> Unit)? = null,
+    draft: StudentProfile? = null,
+    onOpenLibrary: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
-    var nickname by rememberSaveable { mutableStateOf("") }
-    var ageText by rememberSaveable { mutableStateOf("") }
-    var gender by rememberSaveable { mutableStateOf("prefiero_no_responder") }
-    var grade by rememberSaveable { mutableStateOf("") }
+    var nickname by rememberSaveable { mutableStateOf(draft?.nickname.orEmpty()) }
+    var ageText by rememberSaveable {
+        mutableStateOf(draft?.age?.toInt()?.takeIf(RegistrationPolicy::validAge)?.toString().orEmpty())
+    }
+    var gender by rememberSaveable {
+        mutableStateOf(draft?.gender?.takeIf { it in RegistrationPolicy.genders } ?: RegistrationPolicy.PRIVATE_GENDER)
+    }
+    var grade by rememberSaveable { mutableStateOf(draft?.grade?.takeIf { it in EducationLevels.labels }.orEmpty()) }
 
     val totalSteps = 5
     val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
@@ -164,11 +172,11 @@ fun OnboardingScreen(
                     0 -> OnboardingIntroStep()
                     1 -> NicknameStep(
                         nickname = nickname,
-                        onNicknameChange = { nickname = it.take(36) }
+                        onNicknameChange = { nickname = it.take(RegistrationPolicy.NICKNAME_LIMIT + 1) }
                     )
                     2 -> AgeStep(
                         ageText = ageText,
-                        onAgeChange = { ageText = it.filter(Char::isDigit).take(3) }
+                        onAgeChange = { ageText = it.take(4) }
                     )
                     3 -> GenderStep(
                         selectedGender = gender,
@@ -190,8 +198,8 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             val canProceed = when (step) {
-                1 -> nickname.trim().length >= 2
-                2 -> ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
+                1 -> RegistrationPolicy.nickname(nickname) != null
+                2 -> RegistrationPolicy.age(ageText) != null
                 4 -> grade in EducationLevels.labels
                 else -> true
             }
@@ -206,7 +214,6 @@ fun OnboardingScreen(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(saveError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("onboarding_save_error"))
-                        if (onChangeAccount != null) TextButton(onClick = onChangeAccount, enabled = !submitting) { Text("Cambiar cuenta") }
                     }
                 }
             }
@@ -216,7 +223,11 @@ fun OnboardingScreen(
                     if (step < totalSteps - 1) {
                         step += 1
                     } else if (!submitting) {
-                        ageText.toIntOrNull()?.let { onComplete(nickname.trim(), it, gender, grade) }
+                        val alias = RegistrationPolicy.nickname(nickname)
+                        val years = RegistrationPolicy.age(ageText)
+                        if (alias != null && years != null &&
+                            grade in EducationLevels.labels
+                        ) onComplete(alias, years, gender, grade)
                     }
                 },
                 enabled = canProceed && !submitting,
@@ -230,7 +241,7 @@ fun OnboardingScreen(
                     text = when {
                         submitting -> "Guardando tu perfil…"
                         step == 0 -> "¡Empezar!"
-                        step == totalSteps - 1 -> "Ir a mi test de aprendizaje"
+                        step == totalSteps - 1 -> "Guardar mi perfil"
                         else -> "Continuar"
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -239,6 +250,14 @@ fun OnboardingScreen(
                 Spacer(modifier = Modifier.size(8.dp))
                 if (submitting) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 else Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (onOpenLibrary != null) {
+                    TextButton(onClick = onOpenLibrary, enabled = !submitting) { Text("Biblioteca sin conexión") }
+                }
+                if (onChangeAccount != null) {
+                    TextButton(onClick = onChangeAccount, enabled = !submitting) { Text("Cambiar cuenta") }
+                }
             }
         }
     }
@@ -314,7 +333,9 @@ private fun NicknameStep(
         OutlinedTextField(
             value = nickname,
             onValueChange = onNicknameChange,
-            label = { Text("Tu nombre o apodo") },
+            label = { Text("Tu apodo") },
+            isError = nickname.isNotEmpty() && RegistrationPolicy.nickname(nickname) == null,
+            supportingText = { Text("De 2 a 36 caracteres. Evita datos de contacto.") },
             placeholder = { Text("Ej: Vale, Sebas, Pipe, Sofi...") },
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
@@ -327,7 +348,7 @@ private fun NicknameStep(
 
 @Composable
 private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
-    val valid = ageText.toIntOrNull()?.let { it in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE } == true
+    val valid = RegistrationPolicy.age(ageText) != null
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
@@ -343,7 +364,12 @@ private fun AgeStep(ageText: String, onAgeChange: (String) -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             isError = ageText.isNotEmpty() && !valid,
-            supportingText = { Text("De ${EducationLevels.MIN_AGE} a ${EducationLevels.MAX_AGE} años") },
+            supportingText = {
+                val age = RegistrationPolicy.age(ageText)
+                Text(if (valid && age != null && age < RegistrationPolicy.MIN_ADULT_AGE)
+                    "El registro de menores requiere autorización. La IA en línea está desactivada."
+                else "De ${EducationLevels.MIN_AGE} a ${EducationLevels.MAX_AGE} años")
+            },
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier.fillMaxWidth().testTag("onboarding_age_input")
         )

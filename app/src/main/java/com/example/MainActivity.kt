@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import kotlinx.coroutines.CancellationException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pets
@@ -41,6 +44,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +63,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -82,10 +88,12 @@ import com.example.data.repository.GeminiAiRepository
 import com.example.data.ai.KianiHttpsLearningGateway
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
+import com.example.firebase.hasVerifiedGoogleSession
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.DiagnosticBankLab
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
@@ -127,6 +135,23 @@ private enum class MainTab(
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
+internal class AccountViewModels : ViewModel() {
+    private var uid: String? = null
+    private val owner = object : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+    }
+
+    fun forAccount(nextUid: String?): ViewModelStoreOwner {
+        if (uid != nextUid) {
+            owner.viewModelStore.clear()
+            uid = nextUid
+        }
+        return owner
+    }
+
+    override fun onCleared() = owner.viewModelStore.clear()
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -160,18 +185,53 @@ class MainActivity : ComponentActivity() {
                 initialValue = Firebase.auth.currentUser
             )
 
+            val accountModels: AccountViewModels = viewModel(factory = viewModelFactory {
+                initializer { AccountViewModels() }
+            })
+            val user = currentUser
+            val accountOwner = accountModels.forAccount(user?.uid)
+            var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
+            var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
+            var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
+            LaunchedEffect(user?.uid, verificationAttempt) {
+                if (user == null) return@LaunchedEffect
+                try {
+                    val isGoogle = user.hasVerifiedGoogleSession()
+                    if (Firebase.auth.currentUser?.uid == user.uid) {
+                        if (isGoogle) verified = true else Firebase.auth.signOut()
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    verificationError = true
+                }
+            }
+
             MentiTheme(accessibility = accessibility) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val user = currentUser
                     if (user == null) {
                         AuthScreen(onAuthSuccess = {})
+                    } else if (!verified) {
+                        val scope = rememberCoroutineScope()
+                        val context = LocalContext.current
+                        val credentials = remember(context) { CredentialManager.create(context) }
+                        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(if (verificationError) "No pudimos verificar tu sesión de Google." else "Verificando sesión…")
+                                if (verificationError) {
+                                    TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
+                                }
+                                TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
+                            }
+                        }
                     } else {
                         key(user.uid) {
                             AuthenticatedMentiApp(
                                 currentUserId = user.uid,
+                                accountOwner = accountOwner,
                                 accessibility = accessibility,
                                 a11yPrefs = a11yPrefs
                             )
@@ -186,23 +246,32 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AuthenticatedMentiApp(
     currentUserId: String,
+    accountOwner: ViewModelStoreOwner,
     accessibility: AccessibilitySettings,
     a11yPrefs: AccessibilityPreferences
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    var signingOut by remember { mutableStateOf(false) }
+    val changeAccount: () -> Unit = {
+        if (!signingOut) {
+            signingOut = true
+            signOutUser(credentialManager, scope)
+        }
+    }
 
     val viewModel: MentiViewModel = viewModel(
-        key = currentUserId,
+        viewModelStoreOwner = accountOwner,
         factory = viewModelFactory {
             initializer {
-                val app = checkNotNull(this[APPLICATION_KEY])
+                val app = context.applicationContext
                 MentiViewModel(
-                    repository = MentiFirestoreRepository(app),
+                    repository = MentiFirestoreRepository(app, currentUserId),
                     aiRepository = GeminiAiRepository(
+                        accountUid = currentUserId,
                         gateway = BuildConfig.KIANI_AI_GATEWAY_URL.takeIf { it.isNotBlank() }
-                            ?.let(::KianiHttpsLearningGateway)
+                            ?.let { KianiHttpsLearningGateway(it, currentUserId) }
                     ),
                     currentUserId = currentUserId,
                     sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
@@ -222,6 +291,13 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
+    var localLibraryOpen by rememberSaveable { mutableStateOf(false) }
+    if (signingOut) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Cerrando sesión…")
+        }
+        return
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -239,6 +315,7 @@ private fun AuthenticatedMentiApp(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                 }
             }
         }
@@ -266,7 +343,7 @@ private fun AuthenticatedMentiApp(
                         textAlign = TextAlign.Center
                     )
                     Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
-                    Button(onClick = { signOutUser(credentialManager, scope) }) { Text("Cerrar sesión") }
+                    Button(onClick = changeAccount) { Text("Cerrar sesión") }
                 }
             }
         }
@@ -276,13 +353,20 @@ private fun AuthenticatedMentiApp(
             val profile = data.profile
             val pet = data.pet
 
+            if (localLibraryOpen) {
+                DiagnosticBankLab(onClose = { localLibraryOpen = false }, profileId = currentUserId)
+                return
+            }
+
             // 1. Onboarding Gate
             if (profile == null || !profile.onboardingCompleted) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
                     saveError = onboardingError,
-                    onChangeAccount = { signOutUser(credentialManager, scope) },
+                    onChangeAccount = changeAccount,
+                    draft = profile,
+                    onOpenLibrary = { localLibraryOpen = true },
                     onComplete = { nick, age, gender, grade ->
                         viewModel.completeOnboarding(nick, age, gender, grade)
                     }
@@ -295,13 +379,21 @@ private fun AuthenticatedMentiApp(
                 if (retakingTest && diagnosticState.completedAnalysis != null) {
                     retakingTest = false
                 } else {
-                    LearningTestScreen(
-                        state = diagnosticState,
-                        hapticsEnabled = accessibility.hapticsEnabled,
-                        onStart = { viewModel.startOrResumeDiagnosticTest(forceRestart = retakingTest) },
-                        onSelectOption = { viewModel.submitDiagnosticAnswer(it) },
-                        onRetry = { viewModel.retryDiagnosticStep() }
-                    )
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            TextButton(onClick = { localLibraryOpen = true }) { Text("Biblioteca sin conexión") }
+                            TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                        }
+                        Box(Modifier.weight(1f)) {
+                            LearningTestScreen(
+                                state = diagnosticState,
+                                hapticsEnabled = accessibility.hapticsEnabled,
+                                onStart = { viewModel.startOrResumeDiagnosticTest(forceRestart = retakingTest) },
+                                onSelectOption = { viewModel.submitDiagnosticAnswer(it) },
+                                onRetry = { viewModel.retryDiagnosticStep() }
+                            )
+                        }
+                    }
                     return
                 }
             }
@@ -371,9 +463,7 @@ private fun AuthenticatedMentiApp(
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
                 onRetrySync = { viewModel.retrySync() },
-                onSignOut = {
-                    signOutUser(credentialManager, scope)
-                }
+                onSignOut = changeAccount
             )
         }
     }

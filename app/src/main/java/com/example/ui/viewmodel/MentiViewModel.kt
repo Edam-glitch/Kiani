@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.security.MinorRegistrationAuthorizationRequired
 import com.example.data.model.CoinTransaction
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.model.DiagnosticOption
@@ -279,6 +280,9 @@ class MentiViewModel(
     val onboardingError = _onboardingError.asStateFlow()
 
     private fun onboardingFailureMessage(error: Throwable?): String {
+        if (error is MinorRegistrationAuthorizationRequired) {
+            return "Este perfil necesita autorización verificada para guardarse. Puedes usar la biblioteca sin conexión."
+        }
         val code = generateSequence(error) { it.cause }
             .filterIsInstance<FirebaseFirestoreException>()
             .firstOrNull()?.code

@@ -1,5 +1,6 @@
 package com.example.data.ai
 
+import com.example.data.security.RegistrationPolicy
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,7 @@ import javax.net.ssl.HttpsURLConnection
  * minimize data, validate model responses and moderate before returning text.
  * No model API keys are present in the app. No redirects or provider fallback.
  */
-class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
+class KianiHttpsLearningGateway(endpoint: String, private val accountUid: String) : LearningTextGateway {
     private val url = checkedEndpoint(endpoint).toURL()
 
     override suspend fun complete(task: String, prompt: String): String {
@@ -27,12 +28,19 @@ class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
     private suspend fun request(body: JSONObject): String {
         val payload = body.toString().toByteArray(Charsets.UTF_8)
         require(payload.size <= 96_000) { "La solicitud es demasiado extensa." }
-        val user = FirebaseAuth.getInstance().currentUser ?: error("Inicia sesión para continuar.")
-        val auth = user.getIdToken(false).await().token?.takeIf { it.isNotBlank() }
-            ?: error("No se pudo verificar la sesión.")
+        val firebaseAuth = FirebaseAuth.getInstance()
+        val user = firebaseAuth.currentUser?.takeIf { it.uid == accountUid }
+            ?: error("Vuelve a iniciar sesión con Google.")
+        val result = user.getIdToken(false).await()
+        check(result.signInProvider == RegistrationPolicy.GOOGLE_PROVIDER &&
+            result.claims[RegistrationPolicy.ADULT_AI_QA_CLAIM] == true) {
+            "La IA en línea requiere autorización de pruebas para cuentas adultas."
+        }
+        val auth = result.token?.takeIf { it.isNotBlank() } ?: error("No se pudo verificar la sesión.")
         val appCheck = FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token
         require(appCheck.isNotBlank()) { "No se pudo verificar la aplicación." }
         return withContext(Dispatchers.IO) {
+            check(firebaseAuth.currentUser?.uid == accountUid) { "La cuenta activa cambió." }
             val connection = url.openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false

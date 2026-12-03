@@ -7,6 +7,8 @@ Status: The Android transport uses an explicit build configuration. The APK cont
 Qwen3-4B-Instruct-2507 (Apache-2.0) via llama.cpp (MIT), evaluated first with synthetic Colombian Spanish educational cases. The model server must bind privately, not be exposed directly to Android or the internet. A separately deployed first-party HTTPS gateway owns inference and security.
 
 ## API v1
+
+- The Android client permits remote requests only for the active Google account, an adult registration and the Firebase custom claim `kiani_adult_ai_qa: true`. A declared age alone provides no authorization. The gateway must independently verify eligibility and consent. Neither registration nor Android grants the claim. Local lessons remain available independently of the gateway.
 - POST /v1/learning/generate; JSON UTF-8 <= 96,000 bytes. HTTPS only, no redirects.
 - Authorization: Bearer Firebase ID token. X-Firebase-AppCheck: verified App Check token. Verify on server using Firebase Admin with correct audience/project and expiry. Never trust claims supplied by client. Revoke/deny abusive or unauthorized users. No API keys in APK.
 - Request fields are `version: 1`, `task`, `format: "json"`, and `prompt`. The allowed tasks are `diagnostic_question`, `profile_analysis`, `topic_organizer`, `adaptive_lesson`, `open_answer`, `adaptive_minigame`, and `profile_evolution`. The server must treat prompts as untrusted, impose its own policies, limit requests and output tokens, and validate each task schema.
