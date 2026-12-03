@@ -19,18 +19,21 @@ El procedimiento utiliza recursos existentes. La aprobación real y el uso de re
 | Proyecto Firebase | Proyecto privado de QA independiente de producción. Google habilitado en Authentication. Base Firestore con nombre igual a `firestore_database_id` compilado y reglas de registro correspondientes. Confirmar esas reglas al preparar QA con autorización separada. |
 | Archivo privado | `google-services.json` actual del proyecto de QA, correspondiente a `com.aistudio.menti.kxrzpm`. Debe contener cliente OAuth web de tipo 3 y cliente Android de tipo 1 para el paquete y la SHA-1 del certificado debug usado por la APK. El complemento Google Services debe generar `default_web_client_id`. |
 | Certificado y App Check | Mantener el almacén de depuración de la rama. Comparar las huellas SHA-1 y SHA-256 mediante `apksigner verify --print-certs`. Si App Check se exige en QA, registrar en ese proyecto el token de depuración del dispositivo mediante el procedimiento privado existente. Mantener la protección de App Check y evitar exponer tokens en capturas, argumentos publicados o registros compartidos. |
-| Dispositivo | Teléfono Android físico con Android 7.0 o superior (API 24), preferiblemente ARM64, Google Play Services actualizado, conexión a Internet y depuración USB. Aceptar en pantalla la huella RSA del equipo de pruebas. `adb devices -l` debe mostrarlo como `device`. Documentar modelo y API sin publicar el número de serie. |
+| Dispositivo | Teléfono Android físico con Android 7.0 o superior (API 24), ABI `arm64-v8a` para la APK con Mochi en un teléfono ARM64, Google Play Services actualizado, conexión a Internet y depuración USB. Aceptar en pantalla la huella RSA del equipo de pruebas. `adb devices -l` debe mostrarlo como `device`. Documentar modelo y API sin publicar el número de serie. |
 | Cuentas | Dos cuentas Google de pruebas controladas por personas adultas, con UID diferentes, en el proyecto de QA. Preparar los casos de tramo como fixtures de QA con datos ficticios. Evitar datos de menores reales. |
 
 El recurso actual `firestore_database_id` contiene `ai-studio-android-menti-7c76bbea-dc3b-43b6-8b11-1e1922534184`. El proyecto Firebase de QA debe tener esa base con nombre o la compilación QA debe apuntar explícitamente a su nombre de base autorizado. La huella SHA-1 del certificado debug es `c1233b470036d560259d0a6322d8ee0b9c3f8a3c` y la SHA-256 es `3671177518c86fe2887a6bd7d74808890132ee1c43b023d799e6a966db52ec79`.
 
-Guardar la configuración en el canal privado y colocarla como `app/google-services.json` para la compilación local en un checkout privado de QA. Mantener el archivo fuera de los commits. El preflight comprueba paquete, firma, cliente web y Android, proyecto, nombre de base y un dispositivo ADB autorizado. La APK de esta iteración carece de la configuración OAuth privada. Indicar siempre el nombre aprobado de la base.
+Guardar la configuración en el canal privado y colocarla como `app/google-services.json` para la compilación local en un checkout privado de QA. Mantener el archivo fuera de los commits. El preflight exige el ID de proyecto y el nombre de base aprobados por el propietario. Comprueba paquete, firma, clientes OAuth, selección ADB, versión Android y presencia de Google Play Services. Rechaza los indicadores comunes de emulación. El operador confirma que tiene el teléfono físico en mano y que Play Services está actualizado.
 
 ```sh
 python3 tools/dev/check-google-qa.py --apk /ruta/privada/Kiani-qa.apk \
-  --config /ruta/privada/google-services.json --database-id BASE_QA_AUTORIZADA
+  --config /ruta/privada/google-services.json --project-id PROYECTO_QA_AUTORIZADO \
+  --database-id BASE_QA_AUTORIZADA
 adb devices -l
 ```
+
+Si hay varios dispositivos, seleccionar el teléfono con `--serial` en la estación privada. El informe de preflight omite el serial y los identificadores OAuth. Los nombres de secretos del workflow de GitHub identifican entradas de compilación, pero su presencia en el código no acredita que tengan valores ni que pertenezcan a QA. Usar únicamente una configuración cuyo proyecto haya confirmado el propietario.
 
 ## Criterios de aceptación en el teléfono
 

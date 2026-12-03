@@ -25,7 +25,9 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("app/google-services.json"))
     parser.add_argument("--apk", type=Path, required=True)
     parser.add_argument("--sdk", type=Path, default=os.environ.get("ANDROID_HOME"))
+    parser.add_argument("--project-id", help="Identificador del proyecto Firebase aprobado para QA")
     parser.add_argument("--database-id", help="Identificador de la base autorizada de QA")
+    parser.add_argument("--serial", help="Dispositivo ADB elegido si hay varios conectados")
     args = parser.parse_args()
     failed = []
 
@@ -81,14 +83,31 @@ def main():
           apk_default_string(resources, "default_web_client_id") in web_ids)
     check("APK Firebase project matches QA config",
           bool(project_id and apk_default_string(resources, "project_id") == project_id))
+    check("Firebase config matches the explicitly approved QA project",
+          bool(args.project_id and project_id == args.project_id))
     database = apk_default_string(resources, "firestore_database_id")
     check("APK contains a Firestore database name", bool(database))
-    if args.database_id:
-        check("APK Firestore database matches authorized database", database == args.database_id)
-    devices = run(args.sdk / "platform-tools" / "adb", "devices", "-l")
-    attached = [line for line in (devices or "").splitlines()[1:]
-                if len(line.split()) >= 2 and line.split()[1] == "device"]
-    check("Authorized Android device available", bool(attached))
+    check("APK Firestore database matches the explicitly approved QA database",
+          bool(args.database_id and database == args.database_id))
+    adb = args.sdk / "platform-tools" / "adb"
+    devices = run(adb, "devices", "-l")
+    attached = [fields[0] for line in (devices or "").splitlines()
+                if len(fields := line.split()) >= 2 and fields[1] == "device"]
+    selected = args.serial if args.serial in attached else None
+    if args.serial is None and len(attached) == 1:
+        selected = attached[0]
+    check("One authorized ADB device selected (use --serial if more than one)", selected is not None)
+    if selected is not None:
+        def device(*command):
+            return run(adb, "-s", selected, "shell", *command)
+
+        qemu = [device("getprop", name) for name in ("ro.kernel.qemu", "ro.boot.qemu")]
+        check("Selected device does not report emulator indicators",
+              not selected.startswith("emulator-") and all(value is not None and value.strip() != "1" for value in qemu))
+        api = (device("getprop", "ro.build.version.sdk") or "").strip()
+        check("Selected device has Android API 24 or later", api.isascii() and api.isdecimal() and int(api) >= 24)
+        check("Google Play Services installed on the selected device",
+              (device("pm", "path", "com.google.android.gms") or "").strip().startswith("package:"))
     print("Preflight only: Google provider, account picker and authentication still require live QA.")
     return int(bool(failed))
 

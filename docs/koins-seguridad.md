@@ -44,7 +44,8 @@ Ejecutar desde el checkout con el SDK existente. Usar la configuración privada 
 
 ```sh
 python3 tools/dev/check-google-qa.py --apk /ruta/Kiani-debug.apk \
-  --config /ruta/privada/google-services.json --database-id NOMBRE_BASE_QA
+  --config /ruta/privada/google-services.json --project-id PROYECTO_QA_AUTORIZADO \
+  --database-id NOMBRE_BASE_QA
 ```
 
 Antes de instalar, verificar que la huella de la firma corresponde al cliente Android de QA, que el APK contiene el cliente OAuth web de ese proyecto y que la base con nombre apunta a QA. El preflight también comprueba si ADB tiene un dispositivo autorizado. Mantener el proveedor Google y App Check activos en la configuración de pruebas.
