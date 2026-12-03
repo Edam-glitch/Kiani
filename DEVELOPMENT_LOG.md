@@ -586,3 +586,8 @@ Trabajo en `codex/kiani-interfaz-ia` desde `76f96dd7` de `preparacion/arcade-mod
 
 - SmolLM2 1.7B Instruct Q4_K_M ejecutó ocho casos con llama.cpp en Linux. Pasó 4/8 en el filtro automático. Ninguna de las tres lecciones superó el filtro. La calificación dio 2/5 a un cálculo correcto. En otros tres casos, una puntuación dentro del rango coexistió con retroalimentación incorrecta. La ficha del modelo declara inglés y las respuestas estructuradas se emitieron en inglés. Se descartó para enseñanza y calificación en Kiani.
 - Las siete respuestas parseadas tardaron entre 11,27 y 49,54 s. Pico RSS observado de 1.477.948 KiB en Linux. La prueba aporta evidencia del modelo y no mide rendimiento en Android. Incluye revisión del repositorio y SHA-256 del GGUF. [Evidencia de inferencia y revisión](docs/evidencia/mochi-smollm2-1-7b-2026-12-03.json)
+
+## 2026-12-03 · Marcador del manga y APK de prueba
+
+- El manga continúa desde la última viñeta al reabrirse desde Aprender, Ciencias o Perfil. El marcador y la finalización se guardan localmente por perfil y versión del episodio. Al terminar el reto, la siguiente lectura empieza desde el principio. La prueba de navegación avanzó en la biblioteca y retomó la segunda viñeta desde Ciencias.
+- La segunda compilación con estos cambios pasó las 126 pruebas JVM/Robolectric de 37 suites. El APK de depuración de 195.564.582 bytes pasó ZIP y `apksigner verify` con el certificado de la compilación de partida. SHA-256 `0226cb795e7492cb49c36ac4c97f595961203769ecf252e1aadf0985fa47afe7`. El paquete de Mochi está presente. Sigue faltando el dispositivo Android autorizado y el OAuth de QA para una sesión Google real.

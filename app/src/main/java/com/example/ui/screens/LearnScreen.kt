@@ -81,6 +81,7 @@ fun LearnScreen(
     if (mangaOpen || libraryOpen) {
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },
+            profileId = profile.userId,
             openWaterComic = mangaOpen
         )
         return

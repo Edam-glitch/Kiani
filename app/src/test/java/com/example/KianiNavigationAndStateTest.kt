@@ -344,7 +344,7 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_water"))
         composeRule.onNodeWithTag("learn_open_water").performScrollTo().performClick()
         composeRule.onNodeWithText("Leer El viaje de una gota").performScrollTo().performClick()
-        composeRule.onNodeWithText("Viñeta 1 de 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Viñeta 2 de 3").assertIsDisplayed()
         composeRule.onNodeWithText("Volver").performClick()
         composeRule.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
         composeRule.onNodeWithTag("verified_math_exit").performClick()

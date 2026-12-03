@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,8 +38,11 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
+fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false) {
     val context = LocalContext.current
+    val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
+    val comic = WaterJourneyComic.content
+    val bookmark = "$profileId:${comic.activityId}:${comic.activityVersion}"
     val scope = rememberCoroutineScope()
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -51,7 +55,8 @@ fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(openWaterComic) {
+        if (openWaterComic) return@LaunchedEffect
         try {
             activities = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }.orEmpty()
         } catch (e: Exception) {
@@ -102,11 +107,19 @@ fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
             OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
         } else if (comicOpen && comicAnswer == null) {
             MangaDiagnosticReader(
-                content = WaterJourneyComic.content,
-                sessionId = "illustrated-comic-$attempt",
-                onSubmit = { id -> if (comicAnswer != null) false else { comicAnswer = id; true } },
+                content = comic,
+                sessionId = "$bookmark:$attempt",
+                onSubmit = { id ->
+                    if (comicAnswer != null) false else {
+                        comicAnswer = id
+                        reading.edit().remove(bookmark).putBoolean("$bookmark:read", true).apply()
+                        true
+                    }
+                },
                 modifier = Modifier.weight(1f),
-                customArt = { WaterJourneyArt(it) }
+                customArt = { WaterJourneyArt(it) },
+                initialPanel = reading.getInt(bookmark, 0),
+                onPanelChange = { reading.edit().putInt(bookmark, it).apply() }
             )
         } else if (comicOpen) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -117,7 +130,9 @@ fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
                 Text("La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas.")
                 Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = { attempt++; comicAnswer = null }, modifier = Modifier.fillMaxWidth()) { Text("Leer de nuevo") }
-                OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("Volver al catálogo") }
+                OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (openWaterComic) "Volver a Ciencias" else "Volver al catálogo")
+                }
             }
         } else if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -173,7 +188,12 @@ fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
                             WaterJourneyArt(WaterJourneyComic.content.panels.first())
                             Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
-                            Text("Leer aventura", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            val action = when {
+                                reading.getInt(bookmark, 0) > 0 -> "Continuar lectura"
+                                reading.getBoolean("$bookmark:read", false) -> "Volver a leer"
+                                else -> "Leer aventura"
+                            }
+                            Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
