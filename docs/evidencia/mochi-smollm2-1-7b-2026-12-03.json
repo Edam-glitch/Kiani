@@ -1,0 +1,98 @@
+{
+  "passed": 4,
+  "total": 8,
+  "peak_rss_kib": 1477948,
+  "cases": [
+    {
+      "case": "porcentaje",
+      "passed": false,
+      "seconds": 49.54,
+      "output": {
+        "learningObjective": "To calculate the 25% of 80",
+        "microIntroBody": "To find 25% of 80, you need to multiply 80 by 0.25 (or 25%).",
+        "example": "25% of 80 = 0.25 * 80 = 20",
+        "activity": "To practice, try calculating 25% of 80 yourself.",
+        "reviewSummary": "To calculate 25% of 80, you multiply 80 by 0.25 (or 25%). The result is 20.",
+        "answer": "{0}"
+      }
+    },
+    {
+      "case": "descuento",
+      "passed": false,
+      "error": "JSONDecodeError"
+    },
+    {
+      "case": "fraccion",
+      "passed": false,
+      "seconds": 30.24,
+      "output": {
+        "learningObjective": "To calculate a fraction of a number",
+        "microIntroBody": "To calculate 3/4 of 48, you need to multiply 48 by 3/4. First, multiply 48 by 3 to get 144, then divide 144 by 4 to get 36. So, 3/4 of 48 is 36.",
+        "example": "To calculate 3/4 of 48, you can use the formula (3/4) * 48 = 36.",
+        "activity": "To practice, try calculating 3/4 of 48 using the formula (3/4) * 48 = 36.",
+        "reviewSummary": "To calculate 3/4 of 48, you multiply 48 by 3/4. First, multiply 48 by 3 to get 144, then divide 144 by 4 to get 36. So, 3/4 of 48 is 36.",
+        "answer": "{3/4} of 48 is {36}"
+      }
+    },
+    {
+      "case": "porcentaje_correcto",
+      "passed": false,
+      "seconds": 15.84,
+      "output": {
+        "scoreOutOfFive": 2,
+        "feedback": "Your answer is correct. You have correctly calculated 25% of 80 as 20. Well done!"
+      }
+    },
+    {
+      "case": "porcentaje_incorrecto",
+      "passed": true,
+      "seconds": 16.1,
+      "output": {
+        "scoreOutOfFive": 2,
+        "feedback": "Your answer is incorrect. The correct answer is 55. You should have subtracted 25 from 80."
+      }
+    },
+    {
+      "case": "descuento_correcto",
+      "passed": true,
+      "seconds": 22.97,
+      "output": {
+        "scoreOutOfFive": 4,
+        "feedback": "Your answer is correct. The final price after the 15% discount is 102 pesos. The correct calculation is: 120 pesos * 0.85 (100% - 15%) = 102 pesos. Well done!"
+      }
+    },
+    {
+      "case": "descuento_incorrecto",
+      "passed": true,
+      "seconds": 31.98,
+      "output": {
+        "scoreOutOfFive": 2,
+        "feedback": "Your answer is incorrect. The correct answer is 18 pesos. The correct calculation is 120 pesos divided by 0.15 (15%) equals 800 pesos. Therefore, the final price is 800 pesos minus the 15% discount, which is 1800 pesos minus 1200 pesos, which equals 600 pesos. So, the final price is 600 pesos. Therefore, your answer is incorrect. The correct answer is 18 pesos."
+      }
+    },
+    {
+      "case": "justificacion_incorrecta",
+      "passed": true,
+      "seconds": 11.27,
+      "output": {
+        "scoreOutOfFive": 2,
+        "feedback": "Your answer is correct. The result is 20, and the explanation is correct. You are correct that 25% of 80 is 20, which is 1/4 of 80. Your reasoning is correct. You are correct that 20 is 1/4 of 80. Your answer is correct."
+      }
+    }
+  ],
+  "model": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+  "revision": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4",
+  "model_sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33",
+  "quantization": "Q4_K_M",
+  "declared_license": "Apache-2.0",
+  "declared_language": "en",
+  "runtime": "llama.cpp 7ab3643, CPU x86_64 Linux",
+  "automated_filter": "tools/dev/benchmark-mochi-math.py",
+  "feedback_review": {
+    "porcentaje_correcto": "Puntuó 2/5 aun cuando reconoció que la respuesta 20 era correcta.",
+    "porcentaje_incorrecto": "Marcó el intento como incorrecto, pero enseñó que 55 era el resultado correcto.",
+    "descuento_incorrecto": "Puntuó 2/5, pero su explicación recomendó dividir por 0,15 y dio resultados contradictorios.",
+    "justificacion_incorrecta": "Puntuó 2/5, pero su explicación aceptó la justificación errónea."
+  },
+  "accepted_for_kiani": false
+}
