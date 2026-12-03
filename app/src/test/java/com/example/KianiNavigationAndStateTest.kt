@@ -328,6 +328,9 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
         composeRule.onNodeWithTag("learn_open_practice_library").performClick()
         composeRule.onNodeWithText("Laboratorio Kiani").assertIsDisplayed()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasTestTag("practice_library_scroll")).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("local_comic_water_cycle"))
         composeRule.onNodeWithTag("local_comic_water_cycle").performClick()
         composeRule.onNodeWithText("Viñeta 1 de 3").assertIsDisplayed()
@@ -338,7 +341,16 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
+        composeRule.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_water"))
+        composeRule.onNodeWithTag("learn_open_water").performScrollTo().performClick()
+        composeRule.onNodeWithText("Leer El viaje de una gota").performScrollTo().performClick()
+        composeRule.onNodeWithText("Viñeta 1 de 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Volver").performClick()
+        composeRule.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        composeRule.onNodeWithTag("verified_math_exit").performClick()
+
         // Open lesson node 0
+        composeRule.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("lesson_node_topic_tutela_0"))
         composeRule.onNodeWithTag("lesson_node_topic_tutela_0").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(1, startedCount)

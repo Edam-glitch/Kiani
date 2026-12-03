@@ -37,7 +37,7 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit) {
+fun DiagnosticBankLab(onClose: () -> Unit, openWaterComic: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -48,7 +48,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
-    var comicOpen by rememberSaveable { mutableStateOf(false) }
+    var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -84,6 +84,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     val back: () -> Unit = {
         when {
             offlineLessonId != null -> offlineLessonId = null
+            comicOpen && openWaterComic -> onClose()
             comicOpen -> { comicOpen = false; comicAnswer = null }
             selectedActivityId != null -> { selectedActivityId = null; answer = null }
             selectedFormat != null -> selectedFormat = null

@@ -3,6 +3,8 @@ package com.example.ui.components
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.ThemeMode
 import com.example.ui.theme.MentiTheme
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,6 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +44,48 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         compose.onNodeWithText("1 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun scienceChoicesSaveProgressOnlyInTheCurrentProfileAndCourse() {
+        val uid = "science-ui-test"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
+        val scope = PracticeCourse.WATER.progressScope(uid)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(uid, PedagogicalStrategy.CONSTRUCTIVISMO, null, {}, PracticeCourse.WATER)
+            }
+        }
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_choice_0").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_choice_2").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        assertEquals(1, prefs.getInt("$scope:completed", 0))
+        assertEquals(2, prefs.getInt("$scope:best", 0))
+        assertEquals(0, prefs.getInt("${PracticeCourse.READING.progressScope(uid)}:completed", 0))
+        assertEquals(0, prefs.getInt("${PracticeCourse.WATER.progressScope("different-user")}:completed", 0))
+    }
+
+    @Test fun entersNegativeSolutionsWithoutRelyingOnTheDecimalKeyboard() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("equation-ui-test", PedagogicalStrategy.CONSTRUCTIVISMO, null, {}, PracticeCourse.EQUATIONS)
+            }
+        }
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("6")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("4")
+        compose.onNodeWithText("Poner el signo menos").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
     }
 }

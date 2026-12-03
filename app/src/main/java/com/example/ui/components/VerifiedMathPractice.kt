@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +47,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.VirtualPet
+import com.example.domain.pedagogy.ChoicePracticeExercise
+import com.example.domain.pedagogy.LinearEquationExercise
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -58,30 +65,37 @@ internal fun VerifiedMathPractice(
     profileId: String,
     recommendedStrategy: PedagogicalStrategy,
     pet: VirtualPet?,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    course: PracticeCourse = PracticeCourse.PERCENTAGE,
+    onOpenManga: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onExit)
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
     val today = System.currentTimeMillis() / DAY_MS
-    val dueKey = "$profileId:due"
-    val levelKey = "$profileId:level"
-    var dueDay by rememberSaveable(profileId) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
-    var reviewLevel by rememberSaveable(profileId) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
-    var sessionReviewLevel by rememberSaveable(profileId) { mutableStateOf<Int?>(null) }
-    var strategyKey by rememberSaveable(profileId) { mutableStateOf(recommendedStrategy.key) }
-    var stage by rememberSaveable(profileId) { mutableIntStateOf(0) }
-    var firstCorrect by rememberSaveable(profileId) { mutableStateOf(false) }
-    var secondCorrect by rememberSaveable(profileId) { mutableStateOf(false) }
-    var answer by rememberSaveable(profileId) { mutableStateOf("") }
-    var resultName by rememberSaveable(profileId) { mutableStateOf<String?>(null) }
-    var showExample by rememberSaveable(profileId) { mutableStateOf(false) }
+    val scope = course.progressScope(profileId)
+    val dueKey = "$scope:due"
+    val levelKey = "$scope:level"
+    val completedKey = "$scope:completed"
+    val bestKey = "$scope:best"
+    var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
+    var best by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(bestKey, 0)) }
+    var dueDay by rememberSaveable(scope) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
+    var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
+    var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
+    var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
+    var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
+    var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
+    var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
+    var answer by rememberSaveable(scope) { mutableStateOf("") }
+    var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
+    var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val strategy = PedagogicalStrategy.fromKey(strategyKey)
-    val opening = VerifiedMathTutor.opening(strategy)
+    val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
-    val exercise = if (stage == 1) VerifiedMathTutor.firstExercise(sessionReviewLevel) else VerifiedMathTutor.nextExercise(firstCorrect)
+    val exercise = if (stage == 1) course.first(sessionReviewLevel) else course.next(firstCorrect)
     val practice = stage in 1..2
     val canCheck = practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
@@ -98,14 +112,19 @@ internal fun VerifiedMathPractice(
     }
 
     fun advancePractice() {
+        if (stage !in 1..2 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
         if (stage == 2) {
+            completed = (completed + 1).coerceAtMost(100_000)
+            best = maxOf(best, score(firstCorrect, secondCorrect))
+            val edit = preferences.edit().putInt(completedKey, completed).putInt(bestKey, best)
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = VerifiedMathTutor.nextReview(previous, today, firstCorrect && secondCorrect)
             if (review != null) {
                 dueDay = review.dueDay
                 reviewLevel = review.level
-                preferences.edit().putLong(dueKey, dueDay).putInt(levelKey, reviewLevel).apply()
+                edit.putLong(dueKey, dueDay).putInt(levelKey, reviewLevel)
             }
+            edit.apply()
         }
         answer = ""
         resultName = null
@@ -121,11 +140,13 @@ internal fun VerifiedMathPractice(
             TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
             PetAvatarView(pet = pet, size = 48.dp)
         }
-        Text("Porcentajes con Mochi", style = MaterialTheme.typography.headlineSmall,
+        Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         when {
             stage == 0 -> {
-                Text("Práctica local de matemáticas")
+                Text("Práctica local · ${course.subject}")
+                if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 2")
+                if (onOpenManga != null) TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
                 Box {
                     TextButton(onClick = { menuOpen = true }) { Text(strategy.displayName) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -138,14 +159,14 @@ internal fun VerifiedMathPractice(
                         }
                     }
                 }
-                Text(VerifiedMathTutor.OBJECTIVE, style = MaterialTheme.typography.titleMedium)
+                Text(course.objective, style = MaterialTheme.typography.titleMedium)
                 Text(opening.instruction)
                 if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
                 if (!opening.recallFirst || showExample) {
-                    Text(VerifiedMathTutor.RULE)
-                    Text(VerifiedMathTutor.example.explanation)
+                    Text(course.rule)
+                    Text(course.exampleExplanation)
                     NarrationControl(
-                        text = "${VerifiedMathTutor.RULE} ${VerifiedMathTutor.example.explanation}",
+                        text = "${course.rule} ${course.exampleExplanation}",
                         label = "Escuchar explicación"
                     )
                 } else {
@@ -160,10 +181,28 @@ internal fun VerifiedMathPractice(
             }
             practice -> {
                 Text("Reto $stage de 2", style = MaterialTheme.typography.labelLarge)
-                if (stage == 2 && !firstCorrect) Text("Refuerza el cálculo del porcentaje antes de pasar a un descuento.")
+                if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
                 NarrationControl(text = exercise.prompt, label = "Escuchar reto")
-                OutlinedTextField(value = answer, onValueChange = {
+                if (exercise is ChoicePracticeExercise) {
+                    Column(Modifier.selectableGroup()) {
+                        exercise.options.forEach { option ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                                    selected = answer == option.id,
+                                    enabled = result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT,
+                                    role = Role.RadioButton,
+                                    onClick = { answer = option.id }
+                                ).testTag("verified_choice_${option.id}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RadioButton(selected = answer == option.id, onClick = null)
+                                Text(option.text)
+                            }
+                        }
+                    }
+                } else OutlinedTextField(value = answer, onValueChange = {
                     answer = it.take(12)
                     if (result == MathAnswer.INVALID) resultName = null
                 }, label = { Text("Respuesta numérica") }, singleLine = true,
@@ -173,6 +212,14 @@ internal fun VerifiedMathPractice(
                     keyboardActions = KeyboardActions(onDone = { checkAnswer() }),
                     modifier = Modifier.fillMaxWidth().testTag("verified_math_answer")
                 )
+                if (exercise is LinearEquationExercise &&
+                    result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT
+                ) {
+                    TextButton(onClick = {
+                        answer = if (answer.startsWith('-')) answer.drop(1) else "-${answer.take(11)}"
+                        resultName = null
+                    }) { Text(if (answer.startsWith('-')) "Quitar el signo menos" else "Poner el signo menos") }
+                }
                 if (result == MathAnswer.INVALID) {
                     Text("Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
                         color = MaterialTheme.colorScheme.error,
@@ -195,10 +242,10 @@ internal fun VerifiedMathPractice(
                 }
             }
             else -> {
-                val score = (if (firstCorrect) 1 else 0) + (if (secondCorrect) 1 else 0)
+                val score = score(firstCorrect, secondCorrect)
                 Text("$score de 2 respuestas correctas", style = MaterialTheme.typography.titleLarge)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
-                Text(VerifiedMathTutor.RULE)
+                Text(course.rule)
                 if (dueDay > today) {
                     val date = DateFormat.getDateInstance().apply { timeZone = TimeZone.getTimeZone("UTC") }
                     Text("Próximo repaso sugerido: ${date.format(Date(dueDay * DAY_MS))}")
@@ -208,3 +255,5 @@ internal fun VerifiedMathPractice(
         }
     }
 }
+
+private fun score(first: Boolean, second: Boolean) = listOf(first, second).count { it }

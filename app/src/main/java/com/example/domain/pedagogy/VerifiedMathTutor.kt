@@ -5,7 +5,7 @@ import java.math.BigDecimal
 internal enum class MathAnswer { INVALID, INCORRECT, CORRECT }
 
 /** All amounts are in hundredths. The learner's answer is never interpreted by a language model. */
-internal data class PercentageExercise(val base: Int, val percent: Int, val remaining: Boolean = false) {
+internal data class PercentageExercise(val base: Int, val percent: Int, val remaining: Boolean = false) : CheckedPracticeExercise {
     init {
         require(base in 1..1_000_000 && percent in 0..100)
     }
@@ -13,28 +13,20 @@ internal data class PercentageExercise(val base: Int, val percent: Int, val rema
     private val part = BigDecimal.valueOf(base.toLong() * percent, 2)
     private val expected = if (remaining) BigDecimal.valueOf(base.toLong()).subtract(part) else part
     val expectedText = format(expected)
-    val prompt = if (remaining) {
+    override val prompt = if (remaining) {
         "Un producto cuesta $base pesos y tiene un descuento del $percent %. ¿Cuántos pesos pagas?"
     } else {
         "¿Cuánto es el $percent % de $base?"
     }
-    val explanation = buildString {
+    override val explanation = buildString {
         append("$base × $percent ÷ 100 = ${format(part)}.")
         if (remaining) append(" Para hallar el precio final, resta el descuento: $base − ${format(part)} = $expectedText.")
     }
 
-    fun evaluate(answer: String): MathAnswer {
-        val text = answer.trim()
-        if (!number.matches(text)) return MathAnswer.INVALID
-        val parsed = text.replace(',', '.').toBigDecimalOrNull() ?: return MathAnswer.INVALID
-        return if (parsed.compareTo(expected) == 0) MathAnswer.CORRECT else MathAnswer.INCORRECT
-    }
+    override fun evaluate(answer: String) = checkNumericAnswer(answer, expected)
 
     private fun format(value: BigDecimal) = value.stripTrailingZeros().toPlainString().replace('.', ',')
 
-    private companion object {
-        val number = Regex("[0-9]{1,7}(?:[.,][0-9]{1,2})?")
-    }
 }
 
 internal data class MathReview(val dueDay: Long, val level: Int)
