@@ -40,6 +40,11 @@ function googleAccount(uid, minorAuthorization = true) {
   }).firestore();
 }
 
+async function authorizeRegistration(uid, ageBand, expiresAt = new Date(Date.now() + 600_000)) {
+  await testEnv.withSecurityRulesDisabled(ctx =>
+    ctx.firestore().doc(`registrationAuthorizations/${uid}`).set({ageBand, expiresAt}));
+}
+
 function pastDate(offsetMs = 5000) {
   return new Date(Date.now() - offsetMs);
 }
@@ -137,6 +142,7 @@ after(async () => {
 beforeEach(async () => {
   if (testEnv) {
     await testEnv.clearFirestore();
+    await authorizeRegistration(ALICE_UID, "minor");
   }
 });
 
@@ -568,6 +574,7 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
 
 
 test("Registration supports adult and independent learners without relaxing ownership", async () => {
+  await authorizeRegistration(ALICE_UID, "adult");
   const aliceDb = googleAccount(ALICE_UID);
   const bobDb = googleAccount(BOB_UID);
   const ref = aliceDb.collection("users").doc(ALICE_UID);
@@ -802,6 +809,7 @@ test("legacy balances and stock require one verified reconciliation", async () =
 
 
 test("Fresh university profile uses the Android registration fields and protected wallet", async () => {
+  await authorizeRegistration(ALICE_UID, "adult");
   const db = googleAccount(ALICE_UID);
   const profile = db.collection("users").doc(ALICE_UID);
   const data = {
@@ -834,6 +842,7 @@ test("Incomplete profile can finish onboarding as a 22-year-old university stude
     grade: "decimo",
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   }));
+  await authorizeRegistration(ALICE_UID, "adult");
   await assertSucceeds(profile.update({
     nickname: "Vale",
     age: 22,
@@ -871,6 +880,7 @@ test("All nine academic levels and the registration age limits round-trip", asyn
   for (const [index, grade] of levels.entries()) {
     const uid = "student_" + index;
     const age = index === 0 ? 10 : index === levels.length - 1 ? 120 : 22;
+    await authorizeRegistration(uid, age < 18 ? "minor" : "adult");
     const doc = googleAccount(uid).collection("users").doc(uid);
     await assertSucceeds(doc.set({...validProfilePayload(uid), age, grade, gender: "prefiero_no_responder"}));
     const stored = (await assertSucceeds(googleAccount(uid).collection("users").doc(uid).get())).data();
@@ -905,6 +915,53 @@ test("New or incomplete minor registration requires trusted authorization, not p
   await assertFails(unauthorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
   await assertSucceeds(authorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
   assert.equal((await assertSucceeds(authorized.get())).data().age, 10);
+  await authorizeRegistration(BOB_UID, "adult");
   const adult = googleAccount(BOB_UID, false).collection("users").doc(BOB_UID);
   await assertSucceeds(adult.set({...validProfilePayload(BOB_UID), age: 22, grade: "universitario"}));
+});
+
+test("Declared adult age cannot replace independently verified registration authorization", async () => {
+  const uid = "new_unverified";
+  const profile = googleAccount(uid, false).doc(`users/${uid}`);
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18, onboardingCompleted: true}));
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18, onboardingCompleted: false}));
+  await authorizeRegistration(uid, "minor");
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18}));
+  await authorizeRegistration(uid, "adult");
+  await assertSucceeds(profile.set({...validProfilePayload(uid), age: 18}));
+});
+
+test("An unfinished minor profile cannot declare adulthood after switching accounts", async () => {
+  const uid = "minor_pending";
+  await authorizeRegistration(uid, "minor");
+  const authorized = googleAccount(uid).doc(`users/${uid}`);
+  await assertSucceeds(authorized.set({...validProfilePayload(uid), age: 17, onboardingCompleted: false}));
+  const other = googleAccount(BOB_UID).doc(authorized.path);
+  await assertFails(other.update({age: 18, onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  const reopened = googleAccount(uid, false).doc(authorized.path);
+  await assertFails(reopened.update({age: 18, onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  const saved = (await authorized.get()).data();
+  assert.deepEqual([saved.age, saved.onboardingCompleted], [17, false]);
+});
+
+test("Revocation and expiry override stale Google minor authorization and preserve UID isolation", async () => {
+  const uid = "minor_approved";
+  const otherUid = "minor_other";
+  await authorizeRegistration(uid, "minor");
+  const authorized = googleAccount(uid);
+  const profile = authorized.doc(`users/${uid}`);
+  const approval = authorized.doc(`registrationAuthorizations/${uid}`);
+  const other = googleAccount(otherUid);
+  await assertFails(approval.get());
+  await assertFails(approval.set({ageBand: "adult", expiresAt: new Date(Date.now() + 600_000)}));
+  await assertFails(other.doc(profile.path).set(validProfilePayload(uid)));
+  await assertFails(other.doc(`users/${otherUid}`).set(validProfilePayload(otherUid)));
+  await assertSucceeds(profile.set({...validProfilePayload(uid), onboardingCompleted: false}));
+  await authorizeRegistration(uid, "minor", pastDate());
+  await assertFails(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  await authorizeRegistration(uid, "minor");
+  await testEnv.withSecurityRulesDisabled(ctx => ctx.firestore().doc(approval.path).delete());
+  await assertFails(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  await authorizeRegistration(uid, "minor");
+  await assertSucceeds(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
 });

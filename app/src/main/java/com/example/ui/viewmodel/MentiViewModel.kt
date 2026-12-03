@@ -288,7 +288,7 @@ class MentiViewModel(
             .firstOrNull()?.code
         return when (code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                "El servidor rechazó el registro. No cambies tus datos: necesitamos comprobar la configuración de Kiani (REG-PERM)."
+                "No pudimos confirmar la autorización de este registro. Conserva tu edad real y consulta al equipo de Kiani (REG-PERM)."
             FirebaseFirestoreException.Code.UNAUTHENTICATED ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
             FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->

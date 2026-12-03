@@ -62,7 +62,13 @@ service cloud.firestore {
     }
 
     function hasRegistrationAuthorization(data) {
-      return data.age >= 18 || request.auth.token.get('kiani_minor_registration_authorized', false) == true;
+      // Only a trusted operator can write this document. Default-deny also prevents client reads.
+      let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
+      return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
+             (data.age >= 18
+               ? approval.ageBand == 'adult'
+               : approval.ageBand == 'minor' &&
+                 request.auth.token.get('kiani_minor_registration_authorized', false) == true);
     }
 
     function isAllowedRegistrationUpdate(next, prev) {
