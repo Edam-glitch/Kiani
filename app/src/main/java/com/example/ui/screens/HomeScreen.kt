@@ -534,14 +534,6 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Mi mochi")
                             }
-                            OutlinedButton(
-                                onClick = onRefreshPetDialogue,
-                                enabled = !petDialogueLoading,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.testTag("refresh_pet_dialogue_button")
-                            ) {
-                                Text("Hablar")
-                            }
                         }
                     }
                 }
