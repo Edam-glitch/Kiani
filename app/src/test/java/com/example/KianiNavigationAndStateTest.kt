@@ -34,7 +34,6 @@ import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.MinigameUiState
-import com.example.ui.viewmodel.TutorUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +44,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Robolectric + Jetpack Compose UI Critical User Journey (CUJ) tests verifying:
- * 1. Navigation across all 5 main tabs
+ * 1. Navigation across the remaining main tabs
  * 2. State conservation across tab switches and overlay open/close
  * 3. Opening, advancing, and closing interactive lessons
  * 4. Accessing the Mochi Pet World, rooms, care actions, and returning cleanly
@@ -184,7 +183,6 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
                     petDialogueLoading = false,
@@ -197,8 +195,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -232,10 +228,9 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
-        // Navigate to Tutor tab
-        composeRule.onNodeWithTag("nav_tab_tutor").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
+        // Open chat must not be reachable from navigation.
+        composeRule.onNodeWithTag("nav_tab_tutor").assertDoesNotExist()
+        composeRule.onNodeWithTag("tutor_message_input").assertDoesNotExist()
 
         // Navigate to the dedicated Mochi tab
         composeRule.onNodeWithTag("nav_tab_pet").performClick()
@@ -273,7 +268,6 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = lessonState,
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
                     petDialogueLoading = false,
@@ -293,8 +287,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {
                         lessonState = lessonState.copy(showingIntro = false)
                     },
@@ -384,7 +376,6 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
                     petDialogueLoading = false,
@@ -397,8 +388,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -467,7 +456,6 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
                     petDialogueLoading = false,
@@ -480,8 +468,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -557,7 +543,6 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = lessonState,
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
                     petDialogueLoading = false,
@@ -570,8 +555,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
