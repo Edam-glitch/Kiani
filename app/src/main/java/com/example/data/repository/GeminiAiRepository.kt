@@ -742,39 +742,13 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
     }
 
+    // Legacy interface retained until callers and test doubles are migrated.
     override suspend fun generatePetDialogue(
         profile: StudentProfile,
         pet: VirtualPet,
         topics: List<LearningTopic>,
         contextHint: String
-    ): String {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
-        val topicsList = topics.take(4).joinToString(", ") { "${it.title} (${it.statusEnum.label})" }
-            .ifBlank { "aún explorando primeros temas" }
-        val memoriesText = pet.memories.takeLast(3).joinToString(" | ").ifBlank { "recién nacida" }
-        val prompt = """
-            Eres ${pet.name}, la tierna mascota virtual inspirada en un mochi (etapa: ${pet.petStage.label}, estado emocional: ${pet.emotionalState}) de $safeNick, estudiante de ${profile.gradeLabel} en Colombia dentro de Kiani.
-            Saldo actual: ${profile.eduCoins} EduCoins. Nivel: ${profile.level}. Racha: ${profile.streakDays} días.
-            Temas estudiados: $topicsList.
-            Recuerdos recientes: $memoriesText.
-            Situación actual: $contextHint.
-            
-            Responde con UNA sola frase corta (máximo 25 palabras), tierna, alegre y motivadora en español de Colombia.
-            Regla clave: NUNCA hagas sentir culpable al estudiante por ausentarse ni por equivocarse.
-        """.trimIndent()
-
-        // Pet dialogue starts on fast/low-cost gemini-3.5-flash-lite and falls back to gemini-3.8-flash if needed
-        return AiModelFallbackPolicy.executeWithFallback(
-            operationName = "pet_dialogue",
-            primaryModel = primaryModel(GeminiModelRegistry.FAST_LITE),
-            fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
-            timeoutMs = AI_TIMEOUT_MS
-        ) { modelName ->
-            val response = generateText("pet_dialogue", modelName, prompt) { null }
-            response?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
-                ?: "¡Hoy es un gran día para aprender juntos!"
-        }
-    }
+    ): String = "¡Hoy es un gran día para aprender juntos!"
 
     override fun streamTutorResponse(
         profile: StudentProfile,
@@ -783,69 +757,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         history: List<TutorMessage>,
         userQuestion: String,
         topicContext: String
-    ): Flow<String> {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
-        val safeQuestion = PrivacySanitizer.redactPersonalData(userQuestion)
-        val approach = LearningApproach.fromKey(profile.primaryApproach)
-        val topicsSummary = topics.take(6).joinToString("; ") {
-            "${it.title} (${it.subject}, ${it.statusEnum.label}, nota prom: ${it.averageGrade})"
-        }.ifBlank { "Aún no ha creado temas" }
-        val weakConcepts = evaluations.take(5).flatMap { it.weakConcepts }.distinct().take(6)
-            .joinToString(", ").ifBlank { "Ninguna registrada" }
-        val subjectStrategies = if (profile.subjectStrategyMap.isEmpty()) {
-            approach.title
-        } else {
-            profile.subjectStrategyMap.entries.joinToString(", ") { "${it.key}: ${it.value}" }
-        }
-
-        val systemInstruction = """
-            Eres Mochi, el Tutor IA de $safeNick (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Kiani.
-            Estrategias activas por materia: $subjectStrategies.
-            Temas en su ruta: $topicsSummary.
-            Conceptos por reforzar: $weakConcepts.
-            Tema seleccionado ahora: ${topicContext.ifBlank { "Consulta general" }}.
-            
-            Reglas pedagógicas obligatorias:
-            1. Aplica método socrático, andamiaje ZDP (Vygotsky), aprendizaje significativo (Ausubel) y carga cognitiva equilibrada.
-            2. Guía paso a paso para que el estudiante razone en vez de dar solo la respuesta hecha.
-            3. Cubre cualquier materia académica (Derecho, Literatura, Lengua Castellana, Matemáticas, Álgebra, Español, Inglés, Japonés, Ciencias Naturales, Sociales o temas libres).
-            4. Jamás pidas datos personales, nunca penalices la lentitud ni juzgues errores.
-        """.trimIndent()
-
-        gateway?.let { alternate ->
-            val messages = history.takeLast(8).map { msg ->
-                LearningTextGateway.Message(
-                    role = if (msg.sender == "model") "assistant" else "user",
-                    text = PrivacySanitizer.redactPersonalData(msg.text)
-                )
-            }
-            return alternate.tutor(systemInstruction, messages, safeQuestion)
-        }
-
-        val recentHistory = history.takeLast(8).map { msg ->
-            content(role = if (msg.sender == "model") "model" else "user") {
-                text(PrivacySanitizer.redactPersonalData(msg.text))
-            }
-        }
-
-        return AiModelFallbackPolicy.streamWithFallback(
-            operationName = "tutor_stream",
-            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
-            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
-            timeoutMs = AI_TIMEOUT_MS
-        ) { modelName ->
-            val model = getOrCreateModel("tutor_chat", modelName, null)
-            val chat = model.startChat(
-                history = listOf(
-                    content("user") { text(systemInstruction) },
-                    content("model") { text("¡Entendido! Acompañaré a $safeNick con claridad, preguntas socráticas y ejemplos adaptados a cada materia.") }
-                ) + recentHistory
-            )
-            chat.sendMessageStream(safeQuestion).mapNotNull { chunk ->
-                chunk.text?.takeIf { it.isNotEmpty() }
-            }
-        }
-    }
+    ): Flow<String> = kotlinx.coroutines.flow.emptyFlow()
 
     private fun JSONArray?.toStringList(): List<String> {
         if (this == null) return emptyList()
