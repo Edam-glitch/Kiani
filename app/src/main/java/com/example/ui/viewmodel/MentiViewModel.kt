@@ -1068,28 +1068,8 @@ class MentiViewModel(
         }
     }
 
-    fun askPetToTalk(contextHint: String) {
-        val data = currentData() ?: return
-        val profile = data.profile ?: return
-        val pet = data.pet ?: return
-        viewModelScope.launch {
-            deduplicator.runExclusive("pet_dialogue") {
-                _petDialogueLoading.value = true
-                try {
-                    val line = aiRepository.generatePetDialogue(profile, pet, data.topics, contextHint)
-                    repository.updatePetDialogue(line)
-                    mochiAnimationController.dispatch(MochiAnimationEvent.HappySquish)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Pet dialogue failed", e)
-                    _snackbarMessage.value = "No pudimos escuchar a ${pet.name} ahora. Intenta de nuevo."
-                } finally {
-                    _petDialogueLoading.value = false
-                }
-            }
-        }
-    }
+    // Compatibility callback: no conversational AI or network request.
+    fun askPetToTalk(contextHint: String) = Unit
 
     fun buyShopItem(item: ShopItem) {
         val data = currentData() ?: return
