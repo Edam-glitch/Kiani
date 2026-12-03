@@ -96,7 +96,6 @@ import com.example.ui.screens.PetWorldScreen
 import com.example.ui.screens.ProfileRevealAndHatchScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
-import com.example.ui.screens.TutorScreen
 import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
@@ -104,7 +103,6 @@ import com.example.ui.viewmodel.MentiViewModel
 import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
-import com.example.ui.viewmodel.TutorUiState
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
@@ -127,7 +125,6 @@ private enum class MainTab(
     HOME(ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     LEARN(ROUTE_LEARN, R.string.nav_learn, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
     PET(ROUTE_PET, R.string.nav_pet, Icons.Rounded.Pets, Icons.Outlined.Pets),
-    TUTOR(ROUTE_TUTOR, R.string.nav_tutor, Icons.Rounded.Psychology, Icons.Outlined.Psychology),
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
@@ -221,7 +218,6 @@ private fun AuthenticatedMentiApp(
     val diagnosticState by viewModel.diagnosticState.collectAsStateWithLifecycle()
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
     val minigameState by viewModel.minigameState.collectAsStateWithLifecycle()
-    val tutorState by viewModel.tutorState.collectAsStateWithLifecycle()
     val generatingTopics by viewModel.generatingTopics.collectAsStateWithLifecycle()
     val petDialogueLoading by viewModel.petDialogueLoading.collectAsStateWithLifecycle()
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
@@ -331,7 +327,6 @@ private fun AuthenticatedMentiApp(
                 pet = pet,
                 lessonState = lessonState,
                 minigameState = minigameState,
-                tutorState = tutorState,
                 accessibility = accessibility,
                 generatingTopics = generatingTopics,
                 petDialogueLoading = petDialogueLoading,
@@ -348,8 +343,6 @@ private fun AuthenticatedMentiApp(
                 onDeleteTopic = { id -> viewModel.deleteTopic(id) },
                 onDismissEvolution = { viewModel.dismissEvolutionBanner() },
                 onPostponeSurprise = { viewModel.postponeSurpriseChallenge() },
-                onSelectTutorTopicContext = { viewModel.setTutorTopicContext(it) },
-                onSendTutorMessage = { viewModel.sendTutorMessage(it) },
                 onBeginLessonActivities = { viewModel.beginLessonActivities() },
                 onRequestLessonHint = { viewModel.requestLessonHint() },
                 onToggleAlternativeExample = { viewModel.toggleAlternativeExample() },
@@ -400,7 +393,6 @@ internal fun KianiMainShell(
     pet: VirtualPet,
     lessonState: LessonSessionUiState,
     minigameState: MinigameUiState,
-    tutorState: TutorUiState,
     accessibility: AccessibilitySettings,
     generatingTopics: Boolean,
     petDialogueLoading: Boolean,
@@ -413,8 +405,6 @@ internal fun KianiMainShell(
     onDeleteTopic: (String) -> Unit,
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
-    onSelectTutorTopicContext: (String) -> Unit,
-    onSendTutorMessage: (String) -> Unit,
     onBeginLessonActivities: () -> Unit,
     onRequestLessonHint: () -> Unit,
     onToggleAlternativeExample: () -> Unit,
@@ -585,14 +575,6 @@ internal fun KianiMainShell(
                                 )
                             }
 
-                            composable(ROUTE_TUTOR) {
-                                TutorScreen(
-                                    data = data,
-                                    tutorState = tutorState,
-                                    onSelectTopicContext = onSelectTutorTopicContext,
-                                    onSendMessage = onSendTutorMessage
-                                )
-                            }
 
                             composable(ROUTE_PROGRESS) {
                                 ProgressScreen(data = data)
