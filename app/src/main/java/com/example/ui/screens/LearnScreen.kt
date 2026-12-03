@@ -56,6 +56,8 @@ import com.example.data.model.LearningTopic
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
+import com.example.ui.components.VerifiedMathPractice
+import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.ui.viewmodel.DashboardData
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -71,6 +73,16 @@ fun LearnScreen(
     val profile = data.profile ?: return
     val listState = rememberLazyListState()
     var libraryOpen by rememberSaveable { mutableStateOf(false) }
+    var mathOpen by rememberSaveable { mutableStateOf(false) }
+    if (mathOpen) {
+        VerifiedMathPractice(
+            profile.userId,
+            PedagogicalStrategy.fromKey(profile.subjectStrategyMap["Matemáticas"] ?: profile.primaryApproach),
+            pet = data.pet,
+            onExit = { mathOpen = false }
+        )
+        return
+    }
     if (libraryOpen) {
         DiagnosticBankLab(onClose = { libraryOpen = false })
         return
@@ -132,6 +144,13 @@ fun LearnScreen(
                 onClick = { libraryOpen = true },
                 modifier = Modifier.fillMaxWidth().testTag("learn_open_practice_library")
             ) { Text("Manga y práctica local") }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = { mathOpen = true },
+                modifier = Modifier.fillMaxWidth().testTag("learn_open_verified_math")
+            ) { Text("Practicar porcentajes con Mochi") }
         }
 
         // Weekly / Cumulative Evaluation quick card when user has topics

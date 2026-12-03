@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,19 +43,19 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selectedFormat by remember { mutableStateOf<String?>(null) }
-    var selectedActivity by remember { mutableStateOf<JSONObject?>(null) }
-    var answer by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
-    var offlineLessonId by remember { mutableStateOf<String?>(null) }
-    var comicOpen by remember { mutableStateOf(false) }
-    var comicAnswer by remember { mutableStateOf<String?>(null) }
+    var selectedFormat by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedActivityId by rememberSaveable { mutableStateOf<String?>(null) }
+    var answer by rememberSaveable { mutableStateOf<String?>(null) }
+    var attempt by rememberSaveable { mutableIntStateOf(0) }
+    var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    var comicOpen by rememberSaveable { mutableStateOf(false) }
+    var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         try {
             activities = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }.orEmpty()
         } catch (e: Exception) {
-                    if (e is CancellationException) throw e
+            if (e is CancellationException) throw e
             error = "No se pudo abrir el banco revisado. Puedes volver a importarlo."
         } finally { loading = false }
     }
@@ -69,7 +70,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                         stream.use { DiagnosticBankArchive.import(context, it) }
                     }
                     selectedFormat = null
-                    selectedActivity = null
+                    selectedActivityId = null
                     answer = null
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -79,12 +80,12 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
         }
     }
 
-    val activity = selectedActivity
+    val activity = activities.firstOrNull { it.optString("id") == selectedActivityId }
     val back: () -> Unit = {
         when {
             offlineLessonId != null -> offlineLessonId = null
             comicOpen -> { comicOpen = false; comicAnswer = null }
-            selectedActivity != null -> { selectedActivity = null; answer = null }
+            selectedActivityId != null -> { selectedActivityId = null; answer = null }
             selectedFormat != null -> selectedFormat = null
             else -> onClose()
         }
@@ -136,10 +137,10 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                 Text(if (preferred) "Preferencia registrada en esta práctica" else if (correct) "¡Bien hecho!" else "Una oportunidad para aprender", style = MaterialTheme.typography.headlineSmall)
                 Text(activity.getString("explicacion"))
                 Text("Esta práctica no cambia tu diagnóstico, tus notas ni tus Koins.", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { selectedActivity = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
+                Button(onClick = { selectedActivityId = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
             }
         } else {
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.weight(1f).testTag("practice_library_scroll"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
@@ -199,7 +200,7 @@ fun DiagnosticBankLab(onClose: () -> Unit) {
                         val deferred = item.getString("tipo_evaluacion") == "diferida"
                         Surface(
                             onClick = {
-                                if (!deferred) { attempt++; selectedActivity = item; answer = null }
+                                if (!deferred) { attempt++; selectedActivityId = item.getString("id"); answer = null }
                             },
                             enabled = !deferred,
                             shape = RoundedCornerShape(18.dp),
