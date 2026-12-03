@@ -9,10 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -35,7 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.LearningApproach
+import com.example.ui.components.PetAvatarView
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.TutorUiState
 
@@ -56,7 +55,7 @@ fun TutorScreen(
     onSendMessage: (String) -> Unit
 ) {
     val profile = data.profile ?: return
-    var inputText by remember { mutableStateOf("") }
+    var inputText by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
 
     val quickPrompts = listOf(
@@ -66,14 +65,16 @@ fun TutorScreen(
         "Prepárame un mini simulacro estilo Saber 11"
     )
 
-    LaunchedEffect(data.tutorMessages.size, tutorState.streamingReply.length) {
-        val totalItems = data.tutorMessages.size + if (tutorState.streaming) 1 else 0
-        if (totalItems > 0) {
-            listState.animateScrollToItem(totalItems)
-        }
+    val canSend = inputText.isNotBlank() && !tutorState.streaming
+    val itemCount = data.tutorMessages.size +
+        (if (data.tutorMessages.isEmpty() && !tutorState.streaming) 1 else 0) +
+        (if (tutorState.streaming) 1 else 0) +
+        (if (tutorState.error != null) 1 else 0)
+    LaunchedEffect(itemCount, tutorState.streaming, tutorState.streamingReply.length) {
+        if (itemCount > 0) listState.scrollToItem(itemCount - 1)
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         // Header
         Column(
             modifier = Modifier
@@ -85,22 +86,10 @@ fun TutorScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Psychology,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+                PetAvatarView(pet = data.pet, size = 40.dp)
                 Column {
                     Text(
-                        text = "Tutor IA Socrático",
+                        text = "Mochi · Tutor IA",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -219,7 +208,7 @@ fun TutorScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                        Text("Pensando una guía para ti...", style = MaterialTheme.typography.bodyMedium)
+                                        Text("Mochi está preparando una guía...", style = MaterialTheme.typography.bodyMedium)
                                     }
                                 } else {
                                     Text(
@@ -261,11 +250,8 @@ fun TutorScreen(
         ) {
             quickPrompts.forEach { prompt ->
                 AssistChip(
-                    onClick = {
-                        if (!tutorState.streaming) {
-                            onSendMessage(prompt)
-                        }
-                    },
+                    onClick = { onSendMessage(prompt) },
+                    enabled = !tutorState.streaming,
                     label = { Text(prompt, style = MaterialTheme.typography.labelSmall) }
                 )
             }
@@ -281,7 +267,7 @@ fun TutorScreen(
         ) {
             OutlinedTextField(
                 value = inputText,
-                onValueChange = { inputText = it },
+                onValueChange = { inputText = it.take(1200) },
                 placeholder = { Text("Escribe tu duda o pide un ejemplo...") },
                 shape = RoundedCornerShape(22.dp),
                 maxLines = 3,
@@ -291,14 +277,12 @@ fun TutorScreen(
             )
             Surface(
                 onClick = {
-                    val toSend = inputText.trim()
-                    if (toSend.isNotBlank() && !tutorState.streaming) {
-                        inputText = ""
-                        onSendMessage(toSend)
-                    }
+                    onSendMessage(inputText.trim())
+                    inputText = ""
                 },
+                enabled = canSend,
                 shape = CircleShape,
-                color = if (inputText.isNotBlank() && !tutorState.streaming) {
+                color = if (canSend) {
                     MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant
@@ -311,7 +295,7 @@ fun TutorScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = stringResource(R.string.a11y_send_message),
-                        tint = if (inputText.isNotBlank() && !tutorState.streaming) {
+                        tint = if (canSend) {
                             MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant

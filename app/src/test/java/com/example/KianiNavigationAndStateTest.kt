@@ -326,6 +326,9 @@ class KianiNavigationAndStateTest {
 
         // Go to Learn tab
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
+        composeRule.onNodeWithTag("learn_open_practice_library").performClick()
+        composeRule.onNodeWithText("Laboratorio Kiani").assertIsDisplayed()
+        composeRule.onNodeWithText("Volver").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
@@ -493,13 +496,13 @@ class KianiNavigationAndStateTest {
 
         composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
         composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
-        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+        composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Qué es una acción de tutela"))
         composeRule.onNodeWithText("Qué es una acción de tutela").assertIsDisplayed()
-        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+        composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Historial de EduCoins"))
         composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()
-        composeRule.onNodeWithText("Lección completada").assertIsDisplayed()
+        composeRule.onNodeWithText("Lección completada").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("+15").assertIsDisplayed()
     }
 

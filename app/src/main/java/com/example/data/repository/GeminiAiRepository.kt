@@ -161,9 +161,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 properties = mapOf(
                     "lessonTitle" to Schema.string(),
                     "estimatedMinutes" to Schema.integer("Duración entre 3 y 7 minutos"),
+                    "learningObjective" to Schema.string("Objetivo medible en una frase"),
                     "microIntroTitle" to Schema.string("Título corto del concepto clave"),
                     "microIntroBody" to Schema.string("Explicación clara y concisa (máximo 70 palabras, sin bloques largos)"),
                     "colombianExample" to Schema.string("Ejemplo real y cercano al contexto colombiano"),
+                    "reviewSummary" to Schema.string("Repaso breve de la idea que el estudiante debe recordar"),
                     "petEncouragement" to Schema.string("Frase breve y alegre de la mascota acompañando la clase"),
                     "activities" to Schema.array(
                         Schema.obj(
@@ -489,6 +491,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
 
         val prompt = """
+            Eres Mochi, el profesor de Kiani. Explica con empatía, sin asumir rasgos fijos ni inventar hechos.
             Crea una experiencia educativa real, precisa y motivadora en español para $safeNick (${profile.age} años, ${profile.gradeLabel}, Colombia) en Kiani.
             Tema: "${topic.title}" (Materia: ${subjectProfile.canonicalName}).
             Guía curricular de la materia: ${subjectProfile.curriculumGuidance}
@@ -506,6 +509,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             Tipo de sesión: $modeInstruction
             
             Reglas estrictas de calidad y Carga Cognitiva:
+            - Devuelve learningObjective, microIntroBody, colombianExample, activities y reviewSummary como partes distintas.
             - microIntroBody <= $maxWords palabras (cero muros de texto).
             - Si la materia es Japonés, incluye hiragana/katakana + romaji + significado claro. Si es Inglés, alterna instrucciones claras y práctica comunicativa real. Si es Derecho, usa Constitución de Colombia 1991 y casos ciudadanos reales.
             - Para cada actividad:
@@ -556,6 +560,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 )
             }
 
+            fun requiredText(key: String, maximum: Int): String {
+                val value = (json.opt(key) as? String)?.trim().orEmpty()
+                require(value.isNotBlank()) { "La IA no devolvió una clase completa." }
+                return value.take(maximum)
+            }
             val rawLesson = GeneratedLesson(
                 topicId = topic.id,
                 topicTitle = topic.title,
@@ -567,10 +576,12 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 contentFormatsUsed = formats,
                 estimatedMinutes = json.optInt("estimatedMinutes", 5).coerceIn(3, 7),
                 microIntroTitle = json.optString("microIntroTitle", lessonTitle),
-                microIntroBody = json.optString("microIntroBody", topic.summary),
-                colombianExample = json.optString("colombianExample", ""),
+                microIntroBody = requiredText("microIntroBody", 650),
+                colombianExample = requiredText("colombianExample", 500),
                 petEncouragement = json.optString("petEncouragement", "¡Vamos juntos con esta lección!"),
-                activities = activities
+                activities = activities,
+                learningObjective = requiredText("learningObjective", 240),
+                reviewSummary = requiredText("reviewSummary", 420)
             )
             AiResponseValidator.validateLesson(rawLesson)
         }
@@ -588,6 +599,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val safeAnswer = PrivacySanitizer.redactPersonalData(studentAnswer)
         val prompt = """
+            Eres Mochi, el evaluador de Kiani. Distingue el razonamiento demostrado de la ortografía o la rapidez.
             Evalúa de manera justa y pedagógica la respuesta abierta de $safeNick (${profile.gradeLabel}, Colombia) en Kiani.
             Tema: "$topicTitle"
             Pregunta: "$questionPrompt"
@@ -606,11 +618,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         ) { modelName ->
             val response = generateText("open_answer", modelName, prompt) { openAnswerConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
-            val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
+            val score = (json.opt("scoreOutOfFive") as? Number)?.toDouble() ?: Double.NaN
             val rawGrade = OpenAnswerGrade(
-                understood = json.optBoolean("understood", score >= profile.passingGrade),
+                understood = score >= profile.passingGrade,
                 scoreOutOfFive = score,
-                feedback = json.optString("feedback", "Buen trabajo reflexionando sobre el concepto."),
+                feedback = (json.opt("feedback") as? String).orEmpty(),
                 improvementTip = json.optString("improvementTip", ""),
                 alternativeExample = json.optString("alternativeExample", "")
             )
@@ -787,7 +799,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
 
         val systemInstruction = """
-            Eres el Tutor IA personal de $safeNick (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Kiani.
+            Eres Mochi, el Tutor IA de $safeNick (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Kiani.
             Estrategias activas por materia: $subjectStrategies.
             Temas en su ruta: $topicsSummary.
             Conceptos por reforzar: $weakConcepts.

@@ -751,9 +751,21 @@ class MentiViewModel(
         val lesson = state.lesson ?: return
         val activity = lesson.activities.getOrNull(state.currentActivityIndex) ?: return
 
+        if (activity.kind != com.example.data.model.ActivityKind.OPEN_ENDED ||
+            studentAnswer.trim().length !in 6..2000 || state.evaluatingOpenAnswer || state.latestOpenGrade != null) return
+
+        fun updateCurrentActivity(transform: (LessonSessionUiState) -> LessonSessionUiState) {
+            _lessonState.update { current ->
+                if (current.lesson === lesson && current.currentActivityIndex == state.currentActivityIndex) {
+                    transform(current)
+                } else current
+            }
+        }
+
         viewModelScope.launch {
             deduplicator.runExclusive("open_eval_${lesson.topicId}_${state.currentActivityIndex}") {
-                _lessonState.update { it.copy(evaluatingOpenAnswer = true, error = null) }
+                if (_lessonState.value.lesson !== lesson) return@runExclusive
+                updateCurrentActivity { it.copy(evaluatingOpenAnswer = true, error = null) }
                 try {
                     val grade = aiRepository.evaluateOpenAnswer(
                         topicTitle = lesson.topicTitle,
@@ -762,19 +774,19 @@ class MentiViewModel(
                         studentAnswer = studentAnswer,
                         profile = profile
                     )
-                    _lessonState.update {
+                    updateCurrentActivity {
                         it.copy(evaluatingOpenAnswer = false, latestOpenGrade = grade)
                     }
                 } catch (e: TimeoutCancellationException) {
-                    _lessonState.update {
+                    updateCurrentActivity {
                         it.copy(evaluatingOpenAnswer = false, error = "La evaluación tardó demasiado. Intenta enviar de nuevo.")
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Open answer eval failed", e)
-                    _lessonState.update {
-                        it.copy(evaluatingOpenAnswer = false, error = e.localizedMessage ?: "No pudimos evaluar tu respuesta.")
+                    updateCurrentActivity {
+                        it.copy(evaluatingOpenAnswer = false, error = "No pudimos obtener una evaluación válida. Intenta enviar de nuevo.")
                     }
                 }
             }
@@ -1122,7 +1134,7 @@ class MentiViewModel(
 
     fun sendTutorMessage(question: String) {
         val trimmed = question.trim()
-        if (trimmed.isBlank()) return
+        if (trimmed.isEmpty() || trimmed.length > 1200) return
         val data = currentData() ?: return
         val profile = data.profile ?: return
         val topicCtx = _tutorState.value.selectedTopicContext
@@ -1130,10 +1142,9 @@ class MentiViewModel(
         viewModelScope.launch {
             deduplicator.runExclusive("tutor_send") {
                 _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-                repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
-
                 val accumulated = StringBuilder()
                 try {
+                    repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile).getOrThrow()
                     aiRepository.streamTutorResponse(
                         profile = profile,
                         topics = data.topics,
@@ -1147,7 +1158,7 @@ class MentiViewModel(
                     }
                     val finalReply = accumulated.toString().trim()
                     if (finalReply.isNotBlank()) {
-                        repository.saveTutorMessage("model", finalReply, topicCtx)
+                        repository.saveTutorMessage("model", finalReply, topicCtx).getOrThrow()
                         _tutorState.update { it.copy(streaming = false, streamingReply = "") }
                     } else {
                         _tutorState.update {
@@ -1163,7 +1174,7 @@ class MentiViewModel(
                 } catch (e: Exception) {
                     Log.e(TAG, "Tutor streaming failed", e)
                     _tutorState.update {
-                        it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
+                        it.copy(streaming = false, streamingReply = "", error = "No pudimos completar la respuesta del tutor. Intenta de nuevo.")
                     }
                 }
             }
