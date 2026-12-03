@@ -58,7 +58,9 @@ run_checked heist-export "$KIANI_GODOT" --headless --path "$heist" --export-pack
 for game in obby city farm tycoon heist; do
     pack="$out/assets/arcade/$game.pck"
     test -s "$pack"
-    run_checked "$game-packed" "$KIANI_GODOT" --headless --main-pack "$pack" --quit-after 240 -- --kiani-save-scope="$(printf 'b%.0s' {1..64})"
+    verbose=()
+    if [[ "$game" == obby ]]; then verbose=(--verbose); fi
+    run_checked "$game-packed" "$KIANI_GODOT" --headless "${verbose[@]}" --main-pack "$pack" --quit-after 240 -- --kiani-save-scope="$(printf 'b%.0s' {1..64})"
 done
 (cd "$out/assets/arcade" && sha256sum obby.pck city.pck farm.pck tycoon.pck heist.pck) > "$out/arcade-packs.sha256"
 echo "All five pack checks passed. Device QA remains required."
