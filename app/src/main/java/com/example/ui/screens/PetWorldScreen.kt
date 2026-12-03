@@ -792,17 +792,6 @@ private fun PetStageHeroCard(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(
-                        onClick = onTalk,
-                        enabled = !dialogueLoading,
-                        modifier = Modifier.testTag("pet_talk_ai_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Escuchar diálogo IA de tu mascota",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
 
@@ -910,12 +899,6 @@ private fun EscuelaRoomSection(
                         .testTag("pet_school_study_button")
                 ) {
                     Text("Estudiar juntos (+8 Int)")
-                }
-                OutlinedButton(
-                    onClick = onAskReviewDialogue,
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("Preguntar")
                 }
             }
             if (pet.memories.isNotEmpty()) {
