@@ -17,12 +17,7 @@ for game in ("platformer","city-builder","farm","tycoon"):
                 data = file.read_text()
                 updated = data.replace(source.name,target.name)
                 if game == "tycoon" and file.suffix in (".tscn", ".tres"):
-                    # The Ogg UID does not identify the newly imported WAV resource.
-                    updated = re.sub(r'(?m)^\[ext_resource\b[^\n]*\]                    file.write_text(updated)
-        source.unlink()
-        source.with_suffix(".ogg.import").unlink(missing_ok=True)
-print("Transcoded game audio; verify playback, looping and release on device.")
-,
+                    updated = re.sub(r'\[ext_resource\b[^\]\n]*\]',
                         lambda m: re.sub(r'\s+uid="[^"]+"', '', m.group(0))
                         if f'path="res://sounds/{target.name}"' in m.group(0) else m.group(0), updated)
                 if updated != data:
