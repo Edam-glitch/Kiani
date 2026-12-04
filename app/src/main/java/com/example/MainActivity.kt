@@ -111,6 +111,7 @@ import com.example.ui.viewmodel.MentiViewModel
 import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
+import com.example.ui.viewmodel.ProfileSyncFailure
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
@@ -192,7 +193,7 @@ class MainActivity : ComponentActivity() {
             val accountOwner = accountModels.forAccount(user?.uid)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
-            var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
+            var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
             LaunchedEffect(user?.uid, verificationAttempt) {
                 if (user == null) return@LaunchedEffect
                 try {
@@ -202,8 +203,8 @@ class MainActivity : ComponentActivity() {
                     }
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: Exception) {
-                    verificationError = true
+                } catch (error: Exception) {
+                    verificationError = ProfileSyncFailure.from(error)
                 }
             }
 
@@ -220,8 +221,9 @@ class MainActivity : ComponentActivity() {
                         val credentials = remember(context) { CredentialManager.create(context) }
                         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (verificationError) "No pudimos verificar tu sesión de Google." else "Verificando sesión…")
-                                if (verificationError) {
+                                val failure = verificationError
+                                Text(failure?.message ?: "Verificando sesión…", textAlign = TextAlign.Center)
+                                if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
@@ -324,6 +326,7 @@ private fun AuthenticatedMentiApp(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .safeDrawingPadding()
                     .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -337,13 +340,17 @@ private fun AuthenticatedMentiApp(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Comprueba tu conexión e intenta sincronizar de nuevo.",
+                        text = sync.failure.message,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
-                    Button(onClick = changeAccount) { Text("Cerrar sesión") }
+                    if (sync.failure == ProfileSyncFailure.AUTH) {
+                        Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
+                    } else {
+                        Button(onClick = { viewModel.retrySync() }) { Text("Reintentar sincronización") }
+                        TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                    }
                 }
             }
         }

@@ -78,6 +78,8 @@ class MentiFirestoreRepository private constructor(
     private val purchaseAttempts: android.content.SharedPreferences,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
+    @Volatile private var profileRequiresServerSnapshot = false
+
     constructor(context: Context, accountUid: String) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
@@ -88,7 +90,10 @@ class MentiFirestoreRepository private constructor(
 
     private fun requireUserId(): String {
         return auth.currentUser?.takeIf { it.uid == accountUid && it.hasGoogleIdentity() }?.uid
-            ?: throw IllegalStateException("Debes iniciar sesión con Google para continuar.")
+            ?: throw FirebaseFirestoreException(
+                "No Google session for the current account.",
+                FirebaseFirestoreException.Code.UNAUTHENTICATED
+            )
     }
 
     private fun todayDateString(): String {
@@ -116,16 +121,26 @@ class MentiFirestoreRepository private constructor(
         emitAll(
             db.collection("users").document(userId)
                 .snapshots(MetadataChanges.INCLUDE)
-                .filter { !it.metadata.hasPendingWrites() && (it.exists() || !it.metadata.isFromCache) }
+                .filter { snapshot ->
+                    val fromCache = snapshot.metadata.isFromCache
+                    !snapshot.metadata.hasPendingWrites() &&
+                        (!fromCache || (snapshot.exists() && !profileRequiresServerSnapshot))
+                }
                 .map { snap ->
                     requireUserId()
+                    if (!snap.metadata.isFromCache) profileRequiresServerSnapshot = false
                     if (snap.exists()) {
                         snap.toObject(StudentProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                             ?.also { check(it.userId == userId) { "El perfil pertenece a otra cuenta." } }
                             ?.let { if (snap.getLong("koinPolicy") == 1L) it else it.copy(eduCoins = 0L) }
                     } else null
                 }
+                .withFirstProfileDeadline()
                 .catch { error ->
+                    val code = (error as? FirebaseFirestoreException)?.code
+                    if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                        code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                    ) profileRequiresServerSnapshot = true
                     logStreamErrorIfSignedIn(error, userId, OperationType.GET, path)
                     throw error
                 }

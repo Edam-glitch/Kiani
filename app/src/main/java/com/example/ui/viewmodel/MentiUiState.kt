@@ -17,7 +17,7 @@ import com.example.data.repository.AssessmentOutcome
 sealed interface SyncState<out T> {
     data object Loading : SyncState<Nothing>
     data class Ready<T>(val data: T) : SyncState<T>
-    data class Error(val message: String) : SyncState<Nothing>
+    data class Error(val failure: ProfileSyncFailure) : SyncState<Nothing>
 }
 
 data class DiagnosticUiState(

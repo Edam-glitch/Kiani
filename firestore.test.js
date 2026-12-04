@@ -874,6 +874,38 @@ test("Only Google sessions can create or recover a profile for the same UID", as
   await assertFails(googleAccount(BOB_UID).collection("users").doc(ALICE_UID).get());
 });
 
+test("Google can read its missing profile before approval, but cannot create it", async () => {
+  const ownProfile = googleAccount(BOB_UID).collection("users").doc(BOB_UID);
+  assert.equal((await assertSucceeds(ownProfile.get({source: "server"}))).exists, false);
+  await assertFails(ownProfile.set({
+    ...validProfilePayload(BOB_UID),
+    age: 22,
+    grade: "universitario",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(googleAccount(ALICE_UID).collection("users").doc(BOB_UID).get({source: "server"}));
+});
+
+test("Default-deny alone returns permission-denied even for an empty Google-owned profile", async () => {
+  const denyEnvironment = await initializeTestEnvironment({
+    projectId: `${PROJECT_ID}-deny`,
+    firestore: {
+      host: emulatorHost,
+      port: emulatorPort,
+      rules: "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /{doc=**} { allow read, write: if false; } } }",
+    },
+  });
+  try {
+    const db = denyEnvironment.authenticatedContext(BOB_UID, {firebase: {sign_in_provider: "google.com"}}).firestore();
+    await assert.rejects(db.collection("users").doc(BOB_UID).get({source: "server"}), {
+      code: "permission-denied",
+    });
+  } finally {
+    await denyEnvironment.cleanup();
+  }
+});
+
 test("All nine academic levels and the registration age limits round-trip", async () => {
   const levels = ["primaria", "secundaria", "decimo", "undecimo", "tecnico",
     "universitario", "posgrado", "autodidacta", "otro"];

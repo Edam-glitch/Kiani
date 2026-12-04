@@ -28,7 +28,6 @@ import com.example.domain.pet.MochiAnimationController
 import com.example.domain.pet.MochiAnimationEvent
 import com.example.domain.pet.MochiAnimationState
 import com.example.domain.pet.MochiPetEngine
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
@@ -50,7 +49,8 @@ private const val TAG = "MentiViewModel"
 private data class StreamSnapshot<T>(
     val value: T? = null,
     val loading: Boolean = true,
-    val error: String? = null
+    val failure: ProfileSyncFailure? = null,
+    val warning: String? = null
 )
 
 data class MochiCareFeedback(
@@ -96,26 +96,25 @@ class MentiViewModel(
         return retryTrigger
             .flatMapLatest {
                 flow {
-                    emit(StreamSnapshot(value = lastKnown, loading = lastKnown == null, error = null))
+                    emit(StreamSnapshot(value = lastKnown, loading = lastKnown == null))
                     sourceProvider()
                         .catch { error ->
-                            val firestoreError = generateSequence(error) { it.cause }
-                                .filterIsInstance<FirebaseFirestoreException>()
-                                .firstOrNull()
-                            if (firestoreError == null && error is CancellationException) throw error
-                            val rootError = firestoreError ?: error
-                            Log.w(TAG, "Non-fatal stream error observing $tag", rootError)
+                            if (error is CancellationException) throw error
+                            val failure = ProfileSyncFailure.from(error)
+                            if (failure.invalidatesCachedProfile) lastKnown = null
+                            Log.w(TAG, "Error observing $tag: ${failure.name}")
                             emit(
                                 StreamSnapshot(
                                     value = lastKnown,
                                     loading = false,
-                                    error = rootError.message ?: fallbackMessage
+                                    failure = failure,
+                                    warning = fallbackMessage
                                 )
                             )
                         }
                         .collect { item ->
                             lastKnown = item
-                            emit(StreamSnapshot(value = item, loading = false, error = null))
+                            emit(StreamSnapshot(value = item, loading = false))
                         }
                 }
             }
@@ -174,18 +173,19 @@ class MentiViewModel(
         val txs = arr[4] as StreamSnapshot<List<CoinTransaction>>
         val inv = arr[5] as StreamSnapshot<List<InventoryItem>>
 
-        // Only block the app if the PRIMARY profile stream fails with no cached profile at all.
-        if (p.error != null && p.value == null) {
-            SyncState.Error(p.error)
+        // A transient failure can use a cached profile, but revoked access invalidates it.
+        if (p.failure != null && p.value == null) {
+            SyncState.Error(p.failure)
         } else if (p.loading && p.value == null) {
             SyncState.Loading
         } else {
             val secondaryWarnings = listOfNotNull(
-                pet.error,
-                topics.error,
-                evals.error,
-                txs.error,
-                inv.error
+                p.warning,
+                pet.warning,
+                topics.warning,
+                evals.warning,
+                txs.warning,
+                inv.warning
             )
             val profileData = p.value
             val topicList = topics.value.orEmpty()
@@ -283,19 +283,16 @@ class MentiViewModel(
         if (error is MinorRegistrationAuthorizationRequired) {
             return "Este perfil necesita autorización verificada para guardarse. Puedes usar la biblioteca sin conexión."
         }
-        val code = generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()?.code
-        return when (code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+        return when (ProfileSyncFailure.from(error)) {
+            ProfileSyncFailure.PERMISSION ->
                 "No pudimos confirmar la autorización de este registro. Conserva tu edad real y consulta al equipo de Kiani (REG-PERM)."
-            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+            ProfileSyncFailure.AUTH ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
-            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+            ProfileSyncFailure.NETWORK ->
                 "No pudimos conectar con el servidor. Intenta nuevamente cuando tengas conexión (REG-NET)."
-            FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+            ProfileSyncFailure.CONFIGURATION ->
                 "La configuración del registro requiere revisión (REG-CONF)."
-            else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
+            ProfileSyncFailure.OTHER -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
         }
     }
 
