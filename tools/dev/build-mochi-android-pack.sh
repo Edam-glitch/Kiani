@@ -17,7 +17,12 @@ cp "$repo"/games/mochi3d/mochi_lab/{catalog_renderer.gd,mochi-wardrobe.glb} "$pr
 "$KIANI_GODOT" --headless --path "$project" --quit-after 240 -- --verify-catalog
 "$KIANI_GODOT" --headless --path "$project" --export-pack "Kiani Mochi Android Pack" "$out/assets/mochi/mochi.pck"
 test -s "$out/assets/mochi/mochi.pck"
-if [ ! -s "$out/godot.aar" ]; then
-    unzip -p "$template" libs/debug/godot-lib.template_debug.aar > "$out/godot.aar"
-fi
-test -s "$out/godot.aar"
+aar_tmp=$(mktemp "$project/godot.aar.XXXXXX")
+unzip -p "$template" libs/debug/godot-lib.template_debug.aar > "$aar_tmp"
+unzip -tq "$aar_tmp"
+for abi in arm64-v8a x86_64; do
+    unzip -p "$aar_tmp" "jni/$abi/libgodot_android.so" > "$project/$abi.so"
+    test -s "$project/$abi.so"
+done
+mv -f "$aar_tmp" "$out/godot.aar"
+sha256sum "$out/godot.aar"
