@@ -73,8 +73,8 @@ android {
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
+    // Keep the 32-bit and 64-bit ABIs shipped by the Godot template.
     debug {
-      if (mochi3dRoot != null) ndk.abiFilters += listOf("arm64-v8a", "x86_64")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")

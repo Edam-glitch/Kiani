@@ -20,9 +20,9 @@ test -s "$out/assets/mochi/mochi.pck"
 aar_tmp=$(mktemp "$project/godot.aar.XXXXXX")
 unzip -p "$template" libs/debug/godot-lib.template_debug.aar > "$aar_tmp"
 unzip -tq "$aar_tmp"
-for abi in arm64-v8a x86_64; do
-    unzip -p "$aar_tmp" "jni/$abi/libgodot_android.so" > "$project/$abi.so"
-    test -s "$project/$abi.so"
+for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+    unzip -p "$aar_tmp" "jni/$abi/libgodot_android.so" > "$project/libgodot_android.so"
+    test -s "$project/libgodot_android.so"
 done
 mv -f "$aar_tmp" "$out/godot.aar"
 sha256sum "$out/godot.aar"
