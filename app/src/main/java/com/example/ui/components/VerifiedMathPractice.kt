@@ -67,7 +67,8 @@ internal fun VerifiedMathPractice(
     pet: VirtualPet?,
     onExit: () -> Unit,
     course: PracticeCourse = PracticeCourse.PERCENTAGE,
-    onOpenManga: (() -> Unit)? = null
+    onOpenManga: (() -> Unit)? = null,
+    onPracticeCompleted: ((Int, PedagogicalStrategy) -> Unit)? = null
 ) {
     BackHandler(onBack = onExit)
     val context = LocalContext.current
@@ -125,6 +126,7 @@ internal fun VerifiedMathPractice(
                 edit.putLong(dueKey, dueDay).putInt(levelKey, reviewLevel)
             }
             edit.apply()
+            onPracticeCompleted?.invoke(score(firstCorrect, secondCorrect), strategy)
         }
         answer = ""
         resultName = null

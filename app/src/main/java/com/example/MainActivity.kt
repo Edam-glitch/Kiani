@@ -89,11 +89,13 @@ import com.example.data.ai.KianiHttpsLearningGateway
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.hasVerifiedGoogleSession
+import com.example.firebase.hasGoogleIdentity
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.DiagnosticBankLab
+import com.example.data.preferences.LocalEducationStore
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
@@ -194,6 +196,7 @@ class MainActivity : ComponentActivity() {
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
+            var offlineAccount by rememberSaveable(user?.uid) { mutableStateOf(false) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
             LaunchedEffect(user?.uid, verificationAttempt) {
@@ -221,6 +224,15 @@ class MainActivity : ComponentActivity() {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
                         val credentials = remember(context) { CredentialManager.create(context) }
+                        val localAccess = verificationError == ProfileSyncFailure.NETWORK && user.hasGoogleIdentity() &&
+                            remember(context, user.uid) { LocalEducationStore(context.applicationContext, user.uid).exists() }
+                        if (localAccess && offlineAccount) {
+                            key(user.uid) {
+                                DiagnosticBankLab(onClose = { offlineAccount = false }, profileId = user.uid,
+                                    personalize = true, onChangeAccount = { signOutUser(credentials, scope) })
+                            }
+                            return@Surface
+                        }
                         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 val failure = verificationError
@@ -228,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
+                                if (localAccess) TextButton(onClick = { offlineAccount = true }) { Text("Abrir perfil en este dispositivo") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -298,6 +311,13 @@ private fun AuthenticatedMentiApp(
     var localLibraryOpen by rememberSaveable { mutableStateOf(false) }
     var protectedEntryDismissed by rememberSaveable { mutableStateOf(false) }
     var syncSetupOpen by rememberSaveable { mutableStateOf(false) }
+    var localLevel by rememberSaveable { mutableStateOf<String?>(null) }
+    val openSyncSetup = {
+        localLevel = LocalEducationStore(context.applicationContext, currentUserId).load().level
+        protectedEntryDismissed = true
+        localLibraryOpen = false
+        syncSetupOpen = true
+    }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -323,7 +343,10 @@ private fun AuthenticatedMentiApp(
                 protectedEntryDismissed = true
                 localLibraryOpen = false
             },
-            profileId = currentUserId
+            profileId = currentUserId,
+            personalize = true,
+            onSyncProfile = if (sync is SyncState.Ready && sync.data.profile?.onboardingCompleted != true) openSyncSetup else null,
+            onChangeAccount = changeAccount
         )
         return
     }
@@ -385,7 +408,7 @@ private fun AuthenticatedMentiApp(
                 if (!syncSetupOpen) {
                     ProtectedLearningEntry(
                         onOpenLibrary = { localLibraryOpen = true },
-                        onConfigureProfile = { syncSetupOpen = true },
+                        onConfigureProfile = openSyncSetup,
                         onChangeAccount = changeAccount
                     )
                     return
@@ -396,6 +419,7 @@ private fun AuthenticatedMentiApp(
                     saveError = registrationNotice,
                     onChangeAccount = changeAccount,
                     draft = profile,
+                    localLevel = localLevel,
                     onOpenLibrary = { localLibraryOpen = true },
                     onComplete = { nick, age, gender, grade ->
                         viewModel.completeOnboarding(nick, age, gender, grade)
@@ -515,7 +539,7 @@ internal fun ProtectedLearningEntry(
         ) {
             Text("Aprende con Kiani", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(
-                "La biblioteca está disponible con tu cuenta de Google. Para sincronizar un perfil, necesitamos verificar tu edad y el consentimiento cuando corresponda.",
+                "Tus clases y su progreso están disponibles en este dispositivo. Para sincronizar tu perfil, verifica tu edad y el consentimiento cuando corresponda.",
                 textAlign = TextAlign.Center
             )
             Button(onClick = onOpenLibrary) { Text("Abrir biblioteca") }

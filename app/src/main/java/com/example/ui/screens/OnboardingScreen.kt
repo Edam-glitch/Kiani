@@ -86,7 +86,8 @@ fun OnboardingScreen(
     saveError: String? = null,
     onChangeAccount: (() -> Unit)? = null,
     draft: StudentProfile? = null,
-    onOpenLibrary: (() -> Unit)? = null
+    onOpenLibrary: (() -> Unit)? = null,
+    localLevel: String? = null
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -97,7 +98,9 @@ fun OnboardingScreen(
     var gender by rememberSaveable {
         mutableStateOf(draft?.gender?.takeIf { it in RegistrationPolicy.genders } ?: RegistrationPolicy.PRIVATE_GENDER)
     }
-    var grade by rememberSaveable { mutableStateOf(draft?.grade?.takeIf { it in EducationLevels.labels }.orEmpty()) }
+    var grade by rememberSaveable {
+        mutableStateOf((draft?.grade ?: localLevel)?.takeIf { it in EducationLevels.labels }.orEmpty())
+    }
 
     val totalSteps = 5
     val progress by animateFloatAsState((step + 1).toFloat() / totalSteps.toFloat(), tween(280), label = "registration progress")
