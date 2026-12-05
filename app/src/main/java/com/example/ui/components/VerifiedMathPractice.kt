@@ -1,0 +1,261 @@
+package com.example.ui.components
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.data.model.VirtualPet
+import com.example.domain.pedagogy.ChoicePracticeExercise
+import com.example.domain.pedagogy.LinearEquationExercise
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.MathAnswer
+import com.example.domain.pedagogy.MathReview
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.VerifiedMathTutor
+import java.text.DateFormat
+import java.util.Date
+import java.util.TimeZone
+
+private const val DAY_MS = 86_400_000L
+
+@Composable
+internal fun VerifiedMathPractice(
+    profileId: String,
+    recommendedStrategy: PedagogicalStrategy,
+    pet: VirtualPet?,
+    onExit: () -> Unit,
+    course: PracticeCourse = PracticeCourse.PERCENTAGE,
+    onOpenManga: (() -> Unit)? = null,
+    onPracticeCompleted: ((Int, PedagogicalStrategy) -> Unit)? = null
+) {
+    BackHandler(onBack = onExit)
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
+    val today = System.currentTimeMillis() / DAY_MS
+    val scope = course.progressScope(profileId)
+    val dueKey = "$scope:due"
+    val levelKey = "$scope:level"
+    val completedKey = "$scope:completed"
+    val bestKey = "$scope:best"
+    var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
+    var best by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(bestKey, 0)) }
+    var dueDay by rememberSaveable(scope) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
+    var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
+    var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
+    var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
+    var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
+    var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
+    var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
+    var answer by rememberSaveable(scope) { mutableStateOf("") }
+    var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
+    var showExample by rememberSaveable(scope) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val strategy = PedagogicalStrategy.fromKey(strategyKey)
+    val opening = course.opening(strategy)
+    val result = resultName?.let(MathAnswer::valueOf)
+    val exercise = if (stage == 1) course.first(sessionReviewLevel) else course.next(firstCorrect)
+    val practice = stage in 1..2
+    val canCheck = practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
+    val scroll = rememberScrollState()
+    LaunchedEffect(stage) { scroll.scrollTo(0) }
+
+    fun checkAnswer() {
+        if (!canCheck) return
+        val checked = exercise.evaluate(answer)
+        resultName = checked.name
+        if (checked == MathAnswer.INVALID) return
+        focus.clearFocus()
+        if (stage == 1) firstCorrect = checked == MathAnswer.CORRECT
+        else secondCorrect = checked == MathAnswer.CORRECT
+    }
+
+    fun advancePractice() {
+        if (stage !in 1..2 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
+        if (stage == 2) {
+            completed = (completed + 1).coerceAtMost(100_000)
+            best = maxOf(best, score(firstCorrect, secondCorrect))
+            val edit = preferences.edit().putInt(completedKey, completed).putInt(bestKey, best)
+            val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
+            val review = VerifiedMathTutor.nextReview(previous, today, firstCorrect && secondCorrect)
+            if (review != null) {
+                dueDay = review.dueDay
+                reviewLevel = review.level
+                edit.putLong(dueKey, dueDay).putInt(levelKey, reviewLevel)
+            }
+            edit.apply()
+            onPracticeCompleted?.invoke(score(firstCorrect, secondCorrect), strategy)
+        }
+        answer = ""
+        resultName = null
+        stage++
+    }
+
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
+            PetAvatarView(pet = pet, size = 48.dp)
+        }
+        Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() })
+        when {
+            stage == 0 -> {
+                Text("Práctica local · ${course.subject}")
+                if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 2")
+                if (onOpenManga != null) TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
+                Box {
+                    TextButton(onClick = { menuOpen = true }) { Text(strategy.displayName) }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        PedagogicalStrategy.entries.forEach { choice ->
+                            DropdownMenuItem(text = { Text(choice.displayName) }, onClick = {
+                                strategyKey = choice.key
+                                showExample = false
+                                menuOpen = false
+                            })
+                        }
+                    }
+                }
+                Text(course.objective, style = MaterialTheme.typography.titleMedium)
+                Text(opening.instruction)
+                if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
+                if (!opening.recallFirst || showExample) {
+                    Text(course.rule)
+                    Text(course.exampleExplanation)
+                    NarrationControl(
+                        text = "${course.rule} ${course.exampleExplanation}",
+                        label = "Escuchar explicación"
+                    )
+                } else {
+                    TextButton(onClick = { showExample = true }) { Text("Ver regla y ejemplo") }
+                }
+                Button(onClick = {
+                    sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..today }
+                    stage = 1
+                }, modifier = Modifier.fillMaxWidth().testTag("verified_math_start")) {
+                    Text("Empezar práctica")
+                }
+            }
+            practice -> {
+                Text("Reto $stage de 2", style = MaterialTheme.typography.labelLarge)
+                if (stage == 2 && !firstCorrect) Text(course.reinforcement)
+                Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
+                NarrationControl(text = exercise.prompt, label = "Escuchar reto")
+                if (exercise is ChoicePracticeExercise) {
+                    Column(Modifier.selectableGroup()) {
+                        exercise.options.forEach { option ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                                    selected = answer == option.id,
+                                    enabled = result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT,
+                                    role = Role.RadioButton,
+                                    onClick = { answer = option.id }
+                                ).testTag("verified_choice_${option.id}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RadioButton(selected = answer == option.id, onClick = null)
+                                Text(option.text)
+                            }
+                        }
+                    }
+                } else OutlinedTextField(value = answer, onValueChange = {
+                    answer = it.take(12)
+                    if (result == MathAnswer.INVALID) resultName = null
+                }, label = { Text("Respuesta numérica") }, singleLine = true,
+                    readOnly = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT,
+                    isError = result == MathAnswer.INVALID,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { checkAnswer() }),
+                    modifier = Modifier.fillMaxWidth().testTag("verified_math_answer")
+                )
+                if (exercise is LinearEquationExercise &&
+                    result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT
+                ) {
+                    TextButton(onClick = {
+                        answer = if (answer.startsWith('-')) answer.drop(1) else "-${answer.take(11)}"
+                        resultName = null
+                    }) { Text(if (answer.startsWith('-')) "Quitar el signo menos" else "Poner el signo menos") }
+                }
+                if (result == MathAnswer.INVALID) {
+                    Text("Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                if (result == MathAnswer.INCORRECT || result == MathAnswer.CORRECT) {
+                    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Text(if (result == MathAnswer.CORRECT) "Respuesta correcta" else "Respuesta incorrecta",
+                            style = MaterialTheme.typography.titleMedium)
+                        Text(exercise.explanation)
+                    }
+                    Button(onClick = ::advancePractice, modifier = Modifier.fillMaxWidth().testTag("verified_math_next")) {
+                        Text("Continuar")
+                    }
+                } else {
+                    Button(onClick = ::checkAnswer, enabled = canCheck,
+                        modifier = Modifier.fillMaxWidth().testTag("verified_math_check")) {
+                        Text("Comprobar")
+                    }
+                }
+            }
+            else -> {
+                val score = score(firstCorrect, secondCorrect)
+                Text("$score de 2 respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                Text("Repaso", style = MaterialTheme.typography.titleMedium)
+                Text(course.rule)
+                if (dueDay > today) {
+                    val date = DateFormat.getDateInstance().apply { timeZone = TimeZone.getTimeZone("UTC") }
+                    Text("Próximo repaso sugerido: ${date.format(Date(dueDay * DAY_MS))}")
+                }
+                Button(onClick = onExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Terminar") }
+            }
+        }
+    }
+}
+
+private fun score(first: Boolean, second: Boolean) = listOf(first, second).count { it }

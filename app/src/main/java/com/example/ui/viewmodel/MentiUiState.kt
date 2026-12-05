@@ -11,15 +11,20 @@ import com.example.data.model.LearningProfileAnalysis
 import com.example.data.model.LearningTopic
 import com.example.data.model.OpenAnswerGrade
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.repository.AssessmentOutcome
 
 sealed interface SyncState<out T> {
     data object Loading : SyncState<Nothing>
     data class Ready<T>(val data: T) : SyncState<T>
-    data class Error(val message: String) : SyncState<Nothing>
+    data class Error(val failure: ProfileSyncFailure) : SyncState<Nothing>
 }
+
+internal fun SyncState<DashboardData>.opensProtectedLearningAutomatically(): Boolean =
+    this is SyncState.Ready && data.profile?.onboardingCompleted != true
+
+internal fun SyncState<DashboardData>.allowsProtectedLearning(): Boolean =
+    this !is SyncState.Error || failure != ProfileSyncFailure.AUTH
 
 data class DiagnosticUiState(
     val active: Boolean = false,
@@ -59,13 +64,6 @@ data class MinigameUiState(
     val error: String? = null
 )
 
-data class TutorUiState(
-    val streaming: Boolean = false,
-    val streamingReply: String = "",
-    val selectedTopicContext: String = "",
-    val error: String? = null
-)
-
 data class DashboardData(
     val profile: StudentProfile? = null,
     val pet: VirtualPet? = null,
@@ -73,7 +71,6 @@ data class DashboardData(
     val evaluations: List<EvaluationRecord> = emptyList(),
     val transactions: List<CoinTransaction> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
-    val tutorMessages: List<TutorMessage> = emptyList(),
     val partialSyncWarnings: List<String> = emptyList(),
     val stagnationTopicId: String? = null
 )

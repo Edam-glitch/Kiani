@@ -11,6 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
 import java.security.MessageDigest
@@ -19,6 +22,15 @@ internal enum class Arcade3DGame(val id: String, val title: String) {
     OBBY("obby", "Mochi Obby"), CITY("city", "Ciudad Kiani"),
     FARM("farm", "Granja Mochi"), TYCOON("tycoon", "Mochi Tycoon"),
     HEIST("heist", "Mochi Heist · Estuario de las Luces")
+}
+
+internal enum class ArcadeLaunchResult(val feedback: String?) {
+    OPENED(null),
+    BUSY(null),
+    SIGN_IN("Vuelve a iniciar sesión con Google para abrir esta aventura."),
+    MISSING_PACK("Esta aventura no está instalada en esta versión."),
+    LOW_MEMORY("El dispositivo tiene poca memoria disponible. Cierra otras aplicaciones e inténtalo de nuevo."),
+    FAILED("No se pudo abrir la aventura. Intenta de nuevo.")
 }
 
 internal object Arcade3DLauncher {
@@ -41,44 +53,61 @@ internal object Arcade3DLauncher {
     }.getOrDefault(false)
 
     @Synchronized
-    fun launch(context: Context, game: Arcade3DGame, profileId: String): Boolean {
+    fun launch(context: Context, game: Arcade3DGame, profileId: String): ArcadeLaunchResult {
         val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
-        if (uid == null || uid != profileId) return false
-        val scope = saveScope(uid) ?: return false
-        if (!packaged(context, game)) return false
+        if (uid == null || uid != profileId) return ArcadeLaunchResult.SIGN_IN
+        val scope = saveScope(uid) ?: return ArcadeLaunchResult.SIGN_IN
+        if (!packaged(context, game)) return ArcadeLaunchResult.MISSING_PACK
         val now = SystemClock.elapsedRealtime()
-        if (lastLaunchAt?.let { now - it < 900L } == true) return false
+        if (lastLaunchAt?.let { now - it < 900L } == true) return ArcadeLaunchResult.BUSY
         // No fixed RAM-tier ban. Refuse an engine launch only under actual critical memory pressure.
-        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return ArcadeLaunchResult.FAILED
         val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
-        if (memory.lowMemory) return false
+        if (memory.lowMemory) return ArcadeLaunchResult.LOW_MEMORY
         return runCatching {
             context.startActivity(Intent().setComponent(component(context))
                 .putExtra("game", game.id).putExtra("save_scope", scope)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
             lastLaunchAt = now
-            true
-        }.getOrDefault(false)
+            ArcadeLaunchResult.OPENED
+        }.getOrDefault(ArcadeLaunchResult.FAILED)
     }
 }
 
 @Composable
 internal fun Arcade3DSection(profileId: String) {
     val context = LocalContext.current
-    val games = remember(context) { Arcade3DGame.entries.filter { Arcade3DLauncher.packaged(context, it) } }
-    if (games.isEmpty()) return
-    var failed by remember(profileId) { mutableStateOf(false) }
+    val availableGames = remember(context) {
+        Arcade3DGame.entries.filter { Arcade3DLauncher.packaged(context, it) }.toSet()
+    }
+    var feedback by remember(profileId) { mutableStateOf<String?>(null) }
+    Arcade3DMenu(availableGames, feedback) { game ->
+        feedback = Arcade3DLauncher.launch(context, game, profileId).feedback
+    }
+}
+
+@Composable
+internal fun Arcade3DMenu(
+    availableGames: Set<Arcade3DGame>,
+    feedback: String?,
+    onLaunch: (Arcade3DGame) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Aventuras 3D", style = MaterialTheme.typography.titleLarge)
-        Text("Juegos locales, con progreso independiente de tus Koins.",
-            style = MaterialTheme.typography.bodyMedium)
-        games.forEach { game ->
+        if (availableGames.size < Arcade3DGame.entries.size) {
+            Text("Las aventuras sin instalar aparecerán habilitadas cuando sus juegos estén incluidos.",
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        Arcade3DGame.entries.forEach { game ->
             OutlinedButton(
-                onClick = { failed = !Arcade3DLauncher.launch(context, game, profileId) },
+                onClick = { onLaunch(game) },
+                enabled = game in availableGames,
                 modifier = Modifier.fillMaxWidth().testTag("arcade_3d_${game.id}")
             ) { Text(game.title) }
         }
-        if (failed) Text("No se pudo abrir la aventura. Comprueba tu sesión y los recursos disponibles e inténtalo de nuevo.",
-            color = MaterialTheme.colorScheme.error)
+        if (feedback != null) {
+            Text(feedback, color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }

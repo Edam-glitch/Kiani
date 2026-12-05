@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +57,9 @@ import com.example.data.model.LearningTopic
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
+import com.example.ui.components.VerifiedMathPractice
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.viewmodel.DashboardData
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,9 +73,41 @@ fun LearnScreen(
     onGoHomeToAddTopics: () -> Unit
 ) {
     val profile = data.profile ?: return
+    val listState = rememberLazyListState()
+    val practiceState = rememberSaveableStateHolder()
+    var libraryOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedCourse by rememberSaveable { mutableStateOf<String?>(null) }
+    var mangaOpen by rememberSaveable { mutableStateOf(false) }
+    if (mangaOpen || libraryOpen) {
+        DiagnosticBankLab(
+            onClose = { mangaOpen = false; libraryOpen = false },
+            profileId = profile.userId,
+            openWaterComic = mangaOpen
+        )
+        return
+    }
+    val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
+    if (course != null) {
+        val stateKey = course.progressScope(profile.userId)
+        practiceState.SaveableStateProvider(stateKey) {
+            VerifiedMathPractice(
+                profile.userId,
+                PedagogicalStrategy.fromKey(profile.subjectStrategyMap[course.subject] ?: profile.primaryApproach),
+                pet = data.pet,
+                onExit = {
+                    practiceState.removeState(stateKey)
+                    selectedCourse = null
+                },
+                course = course,
+                onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null
+            )
+        }
+        return
+    }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().testTag("learn_scroll"),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -111,6 +152,27 @@ fun LearnScreen(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = { libraryOpen = true },
+                modifier = Modifier.fillMaxWidth().testTag("learn_open_practice_library")
+            ) { Text("Manga y práctica local") }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Práctica local con Mochi", style = MaterialTheme.typography.titleMedium)
+                PracticeCourse.entries.forEach { course ->
+                    OutlinedButton(
+                        onClick = { selectedCourse = course.id },
+                        modifier = Modifier.fillMaxWidth().testTag(
+                            if (course == PracticeCourse.PERCENTAGE) "learn_open_verified_math" else "learn_open_${course.id}"
+                        )
+                    ) { Text(course.title) }
                 }
             }
         }

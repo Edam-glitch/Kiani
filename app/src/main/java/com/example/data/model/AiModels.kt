@@ -91,7 +91,9 @@ data class GeneratedLesson(
     val microIntroBody: String,
     val colombianExample: String,
     val petEncouragement: String,
-    val activities: List<LessonActivity>
+    val activities: List<LessonActivity>,
+    val learningObjective: String = "",
+    val reviewSummary: String = ""
 )
 
 data class OpenAnswerGrade(

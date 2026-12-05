@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -100,7 +101,8 @@ fun LessonPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding(),
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -206,6 +208,7 @@ fun LessonPlayerScreen(
                         outcome = state.outcome,
                         pet = pet,
                         passingGrade = passingGrade,
+                        reviewSummary = state.lesson?.reviewSummary.orEmpty(),
                         onDone = onClose
                     )
                 }
@@ -268,7 +271,7 @@ private fun LessonMicroIntroView(
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("DESCUBRE ALGO NUEVO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Clase con Mochi", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(lesson.microIntroTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("Comprende · Practica · Recuerda", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
@@ -276,8 +279,12 @@ private fun LessonMicroIntroView(
             }
         }
 
+        if (lesson.learningObjective.isNotBlank()) {
+            Text("Objetivo", style = MaterialTheme.typography.titleSmall)
+            LearningRichText(content = lesson.learningObjective, style = MaterialTheme.typography.bodyMedium)
+        }
         NarrationControl(
-            text = listOf(lesson.microIntroTitle, lesson.microIntroBody, lesson.colombianExample)
+            text = listOf(lesson.microIntroTitle, lesson.learningObjective, lesson.microIntroBody, lesson.colombianExample)
                 .filter { it.isNotBlank() }.joinToString("\n\n"),
             label = "Escuchar clase"
         )
@@ -654,7 +661,8 @@ private fun LessonActivityView(
             ActivityKind.OPEN_ENDED -> {
                 OutlinedTextField(
                     value = textAnswer,
-                    onValueChange = { if (state.latestOpenGrade == null) textAnswer = it },
+                    onValueChange = { textAnswer = it.take(2000) },
+                    readOnly = state.evaluatingOpenAnswer || state.latestOpenGrade != null,
                     label = { Text("Explica con tus propias palabras") },
                     placeholder = { Text("Escribe tu análisis o solución...") },
                     minLines = 3,
@@ -670,7 +678,7 @@ private fun LessonActivityView(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text("Gemini IA está evaluando tu comprensión...", style = MaterialTheme.typography.bodyMedium)
+                        Text("Mochi está evaluando tu comprensión…", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -758,7 +766,7 @@ private fun LessonActivityView(
                     }
                     Text(
                         text = if (openGrade != null) {
-                            "Evaluación IA: ${String.format(Locale.US, "%.1f", openGrade.scoreOutOfFive)} / 5.0"
+                            "Evaluación de Mochi: ${String.format(Locale.US, "%.1f", openGrade.scoreOutOfFive)} / 5.0"
                         } else if (positive) {
                             "¡Excelente comprensión!"
                         } else {
@@ -879,6 +887,7 @@ private fun LessonOutcomeView(
     outcome: AssessmentOutcome,
     pet: VirtualPet?,
     passingGrade: Double,
+    reviewSummary: String,
     onDone: () -> Unit
 ) {
     Column(
@@ -962,6 +971,15 @@ private fun LessonOutcomeView(
                             modifier = Modifier.padding(12.dp)
                         )
                     }
+                }
+            }
+        }
+
+        if (reviewSummary.isNotBlank()) {
+            MentiCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Repaso con Mochi", style = MaterialTheme.typography.titleSmall)
+                    LearningRichText(content = reviewSummary, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

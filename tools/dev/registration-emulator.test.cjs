@@ -1,0 +1,124 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const {spawnSync} = require("node:child_process");
+const {generateKeyPairSync, sign} = require("node:crypto");
+const {mkdtempSync, rmSync, writeFileSync} = require("node:fs");
+const {tmpdir} = require("node:os");
+const {join} = require("node:path");
+const {test} = require("node:test");
+const {initializeApp, deleteApp} = require("firebase-admin/app");
+const {getAuth} = require("firebase-admin/auth");
+const {getFirestore} = require("firebase-admin/firestore");
+const {createRegistrationProcessor} = require("./apply-registration-attestation.cjs");
+
+const projectId = "demo-kiani-registration";
+const databaseId = "(default)";
+const purpose = "kiani-registration/v1";
+const claim = "kiani_minor_registration_authorized";
+
+test("signed institutional evidence enables Google registration without per-account admin actions", async (t) => {
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
+  const app = initializeApp({projectId});
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  t.after(async () => { await db.terminate(); await deleteApp(app); });
+
+  const key = generateKeyPairSync("ed25519");
+  const issuerPublicKey = key.publicKey.export({type: "spki", format: "pem"});
+  const apply = createRegistrationProcessor({auth, db, projectId, databaseId, issuerPublicKey});
+  const fixtureDir = mkdtempSync(join(tmpdir(), "kiani-reg-"));
+  t.after(() => rmSync(fixtureDir, {recursive: true, force: true}));
+  const keyPath = join(fixtureDir, "issuer-public.pem");
+  writeFileSync(keyPath, issuerPublicKey);
+  const runProcessor = (envelope, target = projectId) => spawnSync(process.execPath,
+    [require.resolve("./apply-registration-attestation.cjs"), target, databaseId, keyPath],
+    {input: envelope, encoding: "utf8", timeout: 45_000});
+  const base = (googleSubject, sequence = 1) => ({purpose, projectId, databaseId, googleSubject,
+    issuedAt: Date.now(), sequence});
+  const grant = (subject, ageBand, sequence) => ({...base(subject, sequence), action: "grant", ageBand,
+    guardianConsent: ageBand === "minor", expiresAt: Date.now() + 600_000});
+  const signed = (event, privateKey = key.privateKey) => {
+    const bytes = Buffer.from(JSON.stringify(event));
+    return bytes.toString("base64url") + "." + sign(null, bytes, privateKey).toString("base64url");
+  };
+  const googleSignIn = async (subject) => {
+    const url = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`;
+    const response = await fetch(url, {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({requestUri: "http://localhost", returnSecureToken: true,
+        postBody: new URLSearchParams({providerId: "google.com", id_token: JSON.stringify({
+          sub: subject, email: `${subject}@example.test`, email_verified: true,
+        })}).toString()})});
+    const identity = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(identity.error));
+    return identity;
+  };
+  const adult = await googleSignIn("adult-kiani-test");
+  const minor = await googleSignIn("minor-kiani-test");
+  const startedAt = new Date(Date.now() - 2_000);
+  const userDoc = (uid) => `users/${uid}`;
+  const approvalDoc = (uid) => `registrationAuthorizations/${uid}`;
+  const firestore = async (identity, path, fields) => {
+    const root = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/${databaseId}/documents`;
+    const body = fields && {fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => {
+      const type = value instanceof Date ? "timestampValue" : typeof value === "number" ? "integerValue" :
+        typeof value === "boolean" ? "booleanValue" : "stringValue";
+      return [name, {[type]: value instanceof Date ? value.toISOString() : value}];
+    }))};
+    return fetch(`${root}/${path}`, {method: fields ? "PATCH" : "GET", headers: {
+      authorization: `Bearer ${identity.idToken}`, "content-type": "application/json",
+    }, ...(fields && {body: JSON.stringify(body)})});
+  };
+  const profile = (identity, age, onboardingCompleted = true) => ({userId: identity.localId,
+    nickname: "Luz Ágil", age, onboardingCompleted, gender: "prefiero_no_responder",
+    grade: age < 18 ? "secundaria" : "universitario", testCompleted: false,
+    xp: 0, level: 1, eduCoins: 0, streakDays: 0, passingGrade: 3,
+    koinPolicy: 1, createdAt: startedAt, updatedAt: new Date(Date.now() - 1_000)});
+  const save = (identity, age, complete) => firestore(identity, userDoc(identity.localId), profile(identity, age, complete));
+
+  assert.equal((await save(adult, 22)).status, 403);
+  assert.equal((await save(minor, 17)).status, 403);
+  const adultGrant = grant("adult-kiani-test", "adult");
+  const otherKey = generateKeyPairSync("ed25519");
+  await assert.rejects(apply(signed(adultGrant, otherKey.privateKey)), /invalid_signature/);
+  await assert.rejects(apply(signed({...adultGrant, databaseId: "unapproved"})), /wrong_audience/);
+  await assert.rejects(apply(signed({...adultGrant, projectId: "another-project"})), /wrong_audience/);
+  await assert.rejects(apply(signed({...adultGrant, issuedAt: Date.now() - 600_000})), /stale_attestation/);
+  await assert.rejects(apply(signed({...adultGrant, expiresAt: Date.now() - 1})), /invalid_expiration/);
+  await assert.rejects(apply(signed({...adultGrant, email: "adversary@example.test"})), /invalid_attestation/);
+  await assert.rejects(apply(signed({...grant("minor-kiani-test", "minor"), guardianConsent: false})), /missing_age_or_consent/);
+  assert.equal((await db.doc(approvalDoc(adult.localId)).get()).exists, false);
+
+  const adultEvidence = signed(adultGrant);
+  const wrongTarget = runProcessor(adultEvidence, "wrong-project");
+  assert.equal(wrongTarget.status, 1);
+  assert.equal(wrongTarget.stderr.trim(), "invalid_qa_target");
+  const executed = runProcessor(adultEvidence);
+  assert.equal(executed.status, 0, executed.stderr);
+  assert.equal(executed.stdout.trim(), "applied");
+  assert.equal(await apply(adultEvidence), "already_applied");
+  await assert.rejects(apply(signed({...adultGrant, expiresAt: adultGrant.expiresAt + 1})), /conflicting_attestation/);
+  assert.equal((await save(adult, 22)).status, 200);
+  const adultRecovered = await firestore(await googleSignIn("adult-kiani-test"), userDoc(adult.localId));
+  assert.equal(adultRecovered.status, 200);
+  assert.equal((await adultRecovered.json()).fields.grade.stringValue, "universitario");
+  assert.equal((await firestore(minor, userDoc(adult.localId))).status, 403);
+  assert.equal((await firestore(adult, approvalDoc(adult.localId))).status, 403);
+  assert.equal((await save(minor, 18)).status, 403);
+
+  const minorEvidence = signed(grant("minor-kiani-test", "minor"));
+  assert.equal(await apply(minorEvidence), "applied");
+  assert.equal((await save(minor, 17)).status, 403);
+  const updatedMinor = await googleSignIn("minor-kiani-test");
+  assert.equal((await auth.verifyIdToken(updatedMinor.idToken))[claim], true);
+  assert.equal((await save(updatedMinor, 18)).status, 403);
+  assert.equal((await save(updatedMinor, 17, false)).status, 200);
+
+  assert.equal(await apply(signed({...base("minor-kiani-test", 2), action: "revoke"})), "applied");
+  assert.equal((await save(updatedMinor, 17)).status, 403);
+  await assert.rejects(apply(minorEvidence), /superseded_attestation/);
+  assert.equal(await apply(signed(grant("minor-kiani-test", "minor", 3))), "applied");
+  const completed = await save(updatedMinor, 17);
+  assert.equal(completed.status, 200, JSON.stringify((await completed.json()).error));
+  assert.equal((await firestore(updatedMinor, userDoc(minor.localId))).status, 200);
+});

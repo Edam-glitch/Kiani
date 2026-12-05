@@ -143,9 +143,7 @@ private enum class PetRoom(val label: String, val icon: ImageVector) {
 @Composable
 fun PetWorldScreen(
     data: DashboardData,
-    petDialogueLoading: Boolean,
     onCareAction: (action: String, consumeItem: InventoryItem?) -> Unit,
-    onAskPetToTalk: (contextHint: String) -> Unit,
     onBuyItem: (ShopItem) -> Unit,
     onEquipItem: (InventoryItem) -> Unit,
     onLaunchMinigame: (LearningTopic) -> Unit,
@@ -262,8 +260,6 @@ fun PetWorldScreen(
                 PetStageHeroCard(
                     pet = pet,
                     room = currentRoom,
-                    dialogueLoading = petDialogueLoading,
-                    onTalk = { onAskPetToTalk("Estamos en el espacio: ${currentRoom.label}") },
                     onActivity = { action -> onCareAction(action, null) },
                     requestedActivity = requestedActivity,
                     activityRequestId = activityRequestId,
@@ -286,8 +282,7 @@ fun PetWorldScreen(
                         pet = pet,
                         topics = data.topics,
                         hasSchoolKit = data.inventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
-                        onStudyTogether = { onCareAction("study_school", null) },
-                        onAskReviewDialogue = { onAskPetToTalk("Estamos en la escuela repasando temas de clase") }
+                        onStudyTogether = { onCareAction("study_school", null) }
                     )
                     PetRoom.GIMNASIO -> GimnasioRoomSection(
                         pet = pet,
@@ -341,8 +336,6 @@ fun PetWorldScreen(
 private fun PetStageHeroCard(
     pet: VirtualPet,
     room: PetRoom,
-    dialogueLoading: Boolean,
-    onTalk: () -> Unit,
     onActivity: (String) -> Unit,
     requestedActivity: String?,
     activityRequestId: Int,
@@ -788,21 +781,10 @@ private fun PetStageHeroCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (dialogueLoading) "Pensando..." else "“${pet.lastDialogue}”",
+                        text = "“${pet.lastDialogue}”",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(
-                        onClick = onTalk,
-                        enabled = !dialogueLoading,
-                        modifier = Modifier.testTag("pet_talk_ai_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Escuchar diálogo IA de tu mascota",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
 
@@ -890,8 +872,7 @@ private fun EscuelaRoomSection(
     pet: VirtualPet,
     topics: List<LearningTopic>,
     hasSchoolKit: Boolean,
-    onStudyTogether: () -> Unit,
-    onAskReviewDialogue: () -> Unit
+    onStudyTogether: () -> Unit
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -910,12 +891,6 @@ private fun EscuelaRoomSection(
                         .testTag("pet_school_study_button")
                 ) {
                     Text("Estudiar juntos (+8 Int)")
-                }
-                OutlinedButton(
-                    onClick = onAskReviewDialogue,
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("Preguntar")
                 }
             }
             if (pet.memories.isNotEmpty()) {

@@ -34,7 +34,6 @@ import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.MinigameUiState
-import com.example.ui.viewmodel.TutorUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +44,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Robolectric + Jetpack Compose UI Critical User Journey (CUJ) tests verifying:
- * 1. Navigation across all 5 main tabs
+ * 1. Navigation across the remaining main tabs
  * 2. State conservation across tab switches and overlay open/close
  * 3. Opening, advancing, and closing interactive lessons
  * 4. Accessing the Mochi Pet World, rooms, care actions, and returning cleanly
@@ -141,7 +140,6 @@ class KianiNavigationAndStateTest {
             evaluations = listOf(evaluation),
             transactions = listOf(transaction),
             inventory = emptyList(),
-            tutorMessages = emptyList()
         )
     }
 
@@ -184,21 +182,16 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -226,16 +219,16 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         // 1. Starts on Home tab
         composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+        composeRule.onNodeWithText("Hablar").assertDoesNotExist()
 
         // Navigate to Learn tab
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
-        // Navigate to Tutor tab
-        composeRule.onNodeWithTag("nav_tab_tutor").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("tutor_message_input").assertIsDisplayed()
+        // Open chat must not be reachable from navigation.
+        composeRule.onNodeWithTag("nav_tab_tutor").assertDoesNotExist()
+        composeRule.onNodeWithTag("tutor_message_input").assertDoesNotExist()
 
         // Navigate to the dedicated Mochi tab
         composeRule.onNodeWithTag("nav_tab_pet").performClick()
@@ -273,14 +266,11 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = lessonState,
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { t, _, _ ->
                         startedCount += 1
                         lessonState = LessonSessionUiState(
@@ -293,8 +283,6 @@ class KianiNavigationAndStateTest {
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {
                         lessonState = lessonState.copy(showingIntro = false)
                     },
@@ -326,10 +314,31 @@ class KianiNavigationAndStateTest {
 
         // Go to Learn tab
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
+        composeRule.onNodeWithTag("learn_open_practice_library").performClick()
+        composeRule.onNodeWithText("Laboratorio Kiani").assertIsDisplayed()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasTestTag("practice_library_scroll")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("local_comic_water_cycle"))
+        composeRule.onNodeWithTag("local_comic_water_cycle").performClick()
+        composeRule.onNodeWithText("Viñeta 1 de 3").assertIsDisplayed()
+        composeRule.onNodeWithTag("manga_next").performClick()
+        composeRule.onNodeWithText("Viñeta 2 de 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Volver").performClick()
+        composeRule.onNodeWithText("Volver").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
 
+        composeRule.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_water"))
+        composeRule.onNodeWithTag("learn_open_water").performScrollTo().performClick()
+        composeRule.onNodeWithText("Leer El viaje de una gota").performScrollTo().performClick()
+        composeRule.onNodeWithText("Viñeta 2 de 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Volver").performClick()
+        composeRule.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        composeRule.onNodeWithTag("verified_math_exit").performClick()
+
         // Open lesson node 0
+        composeRule.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("lesson_node_topic_tutela_0"))
         composeRule.onNodeWithTag("lesson_node_topic_tutela_0").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(1, startedCount)
@@ -363,21 +372,16 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -424,6 +428,13 @@ class KianiNavigationAndStateTest {
         composeRule.waitForIdle()
         assertTrue("Expected exactly one feed_free action", recordedCareActions.count { it == "feed_free" } == 1)
 
+        composeRule.onNodeWithTag("pet_room_escuela").performScrollTo().performClick()
+        composeRule.onNodeWithTag("pet_room_scroll").performScrollToNode(hasText("Estudiar juntos (+8 Int)"))
+        composeRule.onNodeWithText("Preguntar").assertDoesNotExist()
+        composeRule.onNodeWithText("Hablar").assertDoesNotExist()
+        composeRule.onNodeWithText("Estudiar juntos (+8 Int)").performScrollTo().performClick()
+        assertTrue("Expected the school care action", "study_school" in recordedCareActions)
+
         // Switch room inside Pet World (Tienda)
         composeRule.onNodeWithTag("pet_room_tienda").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -446,21 +457,16 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = LessonSessionUiState(),
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},
@@ -493,13 +499,13 @@ class KianiNavigationAndStateTest {
 
         composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
         composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
-        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+        composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Qué es una acción de tutela"))
         composeRule.onNodeWithText("Qué es una acción de tutela").assertIsDisplayed()
-        composeRule.onAllNodes(hasScrollToNodeAction()).onLast()
+        composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Historial de EduCoins"))
         composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()
-        composeRule.onNodeWithText("Lección completada").assertIsDisplayed()
+        composeRule.onNodeWithText("Lección completada").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("+15").assertIsDisplayed()
     }
 
@@ -536,21 +542,16 @@ class KianiNavigationAndStateTest {
                     pet = data.pet!!,
                     lessonState = lessonState,
                     minigameState = MinigameUiState(),
-                    tutorState = TutorUiState(),
                     accessibility = AccessibilitySettings(),
                     generatingTopics = false,
-                    petDialogueLoading = false,
                     surpriseDismissed = true,
                     snackbarHostState = snackbarHostState,
                     onGenerateTopics = { _, _ -> },
-                    onRefreshPetDialogue = {},
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {},
                     onDeleteTopic = {},
                     onDismissEvolution = {},
                     onPostponeSurprise = {},
-                    onSelectTutorTopicContext = {},
-                    onSendTutorMessage = {},
                     onBeginLessonActivities = {},
                     onRequestLessonHint = {},
                     onToggleAlternativeExample = {},

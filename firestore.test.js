@@ -33,6 +33,18 @@ test("canonical Firestore prices and quantities match the Android catalog", () =
   assert.deepEqual(rules.sort(), offers.sort());
 });
 
+function googleAccount(uid, minorAuthorization = true) {
+  return testEnv.authenticatedContext(uid, {
+    firebase: {sign_in_provider: "google.com"},
+    kiani_minor_registration_authorized: minorAuthorization
+  }).firestore();
+}
+
+async function authorizeRegistration(uid, ageBand, expiresAt = new Date(Date.now() + 600_000)) {
+  await testEnv.withSecurityRulesDisabled(ctx =>
+    ctx.firestore().doc(`registrationAuthorizations/${uid}`).set({ageBand, expiresAt}));
+}
+
 function pastDate(offsetMs = 5000) {
   return new Date(Date.now() - offsetMs);
 }
@@ -130,6 +142,7 @@ after(async () => {
 beforeEach(async () => {
   if (testEnv) {
     await testEnv.clearFirestore();
+    await authorizeRegistration(ALICE_UID, "minor");
   }
 });
 
@@ -145,7 +158,7 @@ test("Unauthenticated users are denied all reads and writes", async () => {
 });
 
 test("Owner can create, read, and partially update StudentProfile; ghost fields & future timestamps rejected", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const aliceDb = googleAccount(ALICE_UID);
   const created = pastDate(10000);
 
   await assertSucceeds(
@@ -193,8 +206,8 @@ test("Owner can create, read, and partially update StudentProfile; ghost fields 
 });
 
 test("Cross-user isolation: Bob cannot read or mutate Alice's profile or subcollections", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceDb = googleAccount(ALICE_UID);
+  const bobDb = googleAccount(BOB_UID);
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID))
@@ -218,7 +231,7 @@ test("Cross-user isolation: Bob cannot read or mutate Alice's profile or subcoll
 });
 
 test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMessage lifecycle", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const aliceDb = googleAccount(ALICE_UID);
   const ts = pastDate(8000);
 
   // Pet create & care update
@@ -360,7 +373,7 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
 });
 
 test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rules; invalid enums fail", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const aliceDb = googleAccount(ALICE_UID);
   const ts = pastDate(5000);
 
   // Extended StudentProfile with strategyEvidenceScores, subjectStrategyMap, stagnationAlertTopicId
@@ -448,7 +461,7 @@ test("Extended Kiani pedagogy, adaptive mini-test, and mochi pet fields pass rul
 });
 
 test("EduCoins & streak security: rejects spoofed initial balance, inflated jumps, streak spoofing, mismatched referenceKey, and duplicate rewards", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const aliceDb = googleAccount(ALICE_UID);
   const ts = pastDate(6000);
   const userRef = aliceDb.collection("users").doc(ALICE_UID);
 
@@ -561,8 +574,9 @@ test("EduCoins & streak security: rejects spoofed initial balance, inflated jump
 
 
 test("Registration supports adult and independent learners without relaxing ownership", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await authorizeRegistration(ALICE_UID, "adult");
+  const aliceDb = googleAccount(ALICE_UID);
+  const bobDb = googleAccount(BOB_UID);
   const ref = aliceDb.collection("users").doc(ALICE_UID);
   await assertSucceeds(ref.set({
     ...validProfilePayload(ALICE_UID), age: 42, grade: "universitario"
@@ -581,7 +595,7 @@ test("Registration supports adult and independent learners without relaxing owne
 
 test("Mochi shop transaction commits balance, catalog ownership and ledger together", async () => {
   const assert = require("node:assert/strict");
-  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const owner = googleAccount(ALICE_UID);
   const user = owner.collection("users").doc(ALICE_UID);
   const item = user.collection("inventory").doc("ropa_basica");
   const ledger = user.collection("transactions").doc("koin_buy_ropa_basica");
@@ -622,7 +636,7 @@ test("Mochi shop transaction commits balance, catalog ownership and ledger toget
 });
 
 test("one debit grants exactly one catalog unit and its defined benefit", async () => {
-  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const db = googleAccount(ALICE_UID);
   const user = db.collection("users").doc(ALICE_UID);
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().doc(user.path).set({...validProfilePayload(ALICE_UID), eduCoins: 100});
@@ -658,7 +672,7 @@ test("one debit grants exactly one catalog unit and its defined benefit", async 
 
 test("Mochi care and wardrobe transactions survive contention, slot changes and rejected writes", async () => {
   const assert = require("node:assert/strict");
-  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const db = googleAccount(ALICE_UID);
   const user = db.collection("users").doc(ALICE_UID);
   const companion = user.collection("pets").doc("companion");
   const inventory = user.collection("inventory");
@@ -724,7 +738,7 @@ test("Mochi care and wardrobe transactions survive contention, slot changes and 
 });
 
 test("clients cannot mint Koins or grant themselves stock", async () => {
-  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const owner = googleAccount(ALICE_UID);
   const user = owner.collection("users").doc(ALICE_UID);
   await user.set(validProfilePayload(ALICE_UID));
   await assertFails(user.update({ eduCoins: 15, updatedAt: pastDate() }));
@@ -736,7 +750,7 @@ test("clients cannot mint Koins or grant themselves stock", async () => {
 
 test("reviewed study credits the canonical amount once under concurrent retries", async () => {
   const assert = require("node:assert/strict");
-  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const owner = googleAccount(ALICE_UID);
   const user = owner.collection("users").doc(ALICE_UID);
   await user.set(validProfilePayload(ALICE_UID));
   const kind = "COMPLETE_LESSON";
@@ -763,7 +777,7 @@ test("reviewed study credits the canonical amount once under concurrent retries"
 
 test("legacy balances and stock require one verified reconciliation", async () => {
   const assert = require("node:assert/strict");
-  const owner = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const owner = googleAccount(ALICE_UID);
   const user = owner.collection("users").doc(ALICE_UID);
   const item = user.collection("inventory").doc("fruta_lulo");
   const approval = user.collection("koinReconciliation").doc("approval");
@@ -795,7 +809,8 @@ test("legacy balances and stock require one verified reconciliation", async () =
 
 
 test("Fresh university profile uses the Android registration fields and protected wallet", async () => {
-  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await authorizeRegistration(ALICE_UID, "adult");
+  const db = googleAccount(ALICE_UID);
   const profile = db.collection("users").doc(ALICE_UID);
   const data = {
     ...validProfilePayload(ALICE_UID),
@@ -818,7 +833,7 @@ test("Fresh university profile uses the Android registration fields and protecte
 });
 
 test("Incomplete profile can finish onboarding as a 22-year-old university student", async () => {
-  const db = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const db = googleAccount(ALICE_UID);
   const profile = db.collection("users").doc(ALICE_UID);
   await assertSucceeds(profile.set({
     ...validProfilePayload(ALICE_UID),
@@ -827,6 +842,7 @@ test("Incomplete profile can finish onboarding as a 22-year-old university stude
     grade: "decimo",
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   }));
+  await authorizeRegistration(ALICE_UID, "adult");
   await assertSucceeds(profile.update({
     nickname: "Vale",
     age: 22,
@@ -840,4 +856,164 @@ test("Incomplete profile can finish onboarding as a 22-year-old university stude
       saved.onboardingCompleted !== true || saved.koinPolicy !== 1) {
     throw new Error("Incorrect onboarding update persistence");
   }
+});
+
+
+test("Only Google sessions can create or recover a profile for the same UID", async () => {
+  const owner = googleAccount(ALICE_UID).collection("users").doc(ALICE_UID);
+  const password = testEnv.authenticatedContext(ALICE_UID, {firebase: {sign_in_provider: "password"}})
+    .firestore().collection("users").doc(ALICE_UID);
+  const unverified = testEnv.authenticatedContext(ALICE_UID).firestore().collection("users").doc(ALICE_UID);
+  await assertFails(password.set(validProfilePayload(ALICE_UID)));
+  await assertFails(unverified.set(validProfilePayload(ALICE_UID)));
+  await assertSucceeds(owner.set(validProfilePayload(ALICE_UID)));
+  await assertFails(password.get());
+  await assertFails(unverified.get());
+  const reopened = googleAccount(ALICE_UID).collection("users").doc(ALICE_UID);
+  assert.equal((await assertSucceeds(reopened.get())).data().nickname, "Valentina");
+  await assertFails(googleAccount(BOB_UID).collection("users").doc(ALICE_UID).get());
+});
+
+test("Google can read its missing profile before approval, but cannot create it", async () => {
+  const ownProfile = googleAccount(BOB_UID).collection("users").doc(BOB_UID);
+  assert.equal((await assertSucceeds(ownProfile.get({source: "server"}))).exists, false);
+  await assertFails(ownProfile.set({
+    ...validProfilePayload(BOB_UID),
+    age: 22,
+    grade: "universitario",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(googleAccount(ALICE_UID).collection("users").doc(BOB_UID).get({source: "server"}));
+});
+
+test("Default-deny alone returns permission-denied even for an empty Google-owned profile", async () => {
+  const denyEnvironment = await initializeTestEnvironment({
+    projectId: `${PROJECT_ID}-deny`,
+    firestore: {
+      host: emulatorHost,
+      port: emulatorPort,
+      rules: "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /{doc=**} { allow read, write: if false; } } }",
+    },
+  });
+  try {
+    const db = denyEnvironment.authenticatedContext(BOB_UID, {firebase: {sign_in_provider: "google.com"}}).firestore();
+    await assert.rejects(db.collection("users").doc(BOB_UID).get({source: "server"}), {
+      code: "permission-denied",
+    });
+  } finally {
+    await denyEnvironment.cleanup();
+  }
+});
+
+test("All nine academic levels and the registration age limits round-trip", async () => {
+  const levels = ["primaria", "secundaria", "decimo", "undecimo", "tecnico",
+    "universitario", "posgrado", "autodidacta", "otro"];
+  for (const [index, grade] of levels.entries()) {
+    const uid = "student_" + index;
+    const age = index === 0 ? 10 : index === levels.length - 1 ? 120 : 22;
+    await authorizeRegistration(uid, age < 18 ? "minor" : "adult");
+    const doc = googleAccount(uid).collection("users").doc(uid);
+    await assertSucceeds(doc.set({...validProfilePayload(uid), age, grade, gender: "prefiero_no_responder"}));
+    const stored = (await assertSucceeds(googleAccount(uid).collection("users").doc(uid).get())).data();
+    assert.deepEqual([stored.userId, stored.age, stored.grade, stored.gender], [uid, age, grade, "prefiero_no_responder"]);
+  }
+  const ref = googleAccount(ALICE_UID).collection("users").doc(ALICE_UID);
+  for (const invalid of [{age: 9}, {age: 121}, {grade: "sin_validar"}, {gender: "datos_privados"},
+    {nickname: "prueba@example.com"}, {nickname: "3001234567"}, {nickname: " "}, {birthDate: "obligatoria_no"}]) {
+    await assertFails(ref.set({...validProfilePayload(ALICE_UID), ...invalid}));
+  }
+});
+
+test("Completed registration cannot be reopened or used to self-authorize as an adult or add personal data", async () => {
+  const ref = googleAccount(ALICE_UID).collection("users").doc(ALICE_UID);
+  await assertSucceeds(ref.set({...validProfilePayload(ALICE_UID), age: 17, nickname: "Luz Ágil"}));
+  for (const changes of [{age: 18}, {onboardingCompleted: false}, {nickname: "cuenta@example.com"},
+    {nickname: "300-123-4567"}, {email: "cuenta@example.com"}]) {
+    await assertFails(ref.update({...changes, updatedAt: serverTimestamp()}));
+  }
+  await assertSucceeds(ref.update({nickname: "Luz-10", grade: "undecimo", updatedAt: serverTimestamp()}));
+  const stored = (await assertSucceeds(ref.get())).data();
+  assert.deepEqual([stored.age, stored.onboardingCompleted, stored.nickname], [17, true, "Luz-10"]);
+});
+
+test("New or incomplete minor registration requires trusted authorization, not profile fields", async () => {
+  const unauthorized = googleAccount(ALICE_UID, false).collection("users").doc(ALICE_UID);
+  const authorized = googleAccount(ALICE_UID).collection("users").doc(ALICE_UID);
+  await assertFails(unauthorized.set({...validProfilePayload(ALICE_UID), age: 10}));
+  await assertFails(unauthorized.set({...validProfilePayload(ALICE_UID), age: 10,
+    kiani_minor_registration_authorized: true}));
+  await assertSucceeds(authorized.set({...validProfilePayload(ALICE_UID), age: 10, onboardingCompleted: false}));
+  await assertFails(unauthorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  await assertSucceeds(authorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  assert.equal((await assertSucceeds(authorized.get())).data().age, 10);
+  await authorizeRegistration(BOB_UID, "adult");
+  const adult = googleAccount(BOB_UID, false).collection("users").doc(BOB_UID);
+  await assertSucceeds(adult.set({...validProfilePayload(BOB_UID), age: 22, grade: "universitario"}));
+});
+
+test("Declared adult age cannot replace independently verified registration authorization", async () => {
+  const uid = "new_unverified";
+  const profile = googleAccount(uid, false).doc(`users/${uid}`);
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18, onboardingCompleted: true}));
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18, onboardingCompleted: false}));
+  await authorizeRegistration(uid, "minor");
+  await assertFails(profile.set({...validProfilePayload(uid), age: 18}));
+  await authorizeRegistration(uid, "adult");
+  await assertSucceeds(profile.set({...validProfilePayload(uid), age: 18}));
+});
+
+test("The retired review queue rejects Google client reads and writes", async () => {
+  const uid = "old_registration_request";
+  const request = googleAccount(uid).doc(`registrationRequests/${uid}`);
+  await testEnv.withSecurityRulesDisabled(ctx => ctx.firestore().doc(request.path).set({createdAt: pastDate()}));
+  await assertFails(request.get({source: "server"}));
+  await assertFails(request.set({createdAt: serverTimestamp()}));
+  await assertFails(request.delete());
+});
+
+test("Clients cannot read or grant their own trusted eligibility", async () => {
+  const uid = "client_self_authorization";
+  const db = googleAccount(uid);
+  const authorization = db.doc(`registrationAuthorizations/${uid}`);
+  await assertFails(authorization.set({ageBand: "adult", expiresAt: new Date(Date.now() + 600_000)}));
+  await authorizeRegistration(uid, "adult");
+  await assertFails(authorization.get({source: "server"}));
+  await assertFails(authorization.delete());
+  await assertSucceeds(db.doc(`users/${uid}`).set({...validProfilePayload(uid), age: 22, grade: "universitario"}));
+});
+
+test("An unfinished minor profile cannot declare adulthood after switching accounts", async () => {
+  const uid = "minor_pending";
+  await authorizeRegistration(uid, "minor");
+  const authorized = googleAccount(uid).doc(`users/${uid}`);
+  await assertSucceeds(authorized.set({...validProfilePayload(uid), age: 17, onboardingCompleted: false}));
+  const other = googleAccount(BOB_UID).doc(authorized.path);
+  await assertFails(other.update({age: 18, onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  const reopened = googleAccount(uid, false).doc(authorized.path);
+  await assertFails(reopened.update({age: 18, onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  const saved = (await authorized.get()).data();
+  assert.deepEqual([saved.age, saved.onboardingCompleted], [17, false]);
+});
+
+test("Revocation and expiry override stale Google minor authorization and preserve UID isolation", async () => {
+  const uid = "minor_approved";
+  const otherUid = "minor_other";
+  await authorizeRegistration(uid, "minor");
+  const authorized = googleAccount(uid);
+  const profile = authorized.doc(`users/${uid}`);
+  const approval = authorized.doc(`registrationAuthorizations/${uid}`);
+  const other = googleAccount(otherUid);
+  await assertFails(approval.get());
+  await assertFails(approval.set({ageBand: "adult", expiresAt: new Date(Date.now() + 600_000)}));
+  await assertFails(other.doc(profile.path).set(validProfilePayload(uid)));
+  await assertFails(other.doc(`users/${otherUid}`).set(validProfilePayload(otherUid)));
+  await assertSucceeds(profile.set({...validProfilePayload(uid), onboardingCompleted: false}));
+  await authorizeRegistration(uid, "minor", pastDate());
+  await assertFails(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  await authorizeRegistration(uid, "minor");
+  await testEnv.withSecurityRulesDisabled(ctx => ctx.firestore().doc(approval.path).delete());
+  await assertFails(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
+  await authorizeRegistration(uid, "minor");
+  await assertSucceeds(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
 });

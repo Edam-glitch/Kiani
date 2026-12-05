@@ -146,7 +146,7 @@ object AiResponseValidator {
                 val opts = activity.options.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(4)
                 if (opts.size < 2) return null
                 val exactMatch = opts.firstOrNull { it.equals(activity.correctAnswer.trim(), ignoreCase = true) }
-                    ?: opts.first()
+                    ?: return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
@@ -158,7 +158,9 @@ object AiResponseValidator {
                 )
             }
             ActivityKind.TRUE_FALSE -> {
-                val ans = if (activity.correctAnswer.trim().startsWith("f", ignoreCase = true)) "Falso" else "Verdadero"
+                val ans = listOf("Verdadero", "Falso").firstOrNull {
+                    it.equals(activity.correctAnswer.trim(), ignoreCase = true)
+                } ?: return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
@@ -173,16 +175,12 @@ object AiResponseValidator {
                 val opts = activity.options.map { it.trim() }.filter { it.isNotBlank() }.distinct()
                 if (opts.size < 2) return null
                 val expectedOrder = activity.correctAnswer.split("|").map { it.trim() }.filter { it.isNotBlank() }
-                val safeCorrect = if (expectedOrder.size == opts.size && expectedOrder.toSet() == opts.toSet()) {
-                    expectedOrder.joinToString("|")
-                } else {
-                    opts.joinToString("|")
-                }
+                if (expectedOrder.size != opts.size || expectedOrder.toSet() != opts.toSet()) return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
                     options = opts,
-                    correctAnswer = safeCorrect,
+                    correctAnswer = expectedOrder.joinToString("|"),
                     hint = cleanHint,
                     explanation = cleanExp,
                     alternativeExample = cleanAlt
@@ -220,11 +218,13 @@ object AiResponseValidator {
                 )
             }
             ActivityKind.OPEN_ENDED -> {
+                val criteria = activity.correctAnswer.trim()
+                if (criteria.isBlank()) return null
                 activity.copy(
                     prompt = prompt,
                     contextCard = activity.contextCard.trim().take(500),
                     options = emptyList(),
-                    correctAnswer = activity.correctAnswer.trim().ifBlank { "Comprensión clara y argumentada del concepto." },
+                    correctAnswer = criteria,
                     hint = cleanHint,
                     explanation = cleanExp,
                     alternativeExample = cleanAlt
@@ -234,12 +234,14 @@ object AiResponseValidator {
     }
 
     fun validateOpenAnswerGrade(grade: OpenAnswerGrade, passingGrade: Double): OpenAnswerGrade {
-        val rounded = ((grade.scoreOutOfFive.coerceIn(0.0, 5.0)) * 10.0).roundToInt() / 10.0
+        require(grade.scoreOutOfFive in 0.0..5.0 && grade.feedback.isNotBlank()) {
+            "La IA no devolvió una evaluación completa. Puedes volver a enviar tu respuesta."
+        }
+        val rounded = (grade.scoreOutOfFive * 10.0).roundToInt() / 10.0
         return grade.copy(
             scoreOutOfFive = rounded,
             understood = rounded >= passingGrade,
-            feedback = grade.feedback.trim().take(600)
-                .ifBlank { "Buen ejercicio de reflexión sobre el tema." },
+            feedback = grade.feedback.trim().take(600),
             improvementTip = grade.improvementTip.trim().take(300),
             alternativeExample = grade.alternativeExample.trim().take(360)
         )
@@ -250,7 +252,8 @@ object AiResponseValidator {
             val prompt = r.prompt.trim().take(360)
             val opts = r.options.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(4)
             if (prompt.isBlank() || opts.size < 2) return@mapNotNull null
-            val correct = opts.firstOrNull { it.equals(r.correctOption.trim(), ignoreCase = true) } ?: opts.first()
+            val correct = opts.firstOrNull { it.equals(r.correctOption.trim(), ignoreCase = true) }
+                ?: return@mapNotNull null
             MinigameRound(
                 prompt = prompt,
                 petActionCue = r.petActionCue.trim().take(180).ifBlank { "¡Tú puedes con esta ronda!" },

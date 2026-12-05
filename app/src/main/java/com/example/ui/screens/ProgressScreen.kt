@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BadgesCatalog
@@ -69,7 +70,7 @@ fun ProgressScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("progress_scroll"),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -308,7 +309,7 @@ fun ProgressScreen(
 
                     if (data.transactions.isEmpty()) {
                         Text(
-                            text = "Completa lecciones, quizzes y misiones diarias para empezar a ganar EduCoins.",
+                            text = "Aquí aparecen los movimientos confirmados de tu saldo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -74,7 +74,7 @@ fun ProfileScreen(
     val profile = data.profile ?: return
     var showBankLab by remember { mutableStateOf(false) }
     if (showBankLab) {
-        DiagnosticBankLab(onClose = { showBankLab = false })
+        DiagnosticBankLab(onClose = { showBankLab = false }, profileId = profile.userId, personalize = true)
         return
     }
 

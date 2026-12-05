@@ -9,7 +9,8 @@ service cloud.firestore {
 
     // --- GLOBAL PRIMITIVE HELPERS ---
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null &&
+             request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com';
     }
 
     function isOwner(userId) {
@@ -40,7 +41,42 @@ service cloud.firestore {
       return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is int);
     }
 
+    function isBoundedString(value, maxSize) {
+      return value is string && value.size() <= maxSize;
+    }
+
+    function isBoundedMap(value, maxSize) {
+      return value is map && value.size() <= maxSize;
+    }
+
+    function isIntInRange(value, minValue, maxValue) {
+      return value is int && value >= minValue && value <= maxValue;
+    }
+
     // --- ENTITY VALIDATION HELPERS ---
+
+    function isSafeNickname(value) {
+      return value is string &&
+             value.matches("^[\\p{L}\\p{M}][\\p{L}\\p{M}0-9 _'-]{1,35}$") &&
+             !value.matches(".*[0-9]([ _'-]*[0-9]){5}.*");
+    }
+
+    function hasRegistrationAuthorization(data) {
+      // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
+      let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
+      return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
+             (data.age >= 18
+               ? approval.ageBand == 'adult'
+               : approval.ageBand == 'minor' &&
+                 request.auth.token.get('kiani_minor_registration_authorized', false) == true);
+    }
+
+    function isAllowedRegistrationUpdate(next, prev) {
+      return (!prev.onboardingCompleted ||
+              (next.onboardingCompleted && (next.age < 18 || prev.age >= 18))) &&
+             (next.nickname == prev.nickname || isSafeNickname(next.nickname)) &&
+             ((prev.onboardingCompleted && next.age == prev.age) || hasRegistrationAuthorization(next));
+    }
 
     function isValidStudentProfile(data, userId) {
       return data.userId == userId &&
@@ -50,34 +86,34 @@ service cloud.firestore {
              data.grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
              data.onboardingCompleted is bool &&
              data.testCompleted is bool &&
-             (!('primaryApproach' in data) || (data.primaryApproach is string && data.primaryApproach.size() <= 40)) &&
-             (!('secondaryApproaches' in data) || isBoundedStringList(data.secondaryApproaches, 8)) &&
-             (!('approachScores' in data) || (data.approachScores is map && data.approachScores.size() <= 12)) &&
-             (!('strengths' in data) || isBoundedStringList(data.strengths, 10)) &&
-             (!('strategies' in data) || isBoundedStringList(data.strategies, 10)) &&
-             (!('profileExplanation' in data) || (data.profileExplanation is string && data.profileExplanation.size() <= 1500)) &&
-             (!('confidencePercent' in data) || (data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100)) &&
-             (!('evolutionNotice' in data) || (data.evolutionNotice is string && data.evolutionNotice.size() <= 500)) &&
+             isBoundedString(data.get('primaryApproach', ''), 40) &&
+             isBoundedStringList(data.get('secondaryApproaches', []), 8) &&
+             isBoundedMap(data.get('approachScores', {}), 12) &&
+             isBoundedStringList(data.get('strengths', []), 10) &&
+             isBoundedStringList(data.get('strategies', []), 10) &&
+             isBoundedString(data.get('profileExplanation', ''), 1500) &&
+             isIntInRange(data.get('confidencePercent', 0), 0, 100) &&
+             isBoundedString(data.get('evolutionNotice', ''), 500) &&
              data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
              data.level is int && data.level >= 1 && data.level <= 500 &&
              data.eduCoins is int && data.eduCoins >= 0 && data.eduCoins <= 10000000 &&
              data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
-             (!('longestStreak' in data) || (data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000)) &&
-             (!('streakProtectors' in data) || (data.streakProtectors is int && data.streakProtectors >= 0 && data.streakProtectors <= 100)) &&
-             (!('xpMultiplierRemaining' in data) || (data.xpMultiplierRemaining is int && data.xpMultiplierRemaining >= 0 && data.xpMultiplierRemaining <= 100)) &&
-             (!('extraHints' in data) || (data.extraHints is int && data.extraHints >= 0 && data.extraHints <= 500)) &&
-             (!('dailyGoalLessons' in data) || (data.dailyGoalLessons is int && data.dailyGoalLessons >= 1 && data.dailyGoalLessons <= 20)) &&
-             (!('dailyLessonsCompleted' in data) || (data.dailyLessonsCompleted is int && data.dailyLessonsCompleted >= 0 && data.dailyLessonsCompleted <= 100)) &&
-             (!('lastActiveDate' in data) || (data.lastActiveDate is string && data.lastActiveDate.size() <= 20)) &&
-             (!('activeDates' in data) || isBoundedStringList(data.activeDates, 366)) &&
+             isIntInRange(data.get('longestStreak', 0), 0, 10000) &&
+             isIntInRange(data.get('streakProtectors', 0), 0, 100) &&
+             isIntInRange(data.get('xpMultiplierRemaining', 0), 0, 100) &&
+             isIntInRange(data.get('extraHints', 0), 0, 500) &&
+             isIntInRange(data.get('dailyGoalLessons', 1), 1, 20) &&
+             isIntInRange(data.get('dailyLessonsCompleted', 0), 0, 100) &&
+             isBoundedString(data.get('lastActiveDate', ''), 20) &&
+             isBoundedStringList(data.get('activeDates', []), 366) &&
              data.passingGrade is number && data.passingGrade >= 1.0 && data.passingGrade <= 5.0 &&
-             (!('unlockedBadges' in data) || isBoundedStringList(data.unlockedBadges, 50)) &&
-             (!('completedMissionsDate' in data) || (data.completedMissionsDate is string && data.completedMissionsDate.size() <= 20)) &&
-             (!('completedMissionIds' in data) || isBoundedStringList(data.completedMissionIds, 20)) &&
-             (!('claimedStreakMilestones' in data) || isBoundedIntList(data.claimedStreakMilestones, 20)) &&
-             (!('strategyEvidenceScores' in data) || (data.strategyEvidenceScores is map && data.strategyEvidenceScores.size() <= 20)) &&
-             (!('subjectStrategyMap' in data) || (data.subjectStrategyMap is map && data.subjectStrategyMap.size() <= 25)) &&
-             (!('stagnationAlertTopicId' in data) || (data.stagnationAlertTopicId is string && data.stagnationAlertTopicId.size() <= 128));
+             isBoundedStringList(data.get('unlockedBadges', []), 50) &&
+             isBoundedString(data.get('completedMissionsDate', ''), 20) &&
+             isBoundedStringList(data.get('completedMissionIds', []), 20) &&
+             isBoundedIntList(data.get('claimedStreakMilestones', []), 20) &&
+             isBoundedMap(data.get('strategyEvidenceScores', {}), 20) &&
+             isBoundedMap(data.get('subjectStrategyMap', {}), 25) &&
+             isBoundedString(data.get('stagnationAlertTopicId', ''), 128);
     }
 
     function isValidGamificationDelta(next, prev) {
@@ -329,6 +365,8 @@ service cloud.firestore {
                        incoming().streakDays == 0 &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
+                       isSafeNickname(incoming().nickname) &&
+                       hasRegistrationAuthorization(incoming()) &&
                        isValidStudentProfile(incoming(), userId);
 
       allow update: if isOwner(userId) &&
@@ -337,6 +375,7 @@ service cloud.firestore {
                        request.resource.data.createdAt == resource.data.createdAt &&
                        isValidTimestamp(request.resource.data.updatedAt) &&
                        isAllowedProfileAction(incoming().diff(existing()).affectedKeys(), incoming(), existing()) &&
+                       isAllowedRegistrationUpdate(incoming(), existing()) &&
                        isValidStudentProfile(request.resource.data, userId);
 
       allow update: if isOwner(userId) && isValidId(userId) &&

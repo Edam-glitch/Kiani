@@ -46,7 +46,7 @@ class ResilienceAndValidationTest {
     }
 
     @Test
-    fun `ai validator repairs malformed multiple-choice answer alignment and rejects empty lessons`() {
+    fun `ai validator rejects an unkeyed activity and preserves a valid answer`() {
         val rawLesson = GeneratedLesson(
             topicId = "t1",
             topicTitle = "Derecho Constitucional",
@@ -74,7 +74,11 @@ class ResilienceAndValidationTest {
             )
         )
 
-        val validated = AiResponseValidator.validateLesson(rawLesson)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AiResponseValidator.validateLesson(rawLesson)
+        }
+        val keyed = rawLesson.activities.single().copy(correctAnswer = "Derechos fundamentales")
+        val validated = AiResponseValidator.validateLesson(rawLesson.copy(activities = listOf(keyed)))
         assertEquals(7, validated.estimatedMinutes)
         assertEquals("Derechos fundamentales", validated.activities.first().correctAnswer)
         assertTrue(validated.activities.first().hint.isNotBlank())

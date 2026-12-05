@@ -1,0 +1,148 @@
+package com.example.domain.pedagogy
+
+import java.math.BigDecimal
+
+internal interface CheckedPracticeExercise {
+    val prompt: String
+    val explanation: String
+    fun evaluate(answer: String): MathAnswer
+}
+
+internal fun checkNumericAnswer(answer: String, expected: BigDecimal): MathAnswer {
+    val input = answer.trim()
+    if (!Regex("-?[0-9]{1,7}(?:[.,][0-9]{1,2})?").matches(input)) return MathAnswer.INVALID
+    val parsed = input.replace(',', '.').toBigDecimalOrNull() ?: return MathAnswer.INVALID
+    return if (parsed.compareTo(expected) == 0) MathAnswer.CORRECT else MathAnswer.INCORRECT
+}
+
+internal data class LinearEquationExercise(
+    val coefficient: Int,
+    val offset: Int,
+    val target: Int
+) : CheckedPracticeExercise {
+    init {
+        require(coefficient in 1..100 && offset in -100..100 && target in -1000..1000)
+        require((target - offset) % coefficient == 0)
+    }
+
+    private val difference = target - offset
+    private val solution = difference / coefficient
+    private val sign = if (offset >= 0) "+" else "−"
+    private val isolate = if (offset >= 0) "Resta $offset" else "Suma ${-offset}"
+    override val prompt = "¿Cuánto vale x en ${coefficient}x $sign ${kotlin.math.abs(offset)} = $target?"
+    override val explanation = "$isolate en ambos lados. Queda ${coefficient}x = $difference. Divide ambos lados entre $coefficient y obtienes x = $solution."
+
+    override fun evaluate(answer: String) = checkNumericAnswer(answer, BigDecimal.valueOf(solution.toLong()))
+}
+
+internal data class PracticeOption(val id: String, val text: String)
+
+internal class ChoicePracticeExercise(
+    override val prompt: String,
+    override val explanation: String,
+    val options: List<PracticeOption>,
+    private val answerId: String
+) : CheckedPracticeExercise {
+    init {
+        require(options.map { it.id }.distinct().size == options.size && options.any { it.id == answerId })
+    }
+
+    override fun evaluate(answer: String) = when {
+        answer == answerId -> MathAnswer.CORRECT
+        options.any { it.id == answer } -> MathAnswer.INCORRECT
+        else -> MathAnswer.INVALID
+    }
+}
+
+internal enum class PracticeCourse(
+    val id: String,
+    val title: String,
+    val subject: String,
+    val objective: String,
+    val rule: String,
+    val exampleExplanation: String,
+    val reinforcement: String
+) {
+    PERCENTAGE("percent", "Porcentajes", "Matemáticas", VerifiedMathTutor.OBJECTIVE, VerifiedMathTutor.RULE,
+        VerifiedMathTutor.example.explanation, "Refuerza el cálculo del porcentaje antes de pasar a un descuento."),
+    EQUATIONS("equations", "Ecuaciones", "Matemáticas",
+        "Despeja la incógnita sin romper la igualdad.",
+        "Aplica la misma operación en ambos miembros. Elimina la suma o resta y luego divide por el coeficiente.",
+        LinearEquationExercise(2, 3, 11).explanation, "Practica el despeje con números positivos antes de trabajar con negativos."),
+    READING("reading", "Comprensión lectora", "Lengua Castellana",
+        "Distingue una inferencia respaldada de una suposición.",
+        "Una inferencia conecta pistas explícitas del texto. Descarta conclusiones que agregan hechos sin respaldo.",
+        "En «Vera cerró la ventana porque entraba lluvia», la frase «porque entraba lluvia» respalda el motivo del cierre.",
+        "Busca primero la frase exacta que sostiene tu conclusión."),
+    WATER("water", "Ciclo del agua", "Ciencias Naturales",
+        "Distingue evaporación, condensación y precipitación.",
+        "La evaporación pasa de líquido a vapor. La condensación pasa de vapor a líquido. La precipitación ocurre cuando el agua cae desde la atmósfera.",
+        "En un vaso frío se forman gotas por fuera cuando el vapor del aire se condensa al tocar la superficie fría.",
+        "Identifica primero el estado del agua antes y después del cambio.");
+
+    fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
+
+    fun first(reviewLevel: Int?): CheckedPracticeExercise = when (this) {
+        PERCENTAGE -> VerifiedMathTutor.firstExercise(reviewLevel)
+        EQUATIONS -> when (reviewLevel) {
+            0 -> LinearEquationExercise(3, 2, 14)
+            1 -> LinearEquationExercise(4, -3, 13)
+            2 -> LinearEquationExercise(2, 1, -5)
+            else -> LinearEquationExercise(2, 4, 16)
+        }
+        READING -> reading[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+    }
+
+    fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
+        PERCENTAGE -> VerifiedMathTutor.nextExercise(firstCorrect)
+        EQUATIONS -> if (firstCorrect) LinearEquationExercise(3, 5, -7) else LinearEquationExercise(2, 2, 10)
+        READING -> reading[if (firstCorrect) 5 else 4]
+        WATER -> water[if (firstCorrect) 5 else 4]
+    }
+
+    fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
+        VerifiedMathTutor.opening(strategy)
+    } else MathOpening("Aplica esta guía a «$title». ${strategy.instructionDirective}",
+        strategy == PedagogicalStrategy.RECUPERACION_ACTIVA || strategy == PedagogicalStrategy.REPETICION_ESPACIADA)
+}
+
+private fun choice(prompt: String, explanation: String, correct: Int, vararg answers: String) =
+    ChoicePracticeExercise(prompt, explanation, answers.mapIndexed { index, text -> PracticeOption(index.toString(), text) }, correct.toString())
+
+private val reading = listOf(
+    choice("«Lucía dejó el impermeable junto a la puerta cuando oyó la lluvia». ¿Qué relación respalda el texto?",
+        "El texto relaciona dejar el impermeable listo con el momento en que Lucía oyó llover.", 1,
+        "Lucía salió de casa inmediatamente", "Lucía dejó listo el impermeable cuando oyó llover", "Lucía compró el impermeable ese día"),
+    choice("«Cerraron el sendero debido a un derrumbe». ¿Qué explica el cierre?",
+        "La expresión «debido a» identifica el derrumbe como causa del cierre.", 0,
+        "El derrumbe", "Una reparación del sendero", "Una reunión de visitantes"),
+    choice("«Tomás trajo una manta porque en la terraza corría viento frío». ¿Qué dato respalda el motivo?",
+        "La frase «porque en la terraza corría viento frío» explica directamente la decisión.", 2,
+        "La manta era nueva", "Tomás tenía sueño", "En la terraza corría viento frío"),
+    choice("«Diana guardó las semillas para sembrarlas cuando volviera la lluvia». ¿Qué intención expresa el texto?",
+        "La construcción «para sembrarlas» enuncia lo que Diana planea hacer.", 1,
+        "Comprar otras semillas", "Sembrarlas cuando llueva", "Regalar las semillas enseguida"),
+    choice("«Mario apagó la luz para ver mejor las estrellas». ¿Por qué apagó la luz?",
+        "El propósito aparece después de «para». Mario quería ver mejor las estrellas.", 0,
+        "Para ver mejor las estrellas", "Para ahorrar dinero", "Porque se dañó la lámpara"),
+    choice("«La biblioteca abrió una sala silenciosa. Esa tarde más personas estudiaron allí». ¿Qué queda sin demostrar?",
+        "La secuencia temporal permite formular una hipótesis, pero no demuestra que el silencio fuera la única causa.", 2,
+        "Se abrió una sala silenciosa", "Más personas estudiaron allí esa tarde", "El silencio fue la única causa del aumento")
+)
+
+private val water = listOf(
+    choice("El agua de un charco se convierte en vapor. ¿Qué proceso ocurrió?",
+        "En la evaporación el agua líquida pasa al estado gaseoso.", 0, "Evaporación", "Condensación", "Precipitación"),
+    choice("Al tocar una superficie fría, el vapor del aire forma gotas. ¿Qué cambió?",
+        "El paso de vapor a líquido es condensación.", 1, "El líquido se evaporó", "El vapor se condensó", "El hielo se fundió"),
+    choice("Cae lluvia de una nube. ¿Cómo se llama ese proceso?",
+        "La precipitación es la caída de agua desde la atmósfera.", 2, "Evaporación", "Infiltración", "Precipitación"),
+    choice("Una camiseta húmeda se seca al aire. ¿Adónde pasó parte de su agua?",
+        "Parte del agua pasó al aire en forma de vapor.", 1, "A un depósito bajo el suelo", "Al aire como vapor", "Se convirtió en polvo"),
+    choice("Una gota líquida de un río pasa al aire como vapor. ¿Qué ocurrió?",
+        "El cambio de líquido a vapor vuelve a ser evaporación, sin importar el origen del agua.", 0, "Evaporación", "Condensación", "Precipitación"),
+    choice("Tras evaporarse, el vapor de agua forma gotas que luego caen. ¿En qué orden suceden los dos últimos pasos?",
+        "Primero se forman gotas por condensación. Después caen por precipitación.", 2,
+        "Precipitación y condensación", "Evaporación y congelación", "Condensación y precipitación")
+)

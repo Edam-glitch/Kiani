@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.security.MinorRegistrationAuthorizationRequired
 import com.example.data.model.CoinTransaction
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.model.DiagnosticOption
@@ -13,7 +14,6 @@ import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.LearningAiProvider
@@ -28,7 +28,6 @@ import com.example.domain.pet.MochiAnimationController
 import com.example.domain.pet.MochiAnimationEvent
 import com.example.domain.pet.MochiAnimationState
 import com.example.domain.pet.MochiPetEngine
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
@@ -50,7 +49,8 @@ private const val TAG = "MentiViewModel"
 private data class StreamSnapshot<T>(
     val value: T? = null,
     val loading: Boolean = true,
-    val error: String? = null
+    val failure: ProfileSyncFailure? = null,
+    val warning: String? = null
 )
 
 data class MochiCareFeedback(
@@ -96,26 +96,25 @@ class MentiViewModel(
         return retryTrigger
             .flatMapLatest {
                 flow {
-                    emit(StreamSnapshot(value = lastKnown, loading = lastKnown == null, error = null))
+                    emit(StreamSnapshot(value = lastKnown, loading = lastKnown == null))
                     sourceProvider()
                         .catch { error ->
-                            val firestoreError = generateSequence(error) { it.cause }
-                                .filterIsInstance<FirebaseFirestoreException>()
-                                .firstOrNull()
-                            if (firestoreError == null && error is CancellationException) throw error
-                            val rootError = firestoreError ?: error
-                            Log.w(TAG, "Non-fatal stream error observing $tag", rootError)
+                            if (error is CancellationException) throw error
+                            val failure = ProfileSyncFailure.from(error)
+                            if (failure.invalidatesCachedProfile) lastKnown = null
+                            Log.w(TAG, "Error observing $tag: ${failure.name}")
                             emit(
                                 StreamSnapshot(
                                     value = lastKnown,
                                     loading = false,
-                                    error = rootError.message ?: fallbackMessage
+                                    failure = failure,
+                                    warning = fallbackMessage
                                 )
                             )
                         }
                         .collect { item ->
                             lastKnown = item
-                            emit(StreamSnapshot(value = item, loading = false, error = null))
+                            emit(StreamSnapshot(value = item, loading = false))
                         }
                 }
             }
@@ -157,9 +156,6 @@ class MentiViewModel(
     private val transactionsState = observeResilient("transactions", "Sincronización temporal de EduCoins pendiente.") {
         repository.observeTransactions(currentUserId)
     }
-    private val tutorMessagesState = observeResilient("tutor_messages", "Sincronización temporal del Tutor IA pendiente.") {
-        repository.observeTutorMessages(currentUserId)
-    }
 
     @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<SyncState<DashboardData>> = combine(
@@ -168,8 +164,7 @@ class MentiViewModel(
         topicsState,
         evaluationsState,
         transactionsState,
-        inventoryState,
-        tutorMessagesState
+        inventoryState
     ) { arr ->
         val p = arr[0] as StreamSnapshot<StudentProfile?>
         val pet = arr[1] as StreamSnapshot<VirtualPet?>
@@ -177,21 +172,20 @@ class MentiViewModel(
         val evals = arr[3] as StreamSnapshot<List<EvaluationRecord>>
         val txs = arr[4] as StreamSnapshot<List<CoinTransaction>>
         val inv = arr[5] as StreamSnapshot<List<InventoryItem>>
-        val msgs = arr[6] as StreamSnapshot<List<TutorMessage>>
 
-        // Only block the app if the PRIMARY profile stream fails with no cached profile at all.
-        if (p.error != null && p.value == null) {
-            SyncState.Error(p.error)
+        // A transient failure can use a cached profile, but revoked access invalidates it.
+        if (p.failure != null && p.value == null) {
+            SyncState.Error(p.failure)
         } else if (p.loading && p.value == null) {
             SyncState.Loading
         } else {
             val secondaryWarnings = listOfNotNull(
-                pet.error,
-                topics.error,
-                evals.error,
-                txs.error,
-                inv.error,
-                msgs.error
+                p.warning,
+                pet.warning,
+                topics.warning,
+                evals.warning,
+                txs.warning,
+                inv.warning
             )
             val profileData = p.value
             val topicList = topics.value.orEmpty()
@@ -209,7 +203,6 @@ class MentiViewModel(
                     evaluations = evalList,
                     transactions = txs.value.orEmpty(),
                     inventory = inv.value.orEmpty(),
-                    tutorMessages = msgs.value.orEmpty(),
                     partialSyncWarnings = secondaryWarnings,
                     stagnationTopicId = stagnationTopic
                 )
@@ -230,14 +223,8 @@ class MentiViewModel(
     private val _minigameState = MutableStateFlow(MinigameUiState())
     val minigameState: StateFlow<MinigameUiState> = _minigameState.asStateFlow()
 
-    private val _tutorState = MutableStateFlow(TutorUiState())
-    val tutorState: StateFlow<TutorUiState> = _tutorState.asStateFlow()
-
     private val _generatingTopics = MutableStateFlow(false)
     val generatingTopics: StateFlow<Boolean> = _generatingTopics.asStateFlow()
-
-    private val _petDialogueLoading = MutableStateFlow(false)
-    val petDialogueLoading: StateFlow<Boolean> = _petDialogueLoading.asStateFlow()
 
     private val _surpriseDismissed = MutableStateFlow(false)
     val surpriseDismissed: StateFlow<Boolean> = _surpriseDismissed.asStateFlow()
@@ -249,8 +236,10 @@ class MentiViewModel(
         // Keep the technical mochi animation controller synchronized with Firestore pet state
         // and apply gentle, zero-guilt absence recovery once per session.
         viewModelScope.launch {
-            petState.collect { snapshot ->
-                val pet = snapshot.value ?: return@collect
+            combine(petState, profileState) { pet, profile ->
+                pet.value.takeIf { profile.value?.onboardingCompleted == true }
+            }.collect { snapshot ->
+                val pet = snapshot ?: return@collect
                 mochiAnimationController.syncFromPet(pet)
                 if (pet.hatched && !hasCheckedGentleReturn) {
                     hasCheckedGentleReturn = true
@@ -289,21 +278,21 @@ class MentiViewModel(
 
     private val _onboardingSaving = MutableStateFlow(false)
     val onboardingSaving = _onboardingSaving.asStateFlow()
-    private val _onboardingError = MutableStateFlow<String?>(null)
-    val onboardingError = _onboardingError.asStateFlow()
+    private val _registrationNotice = MutableStateFlow<String?>(null)
+    val registrationNotice = _registrationNotice.asStateFlow()
 
     private fun onboardingFailureMessage(error: Throwable?): String {
-        val code = generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()?.code
-        return when (code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                "El servidor rechazó el registro. No cambies tus datos: necesitamos comprobar la configuración de Kiani (REG-PERM)."
-            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+        if (error is MinorRegistrationAuthorizationRequired) {
+            return "Falta confirmar el consentimiento para esta cuenta de Google. Mientras tanto, puedes aprender sin conexión."
+        }
+        return when (ProfileSyncFailure.from(error)) {
+            ProfileSyncFailure.PERMISSION ->
+                "No pudimos confirmar el permiso para sincronizar este perfil. Comprueba que usas la cuenta de Google con la que verificaste tu edad. Puedes seguir aprendiendo sin conexión (REG-PERM)."
+            ProfileSyncFailure.AUTH ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
-            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+            ProfileSyncFailure.NETWORK ->
                 "No pudimos conectar con el servidor. Intenta nuevamente cuando tengas conexión (REG-NET)."
-            FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+            ProfileSyncFailure.CONFIGURATION ->
                 "La configuración del registro requiere revisión (REG-CONF)."
             else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
         }
@@ -311,18 +300,18 @@ class MentiViewModel(
 
     fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
         if (!_onboardingSaving.compareAndSet(false, true)) return
-        _onboardingError.value = null
+        _registrationNotice.value = null
         viewModelScope.launch {
             try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _onboardingError.value = onboardingFailureMessage(res.exceptionOrNull())
+                    _registrationNotice.value = onboardingFailureMessage(res.exceptionOrNull())
                 }
                 onSaved(res.isSuccess)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _onboardingError.value = onboardingFailureMessage(e)
+                _registrationNotice.value = onboardingFailureMessage(e)
                 onSaved(false)
             } finally {
                 _onboardingSaving.value = false
@@ -751,9 +740,21 @@ class MentiViewModel(
         val lesson = state.lesson ?: return
         val activity = lesson.activities.getOrNull(state.currentActivityIndex) ?: return
 
+        if (activity.kind != com.example.data.model.ActivityKind.OPEN_ENDED ||
+            studentAnswer.trim().length !in 6..2000 || state.evaluatingOpenAnswer || state.latestOpenGrade != null) return
+
+        fun updateCurrentActivity(transform: (LessonSessionUiState) -> LessonSessionUiState) {
+            _lessonState.update { current ->
+                if (current.lesson === lesson && current.currentActivityIndex == state.currentActivityIndex) {
+                    transform(current)
+                } else current
+            }
+        }
+
         viewModelScope.launch {
             deduplicator.runExclusive("open_eval_${lesson.topicId}_${state.currentActivityIndex}") {
-                _lessonState.update { it.copy(evaluatingOpenAnswer = true, error = null) }
+                if (_lessonState.value.lesson !== lesson) return@runExclusive
+                updateCurrentActivity { it.copy(evaluatingOpenAnswer = true, error = null) }
                 try {
                     val grade = aiRepository.evaluateOpenAnswer(
                         topicTitle = lesson.topicTitle,
@@ -762,19 +763,19 @@ class MentiViewModel(
                         studentAnswer = studentAnswer,
                         profile = profile
                     )
-                    _lessonState.update {
+                    updateCurrentActivity {
                         it.copy(evaluatingOpenAnswer = false, latestOpenGrade = grade)
                     }
                 } catch (e: TimeoutCancellationException) {
-                    _lessonState.update {
+                    updateCurrentActivity {
                         it.copy(evaluatingOpenAnswer = false, error = "La evaluación tardó demasiado. Intenta enviar de nuevo.")
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Open answer eval failed", e)
-                    _lessonState.update {
-                        it.copy(evaluatingOpenAnswer = false, error = e.localizedMessage ?: "No pudimos evaluar tu respuesta.")
+                    updateCurrentActivity {
+                        it.copy(evaluatingOpenAnswer = false, error = "No pudimos obtener una evaluación válida. Intenta enviar de nuevo.")
                     }
                 }
             }
@@ -1063,29 +1064,6 @@ class MentiViewModel(
         }
     }
 
-    fun askPetToTalk(contextHint: String) {
-        val data = currentData() ?: return
-        val profile = data.profile ?: return
-        val pet = data.pet ?: return
-        viewModelScope.launch {
-            deduplicator.runExclusive("pet_dialogue") {
-                _petDialogueLoading.value = true
-                try {
-                    val line = aiRepository.generatePetDialogue(profile, pet, data.topics, contextHint)
-                    repository.updatePetDialogue(line)
-                    mochiAnimationController.dispatch(MochiAnimationEvent.HappySquish)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Pet dialogue failed", e)
-                    _snackbarMessage.value = "No pudimos escuchar a ${pet.name} ahora. Intenta de nuevo."
-                } finally {
-                    _petDialogueLoading.value = false
-                }
-            }
-        }
-    }
-
     fun buyShopItem(item: ShopItem) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
@@ -1110,62 +1088,6 @@ class MentiViewModel(
                     }
                 }
                 _snackbarMessage.value = res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage
-            }
-        }
-    }
-
-    // --- AI TUTOR STREAMING CHAT ---
-
-    fun setTutorTopicContext(topicTitle: String) {
-        _tutorState.update { it.copy(selectedTopicContext = topicTitle) }
-    }
-
-    fun sendTutorMessage(question: String) {
-        val trimmed = question.trim()
-        if (trimmed.isBlank()) return
-        val data = currentData() ?: return
-        val profile = data.profile ?: return
-        val topicCtx = _tutorState.value.selectedTopicContext
-
-        viewModelScope.launch {
-            deduplicator.runExclusive("tutor_send") {
-                _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-                repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
-
-                val accumulated = StringBuilder()
-                try {
-                    aiRepository.streamTutorResponse(
-                        profile = profile,
-                        topics = data.topics,
-                        evaluations = data.evaluations,
-                        history = data.tutorMessages,
-                        userQuestion = trimmed,
-                        topicContext = topicCtx
-                    ).collect { chunk ->
-                        accumulated.append(chunk)
-                        _tutorState.update { it.copy(streamingReply = accumulated.toString()) }
-                    }
-                    val finalReply = accumulated.toString().trim()
-                    if (finalReply.isNotBlank()) {
-                        repository.saveTutorMessage("model", finalReply, topicCtx)
-                        _tutorState.update { it.copy(streaming = false, streamingReply = "") }
-                    } else {
-                        _tutorState.update {
-                            it.copy(streaming = false, error = "El Tutor IA devolvió una respuesta vacía.")
-                        }
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    _tutorState.update {
-                        it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Tutor streaming failed", e)
-                    _tutorState.update {
-                        it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
-                    }
-                }
             }
         }
     }

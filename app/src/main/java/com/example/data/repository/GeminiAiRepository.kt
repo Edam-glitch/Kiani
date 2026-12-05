@@ -10,6 +10,7 @@ import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.model.DiagnosticOption
 import com.example.data.model.DiagnosticQuestion
+import com.example.data.model.EducationLevels
 import com.example.data.model.EvaluationRecord
 import com.example.data.model.EvaluationType
 import com.example.data.model.GeneratedLesson
@@ -23,9 +24,9 @@ import com.example.data.model.OpenAnswerGrade
 import com.example.data.model.OrganizedTopicDraft
 import com.example.data.model.ProfileEvolutionResult
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.security.PrivacySanitizer
+import com.example.data.security.RegistrationPolicy
 import com.example.domain.pedagogy.AdaptiveInstructionalPlan
 import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -33,13 +34,12 @@ import com.example.domain.pedagogy.SubjectCurriculumCatalog
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.auth.auth
 import com.google.firebase.ai.type.GenerationConfig
 import com.google.firebase.ai.type.Schema
-import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -48,7 +48,10 @@ private const val TAG = "GeminiAiRepository"
 private const val AI_TIMEOUT_MS = 60_000L
 private const val DIAGNOSTIC_QUESTION_TIMEOUT_MS = 20_000L
 
-class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : LearningAiProvider {
+class GeminiAiRepository(
+    private val accountUid: String,
+    private val gateway: LearningTextGateway? = null
+) : LearningAiProvider {
 
     private val preparedLessons = PreparedLessonCache()
     override fun clearPreparedLesson() = preparedLessons.clear()
@@ -71,11 +74,23 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
     }
 
-    private suspend fun generateText(task: String, model: String, prompt: String,
+    private suspend fun generateText(task: String, model: String, age: Long, prompt: String,
         config: () -> GenerationConfig?): String? {
+        check(age in RegistrationPolicy.MIN_ADULT_AGE.toLong()..EducationLevels.MAX_AGE.toLong()) {
+            "La IA en línea no está habilitada para este perfil."
+        }
+        val auth = Firebase.auth
+        val user = auth.currentUser?.takeIf { it.uid == accountUid }
+            ?: error("Vuelve a iniciar sesión con Google.")
+        val token = user.getIdToken(false).await()
+        check(RegistrationPolicy.allowsRemoteAi(
+            age, accountUid, auth.currentUser?.uid, token.signInProvider,
+            token.claims[RegistrationPolicy.ADULT_AI_QA_CLAIM] == true
+        )) { "La IA en línea requiere autorización de pruebas para cuentas adultas." }
+        val safePrompt = PrivacySanitizer.redactPersonalData(prompt)
         val alternate = gateway
-        if (alternate != null) return alternate.complete(task, prompt, task != "pet_dialogue")
-        return getOrCreateModel(task, model, config()).generateContent(prompt).text
+        if (alternate != null) return alternate.complete(task, safePrompt)
+        return getOrCreateModel(task, model, config()).generateContent(safePrompt).text
     }
 
     // For the first-party gateway the server owns model selection and retries.
@@ -161,9 +176,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 properties = mapOf(
                     "lessonTitle" to Schema.string(),
                     "estimatedMinutes" to Schema.integer("Duración entre 3 y 7 minutos"),
+                    "learningObjective" to Schema.string("Objetivo medible en una frase"),
                     "microIntroTitle" to Schema.string("Título corto del concepto clave"),
                     "microIntroBody" to Schema.string("Explicación clara y concisa (máximo 70 palabras, sin bloques largos)"),
                     "colombianExample" to Schema.string("Ejemplo real y cercano al contexto colombiano"),
+                    "reviewSummary" to Schema.string("Repaso breve de la idea que el estudiante debe recordar"),
                     "petEncouragement" to Schema.string("Frase breve y alegre de la mascota acompañando la clase"),
                     "activities" to Schema.array(
                         Schema.obj(
@@ -283,7 +300,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         val rejectedSummary = excludedQuestions.takeLast(6).joinToString("\n") { "- ${it.take(240)}" }
         val prompt = """
             Crea un reto breve de Kiani, una app educativa para estudiantes de Colombia de distintos niveles y edades.
-            Edad: $age años. Nivel registrado: $grade. No conoces su carrera ni sus materias concretas.
+            Público adulto. Nivel registrado: $grade. No conoces su carrera ni sus materias concretas.
             Reto #${stepIndex + 1}; estimado adaptable: $estimatedTotal.
             Dimensión objetivo: ${stepDecision.nextCognitiveDimension}.
             Estrategias a contrastar: $targetStrategies.
@@ -310,7 +327,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
             timeoutMs = DIAGNOSTIC_QUESTION_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("diagnostic_question", modelName, prompt) { diagnosticQuestionConfig }
+            val response = generateText("diagnostic_question", modelName, age, prompt) { diagnosticQuestionConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val optionsArr = json.getJSONArray("options")
             val options = (0 until optionsArr.length()).map { i ->
@@ -347,12 +364,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         if (answers.isNotEmpty() && answers.all(LocalDiagnosticQuestions::containsAnswer)) {
             return com.example.domain.pedagogy.LocalLearningRecommendation.analyze(answers)
         }
-        val safeNick = PrivacySanitizer.sanitizeNickname(nickname)
         val summary = answers.joinToString("\n") {
             "Paso ${it.stepIndex + 1} (${it.categoryLabel}): Pregunta='${it.questionText}' | Respuesta='${it.selectedOptionText}' | Enfoque='${it.approachTag}' | AciertosMiniReto=${it.solvedCorrectly}"
         }
         val prompt = """
-            Analiza TODAS las respuestas REALES (${answers.size} pasos adaptativos) del diagnóstico de $safeNick ($age años, grado $grade en Colombia) en Kiani.
+            Analiza TODAS las respuestas REALES (${answers.size} pasos adaptativos) del diagnóstico de una persona adulta (nivel $grade en Colombia) en Kiani.
             Respuestas registradas:
             $summary
             
@@ -373,7 +389,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("profile_analysis", modelName, prompt) { profileAnalysisConfig }
+            val response = generateText("profile_analysis", modelName, age, prompt) { profileAnalysisConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val scoresMap = mutableMapOf<String, Long>()
             val scoresArr = json.optJSONArray("scores") ?: JSONArray()
@@ -401,7 +417,6 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         profile: StudentProfile
     ): List<OrganizedTopicDraft> {
         val safeInput = PrivacySanitizer.redactPersonalData(rawTopicsInput)
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val subjectCatalog = SubjectCurriculumCatalog.subjectTaxonomyPromptSummary()
         val subjectPrefs = if (profile.subjectStrategyMap.isEmpty()) {
             "Sin historial por materia aún"
@@ -410,7 +425,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
 
         val prompt = """
-            El estudiante $safeNick (grado ${profile.gradeLabel} en Colombia) quiere aprender los siguientes temas hoy en Kiani:
+            La persona estudiante (grado ${profile.gradeLabel} en Colombia) quiere aprender los siguientes temas hoy en Kiani:
             "$safeInput"
             
             Enfoque predominante general actual: ${LearningApproach.fromKey(profile.primaryApproach).title}.
@@ -432,7 +447,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("topic_organizer", modelName, prompt) { topicOrganizerConfig }
+            val response = generateText("topic_organizer", modelName, profile.age, prompt) { topicOrganizerConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val arr = json.getJSONArray("topics")
             val drafts = (0 until arr.length()).map { i ->
@@ -458,13 +473,12 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         recentWeakConcepts: List<String>,
         instructionalPlan: AdaptiveInstructionalPlan?
     ): GeneratedLesson {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val primaryStrategy = instructionalPlan?.primaryStrategy
             ?: PedagogicalStrategy.fromKey(profile.primaryApproach)
         val approach = primaryStrategy.mappedApproach
         val subjectProfile = SubjectCurriculumCatalog.profileFor(topic.subject)
         val lessonTitle = topic.lessonTitles.getOrNull(lessonIndex) ?: "Lección ${lessonIndex + 1}: ${topic.title}"
-        val petName = pet?.name ?: "Kiani"
+        val petName = "Mochi"
         val weakText = if (recentWeakConcepts.isEmpty()) "Ninguna registrada aún" else recentWeakConcepts.joinToString(", ")
         val maxWords = instructionalPlan?.maxIntroWords ?: 65
         val zpdLevel = instructionalPlan?.zpdScaffoldingLevel ?: 2
@@ -489,7 +503,8 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         }
 
         val prompt = """
-            Crea una experiencia educativa real, precisa y motivadora en español para $safeNick (${profile.age} años, ${profile.gradeLabel}, Colombia) en Kiani.
+            Eres Mochi, el profesor de Kiani. Explica con empatía, sin asumir rasgos fijos ni inventar hechos.
+            Crea una experiencia educativa real, precisa y motivadora en español para una persona adulta (${profile.gradeLabel}, Colombia) en Kiani.
             Tema: "${topic.title}" (Materia: ${subjectProfile.canonicalName}).
             Guía curricular de la materia: ${subjectProfile.curriculumGuidance}
             Subtema/Lección: "$lessonTitle".
@@ -506,6 +521,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             Tipo de sesión: $modeInstruction
             
             Reglas estrictas de calidad y Carga Cognitiva:
+            - Devuelve learningObjective, microIntroBody, colombianExample, activities y reviewSummary como partes distintas.
             - microIntroBody <= $maxWords palabras (cero muros de texto).
             - Si la materia es Japonés, incluye hiragana/katakana + romaji + significado claro. Si es Inglés, alterna instrucciones claras y práctica comunicativa real. Si es Derecho, usa Constitución de Colombia 1991 y casos ciudadanos reales.
             - Para cada actividad:
@@ -531,7 +547,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("adaptive_lesson", modelName, prompt) { lessonConfig }
+            val response = generateText("adaptive_lesson", modelName, profile.age, prompt) { lessonConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val activitiesArr = json.getJSONArray("activities")
             val activities = (0 until activitiesArr.length()).map { i ->
@@ -556,6 +572,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 )
             }
 
+            fun requiredText(key: String, maximum: Int): String {
+                val value = (json.opt(key) as? String)?.trim().orEmpty()
+                require(value.isNotBlank()) { "La IA no devolvió una clase completa." }
+                return value.take(maximum)
+            }
             val rawLesson = GeneratedLesson(
                 topicId = topic.id,
                 topicTitle = topic.title,
@@ -567,10 +588,12 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 contentFormatsUsed = formats,
                 estimatedMinutes = json.optInt("estimatedMinutes", 5).coerceIn(3, 7),
                 microIntroTitle = json.optString("microIntroTitle", lessonTitle),
-                microIntroBody = json.optString("microIntroBody", topic.summary),
-                colombianExample = json.optString("colombianExample", ""),
+                microIntroBody = requiredText("microIntroBody", 650),
+                colombianExample = requiredText("colombianExample", 500),
                 petEncouragement = json.optString("petEncouragement", "¡Vamos juntos con esta lección!"),
-                activities = activities
+                activities = activities,
+                learningObjective = requiredText("learningObjective", 240),
+                reviewSummary = requiredText("reviewSummary", 420)
             )
             AiResponseValidator.validateLesson(rawLesson)
         }
@@ -585,10 +608,10 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         studentAnswer: String,
         profile: StudentProfile
     ): OpenAnswerGrade {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val safeAnswer = PrivacySanitizer.redactPersonalData(studentAnswer)
         val prompt = """
-            Evalúa de manera justa y pedagógica la respuesta abierta de $safeNick (${profile.gradeLabel}, Colombia) en Kiani.
+            Eres Mochi, el evaluador de Kiani. Distingue el razonamiento demostrado de la ortografía o la rapidez.
+            Evalúa de manera justa y pedagógica la respuesta abierta de una persona adulta (${profile.gradeLabel}, Colombia) en Kiani.
             Tema: "$topicTitle"
             Pregunta: "$questionPrompt"
             Criterios esperados: "$expectedCriteria"
@@ -604,13 +627,13 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("open_answer", modelName, prompt) { openAnswerConfig }
+            val response = generateText("open_answer", modelName, profile.age, prompt) { openAnswerConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
-            val score = json.optDouble("scoreOutOfFive", 3.0).coerceIn(0.0, 5.0)
+            val score = (json.opt("scoreOutOfFive") as? Number)?.toDouble() ?: Double.NaN
             val rawGrade = OpenAnswerGrade(
-                understood = json.optBoolean("understood", score >= profile.passingGrade),
+                understood = score >= profile.passingGrade,
                 scoreOutOfFive = score,
-                feedback = json.optString("feedback", "Buen trabajo reflexionando sobre el concepto."),
+                feedback = (json.opt("feedback") as? String).orEmpty(),
                 improvementTip = json.optString("improvementTip", ""),
                 alternativeExample = json.optString("alternativeExample", "")
             )
@@ -623,15 +646,14 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         pet: VirtualPet?,
         topic: LearningTopic
     ): AdaptiveMinigame {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val subjectKey = SubjectCurriculumCatalog.normalizeSubject(topic.subject)
         val strategyForSubject = profile.subjectStrategyMap[subjectKey]?.let { PedagogicalStrategy.fromKey(it) }
             ?: PedagogicalStrategy.fromKey(profile.primaryApproach)
         val approach = strategyForSubject.mappedApproach
-        val petName = pet?.name ?: "Kiani"
+        val petName = "Mochi"
 
         val prompt = """
-            Diseña un minijuego educativo corto y súper entretenido (4 rondas) para $safeNick (${profile.gradeLabel}, Colombia) en Kiani.
+            Diseña un minijuego educativo corto y súper entretenido (4 rondas) para una persona adulta (${profile.gradeLabel}, Colombia) en Kiani.
             Tema académico integrado: "${topic.title}" ($subjectKey).
             Estrategia pedagógica activa para esta materia: ${strategyForSubject.displayName} (${approach.minigameStyle}).
             Mascota mochi protagonista que acompaña al estudiante: $petName (etapa ${pet?.petStage?.label ?: "Bebé"}).
@@ -647,7 +669,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
             fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
             timeoutMs = AI_TIMEOUT_MS
         ) { modelName ->
-            val response = generateText("adaptive_minigame", modelName, prompt) { minigameConfig }
+            val response = generateText("adaptive_minigame", modelName, profile.age, prompt) { minigameConfig }
             val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
             val roundsArr = json.getJSONArray("rounds")
             val rounds = (0 until roundsArr.length()).map { i ->
@@ -681,12 +703,11 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         recentEvaluations: List<EvaluationRecord>
     ): ProfileEvolutionResult? {
         if (recentEvaluations.size < 2) return null
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
         val evalSummary = recentEvaluations.take(10).joinToString("\n") {
             "- Tema='${it.topicTitle}', Tipo=${it.evaluationType}, Enfoque=${it.approachUsed}, Estrategia=${it.strategyUsed}, Nota=${it.grade}/5.0, Aprobado=${it.passed}"
         }
         val prompt = """
-            Evalúa si el perfil de aprendizaje de $safeNick debe evolucionar con base en su historial REAL de rendimiento.
+            Evalúa si el perfil de aprendizaje de la persona estudiante debe evolucionar con base en su historial REAL de rendimiento.
             Enfoque predominante actual: ${profile.primaryApproach}
             Puntajes actuales: ${profile.approachScores}
             Historial de evaluaciones recientes:
@@ -706,7 +727,7 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
                 fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
                 timeoutMs = AI_TIMEOUT_MS
             ) { modelName ->
-                val response = generateText("profile_evolution", modelName, prompt) { evolutionConfig }
+                val response = generateText("profile_evolution", modelName, profile.age, prompt) { evolutionConfig }
                 val json = JSONObject(response ?: error("Respuesta vacía del motor educativo"))
                 val scoresMap = mutableMapOf<String, Long>()
                 val arr = json.optJSONArray("scores") ?: JSONArray()
@@ -727,111 +748,6 @@ class GeminiAiRepository(private val gateway: LearningTextGateway? = null) : Lea
         } catch (e: Exception) {
             Log.e(TAG, "Error evaluating adaptive evolution across primary and fallback models", e)
             null
-        }
-    }
-
-    override suspend fun generatePetDialogue(
-        profile: StudentProfile,
-        pet: VirtualPet,
-        topics: List<LearningTopic>,
-        contextHint: String
-    ): String {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
-        val topicsList = topics.take(4).joinToString(", ") { "${it.title} (${it.statusEnum.label})" }
-            .ifBlank { "aún explorando primeros temas" }
-        val memoriesText = pet.memories.takeLast(3).joinToString(" | ").ifBlank { "recién nacida" }
-        val prompt = """
-            Eres ${pet.name}, la tierna mascota virtual inspirada en un mochi (etapa: ${pet.petStage.label}, estado emocional: ${pet.emotionalState}) de $safeNick, estudiante de ${profile.gradeLabel} en Colombia dentro de Kiani.
-            Saldo actual: ${profile.eduCoins} EduCoins. Nivel: ${profile.level}. Racha: ${profile.streakDays} días.
-            Temas estudiados: $topicsList.
-            Recuerdos recientes: $memoriesText.
-            Situación actual: $contextHint.
-            
-            Responde con UNA sola frase corta (máximo 25 palabras), tierna, alegre y motivadora en español de Colombia.
-            Regla clave: NUNCA hagas sentir culpable al estudiante por ausentarse ni por equivocarse.
-        """.trimIndent()
-
-        // Pet dialogue starts on fast/low-cost gemini-3.5-flash-lite and falls back to gemini-3.8-flash if needed
-        return AiModelFallbackPolicy.executeWithFallback(
-            operationName = "pet_dialogue",
-            primaryModel = primaryModel(GeminiModelRegistry.FAST_LITE),
-            fallbackModel = fallbackModel(GeminiModelRegistry.PRIMARY_FLASH),
-            timeoutMs = AI_TIMEOUT_MS
-        ) { modelName ->
-            val response = generateText("pet_dialogue", modelName, prompt) { null }
-            response?.trim()?.take(240)?.ifBlank { "¡Hoy es un gran día para aprender juntos!" }
-                ?: "¡Hoy es un gran día para aprender juntos!"
-        }
-    }
-
-    override fun streamTutorResponse(
-        profile: StudentProfile,
-        topics: List<LearningTopic>,
-        evaluations: List<EvaluationRecord>,
-        history: List<TutorMessage>,
-        userQuestion: String,
-        topicContext: String
-    ): Flow<String> {
-        val safeNick = PrivacySanitizer.sanitizeNickname(profile.nickname)
-        val safeQuestion = PrivacySanitizer.redactPersonalData(userQuestion)
-        val approach = LearningApproach.fromKey(profile.primaryApproach)
-        val topicsSummary = topics.take(6).joinToString("; ") {
-            "${it.title} (${it.subject}, ${it.statusEnum.label}, nota prom: ${it.averageGrade})"
-        }.ifBlank { "Aún no ha creado temas" }
-        val weakConcepts = evaluations.take(5).flatMap { it.weakConcepts }.distinct().take(6)
-            .joinToString(", ").ifBlank { "Ninguna registrada" }
-        val subjectStrategies = if (profile.subjectStrategyMap.isEmpty()) {
-            approach.title
-        } else {
-            profile.subjectStrategyMap.entries.joinToString(", ") { "${it.key}: ${it.value}" }
-        }
-
-        val systemInstruction = """
-            Eres el Tutor IA personal de $safeNick (${profile.age} años, ${profile.gradeLabel} en Colombia) dentro de la app Kiani.
-            Estrategias activas por materia: $subjectStrategies.
-            Temas en su ruta: $topicsSummary.
-            Conceptos por reforzar: $weakConcepts.
-            Tema seleccionado ahora: ${topicContext.ifBlank { "Consulta general" }}.
-            
-            Reglas pedagógicas obligatorias:
-            1. Aplica método socrático, andamiaje ZDP (Vygotsky), aprendizaje significativo (Ausubel) y carga cognitiva equilibrada.
-            2. Guía paso a paso para que el estudiante razone en vez de dar solo la respuesta hecha.
-            3. Cubre cualquier materia académica (Derecho, Literatura, Lengua Castellana, Matemáticas, Álgebra, Español, Inglés, Japonés, Ciencias Naturales, Sociales o temas libres).
-            4. Jamás pidas datos personales, nunca penalices la lentitud ni juzgues errores.
-        """.trimIndent()
-
-        gateway?.let { alternate ->
-            val messages = history.takeLast(8).map { msg ->
-                LearningTextGateway.Message(
-                    role = if (msg.sender == "model") "assistant" else "user",
-                    text = PrivacySanitizer.redactPersonalData(msg.text)
-                )
-            }
-            return alternate.tutor(systemInstruction, messages, safeQuestion)
-        }
-
-        val recentHistory = history.takeLast(8).map { msg ->
-            content(role = if (msg.sender == "model") "model" else "user") {
-                text(PrivacySanitizer.redactPersonalData(msg.text))
-            }
-        }
-
-        return AiModelFallbackPolicy.streamWithFallback(
-            operationName = "tutor_stream",
-            primaryModel = primaryModel(GeminiModelRegistry.PRIMARY_FLASH),
-            fallbackModel = fallbackModel(GeminiModelRegistry.FAST_LITE),
-            timeoutMs = AI_TIMEOUT_MS
-        ) { modelName ->
-            val model = getOrCreateModel("tutor_chat", modelName, null)
-            val chat = model.startChat(
-                history = listOf(
-                    content("user") { text(systemInstruction) },
-                    content("model") { text("¡Entendido! Acompañaré a $safeNick con claridad, preguntas socráticas y ejemplos adaptados a cada materia.") }
-                ) + recentHistory
-            )
-            chat.sendMessageStream(safeQuestion).mapNotNull { chunk ->
-                chunk.text?.takeIf { it.isNotEmpty() }
-            }
         }
     }
 

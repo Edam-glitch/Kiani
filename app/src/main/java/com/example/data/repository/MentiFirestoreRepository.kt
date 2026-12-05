@@ -18,10 +18,12 @@ import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.EducationLevels
 import com.example.data.model.StudentProfile
-import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.resilience.EduCoinLedgerGuard
+import com.example.data.security.MinorRegistrationAuthorizationRequired
 import com.example.data.security.PrivacySanitizer
+import com.example.data.security.RegistrationPolicy
+import com.example.firebase.hasGoogleIdentity
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.SubjectCurriculumCatalog
 import com.example.domain.pet.MochiEmotionalState
@@ -33,6 +35,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -44,6 +47,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -70,19 +74,26 @@ data class AssessmentOutcome(
 
 class MentiFirestoreRepository private constructor(
     private val db: FirebaseFirestore,
+    private val accountUid: String,
     private val purchaseAttempts: android.content.SharedPreferences,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
-    constructor(context: Context) : this(
+    @Volatile private var profileRequiresServerSnapshot = false
+
+    constructor(context: Context, accountUid: String) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
         ),
+        accountUid = accountUid,
         purchaseAttempts = context.applicationContext.getSharedPreferences("kiani_koin_attempts", Context.MODE_PRIVATE)
     )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("Debes iniciar sesión con Google para continuar.")
+        return auth.currentUser?.takeIf { it.uid == accountUid && it.hasGoogleIdentity() }?.uid
+            ?: throw FirebaseFirestoreException(
+                "No Google session for the current account.",
+                FirebaseFirestoreException.Code.UNAUTHENTICATED
+            )
     }
 
     private fun todayDateString(): String {
@@ -105,18 +116,31 @@ class MentiFirestoreRepository private constructor(
     // --- REALTIME OBSERVATION FLOWS ---
 
     fun observeProfile(userId: String): Flow<StudentProfile?> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId"
         emitAll(
             db.collection("users").document(userId)
-                .snapshots()
+                .snapshots(MetadataChanges.INCLUDE)
+                .filter { snapshot ->
+                    val fromCache = snapshot.metadata.isFromCache
+                    !snapshot.metadata.hasPendingWrites() &&
+                        (!fromCache || (snapshot.exists() && !profileRequiresServerSnapshot))
+                }
                 .map { snap ->
+                    requireUserId()
+                    if (!snap.metadata.isFromCache) profileRequiresServerSnapshot = false
                     if (snap.exists()) {
                         snap.toObject(StudentProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                            ?.also { check(it.userId == userId) { "El perfil pertenece a otra cuenta." } }
                             ?.let { if (snap.getLong("koinPolicy") == 1L) it else it.copy(eduCoins = 0L) }
                     } else null
                 }
+                .withFirstProfileDeadline()
                 .catch { error ->
+                    val code = (error as? FirebaseFirestoreException)?.code
+                    if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                        code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                    ) profileRequiresServerSnapshot = true
                     logStreamErrorIfSignedIn(error, userId, OperationType.GET, path)
                     throw error
                 }
@@ -124,7 +148,7 @@ class MentiFirestoreRepository private constructor(
     }
 
     fun observePet(userId: String): Flow<VirtualPet?> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId/pets/companion"
         emitAll(
             db.collection("users").document(userId)
@@ -143,7 +167,7 @@ class MentiFirestoreRepository private constructor(
     }
 
     fun observeTopics(userId: String): Flow<List<LearningTopic>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId/topics"
         emitAll(
             db.collection("users").document(userId)
@@ -161,7 +185,7 @@ class MentiFirestoreRepository private constructor(
     }
 
     fun observeEvaluations(userId: String): Flow<List<EvaluationRecord>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId/evaluations"
         emitAll(
             db.collection("users").document(userId)
@@ -180,7 +204,7 @@ class MentiFirestoreRepository private constructor(
     }
 
     fun observeTransactions(userId: String): Flow<List<CoinTransaction>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId/transactions"
         emitAll(
             db.collection("users").document(userId)
@@ -200,7 +224,7 @@ class MentiFirestoreRepository private constructor(
     }
 
     fun observeInventory(userId: String): Flow<List<InventoryItem>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
+        check(userId == requireUserId()) { "El perfil pertenece a otra cuenta." }
         val path = "users/$userId/inventory"
         emitAll(
             db.collection("users").document(userId)
@@ -209,25 +233,6 @@ class MentiFirestoreRepository private constructor(
                 .map { snap ->
                     snap.documents.filter { it.getBoolean("koinVerified") == true }
                         .mapNotNull { it.toObject(InventoryItem::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                }
-                .catch { error ->
-                    logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
-                    throw error
-                }
-        )
-    }
-
-    fun observeTutorMessages(userId: String): Flow<List<TutorMessage>> = flow {
-        require(userId.isNotBlank()) { "userId requerido" }
-        val path = "users/$userId/tutor_messages"
-        emitAll(
-            db.collection("users").document(userId)
-                .collection("tutor_messages")
-                .orderBy("createdAt", Query.Direction.ASCENDING)
-                .limit(80)
-                .snapshots()
-                .map { snap ->
-                    snap.toObjects(TutorMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
                 .catch { error ->
                     logStreamErrorIfSignedIn(error, userId, OperationType.LIST, path)
@@ -263,15 +268,26 @@ class MentiFirestoreRepository private constructor(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
-            val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
-            require(age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE) { "Edad fuera del rango admitido." }
+            val cleanNick = requireNotNull(RegistrationPolicy.nickname(nickname)) { "Escribe un apodo sin datos de contacto." }
+            require(RegistrationPolicy.validAge(age)) { "Edad fuera del rango admitido." }
+            if (age < RegistrationPolicy.MIN_ADULT_AGE) {
+                val user = auth.currentUser?.takeIf { it.uid == uid } ?: throw MinorRegistrationAuthorizationRequired()
+                var token = user.getIdToken(false).await()
+                requireUserId()
+                if (token.signInProvider == RegistrationPolicy.GOOGLE_PROVIDER &&
+                    token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true
+                ) token = user.getIdToken(true).await()
+                requireUserId()
+                if (token.signInProvider != RegistrationPolicy.GOOGLE_PROVIDER ||
+                    token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true
+                ) throw MinorRegistrationAuthorizationRequired()
+            }
             val safeAge = age.toLong()
-            val safeGender = if (gender in listOf("femenino", "masculino", "no_binario", "prefiero_no_responder")) {
-                gender
-            } else "prefiero_no_responder"
+            val safeGender = gender.takeIf { it in RegistrationPolicy.genders } ?: RegistrationPolicy.PRIVATE_GENDER
             val safeGrade = EducationLevels.requireValid(grade)
             val docRef = db.collection("users").document(uid)
             db.runTransaction { transaction ->
+            requireUserId()
             val snap = transaction.get(docRef)
             if (snap.exists()) {
                 if (snap.getBoolean("onboardingCompleted") == true) return@runTransaction Unit
@@ -530,7 +546,7 @@ class MentiFirestoreRepository private constructor(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
-            val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
+            val cleanNick = requireNotNull(RegistrationPolicy.nickname(nickname)) { "Escribe un apodo sin datos de contacto." }
             val safeGrade = EducationLevels.requireValid(grade)
             val safeGoal = dailyGoalLessons.coerceIn(1, 20).toLong()
             val safePassing = passingGrade.coerceIn(1.0, 5.0)
@@ -1083,27 +1099,6 @@ class MentiFirestoreRepository private constructor(
         }
     }
 
-    suspend fun updatePetDialogue(dialogue: String): Result<Unit> {
-        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "users/$uid/pets/companion"
-        return try {
-            db.collection("users").document(uid)
-                .collection("pets").document("companion")
-                .update(
-                    mapOf(
-                        "lastDialogue" to dialogue.take(580),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(e)
-        }
-    }
-
     suspend fun purchaseShopItem(
         profile: StudentProfile,
         pet: VirtualPet?,
@@ -1355,50 +1350,6 @@ class MentiFirestoreRepository private constructor(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
-            Result.failure(e)
-        }
-    }
-
-    // --- AI TUTOR MESSAGES ---
-
-    suspend fun saveTutorMessage(
-        sender: String,
-        text: String,
-        topicContext: String,
-        profileForMission: StudentProfile? = null
-    ): Result<Unit> {
-        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "users/$uid/tutor_messages"
-        return try {
-            val safeSender = if (sender == "model") "model" else "user"
-            val sanitizedText = if (safeSender == "user") {
-                PrivacySanitizer.redactPersonalData(text)
-            } else text.trim()
-            val docRef = db.collection("users").document(uid).collection("tutor_messages").document()
-            docRef.set(
-                mapOf(
-                    "userId" to uid,
-                    "sender" to safeSender,
-                    "text" to sanitizedText.take(3950).ifBlank { "..." },
-                    "topicContext" to topicContext.trim().take(115),
-                    "createdAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-            if (safeSender == "user" && profileForMission != null) {
-                runCatching {
-                    completeDailyMissionIfEligible(
-                        uid,
-                        "mision_tutor_o_repaso"
-                    )
-                }.onFailure { err ->
-                    if (err is CancellationException) throw err
-                }
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, path)
             Result.failure(e)
         }
     }

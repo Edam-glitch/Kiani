@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,11 +76,9 @@ import java.util.Locale
 fun HomeScreen(
     data: DashboardData,
     generatingTopics: Boolean,
-    petDialogueLoading: Boolean,
     surpriseDismissed: Boolean,
     onGenerateTopics: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onRefreshPetDialogue: () -> Unit,
     onOpenProgress: () -> Unit,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
@@ -87,6 +87,7 @@ fun HomeScreen(
     onRetrySync: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
+    val focusManager = LocalFocusManager.current
     val pet = data.pet
     var topicsInput by rememberSaveable { mutableStateOf("") }
     var queuedTopics by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -113,7 +114,7 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -431,6 +432,7 @@ fun HomeScreen(
                     Button(
                         onClick = {
                             if (combinedInput.isNotBlank()) {
+                                focusManager.clearFocus()
                                 onGenerateTopics(combinedInput)
                                 queuedTopics = arrayListOf()
                                 topicsInput = ""
@@ -507,7 +509,7 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Text(
-                                        text = if (petDialogueLoading) "Pensando algo lindo..." else "“${pet.lastDialogue}”",
+                                        text = "“${pet.lastDialogue}”",
                                         style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.padding(10.dp)
                                     )
@@ -529,14 +531,6 @@ fun HomeScreen(
                                 Icon(imageVector = Icons.Rounded.Pets, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Mi mochi")
-                            }
-                            OutlinedButton(
-                                onClick = onRefreshPetDialogue,
-                                enabled = !petDialogueLoading,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.testTag("refresh_pet_dialogue_button")
-                            ) {
-                                Text("Hablar")
                             }
                         }
                     }

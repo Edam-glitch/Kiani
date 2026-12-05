@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,10 +85,14 @@ fun MangaDiagnosticReader(
     submitting: Boolean = false,
     retryRevision: Int = 0,
     imageFor: @Composable (String) -> Painter? = { null },
-    customArt: (@Composable (MangaPanelUi) -> Unit)? = null
+    customArt: (@Composable (MangaPanelUi) -> Unit)? = null,
+    initialPanel: Int = 0,
+    onPanelChange: (Int) -> Unit = {}
 ) {
     val key = "${sessionId}:${content.activityId}:${content.activityVersion}:${content.phase}"
-    var panelIndex by rememberSaveable(key) { mutableIntStateOf(0) }
+    var panelIndex by rememberSaveable(key) {
+        mutableIntStateOf(initialPanel.coerceIn(0, content.panels.lastIndex.coerceAtLeast(0)))
+    }
     var questionVisible by rememberSaveable(key) {
         mutableStateOf(content.phase == MangaPhase.QUESTION_ONLY)
     }
@@ -102,7 +108,8 @@ fun MangaDiagnosticReader(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
-        Text(content.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(content.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() })
         Text("Lee a tu ritmo", style = MaterialTheme.typography.labelMedium)
         val spoken = if (!questionVisible && panel != null) {
             listOfNotNull(panel.sceneDescription, panel.narration)
@@ -136,7 +143,12 @@ fun MangaDiagnosticReader(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
-                    onClick = { if (panelIndex > 0) panelIndex-- },
+                    onClick = {
+                        if (panelIndex > 0) {
+                            panelIndex--
+                            onPanelChange(panelIndex)
+                        }
+                    },
                     enabled = panelIndex > 0,
                     modifier = Modifier.weight(1f).testTag("manga_previous")
                 ) {
@@ -146,7 +158,10 @@ fun MangaDiagnosticReader(
                 }
                 Button(
                     onClick = {
-                        if (panelIndex < content.panels.lastIndex) panelIndex++
+                        if (panelIndex < content.panels.lastIndex) {
+                            panelIndex++
+                            onPanelChange(panelIndex)
+                        }
                         else questionVisible = true
                     },
                     modifier = Modifier.weight(1f).testTag("manga_next")

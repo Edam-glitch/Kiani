@@ -1,13 +1,11 @@
 package com.example.data.ai
 
+import com.example.data.security.RegistrationPolicy
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
@@ -18,35 +16,31 @@ import javax.net.ssl.HttpsURLConnection
  * minimize data, validate model responses and moderate before returning text.
  * No model API keys are present in the app. No redirects or provider fallback.
  */
-class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
+class KianiHttpsLearningGateway(endpoint: String, private val accountUid: String) : LearningTextGateway {
     private val url = checkedEndpoint(endpoint).toURL()
 
-    override suspend fun complete(task: String, prompt: String, json: Boolean): String {
+    override suspend fun complete(task: String, prompt: String): String {
         require(task in TASKS)
         return request(JSONObject().put("version", 1).put("task", task)
-            .put("format", if (json) "json" else "text").put("prompt", prompt))
-    }
-
-    override fun tutor(system: String, history: List<LearningTextGateway.Message>, question: String): Flow<String> = flow {
-        val messages = JSONArray()
-        history.takeLast(8).forEach {
-            require(it.role in setOf("assistant", "user"))
-            messages.put(JSONObject().put("role", it.role).put("text", it.text))
-        }
-        // Deliberately emit only the fully moderated response, not unmoderated partial tokens.
-        emit(request(JSONObject().put("version", 1).put("task", "tutor_chat")
-            .put("format", "text").put("system", system).put("history", messages).put("question", question)))
+            .put("format", "json").put("prompt", prompt))
     }
 
     private suspend fun request(body: JSONObject): String {
         val payload = body.toString().toByteArray(Charsets.UTF_8)
         require(payload.size <= 96_000) { "La solicitud es demasiado extensa." }
-        val user = FirebaseAuth.getInstance().currentUser ?: error("Inicia sesión para continuar.")
-        val auth = user.getIdToken(false).await().token?.takeIf { it.isNotBlank() }
-            ?: error("No se pudo verificar la sesión.")
+        val firebaseAuth = FirebaseAuth.getInstance()
+        val user = firebaseAuth.currentUser?.takeIf { it.uid == accountUid }
+            ?: error("Vuelve a iniciar sesión con Google.")
+        val result = user.getIdToken(false).await()
+        check(result.signInProvider == RegistrationPolicy.GOOGLE_PROVIDER &&
+            result.claims[RegistrationPolicy.ADULT_AI_QA_CLAIM] == true) {
+            "La IA en línea requiere autorización de pruebas para cuentas adultas."
+        }
+        val auth = result.token?.takeIf { it.isNotBlank() } ?: error("No se pudo verificar la sesión.")
         val appCheck = FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token
         require(appCheck.isNotBlank()) { "No se pudo verificar la aplicación." }
         return withContext(Dispatchers.IO) {
+            check(firebaseAuth.currentUser?.uid == accountUid) { "La cuenta activa cambió." }
             val connection = url.openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
@@ -87,7 +81,7 @@ class KianiHttpsLearningGateway(endpoint: String) : LearningTextGateway {
 
     companion object {
         private val TASKS = setOf("diagnostic_question", "profile_analysis", "topic_organizer",
-            "adaptive_lesson", "open_answer", "adaptive_minigame", "profile_evolution", "pet_dialogue")
+            "adaptive_lesson", "open_answer", "adaptive_minigame", "profile_evolution")
 
         internal fun checkedEndpoint(endpoint: String): URI {
             val uri = URI(endpoint)

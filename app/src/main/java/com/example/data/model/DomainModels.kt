@@ -307,14 +307,3 @@ data class InventoryItem(
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
-
-@Keep
-@IgnoreExtraProperties
-data class TutorMessage(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val sender: String = "user",
-    val text: String = "",
-    val topicContext: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null
-)

@@ -37,3 +37,17 @@ La herramienta acepta una aprobación protegida en `users/{uid}/koinReconciliati
 4. Completar una lección y aprobar su evidencia por el canal de QA. Volver a abrir la aplicación y comprobar un único abono. Comprar un artículo, repetir la solicitud e iniciar sesión de nuevo para comprobar saldo, inventario y recibo persistentes. Documentar solo identificadores de prueba anonimizados. Para validar Google Sign-In se requiere la configuración OAuth auténtica de QA. El emulador de Firestore sirve para validar las reglas de datos por separado.
 
 Referencias de configuración de la rama en [entorno de desarrollo](entorno-desarrollo.md) y [Firebase App Check](android-public-release-firebase-app-check.md).
+
+### Comprobar la configuración del APK de QA
+
+Ejecutar desde el checkout con el SDK existente. Usar la configuración privada del proyecto de pruebas y el nombre autorizado de la base. El preflight compara los valores compilados con la configuración y omite los identificadores del informe.
+
+```sh
+python3 tools/dev/check-google-qa.py --apk /ruta/Kiani-debug.apk \
+  --config /ruta/privada/google-services.json --project-id PROYECTO_QA_AUTORIZADO \
+  --database-id NOMBRE_BASE_QA
+```
+
+Antes de instalar, verificar que la huella de la firma corresponde al cliente Android de QA, que el APK contiene el cliente OAuth web de ese proyecto y que la base con nombre apunta a QA. El preflight también comprueba si ADB tiene un dispositivo autorizado. Mantener el proveedor Google y App Check activos en la configuración de pruebas.
+
+En el dispositivo, cancelar el primer selector y confirmar que Kiani permanece en la pantalla de acceso. Entrar con la cuenta adulta de QA, completar el registro universitario y reabrir la aplicación para comprobar que se conservan edad, nivel y progreso. Cerrar la sesión y entrar con una segunda cuenta de QA para confirmar el aislamiento. Registrar los estados y mensajes visibles sin exponer credenciales ni identificadores de cuenta. Un fallo de escritura requiere cotejar reglas efectivas y App Check en QA antes de atribuirle una causa.

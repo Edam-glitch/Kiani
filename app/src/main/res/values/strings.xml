@@ -4,7 +4,6 @@
     <!-- Navigation -->
     <string name="nav_home">Inicio</string>
     <string name="nav_learn">Aprender</string>
-    <string name="nav_tutor">Tutor IA</string>
     <string name="nav_progress">Progreso</string>
     <string name="nav_pet">Mochi</string>
     <string name="nav_profile">Perfil</string>
@@ -24,5 +23,4 @@
     <string name="a11y_pet_avatar">Ilustración de tu mascota virtual</string>
     <string name="a11y_hero_banner">Ilustración del mundo de aprendizaje Kiani</string>
     <string name="a11y_back">Volver</string>
-    <string name="a11y_send_message">Enviar mensaje al tutor IA</string>
 </resources>
