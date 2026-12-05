@@ -112,6 +112,8 @@ import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.ProfileSyncFailure
+import com.example.ui.viewmodel.allowsProtectedLearning
+import com.example.ui.viewmodel.opensProtectedLearningAutomatically
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
@@ -294,6 +296,8 @@ private fun AuthenticatedMentiApp(
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
     var localLibraryOpen by rememberSaveable { mutableStateOf(false) }
+    var protectedEntryDismissed by rememberSaveable { mutableStateOf(false) }
+    var syncSetupOpen by rememberSaveable { mutableStateOf(false) }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -310,13 +314,28 @@ private fun AuthenticatedMentiApp(
         }
     }
 
-    when (val sync = dashboardSync) {
+    val sync = dashboardSync
+    val autoOpenLibrary = sync.opensProtectedLearningAutomatically() &&
+        !protectedEntryDismissed && !syncSetupOpen
+    if (sync.allowsProtectedLearning() && (localLibraryOpen || autoOpenLibrary)) {
+        DiagnosticBankLab(
+            onClose = {
+                protectedEntryDismissed = true
+                localLibraryOpen = false
+            },
+            profileId = currentUserId
+        )
+        return
+    }
+
+    when (sync) {
         is SyncState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { localLibraryOpen = true }) { Text("Aprender sin conexión") }
                     TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                 }
             }
@@ -349,6 +368,7 @@ private fun AuthenticatedMentiApp(
                         Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
                     } else {
                         Button(onClick = { viewModel.retrySync() }) { Text("Reintentar sincronización") }
+                        TextButton(onClick = { localLibraryOpen = true }) { Text("Aprender sin conexión") }
                         TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                     }
                 }
@@ -360,18 +380,21 @@ private fun AuthenticatedMentiApp(
             val profile = data.profile
             val pet = data.pet
 
-            if (localLibraryOpen) {
-                DiagnosticBankLab(onClose = { localLibraryOpen = false }, profileId = currentUserId)
-                return
-            }
-
             // 1. Onboarding Gate
             if (profile == null || !profile.onboardingCompleted) {
+                if (!syncSetupOpen) {
+                    ProtectedLearningEntry(
+                        onOpenLibrary = { localLibraryOpen = true },
+                        onConfigureProfile = { syncSetupOpen = true },
+                        onChangeAccount = changeAccount
+                    )
+                    return
+                }
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
                     saveError = registrationNotice?.text,
-                    onRequestReview = if (registrationNotice?.canRequestReview == true) {
+                    onRequestReview = if (BuildConfig.DEBUG && registrationNotice?.canRequestReview == true) {
                         viewModel::requestRegistrationReview
                     } else null,
                     onChangeAccount = changeAccount,
@@ -475,6 +498,32 @@ private fun AuthenticatedMentiApp(
                 onRetrySync = { viewModel.retrySync() },
                 onSignOut = changeAccount
             )
+        }
+    }
+}
+
+@Composable
+internal fun ProtectedLearningEntry(
+    onOpenLibrary: () -> Unit,
+    onConfigureProfile: () -> Unit,
+    onChangeAccount: () -> Unit
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Aprende con Kiani", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(
+                "La biblioteca está disponible con tu cuenta de Google. Para sincronizar un perfil, necesitamos verificar tu edad y el consentimiento cuando corresponda.",
+                textAlign = TextAlign.Center
+            )
+            Button(onClick = onOpenLibrary) { Text("Abrir biblioteca") }
+            TextButton(onClick = onConfigureProfile) { Text("Configurar perfil sincronizado") }
+            TextButton(onClick = onChangeAccount) { Text("Cambiar cuenta") }
         }
     }
 }

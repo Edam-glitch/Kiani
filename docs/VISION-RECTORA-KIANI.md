@@ -6,7 +6,7 @@ Aprobación de la visión: propietario, 3 de diciembre de 2026. Documento de ref
 Kiani es una plataforma educativa personalizada para colegios y universidades, no un chatbot. Busca despertar la curiosidad, facilitar la comprensión y equilibrar estudio, descanso y entretenimiento.
 
 ## Ciclo obligatorio
-1. Registro con Google e identificación del nivel académico.
+1. Registro automático con Google. El aprendizaje protegido queda disponible desde el primer acceso. La sincronización del perfil y su nivel académico requiere la verificación de elegibilidad correspondiente.
 2. Test de perfil educativo: preferencias, capacidades y necesidades; no diagnóstico psicológico ni clasificación fija.
 3. Adaptación de la interfaz clásica al perfil, con accesibilidad y posibilidad de elegir otras modalidades.
 4. Selección de un tema o recomendación de una clase.
@@ -16,6 +16,13 @@ Kiani es una plataforma educativa personalizada para colegios y universidades, n
 8. Koins y recompensas por aprendizaje verificado.
 9. Descanso voluntario, mascota Mochi y videojuegos.
 10. Regreso al aprendizaje, sin mecanismos compulsivos ni penalización por descansar.
+
+## Registro automático obligatorio
+
+- Los usuarios elegibles pueden completar el registro y recuperar su perfil sin aprobaciones manuales por cuenta ni operaciones del administrador en Firebase. Los procedimientos de autorización individual quedan limitados a la validación privada de QA. El acceso de producción no puede depender de esa vía.
+- La identidad de Google acredita la cuenta. La verificación de edad y el consentimiento aplicable de menores requieren evidencia confiable e independiente, vinculada a la misma cuenta. Una edad declarada, el acceso a una cuenta Google o una afirmación emitida por la propia APK no habilitan el perfil sincronizado.
+- Si falta evidencia o el método de verificación no está disponible, se habilita el aprendizaje protegido con los recursos locales disponibles. Esta entrada no exige entregar apodo, edad ni otros datos de registro. El perfil en la nube y el tratamiento externo permanecen sujetos a sus controles.
+- Una opción para el registro sincronizado automático es integrar un centro educativo que ya opere un sistema de identidad y consentimiento, con una prueba firmada y verificable que acredite únicamente el tramo y el permiso aplicable, vinculada al UID. Antes de habilitarlo hay que comprobar la emisión, caducidad, revocación, alcance y coste en el proyecto de QA. Debe existir una alternativa protegida para las cuentas que no puedan aportar esa prueba.
 
 ## KALE
 Kiani Adaptive Learning Engine es una arquitectura propia por implementar, no un producto externo validado. Genera cuestionarios, clases, actividades, guiones para manga y audio, y evaluaciones estructuradas. No ofrece conversaciones abiertas. Validar exactitud, seguridad para menores, privacidad, coste cero autorizado y condiciones del proveedor antes de integrarlo. Reutilizar clases verificadas; no enviar datos personales innecesarios. Conservar alternativas educativas sin IA y verificadores objetivos.

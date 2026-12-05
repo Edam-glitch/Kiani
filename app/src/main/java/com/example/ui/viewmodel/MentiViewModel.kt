@@ -236,8 +236,10 @@ class MentiViewModel(
         // Keep the technical mochi animation controller synchronized with Firestore pet state
         // and apply gentle, zero-guilt absence recovery once per session.
         viewModelScope.launch {
-            petState.collect { snapshot ->
-                val pet = snapshot.value ?: return@collect
+            combine(petState, profileState) { pet, profile ->
+                pet.value.takeIf { profile.value?.onboardingCompleted == true }
+            }.collect { snapshot ->
+                val pet = snapshot ?: return@collect
                 mochiAnimationController.syncFromPet(pet)
                 if (pet.hatched && !hasCheckedGentleReturn) {
                     hasCheckedGentleReturn = true
@@ -283,7 +285,7 @@ class MentiViewModel(
         val failure = ProfileSyncFailure.from(error)
         if (error is MinorRegistrationAuthorizationRequired || failure == ProfileSyncFailure.PERMISSION) {
             return RegistrationNotice(
-                "Tu cuenta necesita una autorización vigente. Puedes solicitar una revisión o volver a guardar si ya te aprobaron (REG-PERM).",
+                "La sincronización del perfil requiere verificar la edad y, cuando corresponda, el consentimiento. Puedes seguir aprendiendo sin conexión (REG-PERM).",
                 canRequestReview = true
             )
         }
