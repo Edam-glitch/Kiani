@@ -259,20 +259,6 @@ class MentiFirestoreRepository private constructor(
 
     // --- ONBOARDING & LEARNING PROFILE ---
 
-    suspend fun requestRegistrationReview() {
-        val uid = requireUserId()
-        val request = db.collection("registrationRequests").document(uid)
-        db.runTransaction { transaction ->
-            requireUserId()
-            if (!transaction.get(request).exists()) {
-                requireUserId()
-                transaction.set(request, mapOf("createdAt" to FieldValue.serverTimestamp()))
-            }
-            Unit
-        }.await()
-        requireUserId()
-    }
-
     suspend fun saveOnboardingProfile(
         nickname: String,
         age: Int,

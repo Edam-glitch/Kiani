@@ -393,10 +393,7 @@ private fun AuthenticatedMentiApp(
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
-                    saveError = registrationNotice?.text,
-                    onRequestReview = if (BuildConfig.DEBUG && registrationNotice?.canRequestReview == true) {
-                        viewModel::requestRegistrationReview
-                    } else null,
+                    saveError = registrationNotice,
                     onChangeAccount = changeAccount,
                     draft = profile,
                     onOpenLibrary = { localLibraryOpen = true },

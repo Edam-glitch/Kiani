@@ -26,8 +26,6 @@ internal fun SyncState<DashboardData>.opensProtectedLearningAutomatically(): Boo
 internal fun SyncState<DashboardData>.allowsProtectedLearning(): Boolean =
     this !is SyncState.Error || failure != ProfileSyncFailure.AUTH
 
-data class RegistrationNotice(val text: String, val canRequestReview: Boolean = false)
-
 data class DiagnosticUiState(
     val active: Boolean = false,
     val loading: Boolean = false,

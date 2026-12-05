@@ -62,7 +62,7 @@ service cloud.firestore {
     }
 
     function hasRegistrationAuthorization(data) {
-      // Only a trusted operator can write this document. Default-deny also prevents client reads.
+      // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
       let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
       return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
              (data.age >= 18
@@ -343,14 +343,6 @@ service cloud.firestore {
     function appearanceSlot(uid, before, after, field, category, defaultId) {
       let id = after.get(field, defaultId);
       return id == before.get(field, defaultId) || id == defaultId || verifiedStock(uid, id, category);
-    }
-
-    // A request queues review. Only a trusted operator can issue an authorization.
-    match /registrationRequests/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow create: if isOwner(userId) && isValidId(userId) &&
-                       incoming().keys().hasOnly(['createdAt']) &&
-                       incoming().createdAt == request.time;
     }
 
     // --- USER PROFILE & NESTED SUBCOLLECTIONS ---

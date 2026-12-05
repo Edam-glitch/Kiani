@@ -67,8 +67,7 @@ class RegistrationUiTest {
         }
     }
 
-    @Test fun requestsReviewAndRetriesTheSameRegistration() {
-        var reviews = 0
+    @Test fun retriesRegistrationWithoutAnAdministrativeRequest() {
         var submissions = 0
         val message = mutableStateOf<String?>(null)
         compose.setContent {
@@ -77,12 +76,6 @@ class RegistrationUiTest {
                     hapticsEnabled = false,
                     draft = StudentProfile(userId = "student", nickname = "Luz Ágil", age = 22, grade = "universitario"),
                     saveError = message.value,
-                    onRequestReview = if (message.value == "REG-PERM") {
-                        {
-                            reviews++
-                            message.value = "Solicitud registrada"
-                        }
-                    } else null,
                     onComplete = { nickname, age, _, grade ->
                         assertEquals(listOf("Luz Ágil", 22, "universitario"), listOf(nickname, age, grade))
                         submissions++
@@ -93,12 +86,10 @@ class RegistrationUiTest {
         }
         val next = compose.onNodeWithTag("onboarding_next_button")
         repeat(5) { next.performClick() }
-        compose.onNodeWithText("Solicitar revisión").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Solicitud registrada").assertIsDisplayed()
+        compose.onNodeWithTag("onboarding_save_error").assertIsDisplayed()
         compose.onNodeWithText("Solicitar revisión").assertDoesNotExist()
         next.performClick()
         compose.runOnIdle {
-            assertEquals(1, reviews)
             assertEquals(2, submissions)
         }
     }

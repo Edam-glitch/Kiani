@@ -1,26 +1,35 @@
-# Paso 2 · Autorización de registros y QA de Google
+# Paso 2 · Registro automático y QA de Google
 
-## Autorización privada por UID
+## Integración con un emisor confiable
 
-El equipo autorizado de Kiani verifica el tramo de edad y, para menores, la autorización aplicable del representante legal antes de habilitar un registro. El equipo verifica el control de la cuenta Google y coteja su UID con Firebase Authentication del proyecto de QA. Vincula la aprobación a ese UID y guarda en el canal privado la referencia de la verificación, el tramo, el operador, la fecha, el vencimiento y las decisiones de revocación. La información del representante, los documentos de identidad y los tokens quedan fuera de Firestore y GitHub. El operador se rige por el procedimiento de privacidad autorizado para comprobar la representación, el alcance del consentimiento y su retirada.
+El inicio de sesión con Google verifica la identidad de la cuenta. El emisor de edad y consentimiento debe comprobar por separado el rango admitido y, para personas de 10 a 17 años, el consentimiento aplicable del representante legal. También debe acreditar el control del mismo identificador `sub` de Google. Solo el emisor autorizado puede firmar. La edad escrita en la APK y el correo de la cuenta carecen de valor probatorio para este propósito.
 
-1. Abrir el proyecto Firebase de **QA**, comprobar su ID y la base con nombre. Usar una identidad administrativa autorizada desde una estación privada con el Admin SDK o la consola de Firestore según corresponda. Confirmar el UID Google. Una edad escrita en la APK, cambiar de cuenta o conocer un UID ajeno carecen de valor probatorio.
-2. Para un menor autorizado, gestionar desde Firebase Admin el claim booleano `kiani_minor_registration_authorized: true` del UID. Mantener los demás claims y coordinar la escritura con el único operador responsable, ya que `setCustomUserClaims` sustituye el mapa completo. El registro de adulto tampoco otorga el claim independiente `kiani_adult_ai_qa`.
-3. Crear en la **misma base de QA que usa la APK** el documento `registrationAuthorizations/{UID}` con `ageBand` de tipo string y valor `minor` o `adult`, y `expiresAt` de tipo Firestore Timestamp posterior al momento de la prueba. Usar la ventana mínima necesaria para completar el piloto. Si falta el documento, expira o el tramo difiere de la edad declarada, la escritura se rechaza. Un menor necesita tanto el documento como el claim. La APK carece de permisos de lectura y escritura sobre la colección. Las aprobaciones de un UID no se trasladan a otro.
-4. Pedir a la cuenta de prueba que cierre sesión y vuelva a entrar por Google para obtener un token actualizado. Para revocar el permiso de registro, retirar primero el documento de autorización y después retirar el claim de menor preservando los demás. Registrar la retirada por el canal privado. Un token anterior con el claim ya no permite crear o finalizar el registro. Los perfiles ya finalizados se conservan y esta revocación únicamente controla las transiciones de registro y los cambios de edad que requieren revisión.
-5. Si hay una corrección de edad, verificarla de nuevo por el canal privado. Un borrador previo solo pasa a adulto con una aprobación adulta vigente para su mismo UID. Un perfil de menor ya finalizado requiere revisión administrativa para reclasificarse. La retirada del consentimiento para otros tratamientos requiere su trámite independiente.
+`tools/dev/apply-registration-attestation.cjs` se ejecuta en la infraestructura existente del emisor, como parte de su flujo automático, cuando la cuenta ya existe en el proyecto Firebase de QA. Usa el SDK Admin con una identidad de servicio autorizada y una clave pública Ed25519 del emisor, configuradas una vez. La integración determina el UID por el identificador de proveedor de Google, sin aceptar un UID declarado por el cliente. El ejecutable está limitado a `kiani-qa/(default)` o a `demo-kiani-registration/(default)` si ambos emuladores están activos. Su operación en QA real requiere autorización y un acuerdo con el emisor. El proyecto puede seguir en Spark y no necesita desplegar Cloud Functions. El coste cero depende de reutilizar infraestructura existente y mantenerse dentro de las cuotas gratuitas.
 
-El procedimiento utiliza recursos existentes. La aprobación real y el uso de reglas nuevas en un entorno remoto requieren autorización separada. Las pruebas documentadas usan Firestore Emulator y fixtures de UID ficticios.
+El emisor transmite por un canal privado los bytes UTF-8 de un objeto JSON y su firma Ed25519 en el formato `base64url(bytes).base64url(firma)` por entrada estándar. No hay endpoint público.
 
-## Solicitar revisión cuando aparece REG-PERM
+| Campo | Valor |
+| --- | --- |
+| `purpose` | `kiani-registration/v1` |
+| `projectId`, `databaseId` | Destino autorizado y base `(default)` |
+| `googleSubject` | Identificador `sub` acreditado por el emisor |
+| `issuedAt`, `sequence` | Emisión en milisegundos Unix y revisión entera positiva creciente por cuenta |
+| `action` | `grant` o `revoke` |
+| Solo para `grant` | `ageBand`: `minor` (10–17) o `adult` (18–120). `guardianConsent`: `true` para menores, `false` para adultos. `expiresAt`: expiración Unix en milisegundos |
 
-La versión con **Solicitar revisión** registra una solicitud en `registrationRequests/{UID}` después de un bloqueo de autorización. El UID es la clave del documento y su único campo es la hora de creación del servidor. El solicitante puede consultar solo su documento. Las reglas impiden listar solicitudes, modificar sus datos o usarlas para generar una autorización. Si la primera solicitud ya existe, reintentar confirma la misma sin crear duplicados.
+La prueba debe llegar dentro de cinco minutos de la emisión y el permiso de alta puede durar hasta 24 horas. Una entrega idéntica es idempotente durante esa ventana. Las revisiones anteriores y los conflictos de revisión se rechazan. Si la entrega no se puede aplicar porque la cuenta aún no existe, el emisor puede emitir el estado actual con una revisión superior después del primer inicio de sesión. Durante esta fase se admite un único emisor por integración. Debe usar secuencias persistentes y dejar de firmar cuando pierde autorización para verificar esa cuenta.
 
-El operador revisa las solicitudes desde el canal privado de QA y aplica la verificación de edad y consentimiento indicada arriba. Después de resolver la solicitud, puede retirar el documento de la cola para evitar reprocesarlo. No debe añadir expedientes ni notas al documento de solicitud porque el solicitante puede leerlo. Una solicitud registrada no constituye consentimiento ni aprobación.
+Solo se guardan el tramo, la caducidad y los datos de control de repetición. La prueba, el identificador de Google y los documentos familiares no se guardan en Firestore a través del procesador. El claim de menores conserva los demás claims y por sí solo no permite el alta. Una revocación sustituye la autorización por un registro vencido con su revisión. Esto impide el alta o la finalización de un borrador incluso con un token anterior. Los perfiles completos existentes conservan el comportamiento previo. La retirada del consentimiento para otros tratamientos se gestiona por su procedimiento independiente. No borrar los registros de control mientras se acepten eventos de ese emisor.
 
-Una cuenta verificada puede pulsar **Guardar mi perfil** otra vez. Si el permiso de menor aún no está en el token local, Kiani intenta actualizarlo una vez en ese intento y vuelve a exigir la identidad Google y el claim correcto. Firestore comprueba la aprobación vigente al guardar. Un adulto con autorización vigente puede guardar directamente. El perfil terminado se recupera al volver a entrar con la misma cuenta.
+Ejemplo para el operador técnico del emisor, con la credencial en un canal privado. El usuario de Android solo inicia sesión con Google y completa el formulario cuando su verificación está disponible.
 
-En la APK anterior, una cuenta de prueba legítima se desbloquea con la aprobación del UID en `registrationAuthorizations` descrita arriba. La cola requiere una APK que muestre **Solicitar revisión** y las reglas que incluyen `match /registrationRequests/{userId}`. La actualización conserva la biblioteca sin conexión durante la espera.
+```sh
+node tools/dev/apply-registration-attestation.cjs kiani-qa '(default)' /ruta/privada/clave-publica.pem < /ruta/privada/evento-firmado
+```
+
+Mientras el emisor no esté configurado o la cuenta no pueda verificarse, está disponible la biblioteca sin conexión. Kiani no crea un perfil sincronizado a partir de una declaración del cliente. La cola individual `registrationRequests` se retiró del cliente y su acceso se deniega en las reglas nuevas. En instalaciones con versiones anteriores de las reglas, coordinar la actualización de QA por separado.
+
+`tools/dev/registration-emulator.test.cjs` requiere Firebase Admin SDK y los emuladores Auth y Firestore activos bajo `demo-kiani-registration`. Usar una configuración local que cargue `firestore.rules` en `(default)`. Ejecutar `node --test tools/dev/registration-emulator.test.cjs` con `firebase emulators:exec --only auth,firestore --project demo-kiani-registration`. La prueba genera claves efímeras y usa identidades ficticias.
 
 ## Lo que debe estar disponible para la prueba física
 
@@ -30,7 +39,7 @@ En la APK anterior, una cuenta de prueba legítima se desbloquea con la aprobaci
 | Archivo privado | `google-services.json` actual del proyecto de QA, correspondiente a `com.aistudio.menti.kxrzpm`. Debe contener cliente OAuth web de tipo 3 y cliente Android de tipo 1 para el paquete y la SHA-1 del certificado debug usado por la APK. El complemento Google Services debe generar `default_web_client_id`. |
 | Certificado y App Check | Mantener el almacén de depuración de la rama. Comparar las huellas SHA-1 y SHA-256 mediante `apksigner verify --print-certs`. Si App Check se exige en QA, registrar en ese proyecto el token de depuración del dispositivo mediante el procedimiento privado existente. Mantener la protección de App Check y evitar exponer tokens en capturas, argumentos publicados o registros compartidos. |
 | Dispositivo | Teléfono Android físico con Android 7.0 o superior (API 24), ABI `arm64-v8a` para la APK con Mochi en un teléfono ARM64, Google Play Services actualizado, conexión a Internet y depuración USB. Aceptar en pantalla la huella RSA del equipo de pruebas. `adb devices -l` debe mostrarlo como `device`. Documentar modelo y API sin publicar el número de serie. |
-| Cuentas | Dos cuentas Google de pruebas controladas por personas adultas, con UID diferentes, en el proyecto de QA. Preparar los casos de tramo como fixtures de QA con datos ficticios. Evitar datos de menores reales. |
+| Cuentas | Dos cuentas Google de pruebas controladas por personas adultas, con UID diferentes, en el proyecto de QA. Preparar los casos de tramo con eventos firmados de un emisor de QA y datos ficticios. Evitar datos de menores reales. |
 
 El recurso actual `firestore_database_id` contiene `ai-studio-android-menti-7c76bbea-dc3b-43b6-8b11-1e1922534184`. El proyecto Firebase de QA debe tener esa base con nombre o la compilación QA debe apuntar explícitamente a su nombre de base autorizado. La huella SHA-1 del certificado debug es `c1233b470036d560259d0a6322d8ee0b9c3f8a3c` y la SHA-256 es `3671177518c86fe2887a6bd7d74808890132ee1c43b023d799e6a966db52ec79`.
 
@@ -48,8 +57,8 @@ Si hay varios dispositivos, seleccionar el teléfono con `--serial` en la estaci
 ## Criterios de aceptación en el teléfono
 
 - Cancelar el selector y comprobar que Kiani sigue en acceso. Elegir luego la cuenta A. Verificar el selector real, la recuperación tras cerrar la aplicación, el cierre de sesión y la elección explícita de la siguiente cuenta.
-- Con A y un fixture de menor, confirmar que declarar 18 años no autoriza el registro. Probar sin aprobación, con aprobación vencida y con el documento retirado antes de guardar. Con documento y claim vigentes para A, confirmar alta y recuperación de su propio nivel. Verificar el bloqueo de IA remota.
-- Cambiar a B y comprobar que el formulario y el perfil de A se liberan. Intentar dar de alta B sin aprobación propia y verificar el rechazo, aunque A tenga aprobación. Habilitar a B con un fixture adulto verificado y comprobar que los datos de B se guardan por separado.
+- Con A y un fixture de menor, confirmar que declarar 18 años no autoriza el registro. Probar antes de la verificación, con autorización vencida y después de un evento de revocación. Con una prueba firmada vigente para A, confirmar alta y recuperación de su propio nivel. Verificar el bloqueo de IA remota.
+- Cambiar a B y comprobar que el formulario y el perfil de A se liberan. Intentar dar de alta B sin evidencia propia y verificar el rechazo, aunque A haya completado su verificación. Aplicar un evento firmado de adulto para B y comprobar que los datos de B se guardan por separado.
 - Volver a A. Confirmar que se recuperan los datos de A y que editar la edad o repetir el registro no cambia su tramo. Con datos ficticios, verificar el rechazo al usar la aplicación con reglas de QA incompatibles y registrar el mensaje sin volcar tokens ni respuestas de OAuth.
 
 Anotar commit, SHA-256 del APK, versión del dispositivo, fecha, caso, resultado esperado y resultado observado. Redactar nombres, cuentas, UID y configuración de cualquier captura. La certificación requiere ejecutar estos casos en el teléfono, además del preflight y las pruebas automatizadas.

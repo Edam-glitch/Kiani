@@ -278,18 +278,16 @@ class MentiViewModel(
 
     private val _onboardingSaving = MutableStateFlow(false)
     val onboardingSaving = _onboardingSaving.asStateFlow()
-    private val _registrationNotice = MutableStateFlow<RegistrationNotice?>(null)
+    private val _registrationNotice = MutableStateFlow<String?>(null)
     val registrationNotice = _registrationNotice.asStateFlow()
 
-    private fun onboardingFailureMessage(error: Throwable?): RegistrationNotice {
-        val failure = ProfileSyncFailure.from(error)
-        if (error is MinorRegistrationAuthorizationRequired || failure == ProfileSyncFailure.PERMISSION) {
-            return RegistrationNotice(
-                "La sincronización del perfil requiere verificar la edad y, cuando corresponda, el consentimiento. Puedes seguir aprendiendo sin conexión (REG-PERM).",
-                canRequestReview = true
-            )
+    private fun onboardingFailureMessage(error: Throwable?): String {
+        if (error is MinorRegistrationAuthorizationRequired) {
+            return "Falta confirmar el consentimiento para esta cuenta de Google. Mientras tanto, puedes aprender sin conexión."
         }
-        return RegistrationNotice(when (failure) {
+        return when (ProfileSyncFailure.from(error)) {
+            ProfileSyncFailure.PERMISSION ->
+                "No pudimos confirmar el permiso para sincronizar este perfil. Comprueba que usas la cuenta de Google con la que verificaste tu edad. Puedes seguir aprendiendo sin conexión (REG-PERM)."
             ProfileSyncFailure.AUTH ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
             ProfileSyncFailure.NETWORK ->
@@ -297,34 +295,6 @@ class MentiViewModel(
             ProfileSyncFailure.CONFIGURATION ->
                 "La configuración del registro requiere revisión (REG-CONF)."
             else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
-        })
-    }
-
-    fun requestRegistrationReview() {
-        if (_registrationNotice.value?.canRequestReview != true ||
-            !_onboardingSaving.compareAndSet(false, true)
-        ) return
-        viewModelScope.launch {
-            try {
-                repository.requestRegistrationReview()
-                _registrationNotice.value = RegistrationNotice(
-                    "Tu solicitud está registrada. Cuando el equipo confirme la autorización, pulsa Guardar mi perfil."
-                )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                val failure = ProfileSyncFailure.from(error)
-                _registrationNotice.value = RegistrationNotice(
-                    when (failure) {
-                        ProfileSyncFailure.AUTH -> failure.message
-                        ProfileSyncFailure.NETWORK -> "La solicitud no se pudo confirmar. Comprueba tu conexión y vuelve a solicitarla."
-                        else -> "No pudimos registrar la solicitud. Intenta de nuevo o contacta al equipo de Kiani (REG-REQ)."
-                    },
-                    canRequestReview = failure != ProfileSyncFailure.AUTH
-                )
-            } finally {
-                _onboardingSaving.value = false
-            }
         }
     }
 
