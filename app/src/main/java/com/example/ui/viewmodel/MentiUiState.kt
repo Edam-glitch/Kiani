@@ -20,6 +20,8 @@ sealed interface SyncState<out T> {
     data class Error(val failure: ProfileSyncFailure) : SyncState<Nothing>
 }
 
+data class RegistrationNotice(val text: String, val canRequestReview: Boolean = false)
+
 data class DiagnosticUiState(
     val active: Boolean = false,
     val loading: Boolean = false,

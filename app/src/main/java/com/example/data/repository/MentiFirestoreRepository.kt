@@ -259,6 +259,20 @@ class MentiFirestoreRepository private constructor(
 
     // --- ONBOARDING & LEARNING PROFILE ---
 
+    suspend fun requestRegistrationReview() {
+        val uid = requireUserId()
+        val request = db.collection("registrationRequests").document(uid)
+        db.runTransaction { transaction ->
+            requireUserId()
+            if (!transaction.get(request).exists()) {
+                requireUserId()
+                transaction.set(request, mapOf("createdAt" to FieldValue.serverTimestamp()))
+            }
+            Unit
+        }.await()
+        requireUserId()
+    }
+
     suspend fun saveOnboardingProfile(
         nickname: String,
         age: Int,
@@ -272,7 +286,11 @@ class MentiFirestoreRepository private constructor(
             require(RegistrationPolicy.validAge(age)) { "Edad fuera del rango admitido." }
             if (age < RegistrationPolicy.MIN_ADULT_AGE) {
                 val user = auth.currentUser?.takeIf { it.uid == uid } ?: throw MinorRegistrationAuthorizationRequired()
-                val token = user.getIdToken(false).await()
+                var token = user.getIdToken(false).await()
+                requireUserId()
+                if (token.signInProvider == RegistrationPolicy.GOOGLE_PROVIDER &&
+                    token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true
+                ) token = user.getIdToken(true).await()
                 requireUserId()
                 if (token.signInProvider != RegistrationPolicy.GOOGLE_PROVIDER ||
                     token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true

@@ -345,6 +345,14 @@ service cloud.firestore {
       return id == before.get(field, defaultId) || id == defaultId || verifiedStock(uid, id, category);
     }
 
+    // A request queues review. Only a trusted operator can issue an authorization.
+    match /registrationRequests/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasOnly(['createdAt']) &&
+                       incoming().createdAt == request.time;
+    }
+
     // --- USER PROFILE & NESTED SUBCOLLECTIONS ---
 
     match /users/{userId} {

@@ -86,7 +86,8 @@ fun OnboardingScreen(
     saveError: String? = null,
     onChangeAccount: (() -> Unit)? = null,
     draft: StudentProfile? = null,
-    onOpenLibrary: (() -> Unit)? = null
+    onOpenLibrary: (() -> Unit)? = null,
+    onRequestReview: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) } // 0=Intro, 1=Nickname, 2=Age, 3=Gender, 4=Grade
@@ -204,7 +205,7 @@ fun OnboardingScreen(
                 else -> true
             }
 
-            if (saveError != null) {
+            if (saveError != null && step == totalSteps - 1) {
                 JetsnackCard(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     shape = RoundedCornerShape(20.dp),
@@ -214,6 +215,11 @@ fun OnboardingScreen(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(saveError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("onboarding_save_error"))
+                        if (onRequestReview != null) {
+                            TextButton(onClick = onRequestReview, enabled = !submitting) {
+                                Text("Solicitar revisión")
+                            }
+                        }
                     }
                 }
             }

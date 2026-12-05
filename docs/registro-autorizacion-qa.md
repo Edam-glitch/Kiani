@@ -12,6 +12,16 @@ El equipo autorizado de Kiani verifica el tramo de edad y, para menores, la auto
 
 El procedimiento utiliza recursos existentes. La aprobación real y el uso de reglas nuevas en un entorno remoto requieren autorización separada. Las pruebas documentadas usan Firestore Emulator y fixtures de UID ficticios.
 
+## Solicitar revisión cuando aparece REG-PERM
+
+La versión con **Solicitar revisión** registra una solicitud en `registrationRequests/{UID}` después de un bloqueo de autorización. El UID es la clave del documento y su único campo es la hora de creación del servidor. El solicitante puede consultar solo su documento. Las reglas impiden listar solicitudes, modificar sus datos o usarlas para generar una autorización. Si la primera solicitud ya existe, reintentar confirma la misma sin crear duplicados.
+
+El operador revisa las solicitudes desde el canal privado de QA y aplica la verificación de edad y consentimiento indicada arriba. Después de resolver la solicitud, puede retirar el documento de la cola para evitar reprocesarlo. No debe añadir expedientes ni notas al documento de solicitud porque el solicitante puede leerlo. Una solicitud registrada no constituye consentimiento ni aprobación.
+
+Una cuenta verificada puede pulsar **Guardar mi perfil** otra vez. Si el permiso de menor aún no está en el token local, Kiani intenta actualizarlo una vez en ese intento y vuelve a exigir la identidad Google y el claim correcto. Firestore comprueba la aprobación vigente al guardar. Un adulto con autorización vigente puede guardar directamente. El perfil terminado se recupera al volver a entrar con la misma cuenta.
+
+En la APK anterior, una cuenta de prueba legítima se desbloquea con la aprobación del UID en `registrationAuthorizations` descrita arriba. La cola requiere una APK que muestre **Solicitar revisión** y las reglas que incluyen `match /registrationRequests/{userId}`. La actualización conserva la biblioteca sin conexión durante la espera.
+
 ## Lo que debe estar disponible para la prueba física
 
 | Elemento | Requisito |

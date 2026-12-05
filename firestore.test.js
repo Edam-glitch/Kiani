@@ -963,6 +963,54 @@ test("Declared adult age cannot replace independently verified registration auth
   await assertSucceeds(profile.set({...validProfilePayload(uid), age: 18}));
 });
 
+test("A Google account can request review once without authorizing its own profile", async () => {
+  const uid = "registration_review_pending";
+  const db = googleAccount(uid, false);
+  const request = db.doc(`registrationRequests/${uid}`);
+  const profile = db.doc(`users/${uid}`);
+  const adult = {...validProfilePayload(uid), age: 22, grade: "universitario",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()};
+  await assertFails(profile.set(adult));
+  await assertSucceeds(db.runTransaction(async tx => {
+    if (!(await tx.get(request)).exists) tx.set(request, {createdAt: serverTimestamp()});
+  }));
+  const savedRequest = (await assertSucceeds(request.get({source: "server"}))).data();
+  assert.deepEqual(Object.keys(savedRequest), ["createdAt"]);
+  await assertSucceeds(db.runTransaction(async tx => {
+    if (!(await tx.get(request)).exists) tx.set(request, {createdAt: serverTimestamp()});
+  }));
+  assert.ok(savedRequest.createdAt.isEqual((await request.get({source: "server"})).data().createdAt));
+  await assertFails(request.set({createdAt: serverTimestamp()}));
+  await assertFails(profile.set(adult));
+  await authorizeRegistration(uid, "adult");
+  await assertSucceeds(profile.set(adult));
+  const reopened = googleAccount(uid, false).doc(profile.path);
+  assert.equal((await assertSucceeds(reopened.get({source: "server"}))).data().grade, "universitario");
+});
+
+test("Registration requests reject non-Google accounts, other UIDs and personal fields", async () => {
+  const uid = "registration_request_private";
+  const owner = googleAccount(uid);
+  const path = `registrationRequests/${uid}`;
+  const valid = {createdAt: serverTimestamp()};
+  const password = testEnv.authenticatedContext(uid, {firebase: {sign_in_provider: "password"}}).firestore();
+  const anonymous = testEnv.unauthenticatedContext().firestore();
+  await assertFails(password.doc(path).set(valid));
+  await assertFails(anonymous.doc(path).set(valid));
+  await assertFails(googleAccount(BOB_UID).doc(path).set(valid));
+  await assertFails(owner.doc(path).set({...valid, age: 22, ageBand: "adult"}));
+  await assertFails(owner.doc(path).set({createdAt: pastDate()}));
+  await assertSucceeds(owner.doc(path).set(valid));
+  await assertFails(password.doc(path).get());
+  await assertFails(anonymous.doc(path).get());
+  await assertFails(googleAccount(BOB_UID).doc(path).get());
+  await assertFails(owner.collection("registrationRequests").get());
+  await assertFails(owner.doc(path).delete());
+  await assertFails(owner.doc(`registrationAuthorizations/${uid}`).set({
+    ageBand: "adult", expiresAt: new Date(Date.now() + 600_000),
+  }));
+});
+
 test("An unfinished minor profile cannot declare adulthood after switching accounts", async () => {
   const uid = "minor_pending";
   await authorizeRegistration(uid, "minor");

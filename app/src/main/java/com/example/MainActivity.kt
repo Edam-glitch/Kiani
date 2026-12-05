@@ -283,7 +283,7 @@ private fun AuthenticatedMentiApp(
     )
 
     val onboardingSaving by viewModel.onboardingSaving.collectAsStateWithLifecycle()
-    val onboardingError by viewModel.onboardingError.collectAsStateWithLifecycle()
+    val registrationNotice by viewModel.registrationNotice.collectAsStateWithLifecycle()
     val dashboardSync by viewModel.dashboardState.collectAsStateWithLifecycle()
     val diagnosticState by viewModel.diagnosticState.collectAsStateWithLifecycle()
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
@@ -370,7 +370,10 @@ private fun AuthenticatedMentiApp(
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
-                    saveError = onboardingError,
+                    saveError = registrationNotice?.text,
+                    onRequestReview = if (registrationNotice?.canRequestReview == true) {
+                        viewModel::requestRegistrationReview
+                    } else null,
                     onChangeAccount = changeAccount,
                     draft = profile,
                     onOpenLibrary = { localLibraryOpen = true },

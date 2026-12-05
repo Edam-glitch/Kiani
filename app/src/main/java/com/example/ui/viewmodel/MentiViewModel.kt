@@ -276,40 +276,70 @@ class MentiViewModel(
 
     private val _onboardingSaving = MutableStateFlow(false)
     val onboardingSaving = _onboardingSaving.asStateFlow()
-    private val _onboardingError = MutableStateFlow<String?>(null)
-    val onboardingError = _onboardingError.asStateFlow()
+    private val _registrationNotice = MutableStateFlow<RegistrationNotice?>(null)
+    val registrationNotice = _registrationNotice.asStateFlow()
 
-    private fun onboardingFailureMessage(error: Throwable?): String {
-        if (error is MinorRegistrationAuthorizationRequired) {
-            return "Este perfil necesita autorización verificada para guardarse. Puedes usar la biblioteca sin conexión."
+    private fun onboardingFailureMessage(error: Throwable?): RegistrationNotice {
+        val failure = ProfileSyncFailure.from(error)
+        if (error is MinorRegistrationAuthorizationRequired || failure == ProfileSyncFailure.PERMISSION) {
+            return RegistrationNotice(
+                "Tu cuenta necesita una autorización vigente. Puedes solicitar una revisión o volver a guardar si ya te aprobaron (REG-PERM).",
+                canRequestReview = true
+            )
         }
-        return when (ProfileSyncFailure.from(error)) {
-            ProfileSyncFailure.PERMISSION ->
-                "No pudimos confirmar la autorización de este registro. Conserva tu edad real y consulta al equipo de Kiani (REG-PERM)."
+        return RegistrationNotice(when (failure) {
             ProfileSyncFailure.AUTH ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
             ProfileSyncFailure.NETWORK ->
                 "No pudimos conectar con el servidor. Intenta nuevamente cuando tengas conexión (REG-NET)."
             ProfileSyncFailure.CONFIGURATION ->
                 "La configuración del registro requiere revisión (REG-CONF)."
-            ProfileSyncFailure.OTHER -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
+            else -> "No pudimos guardar tu perfil. Intenta de nuevo. Si continúa, informa el código REG-OTHER."
+        })
+    }
+
+    fun requestRegistrationReview() {
+        if (_registrationNotice.value?.canRequestReview != true ||
+            !_onboardingSaving.compareAndSet(false, true)
+        ) return
+        viewModelScope.launch {
+            try {
+                repository.requestRegistrationReview()
+                _registrationNotice.value = RegistrationNotice(
+                    "Tu solicitud está registrada. Cuando el equipo confirme la autorización, pulsa Guardar mi perfil."
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val failure = ProfileSyncFailure.from(error)
+                _registrationNotice.value = RegistrationNotice(
+                    when (failure) {
+                        ProfileSyncFailure.AUTH -> failure.message
+                        ProfileSyncFailure.NETWORK -> "La solicitud no se pudo confirmar. Comprueba tu conexión y vuelve a solicitarla."
+                        else -> "No pudimos registrar la solicitud. Intenta de nuevo o contacta al equipo de Kiani (REG-REQ)."
+                    },
+                    canRequestReview = failure != ProfileSyncFailure.AUTH
+                )
+            } finally {
+                _onboardingSaving.value = false
+            }
         }
     }
 
     fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
         if (!_onboardingSaving.compareAndSet(false, true)) return
-        _onboardingError.value = null
+        _registrationNotice.value = null
         viewModelScope.launch {
             try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _onboardingError.value = onboardingFailureMessage(res.exceptionOrNull())
+                    _registrationNotice.value = onboardingFailureMessage(res.exceptionOrNull())
                 }
                 onSaved(res.isSuccess)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _onboardingError.value = onboardingFailureMessage(e)
+                _registrationNotice.value = onboardingFailureMessage(e)
                 onSaved(false)
             } finally {
                 _onboardingSaving.value = false
