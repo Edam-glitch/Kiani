@@ -11,8 +11,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 /**
- * Release-pinned offline bank loader. Imported content is generic educational
- * material, not user data. Only the reviewed exact archive is accepted.
+ * Release-pinned practice bank loader. Only the reviewed exact archive is accepted.
  * This is a local practice bank, not an authoritative assessment service.
  */
 object DiagnosticBankArchive {
@@ -78,27 +77,12 @@ object DiagnosticBankArchive {
     private fun local(context: Context) = AtomicFile(File(context.filesDir, FILE_NAME))
 
     fun load(context: Context): List<JSONObject>? {
-        val file = local(context)
-        if (file.baseFile.exists()) return file.openRead().use { read(boundedRead(it, 2_000_000)) }
         return try {
             context.assets.open(ASSET_PATH).use { read(boundedRead(it, 2_000_000)) }
         } catch (_: java.io.FileNotFoundException) {
-            null
+            val previous = local(context)
+            if (!previous.baseFile.exists()) null
+            else previous.openRead().use { read(boundedRead(it, 2_000_000)) }
         }
-    }
-
-    fun import(context: Context, stream: InputStream): List<JSONObject> {
-        val bytes = boundedRead(stream, 2_000_000)
-        val items = read(bytes)
-        val file = local(context)
-        val output = file.startWrite()
-        try {
-            output.write(bytes)
-            file.finishWrite(output)
-        } catch (e: Exception) {
-            file.failWrite(output)
-            throw e
-        }
-        return items
     }
 }

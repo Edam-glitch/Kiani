@@ -9,19 +9,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.runtime.mutableStateOf
+import com.example.ClassicEntry
+import com.example.entryStep
 import com.example.data.model.StudentProfile
 import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.OnboardingScreen
-import com.example.ProtectedLearningEntry
 import com.example.ui.theme.MentiTheme
-import com.example.ui.viewmodel.DashboardData
-import com.example.ui.viewmodel.ProfileSyncFailure
-import com.example.ui.viewmodel.SyncState
-import com.example.ui.viewmodel.allowsProtectedLearning
-import com.example.ui.viewmodel.opensProtectedLearningAutomatically
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,36 +82,22 @@ class RegistrationUiTest {
         repeat(5) { next.performClick() }
         compose.onNodeWithTag("onboarding_save_error").assertIsDisplayed()
         compose.onNodeWithText("Solicitar revisión").assertDoesNotExist()
+        compose.onNodeWithText("Aprender sin conexión").assertDoesNotExist()
+        compose.onNodeWithText("Biblioteca sin conexión").assertDoesNotExist()
         next.performClick()
         compose.runOnIdle {
             assertEquals(2, submissions)
         }
     }
 
-    @Test fun protectedLearningEntryOffersLearningBeforeSynchronizedProfileSetup() {
-        val actions = mutableListOf<String>()
-        compose.setContent {
-            MentiTheme(accessibility = AccessibilitySettings()) {
-                ProtectedLearningEntry(
-                    onOpenLibrary = { actions += "local" },
-                    onConfigureProfile = { actions += "setup" },
-                    onChangeAccount = { actions += "account" }
-                )
-            }
-        }
-        compose.onNodeWithText("Abrir biblioteca").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Configurar perfil sincronizado").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Cambiar cuenta").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(listOf("local", "setup", "account"), actions) }
-    }
-
-    @Test fun protectedLearningDoesNotRequireRegistrationApprovalOrReplaceACompleteProfile() {
-        assertTrue(SyncState.Ready(DashboardData()).opensProtectedLearningAutomatically())
-        assertTrue(SyncState.Ready(DashboardData(profile = StudentProfile())).opensProtectedLearningAutomatically())
-        assertFalse(SyncState.Ready(DashboardData(profile = StudentProfile(onboardingCompleted = true)))
-            .opensProtectedLearningAutomatically())
-        assertTrue(SyncState.Loading.allowsProtectedLearning())
-        assertTrue(SyncState.Error(ProfileSyncFailure.PERMISSION).allowsProtectedLearning())
-        assertFalse(SyncState.Error(ProfileSyncFailure.AUTH).allowsProtectedLearning())
+    @Test fun classicEntryResumesOnlyTheStepsStillPending() {
+        val newProfile: StudentProfile? = null
+        val completedRegistration = StudentProfile(onboardingCompleted = true)
+        val returningStudent = completedRegistration.copy(testCompleted = true)
+        assertEquals(ClassicEntry.REGISTRATION, newProfile.entryStep())
+        assertEquals(ClassicEntry.REGISTRATION, StudentProfile(testCompleted = true).entryStep())
+        assertEquals(ClassicEntry.DIAGNOSTIC, completedRegistration.entryStep())
+        assertEquals(ClassicEntry.HOME, returningStudent.entryStep())
+        assertEquals(ClassicEntry.DIAGNOSTIC, returningStudent.entryStep(retakingTest = true))
     }
 }

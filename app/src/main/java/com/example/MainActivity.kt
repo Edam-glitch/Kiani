@@ -78,6 +78,7 @@ import com.example.data.model.EvaluationType
 import com.example.data.model.InventoryItem
 import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
+import com.example.data.model.StudentProfile
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
@@ -89,13 +90,10 @@ import com.example.data.ai.KianiHttpsLearningGateway
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.hasVerifiedGoogleSession
-import com.example.firebase.hasGoogleIdentity
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.AuthScreen
-import com.example.ui.screens.DiagnosticBankLab
-import com.example.data.preferences.LocalEducationStore
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
@@ -114,13 +112,12 @@ import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.ProfileSyncFailure
-import com.example.ui.viewmodel.allowsProtectedLearning
-import com.example.ui.viewmodel.opensProtectedLearningAutomatically
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val ROUTE_HOME = "home"
 internal const val ROUTE_LEARN = "learn"
@@ -196,13 +193,16 @@ class MainActivity : ComponentActivity() {
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
-            var offlineAccount by rememberSaveable(user?.uid) { mutableStateOf(false) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
             LaunchedEffect(user?.uid, verificationAttempt) {
                 if (user == null) return@LaunchedEffect
                 try {
-                    val isGoogle = user.hasVerifiedGoogleSession()
+                    val isGoogle = withTimeoutOrNull(15_000) { user.hasVerifiedGoogleSession() }
+                    if (isGoogle == null) {
+                        verificationError = ProfileSyncFailure.NETWORK
+                        return@LaunchedEffect
+                    }
                     if (Firebase.auth.currentUser?.uid == user.uid) {
                         if (isGoogle) verified = true else Firebase.auth.signOut()
                     }
@@ -224,15 +224,6 @@ class MainActivity : ComponentActivity() {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
                         val credentials = remember(context) { CredentialManager.create(context) }
-                        val localAccess = verificationError == ProfileSyncFailure.NETWORK && user.hasGoogleIdentity() &&
-                            remember(context, user.uid) { LocalEducationStore(context.applicationContext, user.uid).exists() }
-                        if (localAccess && offlineAccount) {
-                            key(user.uid) {
-                                DiagnosticBankLab(onClose = { offlineAccount = false }, profileId = user.uid,
-                                    personalize = true, onChangeAccount = { signOutUser(credentials, scope) })
-                            }
-                            return@Surface
-                        }
                         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 val failure = verificationError
@@ -240,7 +231,6 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
-                                if (localAccess) TextButton(onClick = { offlineAccount = true }) { Text("Abrir perfil en este dispositivo") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -308,16 +298,6 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
-    var localLibraryOpen by rememberSaveable { mutableStateOf(false) }
-    var protectedEntryDismissed by rememberSaveable { mutableStateOf(false) }
-    var syncSetupOpen by rememberSaveable { mutableStateOf(false) }
-    var localLevel by rememberSaveable { mutableStateOf<String?>(null) }
-    val openSyncSetup = {
-        localLevel = LocalEducationStore(context.applicationContext, currentUserId).load().level
-        protectedEntryDismissed = true
-        localLibraryOpen = false
-        syncSetupOpen = true
-    }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -334,31 +314,13 @@ private fun AuthenticatedMentiApp(
         }
     }
 
-    val sync = dashboardSync
-    val autoOpenLibrary = sync.opensProtectedLearningAutomatically() &&
-        !protectedEntryDismissed && !syncSetupOpen
-    if (sync.allowsProtectedLearning() && (localLibraryOpen || autoOpenLibrary)) {
-        DiagnosticBankLab(
-            onClose = {
-                protectedEntryDismissed = true
-                localLibraryOpen = false
-            },
-            profileId = currentUserId,
-            personalize = true,
-            onSyncProfile = if (sync is SyncState.Ready && sync.data.profile?.onboardingCompleted != true) openSyncSetup else null,
-            onChangeAccount = changeAccount
-        )
-        return
-    }
-
-    when (sync) {
+    when (val sync = dashboardSync) {
         is SyncState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { localLibraryOpen = true }) { Text("Aprender sin conexión") }
                     TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                 }
             }
@@ -391,7 +353,6 @@ private fun AuthenticatedMentiApp(
                         Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
                     } else {
                         Button(onClick = { viewModel.retrySync() }) { Text("Reintentar sincronización") }
-                        TextButton(onClick = { localLibraryOpen = true }) { Text("Aprender sin conexión") }
                         TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                     }
                 }
@@ -404,23 +365,13 @@ private fun AuthenticatedMentiApp(
             val pet = data.pet
 
             // 1. Onboarding Gate
-            if (profile == null || !profile.onboardingCompleted) {
-                if (!syncSetupOpen) {
-                    ProtectedLearningEntry(
-                        onOpenLibrary = { localLibraryOpen = true },
-                        onConfigureProfile = openSyncSetup,
-                        onChangeAccount = changeAccount
-                    )
-                    return
-                }
+            if (profile == null || profile.entryStep() == ClassicEntry.REGISTRATION) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
                     saveError = registrationNotice,
                     onChangeAccount = changeAccount,
                     draft = profile,
-                    localLevel = localLevel,
-                    onOpenLibrary = { localLibraryOpen = true },
                     onComplete = { nick, age, gender, grade ->
                         viewModel.completeOnboarding(nick, age, gender, grade)
                     }
@@ -429,13 +380,12 @@ private fun AuthenticatedMentiApp(
             }
 
             // 2. Viral Adaptive Learning Test Gate (initial or retake)
-            if (!profile.testCompleted || retakingTest) {
+            if (profile.entryStep(retakingTest) == ClassicEntry.DIAGNOSTIC) {
                 if (retakingTest && diagnosticState.completedAnalysis != null) {
                     retakingTest = false
                 } else {
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            TextButton(onClick = { localLibraryOpen = true }) { Text("Biblioteca sin conexión") }
                             TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
                         }
                         Box(Modifier.weight(1f)) {
@@ -452,19 +402,6 @@ private fun AuthenticatedMentiApp(
                 }
             }
 
-            // 3. Profile Reveal + Mysterious Egg Hatching Ceremony Gate
-            if (pet == null || !pet.hatched) {
-                ProfileRevealAndHatchScreen(
-                    profile = profile,
-                    hapticsEnabled = accessibility.hapticsEnabled,
-                    onHatchComplete = { chosenPetName ->
-                        viewModel.hatchCompanionEgg(chosenPetName)
-                    }
-                )
-                return
-            }
-
-            // 4 & 5. Persistent 5-Tab Main Shell with Non-Destructive Full-Screen Overlays
             val mochiCareFeedback by viewModel.mochiCareFeedback.collectAsStateWithLifecycle()
             KianiMainShell(
                 data = data,
@@ -517,36 +454,19 @@ private fun AuthenticatedMentiApp(
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
                 onRetrySync = { viewModel.retrySync() },
+                onHatchMochi = viewModel::hatchCompanionEgg,
                 onSignOut = changeAccount
             )
         }
     }
 }
 
-@Composable
-internal fun ProtectedLearningEntry(
-    onOpenLibrary: () -> Unit,
-    onConfigureProfile: () -> Unit,
-    onChangeAccount: () -> Unit
-) {
-    Box(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Aprende con Kiani", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Text(
-                "Tus clases y su progreso están disponibles en este dispositivo. Para sincronizar tu perfil, verifica tu edad y el consentimiento cuando corresponda.",
-                textAlign = TextAlign.Center
-            )
-            Button(onClick = onOpenLibrary) { Text("Abrir biblioteca") }
-            TextButton(onClick = onConfigureProfile) { Text("Configurar perfil sincronizado") }
-            TextButton(onClick = onChangeAccount) { Text("Cambiar cuenta") }
-        }
-    }
+internal enum class ClassicEntry { REGISTRATION, DIAGNOSTIC, HOME }
+
+internal fun StudentProfile?.entryStep(retakingTest: Boolean = false): ClassicEntry = when {
+    this?.onboardingCompleted != true -> ClassicEntry.REGISTRATION
+    !testCompleted || retakingTest -> ClassicEntry.DIAGNOSTIC
+    else -> ClassicEntry.HOME
 }
 
 /**
@@ -556,7 +476,7 @@ internal fun ProtectedLearningEntry(
 @Composable
 internal fun KianiMainShell(
     data: DashboardData,
-    pet: VirtualPet,
+    pet: VirtualPet?,
     lessonState: LessonSessionUiState,
     minigameState: MinigameUiState,
     accessibility: AccessibilitySettings,
@@ -591,6 +511,7 @@ internal fun KianiMainShell(
     onSignOut: () -> Unit,
     onRetrySync: () -> Unit = {},
     onOpenMochi3d: (() -> Unit)? = null,
+    onHatchMochi: (String) -> Unit = {},
     mochiCareFeedback: MochiCareFeedback? = null,
     onMochiClipComplete: (Long) -> Unit = {}
 ) {
@@ -722,17 +643,34 @@ internal fun KianiMainShell(
                             }
 
                             composable(ROUTE_PET) {
-                                PetWorldScreen(
-                                    data = data,
-                                    onCareAction = onCareForPet,
-                                    onBuyItem = onBuyShopItem,
-                                    onEquipItem = onEquipItem,
-                                    onLaunchMinigame = onStartMinigame,
-                                    onBack = { navigateToTab(petReturnRoute) },
-                                    onOpenMochi3d = onOpenMochi3d,
-                                    mochiCareFeedback = mochiCareFeedback,
-                                    onMochiClipComplete = onMochiClipComplete
-                                )
+                                if (data.pet == null) {
+                                    Column(
+                                        Modifier.fillMaxSize().padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text("Mochi todavía no está disponible.")
+                                        TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
+                                    }
+                                } else if (!data.pet.hatched) {
+                                    ProfileRevealAndHatchScreen(
+                                        profile = profile,
+                                        hapticsEnabled = accessibility.hapticsEnabled,
+                                        onHatchComplete = onHatchMochi
+                                    )
+                                } else {
+                                    PetWorldScreen(
+                                        data = data,
+                                        onCareAction = onCareForPet,
+                                        onBuyItem = onBuyShopItem,
+                                        onEquipItem = onEquipItem,
+                                        onLaunchMinigame = onStartMinigame,
+                                        onBack = { navigateToTab(petReturnRoute) },
+                                        onOpenMochi3d = onOpenMochi3d,
+                                        mochiCareFeedback = mochiCareFeedback,
+                                        onMochiClipComplete = onMochiClipComplete
+                                    )
+                                }
                             }
 
 

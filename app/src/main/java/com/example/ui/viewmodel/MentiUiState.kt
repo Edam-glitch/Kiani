@@ -20,12 +20,6 @@ sealed interface SyncState<out T> {
     data class Error(val failure: ProfileSyncFailure) : SyncState<Nothing>
 }
 
-internal fun SyncState<DashboardData>.opensProtectedLearningAutomatically(): Boolean =
-    this is SyncState.Ready && data.profile?.onboardingCompleted != true
-
-internal fun SyncState<DashboardData>.allowsProtectedLearning(): Boolean =
-    this !is SyncState.Error || failure != ProfileSyncFailure.AUTH
-
 data class DiagnosticUiState(
     val active: Boolean = false,
     val loading: Boolean = false,

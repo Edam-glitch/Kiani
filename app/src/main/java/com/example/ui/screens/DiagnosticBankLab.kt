@@ -2,8 +2,6 @@ package com.example.ui.screens
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,48 +25,21 @@ import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
 import com.example.ui.components.DiagnosticBankArchive
 import com.example.ui.components.bankFormatLabels
-import com.example.ui.components.recommendedLocalStrategy
-import com.example.ui.components.VerifiedMathPractice
-import com.example.data.model.EducationLevels
-import com.example.data.preferences.LocalEducationStore
-import com.example.domain.pedagogy.LocalStudentProfile
-import com.example.domain.pedagogy.PracticeCourse
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Local catalogue. Only the protected learning entry enables device-local
- * educational progress. Official assessments and Koins remain server-managed.
+ * Local practice catalogue. No write to Firebase, academic profile, diagnostic
+ * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(
-    onClose: () -> Unit,
-    profileId: String,
-    openWaterComic: Boolean = false,
-    personalize: Boolean = false,
-    onSyncProfile: (() -> Unit)? = null,
-    onChangeAccount: (() -> Unit)? = null
-) {
+fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false) {
     val context = LocalContext.current
-    val educationStore = remember(context, profileId, personalize) {
-        if (personalize) LocalEducationStore(context.applicationContext, profileId) else null
-    }
-    var localProfile by remember(educationStore) { mutableStateOf(educationStore?.load()) }
-    var levelMenu by remember { mutableStateOf(false) }
-    var localSaveError by remember { mutableStateOf(false) }
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
     val comic = WaterJourneyComic.content
     val bookmark = "$profileId:${comic.activityId}:${comic.activityVersion}"
-    val scope = rememberCoroutineScope()
-    suspend fun updateLocalProfile(change: (LocalStudentProfile) -> LocalStudentProfile): Boolean {
-        val saved = withContext(Dispatchers.IO) { educationStore?.update(change) }
-        if (saved != null) localProfile = saved
-        return saved != null
-    }
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -77,51 +48,23 @@ fun DiagnosticBankLab(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
-    var practiceId by rememberSaveable { mutableStateOf<String?>(null) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(educationStore) {
-        if (educationStore != null) {
-            val initialized = withContext(Dispatchers.IO) { educationStore.initialize() }
-            if (initialized != null) localProfile = initialized else localSaveError = true
-        }
-    }
 
     LaunchedEffect(openWaterComic) {
         if (openWaterComic) return@LaunchedEffect
         try {
-            activities = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }.orEmpty()
+            val bank = withContext(Dispatchers.IO) { DiagnosticBankArchive.load(context) }
+            activities = bank.orEmpty()
+            if (bank == null) error = "La edición revisada de 96 actividades no está disponible en esta versión."
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            error = "No se pudo abrir el banco revisado. Puedes volver a importarlo."
+            error = "No pudimos verificar la edición revisada del banco. Puedes usar las clases incluidas."
         } finally { loading = false }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                loading = true
-                error = null
-                try {
-                    activities = withContext(Dispatchers.IO) {
-                        val stream = context.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("Archivo no disponible")
-                        stream.use { DiagnosticBankArchive.import(context, it) }
-                    }
-                    selectedFormat = null
-                    selectedActivityId = null
-                    answer = null
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    error = "Importación rechazada. Selecciona el ZIP original revisado 1.0.0."
-                } finally { loading = false }
-            }
-        }
-    }
-
     val activity = activities.firstOrNull { it.optString("id") == selectedActivityId }
     val back: () -> Unit = {
         when {
-            practiceId != null -> practiceId = null
             offlineLessonId != null -> offlineLessonId = null
             comicOpen && openWaterComic -> onClose()
             comicOpen -> { comicOpen = false; comicAnswer = null }
@@ -131,44 +74,14 @@ fun DiagnosticBankLab(
         }
     }
     BackHandler(onBack = back)
-    val course = PracticeCourse.entries.firstOrNull { it.id == practiceId }
-    if (course != null && localProfile != null) {
-        val suggested = remember(course) {
-            recommendedLocalStrategy(requireNotNull(localProfile), course.id, System.currentTimeMillis())
-        }
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (localSaveError) Text("No se pudo actualizar el resumen local. El resultado está disponible dentro del curso.",
-                color = MaterialTheme.colorScheme.error)
-            VerifiedMathPractice(profileId = profileId, recommendedStrategy = suggested, pet = null,
-                onExit = { practiceId = null }, course = course,
-                onPracticeCompleted = { correct, strategy ->
-                    val session = UUID.randomUUID().toString()
-                    scope.launch {
-                        localSaveError = !updateLocalProfile { it.finish(course.id, session, correct, 2, System.currentTimeMillis(), strategy) }
-                    }
-                })
-        }
-        return
-    }
-    val content = if (personalize) Modifier.safeDrawingPadding() else Modifier
-    Column(content.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back) { Text("Volver") }
-            Text(if (personalize) "Mi aprendizaje" else "Laboratorio Kiani",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         val localId = offlineLessonId
         if (localId != null) {
-            val initialStrategy = remember(localId, educationStore) {
-                localProfile?.let { recommendedLocalStrategy(it, localId, System.currentTimeMillis()) }
-            }
-            OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f),
-                initialStrategy = initialStrategy,
-                educationLevel = localProfile?.level,
-                onCompleted = if (educationStore == null) null else { session, correct, total, strategy ->
-                    updateLocalProfile { it.finish(localId, session, correct, total, System.currentTimeMillis(), strategy) }
-                }
-            )
+            OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
         } else if (comicOpen && comicAnswer == null) {
             MangaDiagnosticReader(
                 content = comic,
@@ -198,7 +111,7 @@ fun DiagnosticBankLab(
                     Text(if (openWaterComic) "Volver a Ciencias" else "Volver al catálogo")
                 }
             }
-        } else if (loading && !personalize) {
+        } else if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (activity != null && answer == null) {
             AdaptiveBankReader(
@@ -221,31 +134,9 @@ fun DiagnosticBankLab(
             }
         } else {
             LazyColumn(Modifier.weight(1f).testTag("practice_library_scroll"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val learner = localProfile
-                val now = System.currentTimeMillis()
-                if (learner != null && selectedFormat == null) item {
-                    Text("Perfil educativo en este dispositivo", style = MaterialTheme.typography.headlineSmall)
-                    Box {
-                        TextButton(onClick = { levelMenu = true }) { Text(EducationLevels.label(learner.level) + " · Cambiar nivel") }
-                        DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
-                            EducationLevels.labels.forEach { (id, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = {
-                                    levelMenu = false
-                                    scope.launch { localSaveError = !updateLocalProfile { it.withLevel(id) } }
-                                })
-                            }
-                        }
-                    }
-                    if (localSaveError) Text("No se pudo guardar el cambio de nivel.", color = MaterialTheme.colorScheme.error)
-                    Text("${learner.progress.size} clases practicadas · ${learner.progress.values.count { it.nextReviewAt <= now }} repasos pendientes")
-                    if (learner.achievements.isNotEmpty()) Text("Logros locales: ${learner.achievements.joinToString(" · ")}")
-                    onSyncProfile?.let { action -> TextButton(onClick = action) { Text("Configurar perfil sincronizado") } }
-                    onChangeAccount?.let { action -> TextButton(onClick = action) { Text("Cambiar cuenta") } }
-                }
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
-                    Text(if (personalize) "Actividades del banco · sin nota oficial" else "Práctica local · sin nota ni recompensas",
-                        style = MaterialTheme.typography.bodyMedium)
+                    Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
                     if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
                 }
                 if (selectedFormat == null) {
@@ -253,9 +144,7 @@ fun DiagnosticBankLab(
                         Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
                     }
-                    val cards = OfflineLearningLibrary.cards
-                    val ordered = learner?.recommendations(cards.map { it.id }, now)?.map { id -> cards.first { it.id == id } } ?: cards
-                    items(ordered, key = { "offline-${it.id}" }) { card ->
+                    items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
                             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth().testTag("offline_lesson_${card.id}")) {
@@ -263,24 +152,8 @@ fun DiagnosticBankLab(
                                 Text(card.area, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(card.summary, style = MaterialTheme.typography.bodyMedium)
-                                val practice = learner?.progress?.get(card.id)
-                                Text(when {
-                                    practice == null -> "3 retos · Escuchar o leer"
-                                    practice.nextReviewAt <= now -> "Repasar ahora · Mejor resultado ${practice.best}/${practice.total}"
-                                    else -> "Mejor resultado ${practice.best}/${practice.total}"
-                                }, style = MaterialTheme.typography.labelMedium)
+                                Text("3 retos · Escuchar o leer", style = MaterialTheme.typography.labelMedium)
                             }
-                        }
-                    }
-                    val courses = PracticeCourse.entries
-                    val suggestedCourses = learner?.recommendations(courses.map { it.id }, now)
-                        ?.map { id -> courses.first { it.id == id } } ?: courses
-                    if (learner != null) items(suggestedCourses, key = { "verified-${it.id}" }) { item ->
-                        OutlinedButton(onClick = {
-                            practiceId = item.id
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            val progress = learner.progress[item.id]
-                            Text(if (progress?.let { it.nextReviewAt <= now } == true) "Repasar · ${item.title}" else item.title)
                         }
                     }
                 }
@@ -302,11 +175,7 @@ fun DiagnosticBankLab(
                     }
                 }
                 if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error) }
-                if (loading) item { Text("Cargando banco pedagógico…") }
-                else if (activities.isEmpty()) item {
-                    Text("Importa el ZIP oficial revisado para activar las actividades.")
-                    Button(onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }, modifier = Modifier.fillMaxWidth().testTag("bank_import")) { Text("Importar banco 1.0.0") }
-                } else if (selectedFormat == null) {
+                if (activities.isNotEmpty() && selectedFormat == null) {
                     items(bankFormatLabels.entries.toList(), key = { it.key }) { format ->
                         Surface(
                             onClick = { selectedFormat = format.key },
@@ -321,7 +190,7 @@ fun DiagnosticBankLab(
                             }
                         }
                     }
-                } else {
+                } else if (selectedFormat != null) {
                     items(activities.filter { it.getString("formato") == selectedFormat }, key = { it.getString("id") }) { item ->
                         val deferred = item.getString("tipo_evaluacion") == "diferida"
                         Surface(

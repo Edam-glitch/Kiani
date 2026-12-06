@@ -2,9 +2,9 @@
 
 ## Integración con un emisor confiable
 
-Un estudiante autodidacta dispone de un perfil local sin datos demográficos. Una vez verificada una sesión de Google, Kiani inicia el perfil en Aprendizaje independiente, guarda el nivel elegido, los resultados y los repasos en almacenamiento privado del dispositivo, y puede proponer ese nivel en el alta sincronizada. Los resultados y logros locales no se suben al perfil sincronizado ni otorgan Koins. La integración de una institución es opcional.
+Kiani entra por Google y abre el registro sincronizado para las cuentas nuevas. Después del test educativo se abre la interfaz principal clásica. Las cuentas con ambos pasos completos recuperan directamente su espacio. El banco, las clases y el manga se acceden desde la interfaz principal.
 
-Las credenciales digitales de Android permiten solicitar un atributo de edad cuando el usuario dispone de una credencial compatible. La disponibilidad depende de emisor y billetera. El atributo de edad tampoco acredita la representación ni el consentimiento aplicable de un menor. Play Age Signals depende de Play y de las señales que el usuario comparte, así que no se adopta como requisito para la APK de QA instalada directamente. Hasta disponer y probar un emisor con cobertura adecuada, se conserva la opción local y el alta sincronizada sigue protegida. [Credenciales digitales en Android](https://developer.android.com/identity/digital-credentials) · [Play Age Signals](https://developer.android.com/google/play/age-signals/v4/overview)
+Las credenciales digitales de Android permiten solicitar un atributo de edad cuando el usuario dispone de una credencial compatible. La disponibilidad depende de emisor y billetera. El atributo de edad tampoco acredita la representación ni el consentimiento aplicable de un menor. Play Age Signals depende de Play y de las señales que el usuario comparte. El alta sigue protegida hasta disponer y probar una fuente con cobertura adecuada. [Credenciales digitales en Android](https://developer.android.com/identity/digital-credentials) · [Play Age Signals](https://developer.android.com/google/play/age-signals/v4/overview)
 
 El inicio de sesión con Google verifica la identidad de la cuenta. El emisor de edad y consentimiento debe comprobar por separado el rango admitido y, para personas de 10 a 17 años, el consentimiento aplicable del representante legal. También debe acreditar el control del mismo identificador `sub` de Google. Solo el emisor autorizado puede firmar. La edad escrita en la APK y el correo de la cuenta carecen de valor probatorio para este propósito.
 
@@ -31,7 +31,7 @@ Ejemplo para el operador técnico del emisor, con la credencial en un canal priv
 node tools/dev/apply-registration-attestation.cjs kiani-qa '(default)' /ruta/privada/clave-publica.pem < /ruta/privada/evento-firmado
 ```
 
-Mientras el emisor no esté configurado o la cuenta no pueda verificarse, está disponible la biblioteca sin conexión. Kiani no crea un perfil sincronizado a partir de una declaración del cliente. La cola individual `registrationRequests` se retiró del cliente y su acceso se deniega en las reglas nuevas. En instalaciones con versiones anteriores de las reglas, coordinar la actualización de QA por separado.
+Si el emisor no está configurado o la cuenta carece de evidencia, el alta se detiene en el formulario con un mensaje de verificación. Una declaración del cliente carece de valor probatorio. La cola individual `registrationRequests` se retiró del cliente y su acceso se deniega en las reglas nuevas. En instalaciones con versiones anteriores de las reglas, coordinar la actualización de QA por separado.
 
 `tools/dev/registration-emulator.test.cjs` requiere Firebase Admin SDK y los emuladores Auth y Firestore activos bajo `demo-kiani-registration`. Usar una configuración local que cargue `firestore.rules` en `(default)`. Ejecutar `node --test tools/dev/registration-emulator.test.cjs` con `firebase emulators:exec --only auth,firestore --project demo-kiani-registration`. La prueba genera claves efímeras y usa identidades ficticias.
 

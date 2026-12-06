@@ -251,7 +251,7 @@ class KianiNavigationAndStateTest {
 
     @Test
     fun `opening and closing a lesson from Learn tab preserves Learn tab and advances from intro to practice`() {
-        val data = sampleDashboardData()
+        val data = sampleDashboardData().copy(pet = null)
         val topic = data.topics.first()
         var startedCount = 0
         var closedCount = 0
@@ -263,7 +263,7 @@ class KianiNavigationAndStateTest {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 KianiMainShell(
                     data = data,
-                    pet = data.pet!!,
+                    pet = data.pet,
                     lessonState = lessonState,
                     minigameState = MinigameUiState(),
                     accessibility = AccessibilitySettings(),
@@ -312,6 +312,11 @@ class KianiNavigationAndStateTest {
             }
         }
 
+        // The classic shell remains usable while the secondary pet record is missing.
+        composeRule.onNodeWithText("¡Hola, Valentina!").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_pet").performClick()
+        composeRule.onNodeWithText("Mochi todavía no está disponible.").assertIsDisplayed()
+
         // Go to Learn tab
         composeRule.onNodeWithTag("nav_tab_learn").performClick()
         composeRule.onNodeWithTag("learn_open_practice_library").performClick()
@@ -319,6 +324,7 @@ class KianiNavigationAndStateTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodes(hasTestTag("practice_library_scroll")).fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("bank_import").assertDoesNotExist()
         composeRule.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("local_comic_water_cycle"))
         composeRule.onNodeWithTag("local_comic_water_cycle").performClick()
         composeRule.onNodeWithText("Viñeta 1 de 3").assertIsDisplayed()

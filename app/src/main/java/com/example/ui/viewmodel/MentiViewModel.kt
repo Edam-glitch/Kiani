@@ -28,6 +28,7 @@ import com.example.domain.pet.MochiAnimationController
 import com.example.domain.pet.MochiAnimationEvent
 import com.example.domain.pet.MochiAnimationState
 import com.example.domain.pet.MochiPetEngine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
@@ -283,11 +284,11 @@ class MentiViewModel(
 
     private fun onboardingFailureMessage(error: Throwable?): String {
         if (error is MinorRegistrationAuthorizationRequired) {
-            return "Falta confirmar el consentimiento para esta cuenta de Google. Mientras tanto, puedes aprender sin conexión."
+            return "Falta confirmar el consentimiento para esta cuenta de Google (REG-CONSENT)."
         }
         return when (ProfileSyncFailure.from(error)) {
             ProfileSyncFailure.PERMISSION ->
-                "No pudimos confirmar el permiso para sincronizar este perfil. Comprueba que usas la cuenta de Google con la que verificaste tu edad. Puedes seguir aprendiendo sin conexión (REG-PERM)."
+                "No pudimos confirmar una verificación de edad vigente para esta cuenta. Comprueba que usas la cuenta de Google con la que la verificaste (REG-PERM)."
             ProfileSyncFailure.AUTH ->
                 "Tu sesión necesita verificarse. Vuelve a iniciar sesión con Google (REG-AUTH)."
             ProfileSyncFailure.NETWORK ->
@@ -303,7 +304,14 @@ class MentiViewModel(
         _registrationNotice.value = null
         viewModelScope.launch {
             try {
-                val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
+                val res = withTimeoutOrNull(20_000) {
+                    repository.saveOnboardingProfile(nickname, age, gender, grade)
+                }
+                if (res == null) {
+                    _registrationNotice.value = "El servidor tardó en responder. Comprueba la conexión e intenta guardar de nuevo (REG-NET)."
+                    onSaved(false)
+                    return@launch
+                }
                 if (res.isFailure) {
                     _registrationNotice.value = onboardingFailureMessage(res.exceptionOrNull())
                 }
