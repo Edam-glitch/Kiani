@@ -91,6 +91,7 @@ import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.hasVerifiedGoogleSession
 import com.example.firebase.hasActiveElectronicConsent
+import com.example.firebase.consentExchangeInProgress
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
@@ -191,13 +192,14 @@ class MainActivity : ComponentActivity() {
             val accountModels: AccountViewModels = viewModel(factory = viewModelFactory {
                 initializer { AccountViewModels() }
             })
+            val consentPending by consentExchangeInProgress.collectAsStateWithLifecycle()
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
-            LaunchedEffect(user?.uid, verificationAttempt) {
-                if (user == null) return@LaunchedEffect
+            LaunchedEffect(user?.uid, verificationAttempt, consentPending) {
+                if (user == null || consentPending) return@LaunchedEffect
                 try {
                     val isGoogle = withTimeoutOrNull(15_000) { user.hasVerifiedGoogleSession() }
                     if (isGoogle == null) {
@@ -224,7 +226,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (user == null) {
+                    if (user == null || consentPending) {
                         AuthScreen(onAuthSuccess = {})
                     } else if (!verified) {
                         val scope = rememberCoroutineScope()
