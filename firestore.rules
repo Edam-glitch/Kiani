@@ -36,8 +36,13 @@ service cloud.firestore {
 
     function processingSuspended(userId) {
       let path = /databases/$(database)/documents/registrationAuthorizations/$(userId);
-      return exists(path) && get(path).data.keys().hasAll(['sequence']) &&
-             !get(path).data.keys().hasAny(['ageBand']);
+      return (exists(path) && get(path).data.keys().hasAll(['sequence']) &&
+             !get(path).data.keys().hasAny(['ageBand'])) || consentRevoked(userId);
+    }
+
+    function consentRevoked(userId) {
+      let path = /databases/$(database)/documents/electronicConsents/$(userId);
+      return exists(path) && get(path).data.revoked == true;
     }
 
     function canWriteStudentData(userId) {
