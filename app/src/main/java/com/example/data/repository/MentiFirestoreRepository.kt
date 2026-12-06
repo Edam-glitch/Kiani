@@ -259,6 +259,31 @@ class MentiFirestoreRepository private constructor(
 
     // --- ONBOARDING & LEARNING PROFILE ---
 
+    // Basic enrollment is separate from privileged profile and AI eligibility.
+    suspend fun saveBasicEnrollment(grade: String): Result<String> {
+        return try {
+            val uid = requireUserId()
+            val safeGrade = EducationLevels.requireValid(grade)
+            val ref = db.collection("basicEnrollments").document(uid)
+            val savedGrade = db.runTransaction { transaction ->
+                check(requireUserId() == uid)
+                val snapshot = transaction.get(ref)
+                if (snapshot.exists()) {
+                    EducationLevels.requireValid(requireNotNull(snapshot.getString("grade")))
+                } else {
+                    transaction.set(ref, mapOf("grade" to safeGrade, "createdAt" to FieldValue.serverTimestamp()))
+                    safeGrade
+                }
+            }.await()
+            check(requireUserId() == uid)
+            Result.success(savedGrade)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun saveOnboardingProfile(
         nickname: String,
         age: Int,
