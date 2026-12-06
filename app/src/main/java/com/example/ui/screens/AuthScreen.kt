@@ -171,9 +171,9 @@ fun AuthScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = informedConsent, onCheckedChange = { informedConsent = it }, enabled = declaredAdult && !isLoading)
-                Text("Autorizo este intercambio de identidad para iniciar sesión")
+                Text("He leído la información de privacidad y autorizo el intercambio de identidad con Google y Firebase para iniciar sesión.")
             }
-            if (!declaredAdult) Text("Si eres menor, el acceso con cuenta requiere autorización verificable de tu representante. Esta opción aún no está disponible.")
+            if (!declaredAdult) Text("Si eres menor de 18 años, entrega este dispositivo a tu padre, madre o representante legal. La autorización parental para el registro sincronizado aún no está habilitada; no declares una edad falsa.")
             JetsnackButton(
                 onClick = {
                     if (isLoading) return@JetsnackButton
