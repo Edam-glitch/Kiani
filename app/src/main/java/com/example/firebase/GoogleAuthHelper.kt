@@ -28,12 +28,16 @@ import com.google.firebase.FirebaseNetworkException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 private const val TAG = "Auth"
+private val consentExchange = MutableStateFlow(false)
+internal val consentExchangeInProgress = consentExchange.asStateFlow()
 
 // The Google Services plugin supplies this resource only when OAuth is configured.
 private fun Context.googleWebClientId(): String? {
@@ -92,6 +96,7 @@ fun onGoogleSignInClicked(
         .addCredentialOption(signInOption)
         .build()
 
+    if (!consentExchange.compareAndSet(false, true)) return
     scope.launch {
         try {
             val activity = context.findActivity()
@@ -137,6 +142,8 @@ fun onGoogleSignInClicked(
                 is FirebaseAuthException -> "Google no pudo verificar la cuenta con Kiani (${e.errorCode})."
                 else -> "No pudimos iniciar sesión con Google. Intenta de nuevo (AUTH-OTHER)."
             })
+        } finally {
+            consentExchange.value = false
         }
     }
 }
