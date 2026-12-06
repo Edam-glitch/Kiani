@@ -417,6 +417,7 @@ service cloud.firestore {
                        isValidTimestamp(request.resource.data.updatedAt) &&
                        (existing().onboardingCompleted == true ||
                         incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'updatedAt'])) &&
+                       !incoming().diff(existing()).affectedKeys().hasAny(['eduCoins']) &&
                        isAllowedProfileAction(incoming().diff(existing()).affectedKeys(), incoming(), existing()) &&
                        isAllowedRegistrationUpdate(incoming(), existing()) &&
                        isValidStudentProfile(request.resource.data, userId);
