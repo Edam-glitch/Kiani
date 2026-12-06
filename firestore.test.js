@@ -1021,3 +1021,21 @@ test("Revocation and expiry override stale Google minor authorization and preser
   await authorizeRegistration(uid, "minor");
   await assertSucceeds(profile.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
 });
+
+test("Declared consent is private, timestamped, immutable and revocable without granting eligibility", async () => {
+  const uid = BOB_UID;
+  const db = googleAccount(uid, false);
+  const doc = db.doc("electronicConsents/" + uid);
+  const evidence = {role: "guardian_declared", version: "consent-v1", acceptedAt: serverTimestamp(), revoked: false};
+  await assertFails(googleAccount(ALICE_UID).doc("electronicConsents/" + uid).set(evidence));
+  await assertFails(doc.set({...evidence, acceptedAt: pastDate()}));
+  await assertFails(doc.set({...evidence, verified: true}));
+  await assertSucceeds(doc.set(evidence));
+  await assertSucceeds(doc.get());
+  await assertFails(googleAccount(ALICE_UID).doc("electronicConsents/" + uid).get());
+  await assertFails(db.doc("users/" + uid).set(validProfilePayload(uid)));
+  await assertFails(doc.update({role: "adult_self"}));
+  await assertSucceeds(doc.update({revoked: true, revokedAt: serverTimestamp()}));
+  await assertFails(doc.update({revoked: false}));
+  await assertFails(doc.delete());
+});
