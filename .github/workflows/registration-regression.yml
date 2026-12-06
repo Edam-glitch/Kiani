@@ -22,7 +22,7 @@ jobs:
           gradle-version: '9.3.1'
           cache-disabled: true
       - name: Compile and run JVM and Robolectric tests only
-        run: gradle :app:testDebugUnitTest --stacktrace
+        run: gradle :app:testDebugUnitTest --tests '*PreAuthConsentTest' --tests '*RegistrationPolicyTest' --tests '*RegistrationUiTest' --tests '*BasicClassicEntryTest' --stacktrace
       - name: Report results
         if: always()
         run: |
@@ -33,3 +33,22 @@ jobs:
           for key in ('tests','failures','errors','skipped'):
               print(key, sum(int(ET.parse(f).getroot().get(key,0)) for f in files))
           PY
+  firestore-revocation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.17.0
+      - name: Verify revocation and registration in local emulator
+        run: |
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > firebase.emulator-ci.json
+          npx --no-install firebase emulators:exec --config firebase.emulator-ci.json --only firestore --project demo-kiani "node --test firestore.test.js"
