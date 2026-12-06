@@ -302,7 +302,6 @@ private fun AuthenticatedMentiApp(
         }
     )
 
-    val enrollmentRepository = remember(context, currentUserId) { MentiFirestoreRepository(context.applicationContext, currentUserId) }
     val onboardingSaving by viewModel.onboardingSaving.collectAsStateWithLifecycle()
     val registrationNotice by viewModel.registrationNotice.collectAsStateWithLifecycle()
     val dashboardSync by viewModel.dashboardState.collectAsStateWithLifecycle()
@@ -315,8 +314,6 @@ private fun AuthenticatedMentiApp(
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
     var editingRegistration by rememberSaveable { mutableStateOf(false) }
-    var enrollmentSaving by remember { mutableStateOf(false) }
-    var enrollmentNotice by remember { mutableStateOf<String?>(null) }
     var enrollmentGrade by remember(currentUserId) { mutableStateOf<String?>(null) }
     var enrollmentChecked by remember(currentUserId) { mutableStateOf(false) }
     var enrollmentAttempt by remember(currentUserId) { mutableStateOf(0) }
@@ -368,12 +365,14 @@ private fun AuthenticatedMentiApp(
             // Restore the original registration form for new accounts.
             if (sync is SyncState.Ready && (profile == null || shouldShowRegistration(profile, editingRegistration))) {
                 Column(Modifier.fillMaxSize()) {
-                    TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
+                    if (profile != null && editingRegistration) {
+                        TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
+                    }
                     Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
-                    submitting = onboardingSaving || enrollmentSaving,
-                    saveError = enrollmentNotice ?: registrationNotice,
+                    submitting = onboardingSaving,
+                    saveError = registrationNotice,
                     onChangeAccount = changeAccount,
                     draft = profile,
                     onComplete = { nick, age, gender, grade ->
