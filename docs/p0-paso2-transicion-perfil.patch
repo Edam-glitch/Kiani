@@ -1,0 +1,544 @@
+# P0 paso 2 — parche textual de transición matrícula mínima -> perfil completo
+#
+# Base leída: docs/p0-contexto-codigo-actual.md
+#   firestore.rules                         blob b618df5caccd1fcf029d1e0be462f98fe35c6b9c
+#   firestore.test.js                       blob 83c03e09a58e14c6f50ec4940b492af56a1e2933
+#   MainActivity.kt                         blob 8d68fb63c1998169ff218f6d294afeb0ecc45a34
+#   MentiFirestoreRepository.kt             blob 719760442c37047a21b3d264bad8722ddec938a3
+# Rama/commit citados: codex/kiani-interfaz-ia @ 4e9250076b52e6d2a9b9950d5a64ca3ca8a4baac
+#
+# ESTADO: NO APLICADO, NO COMPILADO, NO PROBADO, NO DESPLEGADO.
+# Los números de línea corresponden a los blobs citados. Verificar anclas antes de aplicar.
+# No se modificó ninguna ruta protegida; este archivo vive en docs/.
+
+diff --git a/firestore.rules b/firestore.rules
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -27,13 +27,18 @@
+     match /basicEnrollments/{userId} {
+       allow get: if isOwner(userId);
+       allow create: if isOwner(userId) &&
+         incoming().keys().hasOnly(['grade', 'createdAt']) &&
+         incoming().keys().hasAll(['grade', 'createdAt']) &&
+         incoming().grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
+         incoming().createdAt == request.time &&
+         get(/databases/$(database)/documents/electronicConsents/$(userId)).data.revoked == false &&
+         (!exists(/databases/$(database)/documents/registrationAuthorizations/$(userId)) || !processingSuspended(userId));
+       allow delete: if isOwner(userId);
+       allow update, list: if false;
+     }
+
++    // Trusted issuer artifact: rules may read it internally; clients never can.
++    // This explicit deny also protects the regression fixed in 4e92500
++    // (tests 25 and 27 of run 47678141990).
++    match /registrationAuthorizations/{userId} {
++      allow read, write: if false;
++    }
++
+     // --- GLOBAL PRIMITIVE HELPERS ---
+@@ -95,6 +100,43 @@
+     function isBoundedIntList(val, maxSize) {
+       return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is int);
+     }
+
++    // --- REGISTRATION TRANSITION HELPERS ---
++    // The client never reads registrationAuthorizations. Firestore evaluates these
++    // get() calls server-side; the explicit deny above does not block internal reads.
++    // One get() per document, cached by the rules engine, to stay well below
++    // the per-request document access limit and to avoid null .data errors.
++    function hasBasicEnrollment(userId) {
++      let enrollment = get(/databases/$(database)/documents/basicEnrollments/$(userId));
++      return enrollment != null &&
++             enrollment.data.grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
++             isValidTimestamp(enrollment.data.createdAt);
++    }
++
++    function activeRegistrationAuthorization(userId, age, requireExternalAi) {
++      let auth = get(/databases/$(database)/documents/registrationAuthorizations/$(userId));
++      return auth != null &&
++             auth.data.userId == userId &&
++             auth.data.status == 'active' &&
++             auth.data.issuer == 'kiani-trusted-issuer-v1' &&
++             auth.data.audience == 'kiani-profile-v1' &&
++             auth.data.sequence is int && auth.data.sequence >= 1 &&
++             isValidTimestamp(auth.data.issuedAt) &&
++             auth.data.expiresAt is timestamp && auth.data.expiresAt > request.time &&
++             (!requireExternalAi || auth.data.externalAiAllowed == true) &&
++             (age >= 18
++               ? auth.data.ageBand == 'adult'
++               : auth.data.ageBand == 'minor' &&
++                 request.auth.token.get('kiani_minor_registration_authorized', false) == true);
++    }
++
++    // External AI is a separate adult-only capability, never granted by educational consent.
++    function hasExternalAiAuthorization(userId) {
++      let userDoc = get(/databases/$(database)/documents/users/$(userId));
++      return canWriteStudentData(userId) &&
++             userDoc != null &&
++             userDoc.data.age >= 18 &&
++             request.auth.token.get('kiani_adult_ai_qa', false) == true &&
++             hasBasicEnrollment(userId) &&
++             activeRegistrationAuthorization(userId, userDoc.data.age, true);
++    }
++
+     // --- ENTITY VALIDATION HELPERS ---
+@@ -68,6 +110,8 @@
+     function canWriteTutorHistory(userId) {
+-      return canWriteStudentData(userId) &&
+-             get(/databases/$(database)/documents/users/$(userId)).data.age >= 18 &&
+-             request.auth.token.get('kiani_adult_ai_qa', false) == true &&
+-             hasRegistrationAuthorization(get(/databases/$(database)/documents/users/$(userId)).data);
++      // Tutor history is external AI history: adult QA claim + separate trusted grant.
++      return hasExternalAiAuthorization(userId);
+     }
+@@ -119,9 +163,10 @@
+     function hasRegistrationAuthorization(data) {
+-      // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
+-      let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
+-      return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
+-             (data.age >= 18
+-               ? approval.ageBand == 'adult'
+-               : approval.ageBand == 'minor' &&
+-                 request.auth.token.get('kiani_minor_registration_authorized', false) == true);
++      // Full profile = minimal enrollment + active trusted authorization.
++      // No client read, no manual approval, no local profile.
++      return hasBasicEnrollment(request.auth.uid) &&
++             activeRegistrationAuthorization(request.auth.uid, data.age, false);
+     }
+@@
+ # NOTA: no se modifica el bloque allow create/update de users/{userId}.
+ # La transición queda exigida dentro de hasRegistrationAuthorization(), que ya es
+ # invocada por allow create y por isAllowedRegistrationUpdate().
+
+diff --git a/firestore.test.js b/firestore.test.js
+--- a/firestore.test.js
++++ b/firestore.test.js
+@@ -44,7 +44,30 @@
+-async function authorizeRegistration(uid, ageBand, expiresAt = new Date(Date.now() + 600_000)) {
+-  await testEnv.withSecurityRulesDisabled(ctx =>
+-    ctx.firestore().doc(`registrationAuthorizations/${uid}`).set({ageBand, expiresAt}));
++// Simulates the trusted issuer. withSecurityRulesDisabled is NOT a production issuer:
++// it only lets the tests exercise the rules that validate the issuer artifact.
++async function authorizeRegistration(
++  uid,
++  ageBand,
++  expiresAt = new Date(Date.now() + 600_000),
++  externalAiAllowed = false
++) {
++  await testEnv.withSecurityRulesDisabled(async (ctx) => {
++    const db = ctx.firestore();
++    await db.doc(`registrationAuthorizations/${uid}`).set({
++      userId: uid,
++      ageBand,
++      status: "active",
++      issuer: "kiani-trusted-issuer-v1",
++      audience: "kiani-profile-v1",
++      sequence: 1,
++      issuedAt: pastDate(),
++      expiresAt,
++      externalAiAllowed,
++    });
++    await db.doc(`basicEnrollments/${uid}`).set({
++      grade: "decimo",
++      createdAt: pastDate(),
++    });
++  });
+ }
+@@ -960,7 +983,8 @@
+-  await authorizeRegistration(BOB_UID, "adult");
++  // Tutor history is external AI: the trusted issuer must grant it separately.
++  await authorizeRegistration(BOB_UID, "adult", new Date(Date.now() + 600_000), true);
+@@ -1088,3 +1112,190 @@
+   await assertFails(db.doc("basicEnrollments/" + uid).update({testCompleted:true}));
+ });
++
++test("Minimal enrollment cannot become a full profile without a trusted authorization", async () => {
++  const uid = "transition_enrollment_only";
++  const db = googleAccount(uid, true);
++  await testEnv.withSecurityRulesDisabled(async (ctx) => {
++    await ctx.firestore().doc(`basicEnrollments/${uid}`).set({
++      grade: "decimo",
++      createdAt: pastDate(),
++    });
++  });
++  await assertFails(db.doc(`users/${uid}`).set(validProfilePayload(uid)));
++  await assertFails(db.doc(`registrationAuthorizations/${uid}`).get());
++  await authorizeRegistration(uid, "minor");
++  await assertSucceeds(db.doc(`users/${uid}`).set(validProfilePayload(uid)));
++});
++
++test("Trusted authorization must match the declared age band and remain unexpired", async () => {
++  const minorUid = "transition_minor_band";
++  await authorizeRegistration(minorUid, "minor");
++  const minorDb = googleAccount(minorUid, true);
++  await assertFails(minorDb.doc(`users/${minorUid}`).set({
++    ...validProfilePayload(minorUid), age: 22, grade: "universitario"
++  }));
++  await assertSucceeds(minorDb.doc(`users/${minorUid}`).set({
++    ...validProfilePayload(minorUid), age: 16
++  }));
++
++  const expiredUid = "transition_expired";
++  await authorizeRegistration(expiredUid, "minor", pastDate());
++  await assertFails(googleAccount(expiredUid, true).doc(`users/${expiredUid}`)
++    .set(validProfilePayload(expiredUid)));
++  await assertFails(googleAccount(expiredUid, true)
++    .doc(`registrationAuthorizations/${expiredUid}`).get());
++});
++
++test("No client path can approve a minimal enrollment as a full profile", async () => {
++  const uid = "transition_no_manual_approval";
++  const db = googleAccount(uid, true);
++  await assertSucceeds(db.doc(`electronicConsents/${uid}`).set({
++    role: "guardian_declared", version: "consent-v1",
++    acceptedAt: serverTimestamp(), revoked: false
++  }));
++  await assertSucceeds(db.doc(`basicEnrollments/${uid}`).set({
++    grade: "secundaria", createdAt: serverTimestamp()
++  }));
++  await assertFails(db.doc(`users/${uid}`).set(validProfilePayload(uid)));
++  await assertFails(db.doc(`registrationAuthorizations/${uid}`).set({
++    ageBand: "minor", expiresAt: new Date(Date.now() + 600_000)
++  }));
++  await assertFails(db.doc(`basicEnrollments/${uid}`).update({onboardingCompleted: true}));
++  await authorizeRegistration(uid, "minor");
++  await assertSucceeds(db.doc(`users/${uid}`).set(validProfilePayload(uid)));
++});
++
++test("Diagnostic, progress and Mochi stay closed until the full profile exists", async () => {
++  const uid = "transition_features";
++  const db = googleAccount(uid, true);
++  await assertSucceeds(db.doc(`electronicConsents/${uid}`).set({
++    role: "guardian_declared", version: "consent-v1",
++    acceptedAt: serverTimestamp(), revoked: false
++  }));
++  await assertSucceeds(db.doc(`basicEnrollments/${uid}`).set({
++    grade: "decimo", createdAt: serverTimestamp()
++  }));
++  const user = db.doc(`users/${uid}`);
++  await assertFails(user.collection("pets").doc("companion").set(validPetPayload(uid)));
++  await assertFails(user.collection("topics").doc("topic_transition").set({
++    userId: uid, title: "Tema de transición", subject: "Matemáticas",
++    masteryStatus: "en_aprendizaje", totalLessons: 3, completedLessons: 0,
++    difficultyLevel: 1, createdAt: pastDate(), updatedAt: pastDate()
++  }));
++  await assertFails(user.collection("evaluations").doc("eval_transition").set({
++    userId: uid, topicId: "topic_transition", topicTitle: "Tema de transición",
++    evaluationType: "quiz_leccion", grade: 4.0, passed: true,
++    correctCount: 4, totalCount: 5, createdAt: pastDate()
++  }));
++
++  await authorizeRegistration(uid, "minor");
++  await assertSucceeds(user.set(validProfilePayload(uid)));
++  await assertSucceeds(user.collection("pets").doc("companion").set(validPetPayload(uid)));
++  await assertSucceeds(user.collection("topics").doc("topic_transition").set({
++    userId: uid, title: "Tema de transición", subject: "Matemáticas",
++    masteryStatus: "en_aprendizaje", totalLessons: 3, completedLessons: 0,
++    difficultyLevel: 1, createdAt: pastDate(), updatedAt: pastDate()
++  }));
++  await assertSucceeds(user.collection("evaluations").doc("eval_transition").set({
++    userId: uid, topicId: "topic_transition", topicTitle: "Tema de transición",
++    evaluationType: "quiz_leccion", grade: 4.0, passed: true,
++    correctCount: 4, totalCount: 5, createdAt: pastDate()
++  }));
++});
++
++test("External AI is a separate adult-only authorization, not educational consent", async () => {
++  const uid = "transition_external_ai";
++  await authorizeRegistration(uid, "adult");
++  const qaDb = googleAccount(uid, false, true);
++  const user = qaDb.doc(`users/${uid}`);
++  await assertSucceeds(user.set({
++    ...validProfilePayload(uid), age: 22, grade: "universitario"
++  }));
++  const message = {
++    userId: uid, sender: "user", text: "¿Qué es una célula?", createdAt: pastDate()
++  };
++  const msg = user.collection("tutor_messages").doc("msg_external_ai");
++  await assertFails(msg.set(message));
++  await authorizeRegistration(uid, "adult", new Date(Date.now() + 600_000), true);
++  await assertSucceeds(msg.set(message));
++  await assertFails(googleAccount(uid, false, false)
++    .doc(`users/${uid}/tutor_messages/msg_without_qa`)
++    .set({...message, text: "Sin reclamo adulto"}));
++
++  const minorUid = "transition_external_ai_minor";
++  await authorizeRegistration(minorUid, "minor", new Date(Date.now() + 600_000), true);
++  await assertSucceeds(googleAccount(minorUid, true).doc(`users/${minorUid}`)
++    .set(validProfilePayload(minorUid)));
++  await assertFails(googleAccount(minorUid, true, true)
++    .doc(`users/${minorUid}/tutor_messages/msg_minor`)
++    .set({userId: minorUid, sender: "user", text: "Hola", createdAt: pastDate()}));
++});
++
++test("Declared consent alone neither authorizes a profile nor becomes verified evidence", async () => {
++  const uid = "transition_declared_consent";
++  const db = googleAccount(uid, true);
++  const consent = db.doc(`electronicConsents/${uid}`);
++  await assertSucceeds(consent.set({
++    role: "guardian_declared", version: "consent-v1",
++    acceptedAt: serverTimestamp(), revoked: false
++  }));
++  await assertFails(db.doc(`users/${uid}`).set(validProfilePayload(uid)));
++  await assertFails(consent.update({verified: true}));
++  await assertFails(db.doc(`registrationAuthorizations/${uid}`).set({
++    ageBand: "minor", expiresAt: new Date(Date.now() + 600_000)
++  }));
++});
+
+diff --git a/app/src/main/java/com/example/MainActivity.kt b/app/src/main/java/com/example/MainActivity.kt
+--- a/app/src/main/java/com/example/MainActivity.kt
++++ b/app/src/main/java/com/example/MainActivity.kt
+@@ -317,6 +317,7 @@
+     var retakingTest by rememberSaveable { mutableStateOf(false) }
+     var editingRegistration by rememberSaveable { mutableStateOf(false) }
++    var basicMode by rememberSaveable(currentUserId) { mutableStateOf(false) }
+     var enrollmentSaving by remember { mutableStateOf(false) }
+     var enrollmentNotice by remember { mutableStateOf<String?>(null) }
+     var enrollmentGrade by remember(currentUserId) { mutableStateOf<String?>(null) }
+@@ -320,6 +321,7 @@
+     LaunchedEffect(currentUserId, enrollmentAttempt) {
+         enrollmentChecked = false
+         enrollmentGrade = null
++        basicMode = false
+         try {
+@@ -365,7 +367,8 @@
+-            if (profile == null && enrollmentChecked && (enrollmentGrade == null || editingRegistration)) {
++            if (profile == null && sync is SyncState.Ready && enrollmentChecked &&
++                (enrollmentGrade == null || editingRegistration)) {
+@@ -377,7 +380,7 @@
+-                                    else { enrollmentGrade = saved; editingRegistration = false }
++                                    else { enrollmentGrade = saved; editingRegistration = false; basicMode = false }
+@@ -392,6 +395,43 @@
+             }
+
++            // Transition: minimal enrollment -> full profile. Nothing is persisted locally;
++            // Firestore rules validate the enrollment and the trusted registration
++            // authorization internally, without a client read of it.
++            if (profile == null && sync is SyncState.Ready && enrollmentChecked &&
++                enrollmentGrade != null && !basicMode) {
++                Column(Modifier.fillMaxSize()) {
++                    TextButton(onClick = { basicMode = true }) {
++                        Text("Continuar solo con matrícula mínima")
++                    }
++                    Box(Modifier.weight(1f)) {
++                        OnboardingScreen(
++                            hapticsEnabled = accessibility.hapticsEnabled,
++                            submitting = onboardingSaving,
++                            saveError = enrollmentNotice ?: registrationNotice,
++                            onChangeAccount = changeAccount,
++                            onComplete = { nick, age, gender, grade ->
++                                viewModel.completeOnboarding(nick, age, gender, grade) { saved ->
++                                    if (!saved) {
++                                        enrollmentNotice = "Tu matrícula está guardada, pero el perfil completo requiere una autorización de registro vigente emitida por el servicio de confianza. No hay aprobación manual ni permisos concedidos."
++                                    }
++                                }
++                            }
++                        )
++                    }
++                }
++                return
++            }
++
+             // 1. Onboarding Gate
+@@ -493,7 +533,7 @@
+-                onConfigureRegistration = { editingRegistration = true },
++                onConfigureRegistration = { basicMode = false; editingRegistration = true },
+@@ -496,7 +536,9 @@
+-                    is SyncState.Ready -> if (profile != null) null else enrollmentGrade?.let { "Matrícula sincronizada · ${EducationLevels.label(it)}" } ?: if (enrollmentChecked) null else "No se ha confirmado la matrícula. Reintenta la sincronización."
++                    is SyncState.Ready -> if (profile != null) null else enrollmentGrade?.let {
++                        "Matrícula mínima sincronizada · ${EducationLevels.label(it)}. El perfil completo requiere autorización del servicio de registro."
++                    } ?: if (enrollmentChecked) null else "No se ha confirmado la matrícula. Reintenta la sincronización."
+
+diff --git a/app/src/main/java/com/example/data/repository/MentiFirestoreRepository.kt b/app/src/main/java/com/example/data/repository/MentiFirestoreRepository.kt
+--- a/app/src/main/java/com/example/data/repository/MentiFirestoreRepository.kt
++++ b/app/src/main/java/com/example/data/repository/MentiFirestoreRepository.kt
+@@ -20,6 +20,9 @@
+ import com.example.data.resilience.EduCoinLedgerGuard
++import com.example.data.security.BasicEnrollmentRequired
++import com.example.data.security.FullProfileRequired
++import com.example.data.security.TrustedRegistrationAuthorizationRequired
+ import com.example.data.security.MinorRegistrationAuthorizationRequired
+ import com.example.data.security.PrivacySanitizer
+ import com.example.data.security.RegistrationPolicy
+@@ -293,6 +296,17 @@
+         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+         val path = "users/$uid"
+         return try {
++            // Transition guard: a full profile only grows from a persisted minimal enrollment.
++            // This reads the user's own basicEnrollments document; it never reads
++            // registrationAuthorizations. Firestore rules remain the authority.
++            val enrollment = db.collection("basicEnrollments").document(uid).get().await()
++            val enrolledGrade = enrollment.getString("grade")
++            if (!enrollment.exists() || enrolledGrade == null ||
++                runCatching { EducationLevels.requireValid(enrolledGrade) }.isFailure) {
++                return Result.failure(BasicEnrollmentRequired())
++            }
+             val cleanNick = requireNotNull(RegistrationPolicy.nickname(nickname)) { "Escribe un apodo sin datos de contacto." }
+             require(RegistrationPolicy.validAge(age)) { "Edad fuera del rango admitido." }
+             if (age < RegistrationPolicy.MIN_ADULT_AGE) {
+@@ -388,7 +402,14 @@
+         } catch (e: CancellationException) {
+             throw e
+         } catch (e: Exception) {
+             handleFirestoreError(e, OperationType.WRITE, path)
+-            Result.failure(e)
++            if (e is FirebaseFirestoreException &&
++                e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
++                // The rules denied the transition: no active trusted authorization,
++                // expired, wrong age band, or revoked consent. Never retry with a
++                // reduced payload or a client-side approval.
++                Result.failure(TrustedRegistrationAuthorizationRequired())
++            } else {
++                Result.failure(e)
++            }
+         }
+@@ -392,6 +413,10 @@
+         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+         val userPath = "users/$uid"
+         return try {
++            val liveProfile = db.collection("users").document(uid).get().await()
++            if (liveProfile.getBoolean("onboardingCompleted") != true) {
++                return Result.failure(FullProfileRequired())
++            }
+             val safePrimary = LearningApproach.fromKey(analysis.primaryApproach).key
+@@ -702,6 +727,7 @@
+         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
++        if (!profile.onboardingCompleted) return Result.failure(FullProfileRequired())
+         val safeGrade = ((gradeRaw.coerceIn(0.0, 5.0)) * 10.0).roundToInt() / 10.0
+@@ -1030,6 +1056,7 @@
+         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
++        if (!profile.onboardingCompleted) return Result.failure(FullProfileRequired())
+         val petPath = "users/$uid/pets/companion"
+@@ -1127,6 +1154,7 @@
+         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
++        if (!profile.onboardingCompleted) return Result.failure(FullProfileRequired())
+         if (profile.userId != uid || !EduCoinLedgerGuard.isCanonicalOffer(item)) {
+
+diff --git a/app/src/main/java/com/example/data/security/RegistrationTransitionErrors.kt b/app/src/main/java/com/example/data/security/RegistrationTransitionErrors.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/data/security/RegistrationTransitionErrors.kt
+@@ -0,0 +1,15 @@
++package com.example.data.security
++
++class BasicEnrollmentRequired : IllegalStateException(
++    "Primero guarda tu matrícula mínima antes de crear el perfil completo."
++)
++
++class TrustedRegistrationAuthorizationRequired : IllegalStateException(
++    "El perfil completo requiere una autorización de registro vigente emitida por el servicio de confianza. No hay aprobación manual."
++)
++
++class FullProfileRequired : IllegalStateException(
++    "Esta función requiere un perfil completo y consentimiento activo."
++)
++
+diff --git a/app/src/main/java/com/example/data/security/RegistrationTransitionPolicy.kt b/app/src/main/java/com/example/data/security/RegistrationTransitionPolicy.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/data/security/RegistrationTransitionPolicy.kt
+@@ -0,0 +1,24 @@
++package com.example.data.security
++
++/**
++ * Client-side UX policy only. Firestore rules and the trusted issuer are authoritative.
++ * It never grants permissions and never writes a local profile.
++ */
++object RegistrationTransitionPolicy {
++    const val MIN_ADULT_AGE = 18
++
++    fun canRequestFullProfile(
++        isGoogleSession: Boolean,
++        hasBasicEnrollment: Boolean,
++        hasDeclaredConsent: Boolean
++    ): Boolean = isGoogleSession && hasBasicEnrollment && hasDeclaredConsent
++
++    fun authorizationAgeBandMatches(age: Int, ageBand: String): Boolean = when {
++        age >= MIN_ADULT_AGE -> ageBand == "adult"
++        age >= 10 -> ageBand == "minor"
++        else -> false
++    }
++}
++
+diff --git a/app/src/main/java/com/example/data/security/ExternalAiPolicy.kt b/app/src/main/java/com/example/data/security/ExternalAiPolicy.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/data/security/ExternalAiPolicy.kt
+@@ -0,0 +1,21 @@
++package com.example.data.security
++
++/**
++ * Client-side UX guard. The authoritative gates are Firestore rules and the HTTPS
++ * gateway (Admin SDK verification). This policy never calls an external model and
++ * never grants access by itself.
++ */
++object ExternalAiPolicy {
++    const val ADULT_QA_CLAIM = "kiani_adult_ai_qa"
++
++    fun canUseExternalAi(
++        isGoogleSession: Boolean,
++        age: Long,
++        claims: Map<String, Any?>,
++        trustedExternalAiGrant: Boolean
++    ): Boolean = isGoogleSession &&
++        age >= 18L &&
++        claims[ADULT_QA_CLAIM] == true &&
++        trustedExternalAiGrant
++}
++
+diff --git a/app/src/test/java/com/example/RegistrationTransitionPolicyTest.kt b/app/src/test/java/com/example/RegistrationTransitionPolicyTest.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/test/java/com/example/RegistrationTransitionPolicyTest.kt
+@@ -0,0 +1,30 @@
++package com.example
++
++import com.example.data.security.RegistrationTransitionPolicy
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class RegistrationTransitionPolicyTest {
++    @Test
++    fun `full profile requires google session, enrollment and declared consent`() {
++        assertTrue(RegistrationTransitionPolicy.canRequestFullProfile(true, true, true))
++        assertFalse(RegistrationTransitionPolicy.canRequestFullProfile(false, true, true))
++        assertFalse(RegistrationTransitionPolicy.canRequestFullProfile(true, false, true))
++        assertFalse(RegistrationTransitionPolicy.canRequestFullProfile(true, true, false))
++    }
++
++    @Test
++    fun `authorization age band must match the declared age`() {
++        assertTrue(RegistrationTransitionPolicy.authorizationAgeBandMatches(22, "adult"))
++        assertTrue(RegistrationTransitionPolicy.authorizationAgeBandMatches(16, "minor"))
++        assertFalse(RegistrationTransitionPolicy.authorizationAgeBandMatches(22, "minor"))
++        assertFalse(RegistrationTransitionPolicy.authorizationAgeBandMatches(16, "adult"))
++        assertFalse(RegistrationTransitionPolicy.authorizationAgeBandMatches(9, "minor"))
++    }
++}
++
+diff --git a/app/src/test/java/com/example/ExternalAiPolicyTest.kt b/app/src/test/java/com/example/ExternalAiPolicyTest.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/test/java/com/example/ExternalAiPolicyTest.kt
+@@ -0,0 +1,29 @@
++package com.example
++
++import com.example.data.security.ExternalAiPolicy
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class ExternalAiPolicyTest {
++    @Test
++    fun `external AI requires google adult QA claim and separate trusted grant`() {
++        val claim = mapOf<String, Any?>(ExternalAiPolicy.ADULT_QA_CLAIM to true)
++        assertTrue(ExternalAiPolicy.canUseExternalAi(true, 22L, claim, true))
++        assertFalse(ExternalAiPolicy.canUseExternalAi(true, 22L, claim, false))
++        assertFalse(ExternalAiPolicy.canUseExternalAi(true, 16L, claim, true))
++        assertFalse(ExternalAiPolicy.canUseExternalAi(true, 22L, emptyMap(), true))
++        assertFalse(ExternalAiPolicy.canUseExternalAi(false, 22L, claim, true))
++    }
++}
++
