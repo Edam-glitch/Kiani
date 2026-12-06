@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Shield
 import com.example.jetsnack.ui.components.JetsnackButton
 import com.example.jetsnack.ui.components.JetsnackCard
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,8 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    var declaredAdult by remember { mutableStateOf(false) }
+    var informedConsent by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -161,6 +164,16 @@ fun AuthScreen(
                 }
             }
 
+            Text("Antes de continuar: Google comparte una credencial de identidad con Firebase para autenticar tu cuenta. Esto no verifica tu edad ni autoriza tu perfil educativo.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; informedConsent = false }, enabled = !isLoading)
+                Text("Declaro que tengo 18 años o más")
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = informedConsent, onCheckedChange = { informedConsent = it }, enabled = declaredAdult && !isLoading)
+                Text("Autorizo este intercambio de identidad para iniciar sesión")
+            }
+            if (!declaredAdult) Text("Si eres menor, el acceso con cuenta requiere autorización verificable de tu representante. Esta opción aún no está disponible.")
             JetsnackButton(
                 onClick = {
                     if (isLoading) return@JetsnackButton
@@ -178,12 +191,14 @@ fun AuthScreen(
                             errorMessage = msg
                         },
                         scope = scope,
+                        declaredAdult = declaredAdult,
+                        informedConsent = informedConsent,
                         onAuthCancelled = {
                             isLoading = false
                         }
                     )
                 },
-                enabled = !isLoading,
+                enabled = !isLoading && declaredAdult && informedConsent,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
