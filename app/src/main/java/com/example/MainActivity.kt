@@ -299,6 +299,7 @@ private fun AuthenticatedMentiApp(
         }
     )
 
+    val enrollmentRepository = remember(context, currentUserId) { MentiFirestoreRepository(context.applicationContext, currentUserId) }
     val onboardingSaving by viewModel.onboardingSaving.collectAsStateWithLifecycle()
     val registrationNotice by viewModel.registrationNotice.collectAsStateWithLifecycle()
     val dashboardSync by viewModel.dashboardState.collectAsStateWithLifecycle()
@@ -379,12 +380,7 @@ private fun AuthenticatedMentiApp(
                             enrollmentNotice = null
                             scope.launch {
                                 try {
-                                    val doc = FirebaseFirestore.getInstance().collection("basicEnrollments").document(currentUserId)
-                                    val existing = doc.get(Source.SERVER).await()
-                                    if (!existing.exists()) {
-                                        doc.set(mapOf("grade" to grade, "createdAt" to FieldValue.serverTimestamp())).await()
-                                    }
-                                    enrollmentGrade = if (existing.exists()) existing.getString("grade") else grade
+                                    enrollmentGrade = enrollmentRepository.saveBasicEnrollment(grade).getOrThrow()
                                     enrollmentChecked = true
                                     editingRegistration = false
                                 } catch (e: CancellationException) {
