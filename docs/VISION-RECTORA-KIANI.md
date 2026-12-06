@@ -55,3 +55,8 @@ Cada etapa requiere evidencia reproducible, pruebas reales y registro de pendien
 
 ## Seguimiento obligatorio
 Cada informe al propietario debe terminar con el estado del plan maestro, paso y fase actuales, número de pasos certificados y restantes, prioridad inmediata y acción «Continuar con paso X». No avanzar sin evidencias de las puertas de calidad.
+
+
+## Continuidad del paso 2 — 2026-12-06
+El propietario establece un único chat principal. Requisitos: autorización aplicable antes del intercambio de credenciales Google; protección de menores y representación cuando corresponda; registro automático sin aprobaciones administrativas individuales; interfaz clásica única sin exigir perfil educativo completo para acceso básico; revocación efectiva de permisos. No perfil local independiente, gastos, fusiones, despliegues, publicación de reglas Firebase, cambios de secretos ni nuevas APK mientras P0 siga abierto.
+Evidencia: ejecución https://github.com/Edam-glitch/Kiani/actions/runs/47611968123, commit 18e86f548daf2931d1aa272f2c6422e4c17bc0ca: compilación exitosa, 140 pruebas JVM/Robolectric, 41 suites, cero fallos, errores u omisiones. No prueba OAuth real, consentimiento previo ni revocación remota. Paso 1 certificado; paso 2 abierto; 11 pasos restantes. No repetir pruebas sin cambio relevante; notificar novedades verificadas.
