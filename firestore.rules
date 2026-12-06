@@ -408,7 +408,6 @@ service cloud.firestore {
 
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
-                       incoming().keys().hasAll(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'xp', 'level', 'eduCoins', 'streakDays', 'passingGrade', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt', 'koinPolicy']) &&
                        incoming().eduCoins == 0 &&
                        incoming().get('koinPolicy', 0) == 1 &&
@@ -421,6 +420,7 @@ service cloud.firestore {
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isSafeNickname(incoming().nickname) &&
+                       !consentRevoked(userId) &&
                        hasRegistrationAuthorization(incoming()) &&
                        isValidStudentProfile(incoming(), userId);
 
