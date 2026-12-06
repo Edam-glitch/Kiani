@@ -47,6 +47,13 @@ internal fun FirebaseUser.hasGoogleIdentity() =
 internal suspend fun FirebaseUser.hasVerifiedGoogleSession() =
     hasGoogleIdentity() && getIdToken(false).await().signInProvider == RegistrationPolicy.GOOGLE_PROVIDER
 
+internal suspend fun FirebaseUser.hasActiveElectronicConsent(): Boolean {
+    val receipt = FirebaseFirestore.getInstance().collection("electronicConsents").document(uid).get(Source.SERVER).await()
+    return receipt.exists() && receipt.getBoolean("revoked") == false &&
+        receipt.getString("version") == "consent-v1" &&
+        receipt.getString("role") in setOf("adult_self", "guardian_declared")
+}
+
 internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { auth ->
         trySend(auth.currentUser)
@@ -69,9 +76,10 @@ fun onGoogleSignInClicked(
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {},
     declaredAdult: Boolean = false,
-    informedConsent: Boolean = false
+    informedConsent: Boolean = false,
+    guardianDeclared: Boolean = false
 ) {
-    if (!RegistrationPolicy.allowsAdultCredentialRequest(declaredAdult, informedConsent)) {
+    if (!(informedConsent && (declaredAdult != guardianDeclared))) {
         onAuthError("Se requiere autorización previa al acceso con Google (AUTH-CONSENT).")
         return
     }
@@ -94,12 +102,13 @@ fun onGoogleSignInClicked(
                 val auth = Firebase.auth
                 val signedIn = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user
                 if (signedIn?.hasGoogleIdentity() == true) {
+                    val role = if (guardianDeclared) "guardian_declared" else "adult_self"
                     val consent = FirebaseFirestore.getInstance().collection("electronicConsents").document(signedIn.uid)
                     try {
                         val current = consent.get(Source.SERVER).await()
                         if (!current.exists()) {
-                            consent.set(mapOf("role" to "adult_self", "version" to "consent-v1", "acceptedAt" to FieldValue.serverTimestamp(), "revoked" to false)).await()
-                        } else if (current.getBoolean("revoked") != false || current.getString("role") != "adult_self") {
+                            consent.set(mapOf("role" to role, "version" to "consent-v1", "acceptedAt" to FieldValue.serverTimestamp(), "revoked" to false)).await()
+                        } else if (current.getBoolean("revoked") != false || current.getString("role") != role) {
                             throw IllegalStateException("Consent unavailable")
                         }
                     } catch (e: Exception) {
