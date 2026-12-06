@@ -22,16 +22,19 @@ test("an authenticated student earns only server-scored rewards, once per activi
   const db = getFirestore(app);
   t.after(async () => { await db.terminate(); await deleteApp(app); });
 
-  const signIn = async () => {
-    const response = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {method: "POST",
-      headers: {"content-type": "application/json"}, body: JSON.stringify({returnSecureToken: true})});
+  const signIn = async (subject) => {
+    const response = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`, {method: "POST",
+      headers: {"content-type": "application/json"}, body: JSON.stringify({requestUri: "http://localhost", returnSecureToken: true,
+        postBody: new URLSearchParams({providerId: "google.com", id_token: JSON.stringify({
+          sub: subject, email: `${subject}@example.test`, email_verified: true,
+        })}).toString()})});
     assert.equal(response.status, 200);
     return response.json();
   };
-  const student = await signIn();
-  const stranger = await signIn();
+  const student = await signIn("academic-student");
+  const stranger = await signIn("academic-stranger");
   const profile = db.collection("users").doc(student.localId);
-  await profile.set({userId: student.localId, koinPolicy: 1, eduCoins: 0});
+  await profile.set({userId: student.localId, onboardingCompleted: true, koinPolicy: 1, eduCoins: 0});
   const initial = Date.UTC(2026, 0, 1, 12);
   let now = initial;
   const day = 24 * 60 * 60 * 1000;
@@ -73,7 +76,7 @@ test("an authenticated student earns only server-scored rewards, once per activi
   assert.equal((await start("repaso")).status, 403);
   assert.equal((await start("sorpresa")).status, 403);
   assert.equal((await start("abierta")).status, 403);
-  assert.equal((await start("receta", stranger)).status, 403);
+  assert.deepEqual(await start("receta", stranger), {status: 403, body: {error: "registration_required"}});
 
   const readPrivate = async (path) => {
     const url = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/${path}`;
@@ -141,4 +144,9 @@ test("an authenticated student earns only server-scored rewards, once per activi
     assert.equal(receipt.data().koinVerified, true);
   }
   assert.equal((await profile.get()).data().eduCoins, receipts.docs.reduce((sum, doc) => sum + doc.data().amount, 0));
+  const balance = (await profile.get()).data().eduCoins;
+  await db.collection("registrationAuthorizations").doc(student.localId).set({sequence: 2, expiresAt: new Date(0)});
+  assert.deepEqual(await start("receta"), {status: 403, body: {error: "processing_suspended"}});
+  assert.deepEqual(await submit(session.sessionId, [0]), {status: 403, body: {error: "processing_suspended"}});
+  assert.equal((await profile.get()).data().eduCoins, balance);
 });

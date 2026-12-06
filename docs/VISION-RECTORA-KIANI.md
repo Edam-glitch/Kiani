@@ -3,12 +3,12 @@
 Aprobación de la visión: propietario, 3 de diciembre de 2026. Documento de referencia para ChatGPT, Codex, DeepSeek y demás colaboradores.
 
 ## Propósito
-Kiani es una plataforma educativa personalizada para colegios y universidades, no un chatbot. Busca despertar la curiosidad, facilitar la comprensión y equilibrar estudio, descanso y entretenimiento.
+Kiani es una plataforma educativa personalizada para estudiantes independientes, colegios y universidades. Busca despertar la curiosidad, facilitar la comprensión y equilibrar estudio, descanso y entretenimiento.
 
 ## Ciclo obligatorio
-1. Inicio de sesión con Google, registro automático del perfil sincronizado y selección del nivel educativo. El registro aplica la verificación de edad y consentimiento que corresponda.
+1. Inicio de sesión con Google y entrada automática a la única interfaz principal clásica una vez autorizado el tratamiento de identidad aplicable. La creación del perfil sincronizado y la selección del nivel se ofrecen desde esa interfaz con los permisos de tratamiento que correspondan.
 2. Test de perfil educativo: preferencias, capacidades y necesidades; no diagnóstico psicológico ni clasificación fija.
-3. Adaptación al perfil y entrada a la interfaz principal clásica, con accesibilidad y elección de modalidades de estudio. Las cuentas con el registro y el test completos recuperan directamente su espacio.
+3. Adaptación de la interfaz clásica al perfil, con accesibilidad y elección de modalidades de estudio. Las cuentas con el registro y el test completos recuperan directamente su espacio.
 4. Selección de un tema o recomendación de una clase.
 5. KALE genera una clase estructurada, adecuada al nivel y metodología.
 6. Mochi Profesor imparte la clase con recursos pertinentes.
@@ -20,9 +20,9 @@ Kiani es una plataforma educativa personalizada para colegios y universidades, n
 ## Registro automático obligatorio
 
 - Los usuarios elegibles deben poder completar el registro y recuperar su perfil sin aprobaciones manuales por cuenta ni operaciones del administrador en Firebase. El recorrido de registro no incluye colas de revisión individual. Los datos ficticios de los emuladores se reservan para pruebas.
-- La identidad de Google acredita la cuenta. La verificación de edad y el consentimiento aplicable de menores requieren evidencia confiable e independiente, vinculada a la misma cuenta. Una edad declarada, el acceso a una cuenta Google o una afirmación emitida por la propia APK no habilitan el perfil sincronizado.
-- La aplicación tiene un solo recorrido de entrada. Cuando falta una verificación requerida o falla la sincronización inicial, se muestra un estado de registro o reintento acorde con la causa. El perfil local independiente y la entrada alternativa a la biblioteca quedan retirados por decisión del propietario. Las cachés técnicas y los recursos educativos siguen disponibles dentro de la interfaz clásica.
-- Las pruebas firmadas pueden venir de distintos emisores según la cobertura comprobada. La integración debe vincularlas con la cuenta Google, aplicar caducidad y revocación y pedir la menor información posible. La participación de un centro educativo es opcional. Antes de activar una fuente real, verificar su cobertura, privacidad y coste en QA. [Contrato de integración](registro-autorizacion-qa.md)
+- Los permisos se asignan por función. El acceso básico al inicio clásico depende de la identidad Google y del tratamiento legítimo de esa identidad. El perfil y el progreso sincronizados, las recompensas y el tutor remoto tienen controles propios. Se solicita evidencia de edad o consentimiento donde corresponda. Para menores se protege su interés superior y se exige la autorización aplicable de su representante, con derecho del menor a ser escuchado.
+- La aplicación tiene un solo recorrido de entrada. El estado de sincronización se muestra donde corresponde y no impide usar las funciones cuyo permiso ya está establecido. El perfil local independiente y la entrada alternativa a la biblioteca quedan retirados por decisión del propietario. Las cachés técnicas y los recursos educativos siguen disponibles dentro de la interfaz clásica.
+- Kiani debe admitir estudiantes independientes. No se impone una institución educativa ni un proveedor de verificación externo sin cobertura, privacidad y gratuidad comprobadas. Una declaración de edad o una afirmación de la APK dejan sin acreditar los requisitos que necesitan una prueba confiable. [Arquitectura y evidencias de registro](registro-permisos-por-funcion.md)
 - Los datos secundarios de Mochi, inventario, evaluaciones y temas se cargan dentro de la interfaz. La biblioteca y el banco pedagógico se abren desde la aplicación principal. La edición externa del banco se empaqueta en la APK cuando está disponible su fuente revisada. La interfaz del estudiante carece de un importador de archivos ZIP.
 
 ## KALE

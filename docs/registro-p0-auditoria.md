@@ -1,5 +1,7 @@
 # P0 · Registro automático y REG-PERM
 
+Esta auditoría describe la APK `844873ae`. La orden posterior del propietario cambia la arquitectura de acceso. [Autorización por función y pruebas](registro-permisos-por-funcion.md)
+
 ## Causa comprobada en el código
 
 En la APK `844873ae`, **Guardar mi perfil** ejecuta una transacción sobre `users/{uid}`. Firestore admite la lectura del documento propio, incluso cuando todavía no existe. La creación o la finalización de un perfil incompleto exige una entrada privada en `registrationAuthorizations/{uid}`. Debe estar vigente y su tramo debe coincidir con la edad recibida. Si corresponde un menor, se exige además el claim `kiani_minor_registration_authorized` en el token Google de Firebase. Android carece de permiso para emitir cualquiera de esas dos pruebas. El cambio de navegación de `844873ae` conservó esta condición. Se compararon `hasRegistrationAuthorization`, `isAllowedRegistrationUpdate` e `isValidStudentProfile` con el blob de QA `36797b7e4fda9a09f372ddeda19c16479aa41092`. Las tres funciones resultaron iguales, omitiendo espacios y comentarios. [Reglas](../firestore.rules) · [Transacción Android](../app/src/main/java/com/example/data/repository/MentiFirestoreRepository.kt)

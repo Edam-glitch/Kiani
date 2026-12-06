@@ -33,10 +33,11 @@ test("canonical Firestore prices and quantities match the Android catalog", () =
   assert.deepEqual(rules.sort(), offers.sort());
 });
 
-function googleAccount(uid, minorAuthorization = true) {
+function googleAccount(uid, minorAuthorization = true, tutorQa = false) {
   return testEnv.authenticatedContext(uid, {
     firebase: {sign_in_provider: "google.com"},
-    kiani_minor_registration_authorized: minorAuthorization
+    kiani_minor_registration_authorized: minorAuthorization,
+    kiani_adult_ai_qa: tutorQa
   }).firestore();
 }
 
@@ -233,6 +234,7 @@ test("Cross-user isolation: Bob cannot read or mutate Alice's profile or subcoll
 test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMessage lifecycle", async () => {
   const aliceDb = googleAccount(ALICE_UID);
   const ts = pastDate(8000);
+  await assertSucceeds(aliceDb.doc(`users/${ALICE_UID}`).set(validProfilePayload(ALICE_UID, ts)));
 
   // Pet create & care update
   const petRef = aliceDb.collection("users").doc(ALICE_UID).collection("pets").doc("companion");
@@ -358,17 +360,17 @@ test("VirtualPet, LearningTopic, Inventory, Evaluation, Transaction, and TutorMe
   await assertSucceeds(invRef.update({ quantity: 1, updatedAt: pastDate(1000) }));
   await assertFails(invRef.update({ quantity: 2, updatedAt: pastDate(1000) }));
 
-  // TutorMessage create succeeds; update forbidden
-  const msgRef = aliceDb.collection("users").doc(ALICE_UID).collection("tutor_messages").doc("msg_1");
-  await assertSucceeds(
-    msgRef.set({
-      userId: ALICE_UID,
-      sender: "user",
-      text: "¿Cómo sé si una palabra es esdrújula?",
-      topicContext: "Palabras esdrújulas",
-      createdAt: ts,
-    })
-  );
+  // Tutor history is restricted to the separate adult QA scope.
+  const path = "tutor_messages/msg_1";
+  const message = (uid) => ({userId: uid, sender: "user", text: "¿Qué es una palabra esdrújula?", createdAt: ts});
+  await assertFails(googleAccount(ALICE_UID, true, true).doc(`users/${ALICE_UID}/${path}`).set(message(ALICE_UID)));
+  await authorizeRegistration(BOB_UID, "adult");
+  const adult = googleAccount(BOB_UID, false);
+  await assertSucceeds(adult.doc(`users/${BOB_UID}`).set({...validProfilePayload(BOB_UID, ts), age: 22}));
+  await assertFails(adult.doc(`users/${BOB_UID}/${path}`).set(message(BOB_UID)));
+  const msgRef = googleAccount(BOB_UID, false, true).doc(`users/${BOB_UID}/${path}`);
+  await assertFails(msgRef.set({...message(BOB_UID), sender: "model"}));
+  await assertSucceeds(msgRef.set(message(BOB_UID)));
   await assertFails(msgRef.update({ text: "Edited" }));
 });
 
@@ -695,6 +697,7 @@ test("Mochi care and wardrobe transactions survive contention, slot changes and 
     if (old?.exists) tx.update(old.ref, { equipped: false, updatedAt: pastDate() });
   });
 
+  await assertSucceeds(user.set(validProfilePayload(ALICE_UID)));
   await companion.set({ ...validPetPayload(ALICE_UID), food: 55 });
   await assert.rejects(equip(sprout), /Ownership required/);
   await assertFails(companion.update({ equippedAccessory: sprout.id, updatedAt: pastDate() }));
@@ -944,6 +947,7 @@ test("New or incomplete minor registration requires trusted authorization, not p
   await assertFails(unauthorized.set({...validProfilePayload(ALICE_UID), age: 10,
     kiani_minor_registration_authorized: true}));
   await assertSucceeds(authorized.set({...validProfilePayload(ALICE_UID), age: 10, onboardingCompleted: false}));
+  await assertFails(authorized.update({testCompleted: true, updatedAt: serverTimestamp()}));
   await assertFails(unauthorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
   await assertSucceeds(authorized.update({onboardingCompleted: true, updatedAt: serverTimestamp()}));
   assert.equal((await assertSucceeds(authorized.get())).data().age, 10);

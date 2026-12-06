@@ -75,7 +75,21 @@ test("signed institutional evidence enables Google registration without per-acco
     xp: 0, level: 1, eduCoins: 0, streakDays: 0, passingGrade: 3,
     koinPolicy: 1, createdAt: startedAt, updatedAt: new Date(Date.now() - 1_000)});
   const save = (identity, age, complete) => firestore(identity, userDoc(identity.localId), profile(identity, age, complete));
+  const saveProgress = (identity, name) => firestore(identity, `${userDoc(identity.localId)}/topics/${name}`, {
+    userId: identity.localId, title: "Álgebra", subject: "Matemáticas", masteryStatus: "no_estudiado",
+    totalLessons: 3, completedLessons: 0, difficultyLevel: 1, createdAt: startedAt, updatedAt: startedAt,
+  });
+  const saveTutorMessage = (identity) => firestore(identity, `${userDoc(identity.localId)}/tutor_messages/test_message`, {
+    userId: identity.localId, sender: "user", text: "Es una pregunta de práctica", createdAt: startedAt,
+  });
 
+  // Fresh federated identities can resolve their account state without provisioning or an age grant.
+  assert.equal((await auth.verifyIdToken(adult.idToken)).firebase.sign_in_provider, "google.com");
+  assert.equal((await firestore(adult, userDoc(adult.localId))).status, 404);
+  assert.equal((await firestore(adult, userDoc(minor.localId))).status, 403);
+  assert.equal((await db.doc(approvalDoc(adult.localId)).get()).exists, false);
+  assert.equal((await saveProgress(adult, "before_registration")).status, 403);
+  assert.equal((await saveTutorMessage(adult)).status, 403);
   assert.equal((await save(adult, 22)).status, 403);
   assert.equal((await save(minor, 17)).status, 403);
   const adultGrant = grant("adult-kiani-test", "adult");
@@ -99,6 +113,8 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal(await apply(adultEvidence), "already_applied");
   await assert.rejects(apply(signed({...adultGrant, expiresAt: adultGrant.expiresAt + 1})), /conflicting_attestation/);
   assert.equal((await save(adult, 22)).status, 200);
+  assert.equal((await saveProgress(adult, "after_registration")).status, 200);
+  assert.equal((await saveTutorMessage(adult)).status, 403);
   const adultRecovered = await firestore(await googleSignIn("adult-kiani-test"), userDoc(adult.localId));
   assert.equal(adultRecovered.status, 200);
   assert.equal((await adultRecovered.json()).fields.grade.stringValue, "universitario");
@@ -113,6 +129,7 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal((await auth.verifyIdToken(updatedMinor.idToken))[claim], true);
   assert.equal((await save(updatedMinor, 18)).status, 403);
   assert.equal((await save(updatedMinor, 17, false)).status, 200);
+  assert.equal((await saveProgress(updatedMinor, "pending_profile")).status, 403);
 
   assert.equal(await apply(signed({...base("minor-kiani-test", 2), action: "revoke"})), "applied");
   assert.equal((await save(updatedMinor, 17)).status, 403);
@@ -120,5 +137,10 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal(await apply(signed(grant("minor-kiani-test", "minor", 3))), "applied");
   const completed = await save(updatedMinor, 17);
   assert.equal(completed.status, 200, JSON.stringify((await completed.json()).error));
+  assert.equal((await firestore(updatedMinor, userDoc(minor.localId))).status, 200);
+  assert.equal((await saveProgress(updatedMinor, "complete_profile")).status, 200);
+  assert.equal(await apply(signed({...base("minor-kiani-test", 4), action: "revoke"})), "applied");
+  assert.equal((await saveProgress(updatedMinor, "withdrawn_consent")).status, 403);
+  assert.equal((await saveTutorMessage(updatedMinor)).status, 403);
   assert.equal((await firestore(updatedMinor, userDoc(minor.localId))).status, 200);
 });

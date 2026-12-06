@@ -17,6 +17,24 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function processingSuspended(userId) {
+      let path = /databases/$(database)/documents/registrationAuthorizations/$(userId);
+      return exists(path) && get(path).data.keys().hasAll(['sequence']) &&
+             !get(path).data.keys().hasAny(['ageBand']);
+    }
+
+    function canWriteStudentData(userId) {
+      let path = /databases/$(database)/documents/users/$(userId);
+      return isOwner(userId) && exists(path) && get(path).data.userId == userId &&
+             get(path).data.onboardingCompleted == true && !processingSuspended(userId);
+    }
+
+    function canWriteTutorHistory(userId) {
+      return canWriteStudentData(userId) &&
+             get(/databases/$(database)/documents/users/$(userId)).data.age >= 18 &&
+             request.auth.token.get('kiani_adult_ai_qa', false) == true;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -222,7 +240,7 @@ service cloud.firestore {
 
     function isValidTutorMessage(data, userId) {
       return data.userId == userId &&
-             data.sender in ['user', 'model'] &&
+             data.sender == 'user' &&
              data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
              (!('topicContext' in data) || (data.topicContext is string && data.topicContext.size() <= 120));
     }
@@ -371,14 +389,17 @@ service cloud.firestore {
 
       allow update: if isOwner(userId) &&
                        isValidId(userId) &&
+                       !processingSuspended(userId) &&
                        request.resource.data.userId == resource.data.userId &&
                        request.resource.data.createdAt == resource.data.createdAt &&
                        isValidTimestamp(request.resource.data.updatedAt) &&
+                       (existing().onboardingCompleted == true ||
+                        incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'updatedAt'])) &&
                        isAllowedProfileAction(incoming().diff(existing()).affectedKeys(), incoming(), existing()) &&
                        isAllowedRegistrationUpdate(incoming(), existing()) &&
                        isValidStudentProfile(request.resource.data, userId);
 
-      allow update: if isOwner(userId) && isValidId(userId) &&
+      allow update: if canWriteStudentData(userId) && isValidId(userId) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isKoinPurchaseProfile(userId, existing(), incoming(), incoming().diff(existing()).affectedKeys());
 
@@ -389,7 +410,7 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(petId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
+        allow create: if canWriteStudentData(userId) &&
                          isValidId(petId) &&
                          incoming().keys().hasAll(['userId', 'name', 'hatched', 'stage', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'petXp', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'name', 'hatched', 'stage', 'emotionalState', 'food', 'happiness', 'energy', 'hygiene', 'fitness', 'education', 'rest', 'affection', 'intelligence', 'strength', 'creativity', 'agility', 'curiosity', 'petXp', 'giftCount', 'lastVisitEpochMs', 'equippedSkin', 'equippedOutfit', 'equippedAccessory', 'equippedDecor', 'houseExpanded', 'unlockedAnimations', 'lastDialogue', 'memories', 'createdAt', 'updatedAt']) &&
@@ -398,7 +419,7 @@ service cloud.firestore {
                          isValidVirtualPet(incoming(), userId) &&
                          appearanceAuthorized(userId, {}, incoming());
 
-        allow update: if isOwner(userId) &&
+        allow update: if canWriteStudentData(userId) &&
                          isValidId(petId) &&
                          isValidVirtualPet(incoming(), userId) &&
                          incoming().userId == existing().userId &&
@@ -420,7 +441,7 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(topicId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
+        allow create: if canWriteStudentData(userId) &&
                          isValidId(topicId) &&
                          incoming().keys().hasAll(['userId', 'title', 'subject', 'masteryStatus', 'totalLessons', 'completedLessons', 'difficultyLevel', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'title', 'subject', 'summary', 'masteryStatus', 'recommendedApproach', 'totalLessons', 'completedLessons', 'lessonTitles', 'bestGrade', 'averageGrade', 'attemptsCount', 'difficultyLevel', 'reviewIntervalDays', 'nextReviewEpochMs', 'firstLessonBonusClaimed', 'topicCompletionBonusClaimed', 'createdAt', 'updatedAt']) &&
@@ -428,7 +449,7 @@ service cloud.firestore {
                          isValidTimestamp(incoming().updatedAt) &&
                          isValidLearningTopic(incoming(), userId);
 
-        allow update: if isOwner(userId) &&
+        allow update: if canWriteStudentData(userId) &&
                          isValidId(topicId) &&
                          isValidLearningTopic(incoming(), userId) &&
                          incoming().userId == existing().userId &&
@@ -448,7 +469,7 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(evalId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
+        allow create: if canWriteStudentData(userId) &&
                          isValidId(evalId) &&
                          incoming().keys().hasAll(['userId', 'topicId', 'topicTitle', 'evaluationType', 'grade', 'passed', 'correctCount', 'totalCount', 'createdAt']) &&
                          incoming().keys().hasOnly(['userId', 'topicId', 'topicTitle', 'subject', 'evaluationType', 'approachUsed', 'strategyUsed', 'grade', 'passed', 'correctCount', 'totalCount', 'hintsUsed', 'miniTestReevaluation', 'aiFeedback', 'weakConcepts', 'createdAt']) &&
@@ -466,7 +487,7 @@ service cloud.firestore {
         allow list: if isOwner(userId);
 
         // Credits are issued by a trusted operator/service via Admin SDK.
-        allow create: if isOwner(userId) && isValidId(txId) &&
+        allow create: if canWriteStudentData(userId) && isValidId(txId) &&
                          incoming().keys().hasOnly(['userId', 'txType', 'amount', 'reason', 'referenceKey', 'balanceAfter', 'createdAt', 'catalogId', 'koinVerified']) &&
                          incoming().txType == 'spend' && incoming().koinVerified == true && incoming().catalogId is string &&
                          incoming().createdAt == request.time &&
@@ -483,14 +504,14 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(itemId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) && isValidId(itemId) &&
+        allow create: if canWriteStudentData(userId) && isValidId(itemId) &&
                          incoming().keys().hasOnly(['userId', 'catalogId', 'name', 'category', 'quantity', 'equipped', 'createdAt', 'updatedAt', 'koinVerified']) &&
                          incoming().catalogId == itemId && incoming().quantity == 1 &&
                          incoming().equipped == false && incoming().koinVerified == true &&
                          incoming().createdAt == request.time && incoming().updatedAt == request.time &&
                          isValidInventoryItem(incoming(), userId) && paidStock(userId, itemId);
 
-        allow update: if isOwner(userId) && isValidId(itemId) &&
+        allow update: if canWriteStudentData(userId) && isValidId(itemId) &&
                          isValidInventoryItem(incoming(), userId) &&
                          existing().get('koinVerified', false) == true &&
                          incoming().catalogId == itemId &&
@@ -508,7 +529,7 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(messageId);
         allow list: if isOwner(userId);
 
-        allow create: if isOwner(userId) &&
+        allow create: if canWriteTutorHistory(userId) &&
                          isValidId(messageId) &&
                          incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
                          incoming().keys().hasOnly(['userId', 'sender', 'text', 'topicContext', 'createdAt']) &&

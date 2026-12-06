@@ -41,7 +41,11 @@ function activityQuestions(activity) {
     expectedInteger === undefined ? {prompt, choices, correct} : {prompt, expectedInteger});
 }
 
-function paidAccount(profile) {
+function requireAcademicProfile(profile, authorization) {
+  ensure(profile?.onboardingCompleted === true, 403, "registration_required");
+  const suspended = authorization && Object.hasOwn(authorization, "sequence") &&
+    !Object.hasOwn(authorization, "ageBand");
+  ensure(!suspended, 403, "processing_suspended");
   ensure(profile?.koinPolicy === 1, 403, "wallet_review_required");
 }
 
@@ -55,9 +59,10 @@ async function startSession(db, uid, activityId, now) {
   const user = db.collection("users").doc(uid);
   const daily = user.collection("academicDays").doc(date);
   const activity = db.collection("academicActivities").doc(activityId);
+  const eligibility = db.collection("registrationAuthorizations").doc(uid);
   return db.runTransaction(async (tx) => {
-    const [owner, day, canonical] = await Promise.all([tx.get(user), tx.get(daily), tx.get(activity)]);
-    paidAccount(owner.data());
+    const [owner, status, day, canonical] = await Promise.all([tx.get(user), tx.get(eligibility), tx.get(daily), tx.get(activity)]);
+    requireAcademicProfile(owner.data(), status.data());
     const attempts = day.data()?.attempts || [];
     const sessions = user.collection("academicSessions");
     const existing = attempts.find((attempt) => attempt.activityId === activityId);
@@ -127,9 +132,12 @@ function studyRewards(session, score, topic, streak, now) {
 async function submitSession(db, serverTimestamp, uid, sessionId, answers, now) {
   const user = db.collection("users").doc(uid);
   const sessionRef = user.collection("academicSessions").doc(sessionId);
+  const eligibility = db.collection("registrationAuthorizations").doc(uid);
   return db.runTransaction(async (tx) => {
     const session = (await tx.get(sessionRef)).data();
     ensure(session, 404, "session_not_found");
+    const [profile, status] = await Promise.all([tx.get(user), tx.get(eligibility)]);
+    requireAcademicProfile(profile.data(), status.data());
     const items = session.questions;
     ensure(Array.isArray(answers) && answers.length === items.length && answers.every((option, index) => {
       const item = items[index];
@@ -144,8 +152,7 @@ async function submitSession(db, serverTimestamp, uid, sessionId, answers, now) 
     ensure(now < session.expiresAt && dayKey(now) === session.date, 409, "session_expired");
     const topicRef = user.collection("academicTopics").doc(session.topicId);
     const streakRef = user.collection("academicStatus").doc("streak");
-    const [profile, topic, streak] = await Promise.all([tx.get(user), tx.get(topicRef), tx.get(streakRef)]);
-    paidAccount(profile.data());
+    const [topic, streak] = await Promise.all([tx.get(topicRef), tx.get(streakRef)]);
     const correct = items.reduce((sum, item, index) => {
       const matches = item.choices ? item.correct === answers[index] : item.expectedInteger === Number(answers[index]);
       return sum + Number(matches);
@@ -205,13 +212,13 @@ function createAcademicApi({db, auth, appCheck, serverTimestamp, clock = Date.no
       const bearer = /^Bearer ([^\s]+)$/.exec(request.headers.authorization || "");
       ensure(bearer, 401, "invalid_identity");
       const identity = await auth.verifyIdToken(bearer[1], !local).catch(() => null);
-      ensure(documentId(identity?.uid), 401, "invalid_identity");
+      ensure(documentId(identity?.uid) && identity.firebase?.sign_in_provider === "google.com", 401, "invalid_identity");
       if (!local) {
         const token = request.headers["x-firebase-appcheck"];
         const attestation = typeof token === "string" && await appCheck.verifyToken(token).catch(() => null);
         ensure(attestation, 403, "invalid_attestation");
         const admission = (await db.collection("academicAccess").doc(identity.uid).get()).data();
-        ensure(identity.firebase?.sign_in_provider !== "anonymous" && admission?.enabled === true &&
+        ensure(admission?.enabled === true &&
           Number.isSafeInteger(admission.expiresAt) && admission.expiresAt > clock(), 403, "access_not_approved");
       }
       const data = await jsonBody(request);
