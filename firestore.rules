@@ -7,6 +7,23 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Declared consent evidence is not a trusted age or guardianship attestation.
+    match /electronicConsents/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        incoming().keys().hasAll(['role', 'version', 'acceptedAt', 'revoked']) &&
+        incoming().keys().hasOnly(['role', 'version', 'acceptedAt', 'revoked']) &&
+        incoming().role in ['adult_self', 'guardian_declared'] &&
+        incoming().version == 'consent-v1' &&
+        incoming().acceptedAt == request.time &&
+        incoming().revoked == false;
+      allow update: if isOwner(userId) &&
+        existing().revoked == false &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'revokedAt']) &&
+        incoming().revoked == true && incoming().revokedAt == request.time;
+      allow list, delete: if false;
+    }
+
     // --- GLOBAL PRIMITIVE HELPERS ---
     function isSignedIn() {
       return request.auth != null &&
