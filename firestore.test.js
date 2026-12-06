@@ -1075,3 +1075,16 @@ test("Revocation before first profile prevents registration even with trusted au
   await assertSucceeds(consent.update({revoked:true,revokedAt:serverTimestamp()}));
   await assertFails(db.doc("users/" + ALICE_UID).set(validProfilePayload(ALICE_UID)));
 });
+
+
+test("Minimal enrollment cannot grant diagnostic, progress, pet or AI write privileges", async () => {
+  const uid = BOB_UID;
+  const db = googleAccount(uid, false);
+  await assertSucceeds(db.doc("electronicConsents/" + uid).set({role:"guardian_declared",version:"consent-v1",acceptedAt:serverTimestamp(),revoked:false}));
+  await assertSucceeds(db.doc("basicEnrollments/" + uid).set({grade:"secundaria",createdAt:serverTimestamp()}));
+  const profile = db.doc("users/" + uid);
+  await assertFails(profile.set(validProfilePayload(uid)));
+  await assertFails(profile.collection("pets").doc("mochi").set(validPetPayload(uid)));
+  await assertFails(db.doc("basicEnrollments/" + uid).update({externalAi:true}));
+  await assertFails(db.doc("basicEnrollments/" + uid).update({testCompleted:true}));
+});
