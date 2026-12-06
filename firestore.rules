@@ -132,10 +132,8 @@ service cloud.firestore {
     }
 
     function isAllowedRegistrationUpdate(next, prev) {
-      return (!prev.onboardingCompleted ||
-              (next.onboardingCompleted && (next.age < 18 || prev.age >= 18))) &&
-             (next.nickname == prev.nickname || isSafeNickname(next.nickname)) &&
-             ((prev.onboardingCompleted && next.age == prev.age) || hasRegistrationAuthorization(next));
+      return (!prev.onboardingCompleted || next.onboardingCompleted) &&
+             (next.nickname == prev.nickname || isSafeNickname(next.nickname));
     }
 
     function isValidStudentProfile(data, userId) {
