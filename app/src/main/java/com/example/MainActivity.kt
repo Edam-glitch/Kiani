@@ -298,6 +298,7 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
+    var editingRegistration by rememberSaveable { mutableStateOf(false) }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -365,7 +366,10 @@ private fun AuthenticatedMentiApp(
             val pet = data.pet
 
             // 1. Onboarding Gate
-            if (profile == null || profile.entryStep() == ClassicEntry.REGISTRATION) {
+            if (editingRegistration && profile.entryStep() == ClassicEntry.REGISTRATION) {
+                Column(Modifier.fillMaxSize()) {
+                    TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
+                    Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     submitting = onboardingSaving,
@@ -376,11 +380,13 @@ private fun AuthenticatedMentiApp(
                         viewModel.completeOnboarding(nick, age, gender, grade)
                     }
                 )
+                    }
+                }
                 return
             }
 
             // 2. Viral Adaptive Learning Test Gate (initial or retake)
-            if (profile.entryStep(retakingTest) == ClassicEntry.DIAGNOSTIC) {
+            if (profile != null && profile.entryStep(retakingTest) == ClassicEntry.DIAGNOSTIC) {
                 if (retakingTest && diagnosticState.completedAnalysis != null) {
                     retakingTest = false
                 } else {
@@ -455,7 +461,8 @@ private fun AuthenticatedMentiApp(
                 },
                 onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,
-                onSignOut = changeAccount
+                onSignOut = changeAccount,
+                onConfigureRegistration = { editingRegistration = true }
             )
         }
     }
@@ -513,9 +520,10 @@ internal fun KianiMainShell(
     onOpenMochi3d: (() -> Unit)? = null,
     onHatchMochi: (String) -> Unit = {},
     mochiCareFeedback: MochiCareFeedback? = null,
-    onMochiClipComplete: (Long) -> Unit = {}
+    onMochiClipComplete: (Long) -> Unit = {},
+    onConfigureRegistration: () -> Unit = {}
 ) {
-    val profile = data.profile ?: return
+    val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
@@ -612,7 +620,9 @@ internal fun KianiMainShell(
                                 .widthIn(max = 720.dp)
                         ) {
                             composable(ROUTE_HOME) {
-                                HomeScreen(
+                                if (profile == null) {
+                                    BasicClassicPanel("Inicio", "Configura tu perfil cuando dispongas de la autorización necesaria.", onConfigureRegistration, onSignOut)
+                                } else HomeScreen(
                                     data = data,
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
@@ -632,7 +642,9 @@ internal fun KianiMainShell(
                             }
 
                             composable(ROUTE_LEARN) {
-                                LearnScreen(
+                                if (profile == null) {
+                                    BasicClassicPanel("Aprender", "La personalización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
+                                } else LearnScreen(
                                     data = data,
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
@@ -643,7 +655,9 @@ internal fun KianiMainShell(
                             }
 
                             composable(ROUTE_PET) {
-                                if (data.pet == null) {
+                                if (profile == null) {
+                                    BasicClassicPanel("Mochi", "El estado de Mochi requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
+                                } else if (data.pet == null) {
                                     Column(
                                         Modifier.fillMaxSize().padding(24.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -675,11 +689,14 @@ internal fun KianiMainShell(
 
 
                             composable(ROUTE_PROGRESS) {
-                                ProgressScreen(data = data)
+                                if (profile == null) BasicClassicPanel("Progreso", "La sincronización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
+                                else ProgressScreen(data = data)
                             }
 
                             composable(ROUTE_PROFILE) {
-                                ProfileScreen(
+                                if (profile == null) {
+                                    BasicClassicPanel("Perfil", "Completa tu registro cuando dispongas de autorización.", onConfigureRegistration, onSignOut)
+                                } else ProfileScreen(
                                     data = data,
                                     accessibility = accessibility,
                                     onSetThemeMode = onSetThemeMode,
@@ -701,7 +718,7 @@ internal fun KianiMainShell(
         }
 
         // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
-        if (showLessonOverlay) {
+        if (profile != null && showLessonOverlay) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background
@@ -720,7 +737,7 @@ internal fun KianiMainShell(
                     onClose = onCloseLesson
                 )
             }
-        } else if (showMinigameOverlay) {
+        } else if (profile != null && showMinigameOverlay) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background
@@ -735,5 +752,15 @@ internal fun KianiMainShell(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun BasicClassicPanel(title: String, message: String, onConfigure: () -> Unit, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineLarge)
+        Text(message)
+        Button(onClick = onConfigure, modifier = Modifier.testTag("configure_registration")) { Text("Configurar perfil") }
+        TextButton(onClick = onSignOut) { Text("Cambiar cuenta") }
     }
 }
