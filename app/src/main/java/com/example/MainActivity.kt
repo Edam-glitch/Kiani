@@ -322,6 +322,7 @@ private fun AuthenticatedMentiApp(
     var enrollmentAttempt by remember(currentUserId) { mutableStateOf(0) }
     LaunchedEffect(currentUserId, enrollmentAttempt) {
         enrollmentChecked = false
+        enrollmentGrade = null
         try {
             val receipt = withTimeoutOrNull(15_000) {
                 FirebaseFirestore.getInstance().collection("basicEnrollments").document(currentUserId).get(Source.SERVER).await()
@@ -404,25 +405,7 @@ private fun AuthenticatedMentiApp(
                     onChangeAccount = changeAccount,
                     draft = profile,
                     onComplete = { nick, age, gender, grade ->
-                        if (profile != null) {
-                            viewModel.completeOnboarding(nick, age, gender, grade)
-                        } else if (!enrollmentSaving) {
-                            enrollmentSaving = true
-                            enrollmentNotice = null
-                            scope.launch {
-                                try {
-                                    enrollmentGrade = enrollmentRepository.saveBasicEnrollment(grade).getOrThrow()
-                                    enrollmentChecked = true
-                                    editingRegistration = false
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    enrollmentNotice = "No pudimos confirmar tu matrícula. Reintenta o cambia de cuenta."
-                                } finally {
-                                    enrollmentSaving = false
-                                }
-                            }
-                        }
+                        viewModel.completeOnboarding(nick, age, gender, grade)
                     }
                 )
                     }
