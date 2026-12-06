@@ -173,12 +173,12 @@ fun AuthScreen(
             if (!declaredAdult) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = guardianDeclared, onCheckedChange = { guardianDeclared = it; informedConsent = false }, enabled = !isLoading)
-                    Text("Declaro que soy el representante legal del menor y autorizo el acceso educativo con su cuenta de Google.")
+                    Text("Declaro que soy el representante legal del menor, que le he explicado el acceso educativo, he escuchado y considerado su opinión según su madurez y autorizo el acceso con su cuenta de Google.")
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = informedConsent, onCheckedChange = { informedConsent = it }, enabled = (declaredAdult || guardianDeclared) && !isLoading)
-                Text("He leído la información de privacidad y autorizo el intercambio de identidad con Google y Firebase para iniciar sesión.")
+                Text("Autorizo el intercambio de identidad con Google y Firebase para iniciar sesión. Esta aceptación no autoriza publicidad ni el envío de datos educativos a servicios de IA.")
             }
             if (!declaredAdult) Text("Si eres menor de 18 años, entrega este celular a tu representante legal. La declaración no verifica por sí sola el parentesco.")
             JetsnackButton(
