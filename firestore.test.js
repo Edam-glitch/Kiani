@@ -1067,3 +1067,11 @@ test("Automatic minimal enrollment requires active consent but no administrative
   await assertSucceeds(enrollment.delete());
   await assertFails(enrollment.set(payload));
 });
+
+test("Revocation before first profile prevents registration even with trusted authorization", async () => {
+  const db = googleAccount(ALICE_UID);
+  const consent = db.doc("electronicConsents/" + ALICE_UID);
+  await assertSucceeds(consent.set({role:"guardian_declared",version:"consent-v1",acceptedAt:serverTimestamp(),revoked:false}));
+  await assertSucceeds(consent.update({revoked:true,revokedAt:serverTimestamp()}));
+  await assertFails(db.doc("users/" + ALICE_UID).set(validProfilePayload(ALICE_UID)));
+});
