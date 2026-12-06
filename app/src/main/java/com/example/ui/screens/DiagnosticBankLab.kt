@@ -35,7 +35,7 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false) {
+fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true) {
     val context = LocalContext.current
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
     val comic = WaterJourneyComic.content
@@ -89,14 +89,14 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                 onSubmit = { id ->
                     if (comicAnswer != null) false else {
                         comicAnswer = id
-                        reading.edit().remove(bookmark).putBoolean("$bookmark:read", true).apply()
+                        if (persistReading) reading.edit().remove(bookmark).putBoolean("$bookmark:read", true).apply()
                         true
                     }
                 },
                 modifier = Modifier.weight(1f),
                 customArt = { WaterJourneyArt(it) },
-                initialPanel = reading.getInt(bookmark, 0),
-                onPanelChange = { reading.edit().putInt(bookmark, it).apply() }
+                initialPanel = if (persistReading) reading.getInt(bookmark, 0) else 0,
+                onPanelChange = { if (persistReading) reading.edit().putInt(bookmark, it).apply() }
             )
         } else if (comicOpen) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -166,8 +166,8 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                             Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
                             val action = when {
-                                reading.getInt(bookmark, 0) > 0 -> "Continuar lectura"
-                                reading.getBoolean("$bookmark:read", false) -> "Volver a leer"
+                                persistReading && reading.getInt(bookmark, 0) > 0 -> "Continuar lectura"
+                                persistReading && reading.getBoolean("$bookmark:read", false) -> "Volver a leer"
                                 else -> "Leer aventura"
                             }
                             Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
