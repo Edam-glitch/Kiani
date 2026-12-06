@@ -119,6 +119,10 @@ import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val ROUTE_HOME = "home"
@@ -307,6 +311,8 @@ private fun AuthenticatedMentiApp(
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
     var editingRegistration by rememberSaveable { mutableStateOf(false) }
+    var enrollmentSaving by remember { mutableStateOf(false) }
+    var enrollmentNotice by remember { mutableStateOf<String?>(null) }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -342,12 +348,33 @@ private fun AuthenticatedMentiApp(
                     Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
-                    submitting = onboardingSaving,
-                    saveError = registrationNotice,
+                    submitting = onboardingSaving || enrollmentSaving,
+                    saveError = enrollmentNotice ?: registrationNotice,
                     onChangeAccount = changeAccount,
                     draft = profile,
                     onComplete = { nick, age, gender, grade ->
-                        viewModel.completeOnboarding(nick, age, gender, grade)
+                        if (profile != null) {
+                            viewModel.completeOnboarding(nick, age, gender, grade)
+                        } else if (!enrollmentSaving) {
+                            enrollmentSaving = true
+                            enrollmentNotice = null
+                            scope.launch {
+                                try {
+                                    val doc = FirebaseFirestore.getInstance().collection("basicEnrollments").document(currentUserId)
+                                    val existing = doc.get(Source.SERVER).await()
+                                    if (!existing.exists()) {
+                                        doc.set(mapOf("grade" to grade, "createdAt" to FieldValue.serverTimestamp())).await()
+                                    }
+                                    editingRegistration = false
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    enrollmentNotice = "No pudimos confirmar tu matrícula. Reintenta o cambia de cuenta."
+                                } finally {
+                                    enrollmentSaving = false
+                                }
+                            }
+                        }
                     }
                 )
                     }
