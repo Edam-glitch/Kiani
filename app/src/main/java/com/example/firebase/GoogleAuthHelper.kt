@@ -64,8 +64,14 @@ fun onGoogleSignInClicked(
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: () -> Unit = {},
+    declaredAdult: Boolean = false,
+    informedConsent: Boolean = false
 ) {
+    if (!RegistrationPolicy.allowsAdultCredentialRequest(declaredAdult, informedConsent)) {
+        onAuthError("Se requiere autorización previa al acceso con Google (AUTH-CONSENT).")
+        return
+    }
     val clientId = context.googleWebClientId() ?: run {
         onAuthError("Configuración de Google Sign-In no encontrada.")
         return
