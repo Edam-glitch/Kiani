@@ -119,7 +119,7 @@ service cloud.firestore {
     function hasRegistrationAuthorization(data) {
       // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
       let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
-      return approval != null && (!exists(/databases/$(database)/documents/electronicConsents/$(request.auth.uid)) || get(/databases/$(database)/documents/electronicConsents/$(request.auth.uid)).data.revoked == false) && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
+      return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
              (data.age >= 18
                ? approval.ageBand == 'adult'
                : approval.ageBand == 'minor' &&
