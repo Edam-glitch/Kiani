@@ -313,6 +313,25 @@ private fun AuthenticatedMentiApp(
     var editingRegistration by rememberSaveable { mutableStateOf(false) }
     var enrollmentSaving by remember { mutableStateOf(false) }
     var enrollmentNotice by remember { mutableStateOf<String?>(null) }
+    var enrollmentGrade by remember(currentUserId) { mutableStateOf<String?>(null) }
+    var enrollmentChecked by remember(currentUserId) { mutableStateOf(false) }
+    var enrollmentAttempt by remember(currentUserId) { mutableStateOf(0) }
+    LaunchedEffect(currentUserId, enrollmentAttempt) {
+        enrollmentChecked = false
+        try {
+            val receipt = withTimeoutOrNull(15_000) {
+                FirebaseFirestore.getInstance().collection("basicEnrollments").document(currentUserId).get(Source.SERVER).await()
+            }
+            if (receipt != null) {
+                enrollmentGrade = receipt.getString("grade")
+                enrollmentChecked = true
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            enrollmentChecked = false
+        }
+    }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -365,6 +384,8 @@ private fun AuthenticatedMentiApp(
                                     if (!existing.exists()) {
                                         doc.set(mapOf("grade" to grade, "createdAt" to FieldValue.serverTimestamp())).await()
                                     }
+                                    enrollmentGrade = if (existing.exists()) existing.getString("grade") else grade
+                                    enrollmentChecked = true
                                     editingRegistration = false
                                 } catch (e: CancellationException) {
                                     throw e
@@ -456,14 +477,14 @@ private fun AuthenticatedMentiApp(
                     retakingTest = true
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
-                onRetrySync = { viewModel.retrySync() },
+                onRetrySync = { viewModel.retrySync(); enrollmentAttempt++ },
                 onHatchMochi = viewModel::hatchCompanionEgg,
                 onSignOut = changeAccount,
                 onConfigureRegistration = { editingRegistration = true },
                 basicSyncMessage = when (sync) {
                     is SyncState.Loading -> "Sincronizando perfil…"
                     is SyncState.Error -> sync.failure.message
-                    is SyncState.Ready -> null
+                    is SyncState.Ready -> if (profile != null) null else enrollmentGrade?.let { "Matrícula sincronizada · $it" } ?: if (enrollmentChecked) null else "No se ha confirmado la matrícula. Reintenta la sincronización."
                 }
             )
     }
