@@ -366,7 +366,7 @@ private fun AuthenticatedMentiApp(
             val pet = data.pet
 
             // Minimal synchronized educational enrollment, without collecting unused personal data.
-            if (profile == null && enrollmentChecked && (enrollmentGrade == null || editingRegistration)) {
+            if (profile == null && sync is SyncState.Ready && enrollmentChecked && enrollmentGrade == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Tu nivel educativo", style = MaterialTheme.typography.headlineLarge)
                     Text("Tu matrícula se guarda en tu cuenta de Google. No necesitas aprobación manual.")
@@ -394,7 +394,8 @@ private fun AuthenticatedMentiApp(
             }
 
             // 1. Onboarding Gate
-            if (profile != null && sync is SyncState.Ready && shouldShowRegistration(profile, editingRegistration)) {
+            if (sync is SyncState.Ready && ((profile != null && shouldShowRegistration(profile, editingRegistration)) ||
+                (profile == null && enrollmentChecked && enrollmentGrade != null && editingRegistration))) {
                 Column(Modifier.fillMaxSize()) {
                     TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
                     Box(Modifier.weight(1f)) {
