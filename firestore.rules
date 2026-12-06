@@ -38,6 +38,11 @@ service cloud.firestore {
       allow update, list: if false;
     }
 
+    // Trusted authorization documents are private; rules may validate them internally.
+    match /registrationAuthorizations/{userId} {
+      allow read, write: if false;
+    }
+
     // --- GLOBAL PRIMITIVE HELPERS ---
     function isSignedIn() {
       return request.auth != null &&
