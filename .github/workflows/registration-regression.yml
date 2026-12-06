@@ -1,0 +1,35 @@
+name: Kiani registration regression
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['.github/workflows/registration-regression.yml', 'app/src/**']
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+      - name: Compile and run JVM and Robolectric tests only
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Report results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          files=list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          print('Suites:', len(files))
+          for key in ('tests','failures','errors','skipped'):
+              print(key, sum(int(ET.parse(f).getroot().get(key,0)) for f in files))
+          PY
