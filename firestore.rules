@@ -81,15 +81,11 @@ service cloud.firestore {
 
     function hasRegistrationAuthorization(data) {
       // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
-      let path = /databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid);
-      return exists(path) && validRegistrationApproval(get(path).data, data.age);
-    }
-
-    function validRegistrationApproval(approval, age) {
-      return approval.get('expiresAt', null) is timestamp && approval.expiresAt > request.time &&
-             (age >= 18
-               ? approval.get('ageBand', '') == 'adult'
-               : approval.get('ageBand', '') == 'minor' &&
+      let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
+      return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
+             (data.age >= 18
+               ? approval.ageBand == 'adult'
+               : approval.ageBand == 'minor' &&
                  request.auth.token.get('kiani_minor_registration_authorized', false) == true);
     }
 
