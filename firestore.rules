@@ -421,7 +421,6 @@ service cloud.firestore {
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isSafeNickname(incoming().nickname) &&
-                       !consentRevoked(userId) &&
                        hasRegistrationAuthorization(incoming()) &&
                        isValidStudentProfile(incoming(), userId);
 
