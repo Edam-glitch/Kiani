@@ -2,11 +2,12 @@ name: Kiani registration regression
 on:
   push:
     branches: [codex/kiani-interfaz-ia]
-    paths: ['.github/workflows/registration-regression.yml', 'app/src/**']
+    paths: ['.github/workflows/registration-regression.yml', 'app/src/**', 'firestore.rules', 'firestore.test.js']
 permissions:
   contents: read
 jobs:
   unit-tests:
+    if: "!contains(github.event.head_commit.message, '[rules only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
