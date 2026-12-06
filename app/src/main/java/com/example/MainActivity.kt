@@ -315,58 +315,20 @@ private fun AuthenticatedMentiApp(
         }
     }
 
-    when (val sync = dashboardSync) {
-        is SyncState.Loading -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
-                }
-            }
+    val sync = dashboardSync
+    if (sync is SyncState.Error && sync.failure == ProfileSyncFailure.AUTH) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
         }
-
-        is SyncState.Error -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "No pudimos sincronizar tus datos",
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = sync.failure.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    if (sync.failure == ProfileSyncFailure.AUTH) {
-                        Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
-                    } else {
-                        Button(onClick = { viewModel.retrySync() }) { Text("Reintentar sincronización") }
-                        TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
-                    }
-                }
-            }
-        }
-
-        is SyncState.Ready -> {
-            val data = sync.data
+        return
+    }
+    run {
+            val data = classicDashboard(sync)
             val profile = data.profile
             val pet = data.pet
 
             // 1. Onboarding Gate
-            if (shouldShowRegistration(profile, editingRegistration)) {
+            if (sync is SyncState.Ready && shouldShowRegistration(profile, editingRegistration)) {
                 Column(Modifier.fillMaxSize()) {
                     TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
                     Box(Modifier.weight(1f)) {
@@ -462,11 +424,18 @@ private fun AuthenticatedMentiApp(
                 onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,
                 onSignOut = changeAccount,
-                onConfigureRegistration = { editingRegistration = true }
+                onConfigureRegistration = { editingRegistration = true },
+                basicSyncMessage = when (sync) {
+                    is SyncState.Loading -> "Sincronizando perfil…"
+                    is SyncState.Error -> sync.failure.message
+                    is SyncState.Ready -> null
+                }
             )
-        }
     }
 }
+
+internal fun classicDashboard(sync: SyncState<DashboardData>): DashboardData =
+    (sync as? SyncState.Ready)?.data ?: DashboardData()
 
 internal fun shouldShowRegistration(profile: StudentProfile?, requested: Boolean): Boolean =
     requested && profile?.onboardingCompleted != true
@@ -524,7 +493,8 @@ internal fun KianiMainShell(
     onHatchMochi: (String) -> Unit = {},
     mochiCareFeedback: MochiCareFeedback? = null,
     onMochiClipComplete: (Long) -> Unit = {},
-    onConfigureRegistration: () -> Unit = {}
+    onConfigureRegistration: () -> Unit = {},
+    basicSyncMessage: String? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -624,7 +594,7 @@ internal fun KianiMainShell(
                         ) {
                             composable(ROUTE_HOME) {
                                 if (profile == null) {
-                                    BasicClassicPanel("Inicio", "Configura tu perfil cuando dispongas de la autorización necesaria.", onConfigureRegistration, onSignOut)
+                                    BasicClassicPanel("Inicio", basicSyncMessage ?: "Configura tu perfil cuando dispongas de la autorización necesaria.", onConfigureRegistration, onSignOut, onRetrySync, { navigateToTab(ROUTE_LEARN) })
                                 } else HomeScreen(
                                     data = data,
                                     generatingTopics = generatingTopics,
@@ -646,7 +616,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_LEARN) {
                                 if (profile == null) {
-                                    BasicClassicPanel("Aprender", "La personalización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
+                                    com.example.ui.screens.DiagnosticBankLab(onClose = { navigateToTab(ROUTE_HOME) }, profileId = "", persistReading = false)
                                 } else LearnScreen(
                                     data = data,
                                     onStartLesson = onStartLesson,
@@ -698,7 +668,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_PROFILE) {
                                 if (profile == null) {
-                                    BasicClassicPanel("Perfil", "Completa tu registro cuando dispongas de autorización.", onConfigureRegistration, onSignOut)
+                                    BasicClassicPanel("Perfil", basicSyncMessage ?: "Completa tu registro cuando dispongas de autorización.", onConfigureRegistration, onSignOut, onRetrySync)
                                 } else ProfileScreen(
                                     data = data,
                                     accessibility = accessibility,
@@ -759,10 +729,12 @@ internal fun KianiMainShell(
 }
 
 @Composable
-private fun BasicClassicPanel(title: String, message: String, onConfigure: () -> Unit, onSignOut: () -> Unit) {
+private fun BasicClassicPanel(title: String, message: String, onConfigure: () -> Unit, onSignOut: () -> Unit, onRetry: (() -> Unit)? = null, onLearn: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(title, style = MaterialTheme.typography.headlineLarge)
         Text(message)
+        if (onLearn != null) Button(onClick = onLearn) { Text("Explorar clases y manga") }
+        if (onRetry != null) TextButton(onClick = onRetry) { Text("Reintentar sincronización") }
         Button(onClick = onConfigure, modifier = Modifier.testTag("configure_registration")) { Text("Configurar perfil") }
         TextButton(onClick = onSignOut) { Text("Cambiar cuenta") }
     }
