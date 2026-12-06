@@ -33,7 +33,7 @@ service cloud.firestore {
         incoming().grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
         incoming().createdAt == request.time &&
         get(/databases/$(database)/documents/electronicConsents/$(userId)).data.revoked == false &&
-        !processingSuspended(userId);
+        (!exists(/databases/$(database)/documents/registrationAuthorizations/$(userId)) || !processingSuspended(userId));
       allow delete: if isOwner(userId);
       allow update, list: if false;
     }
