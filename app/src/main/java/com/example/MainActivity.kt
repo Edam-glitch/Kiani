@@ -90,6 +90,7 @@ import com.example.data.ai.KianiHttpsLearningGateway
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.hasVerifiedGoogleSession
+import com.example.firebase.hasActiveElectronicConsent
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
@@ -204,7 +205,12 @@ class MainActivity : ComponentActivity() {
                         return@LaunchedEffect
                     }
                     if (Firebase.auth.currentUser?.uid == user.uid) {
-                        if (isGoogle) verified = true else Firebase.auth.signOut()
+                        if (!isGoogle) Firebase.auth.signOut() else {
+                            val consent = withTimeoutOrNull(15_000) { user.hasActiveElectronicConsent() }
+                            if (Firebase.auth.currentUser?.uid == user.uid) {
+                                if (consent == true) verified = true else verificationError = ProfileSyncFailure.NETWORK
+                            }
+                        }
                     }
                 } catch (error: CancellationException) {
                     throw error
