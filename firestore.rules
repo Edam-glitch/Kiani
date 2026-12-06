@@ -38,6 +38,12 @@ service cloud.firestore {
       allow update, list: if false;
     }
 
+    // Owner-readable eligibility projection; trusted issuer remains the only writer.
+    match /registrationAuthorizations/{userId} {
+      allow get: if isOwner(userId);
+      allow list, write: if false;
+    }
+
     // --- GLOBAL PRIMITIVE HELPERS ---
     function isSignedIn() {
       return request.auth != null &&
@@ -117,7 +123,7 @@ service cloud.firestore {
     }
 
     function hasRegistrationAuthorization(data) {
-      // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
+      // Only the trusted issuer integration can write this document. The owner may read eligibility, but cannot change it.
       let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
       return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
              (data.age >= 18
