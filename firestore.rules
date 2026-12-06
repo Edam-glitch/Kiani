@@ -68,7 +68,8 @@ service cloud.firestore {
     function canWriteTutorHistory(userId) {
       return canWriteStudentData(userId) &&
              get(/databases/$(database)/documents/users/$(userId)).data.age >= 18 &&
-             request.auth.token.get('kiani_adult_ai_qa', false) == true;
+             request.auth.token.get('kiani_adult_ai_qa', false) == true &&
+             hasRegistrationAuthorization(get(/databases/$(database)/documents/users/$(userId)).data);
     }
 
     function isValidId(id) {
@@ -420,6 +421,7 @@ service cloud.firestore {
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isSafeNickname(incoming().nickname) &&
+                       !consentRevoked(userId) &&
                        hasRegistrationAuthorization(incoming()) &&
                        isValidStudentProfile(incoming(), userId);
 
