@@ -1039,3 +1039,14 @@ test("Declared consent is private, timestamped, immutable and revocable without 
   await assertFails(doc.update({revoked: false}));
   await assertFails(doc.delete());
 });
+
+test("Revoked electronic consent blocks existing profile and pet updates", async () => {
+  const db = googleAccount(ALICE_UID);
+  const profile = db.doc("users/" + ALICE_UID);
+  await assertSucceeds(profile.set(validProfilePayload(ALICE_UID)));
+  const consent = db.doc("electronicConsents/" + ALICE_UID);
+  await assertSucceeds(consent.set({role:"guardian_declared", version:"consent-v1", acceptedAt:serverTimestamp(), revoked:false}));
+  await assertSucceeds(consent.update({revoked:true, revokedAt:serverTimestamp()}));
+  await assertFails(profile.update({nickname:"Valeria", updatedAt:serverTimestamp()}));
+  await assertFails(profile.collection("pets").doc("mochi").set(validPetPayload(ALICE_UID)));
+});
