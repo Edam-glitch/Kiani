@@ -20,7 +20,6 @@ import com.example.data.model.EducationLevels
 import com.example.data.model.StudentProfile
 import com.example.data.model.VirtualPet
 import com.example.data.resilience.EduCoinLedgerGuard
-import com.example.data.security.MinorRegistrationAuthorizationRequired
 import com.example.data.security.PrivacySanitizer
 import com.example.data.security.RegistrationPolicy
 import com.example.firebase.hasGoogleIdentity
@@ -295,18 +294,6 @@ class MentiFirestoreRepository private constructor(
         return try {
             val cleanNick = requireNotNull(RegistrationPolicy.nickname(nickname)) { "Escribe un apodo sin datos de contacto." }
             require(RegistrationPolicy.validAge(age)) { "Edad fuera del rango admitido." }
-            if (age < RegistrationPolicy.MIN_ADULT_AGE) {
-                val user = auth.currentUser?.takeIf { it.uid == uid } ?: throw MinorRegistrationAuthorizationRequired()
-                var token = user.getIdToken(false).await()
-                requireUserId()
-                if (token.signInProvider == RegistrationPolicy.GOOGLE_PROVIDER &&
-                    token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true
-                ) token = user.getIdToken(true).await()
-                requireUserId()
-                if (token.signInProvider != RegistrationPolicy.GOOGLE_PROVIDER ||
-                    token.claims[RegistrationPolicy.MINOR_REGISTRATION_CLAIM] != true
-                ) throw MinorRegistrationAuthorizationRequired()
-            }
             val safeAge = age.toLong()
             val safeGender = gender.takeIf { it in RegistrationPolicy.genders } ?: RegistrationPolicy.PRIVATE_GENDER
             val safeGrade = EducationLevels.requireValid(grade)
