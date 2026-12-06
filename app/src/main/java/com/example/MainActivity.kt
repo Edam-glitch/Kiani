@@ -481,6 +481,7 @@ private fun AuthenticatedMentiApp(
                 onHatchMochi = viewModel::hatchCompanionEgg,
                 onSignOut = changeAccount,
                 onConfigureRegistration = { editingRegistration = true },
+                enrollmentGrade = enrollmentGrade,
                 basicSyncMessage = when (sync) {
                     is SyncState.Loading -> "Sincronizando perfil…"
                     is SyncState.Error -> sync.failure.message
@@ -550,7 +551,8 @@ internal fun KianiMainShell(
     mochiCareFeedback: MochiCareFeedback? = null,
     onMochiClipComplete: (Long) -> Unit = {},
     onConfigureRegistration: () -> Unit = {},
-    basicSyncMessage: String? = null
+    basicSyncMessage: String? = null,
+    enrollmentGrade: String? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -672,7 +674,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_LEARN) {
                                 if (profile == null) {
-                                    com.example.ui.screens.DiagnosticBankLab(onClose = { navigateToTab(ROUTE_HOME) }, profileId = "", persistReading = false)
+                                    com.example.ui.screens.DiagnosticBankLab(onClose = { navigateToTab(ROUTE_HOME) }, profileId = "", persistReading = false, educationGrade = enrollmentGrade)
                                 } else LearnScreen(
                                     data = data,
                                     onStartLesson = onStartLesson,
