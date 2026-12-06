@@ -1050,3 +1050,20 @@ test("Revoked electronic consent blocks existing profile and pet updates", async
   await assertFails(profile.update({nickname:"Valeria", updatedAt:serverTimestamp()}));
   await assertFails(profile.collection("pets").doc("mochi").set(validPetPayload(ALICE_UID)));
 });
+
+test("Automatic minimal enrollment requires active consent but no administrative approval", async () => {
+  const db = googleAccount(BOB_UID, false);
+  const enrollment = db.doc("basicEnrollments/" + BOB_UID);
+  const receipt = db.doc("electronicConsents/" + BOB_UID);
+  const payload = {grade:"secundaria", createdAt:serverTimestamp()};
+  await assertFails(enrollment.set(payload));
+  await assertSucceeds(receipt.set({role:"guardian_declared",version:"consent-v1",acceptedAt:serverTimestamp(),revoked:false}));
+  await assertFails(enrollment.set({...payload, age:13}));
+  await assertSucceeds(enrollment.set(payload));
+  await assertSucceeds(enrollment.get());
+  await assertFails(googleAccount(ALICE_UID).doc("basicEnrollments/" + BOB_UID).get());
+  await assertFails(db.doc("users/" + BOB_UID).set(validProfilePayload(BOB_UID)));
+  await assertSucceeds(receipt.update({revoked:true,revokedAt:serverTimestamp()}));
+  await assertSucceeds(enrollment.delete());
+  await assertFails(enrollment.set(payload));
+});
