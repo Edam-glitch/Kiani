@@ -25,6 +25,10 @@ internal object RegistrationPolicy {
 
     fun validAge(age: Int) = age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE
 
+    // A declaration is not verified age or guardian consent; never grants backend permissions.
+    fun allowsAdultCredentialRequest(declaredAdult: Boolean, informedConsent: Boolean): Boolean =
+        declaredAdult && informedConsent
+
     fun allowsRemoteAi(age: Long, expectedUid: String, activeUid: String?, provider: String?, approved: Boolean) =
         expectedUid.isNotBlank() && expectedUid == activeUid && provider == GOOGLE_PROVIDER &&
             approved && age in MIN_ADULT_AGE.toLong()..EducationLevels.MAX_AGE.toLong()
