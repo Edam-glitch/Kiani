@@ -17,6 +17,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Source
 import com.example.data.security.RegistrationPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +94,20 @@ fun onGoogleSignInClicked(
                 val auth = Firebase.auth
                 val signedIn = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user
                 if (signedIn?.hasGoogleIdentity() == true) {
+                    val consent = FirebaseFirestore.getInstance().collection("electronicConsents").document(signedIn.uid)
+                    try {
+                        val current = consent.get(Source.SERVER).await()
+                        if (!current.exists()) {
+                            consent.set(mapOf("role" to "adult_self", "version" to "consent-v1", "acceptedAt" to FieldValue.serverTimestamp(), "revoked" to false)).await()
+                        } else if (current.getBoolean("revoked") != false || current.getString("role") != "adult_self") {
+                            throw IllegalStateException("Consent unavailable")
+                        }
+                    } catch (e: Exception) {
+                        auth.signOut()
+                        if (e is CancellationException) throw e
+                        onAuthError("No pudimos registrar o confirmar tu consentimiento (AUTH-CONSENT).")
+                        return@launch
+                    }
                     onAuthSuccess()
                 } else {
                     auth.signOut()
