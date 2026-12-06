@@ -24,6 +24,20 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
+    // Minimal synchronized enrollment: no age, name, progress or privileged entitlement.
+    match /basicEnrollments/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        incoming().keys().hasOnly(['grade', 'createdAt']) &&
+        incoming().keys().hasAll(['grade', 'createdAt']) &&
+        incoming().grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
+        incoming().createdAt == request.time &&
+        get(/databases/$(database)/documents/electronicConsents/$(userId)).data.revoked == false &&
+        !processingSuspended(userId);
+      allow delete: if isOwner(userId);
+      allow update, list: if false;
+    }
+
     // --- GLOBAL PRIMITIVE HELPERS ---
     function isSignedIn() {
       return request.auth != null &&
