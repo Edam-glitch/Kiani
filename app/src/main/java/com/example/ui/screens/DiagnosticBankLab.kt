@@ -35,7 +35,7 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true) {
+fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null) {
     val context = LocalContext.current
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
     val comic = WaterJourneyComic.content
@@ -143,6 +143,7 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                     item {
                         Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
+                        educationGrade?.let { Text("Nivel educativo de tu matrícula: $it", style = MaterialTheme.typography.labelLarge) }
                     }
                     items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
