@@ -366,7 +366,7 @@ private fun AuthenticatedMentiApp(
             val pet = data.pet
 
             // 1. Onboarding Gate
-            if (editingRegistration && profile.entryStep() == ClassicEntry.REGISTRATION) {
+            if (shouldShowRegistration(profile, editingRegistration)) {
                 Column(Modifier.fillMaxSize()) {
                     TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
                     Box(Modifier.weight(1f)) {
@@ -467,6 +467,9 @@ private fun AuthenticatedMentiApp(
         }
     }
 }
+
+internal fun shouldShowRegistration(profile: StudentProfile?, requested: Boolean): Boolean =
+    requested && profile?.onboardingCompleted != true
 
 internal enum class ClassicEntry { REGISTRATION, DIAGNOSTIC, HOME }
 
