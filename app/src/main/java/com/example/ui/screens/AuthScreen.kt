@@ -62,6 +62,7 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var declaredAdult by remember { mutableStateOf(false) }
+    var guardianDeclared by remember { mutableStateOf(false) }
     var informedConsent by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -166,14 +167,20 @@ fun AuthScreen(
 
             Text("Antes de continuar: Google comparte una credencial de identidad con Firebase para autenticar tu cuenta. Esto no verifica tu edad ni autoriza tu perfil educativo.")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; informedConsent = false }, enabled = !isLoading)
+                Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; guardianDeclared = false; informedConsent = false }, enabled = !isLoading)
                 Text("Declaro que tengo 18 años o más")
             }
+            if (!declaredAdult) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = guardianDeclared, onCheckedChange = { guardianDeclared = it; informedConsent = false }, enabled = !isLoading)
+                    Text("Declaro que soy el representante legal del menor y autorizo el acceso educativo con su cuenta de Google.")
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = informedConsent, onCheckedChange = { informedConsent = it }, enabled = declaredAdult && !isLoading)
+                Checkbox(checked = informedConsent, onCheckedChange = { informedConsent = it }, enabled = (declaredAdult || guardianDeclared) && !isLoading)
                 Text("He leído la información de privacidad y autorizo el intercambio de identidad con Google y Firebase para iniciar sesión.")
             }
-            if (!declaredAdult) Text("Si eres menor de 18 años, entrega este dispositivo a tu padre, madre o representante legal. La autorización parental para el registro sincronizado aún no está habilitada; no declares una edad falsa.")
+            if (!declaredAdult) Text("Si eres menor de 18 años, entrega este celular a tu representante legal. La declaración no verifica por sí sola el parentesco.")
             JetsnackButton(
                 onClick = {
                     if (isLoading) return@JetsnackButton
@@ -193,12 +200,13 @@ fun AuthScreen(
                         scope = scope,
                         declaredAdult = declaredAdult,
                         informedConsent = informedConsent,
+                        guardianDeclared = guardianDeclared,
                         onAuthCancelled = {
                             isLoading = false
                         }
                     )
                 },
-                enabled = !isLoading && declaredAdult && informedConsent,
+                enabled = !isLoading && (declaredAdult != guardianDeclared) && informedConsent,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
