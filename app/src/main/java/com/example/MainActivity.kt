@@ -365,37 +365,8 @@ private fun AuthenticatedMentiApp(
             val profile = data.profile
             val pet = data.pet
 
-            // Minimal synchronized educational enrollment, without collecting unused personal data.
-            if (profile == null && sync is SyncState.Ready && enrollmentChecked && enrollmentGrade == null) {
-                Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Tu nivel educativo", style = MaterialTheme.typography.headlineLarge)
-                    Text("Tu matrícula se guarda en tu cuenta de Google. No necesitas aprobación manual.")
-                    if (enrollmentGrade != null) Text("Nivel registrado: ${EducationLevels.label(enrollmentGrade!!)}")
-                    else EducationLevels.labels.forEach { (grade, label) ->
-                        Button(enabled = !enrollmentSaving, onClick = {
-                            enrollmentSaving = true
-                            enrollmentNotice = null
-                            scope.launch {
-                                try {
-                                    val saved = withTimeoutOrNull(20_000) { enrollmentRepository.saveBasicEnrollment(grade).getOrThrow() }
-                                    if (saved == null) enrollmentNotice = "No pudimos confirmar tu matrícula. Reintenta."
-                                    else { enrollmentGrade = saved; editingRegistration = false }
-                                } catch (e: CancellationException) { throw e }
-                                catch (_: Exception) { enrollmentNotice = "No pudimos confirmar tu matrícula. Reintenta." }
-                                finally { enrollmentSaving = false }
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) { Text(label) }
-                    }
-                    enrollmentNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    if (enrollmentGrade != null) TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
-                    TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
-                }
-                return
-            }
-
-            // 1. Onboarding Gate
-            if (sync is SyncState.Ready && ((profile != null && shouldShowRegistration(profile, editingRegistration)) ||
-                (profile == null && enrollmentChecked && enrollmentGrade != null && editingRegistration))) {
+            // Restore the original registration form for new accounts.
+            if (sync is SyncState.Ready && (profile == null || shouldShowRegistration(profile, editingRegistration))) {
                 Column(Modifier.fillMaxSize()) {
                     TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
                     Box(Modifier.weight(1f)) {
