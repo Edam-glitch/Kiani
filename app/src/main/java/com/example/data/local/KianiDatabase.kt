@@ -20,6 +20,9 @@ interface KianiRecordDao {
     @Query("SELECT * FROM kiani_records WHERE accountId = :accountId AND category = :category AND recordId = :recordId")
     suspend fun get(accountId: String, category: String, recordId: String): KianiRecord?
 
+    @Query("SELECT * FROM kiani_records WHERE accountId = :accountId AND category = :category AND recordId = :recordId")
+    fun observe(accountId: String, category: String, recordId: String): kotlinx.coroutines.flow.Flow<KianiRecord?>
+
     @Query("UPDATE kiani_records SET payload = :payload, revision = revision + 1 WHERE accountId = :accountId AND category = :category AND recordId = :recordId AND revision = :expectedRevision")
     suspend fun update(accountId: String, category: String, recordId: String, payload: String, expectedRevision: Long): Int
 
