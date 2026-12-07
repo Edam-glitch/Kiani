@@ -1,0 +1,39 @@
+name: Kiani sync schema
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['services/kiani-sync/**', '.github/workflows/kiani-sync-schema.yml']
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test SQLite constraints
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(':memory:')
+          db.executescript(Path('services/kiani-sync/schema.sql').read_text())
+          assert db.execute('PRAGMA foreign_keys').fetchone()[0] == 1
+          db.execute("INSERT INTO accounts VALUES ('a',1)")
+          db.execute("INSERT INTO device_keys VALUES ('a','key','public',NULL)")
+          db.execute("INSERT INTO recovery_keys VALUES ('a','verifier',1)")
+          db.execute("INSERT INTO snapshots VALUES ('a',1,?,1)", (b'ciphertext',))
+          def denied(sql):
+              try:
+                  db.execute(sql)
+              except sqlite3.IntegrityError:
+                  return
+              raise AssertionError(sql)
+          denied("INSERT INTO device_keys VALUES ('missing','other','public',NULL)")
+          denied("INSERT INTO accounts VALUES ('a',2)")
+          denied("UPDATE snapshots SET revision=0")
+          db.execute("DELETE FROM accounts WHERE id='a'")
+          for table in ('device_keys','recovery_keys','snapshots'):
+              assert db.execute('SELECT count(*) FROM '+table).fetchone()[0] == 0
+          print('SQLite schema constraints passed; no cloud or authentication tested')
+          PY
