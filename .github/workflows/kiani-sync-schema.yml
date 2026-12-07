@@ -37,3 +37,6 @@ jobs:
               assert db.execute('SELECT count(*) FROM '+table).fetchone()[0] == 0
           print('SQLite schema constraints passed; no cloud or authentication tested')
           PY
+
+      - name: Test Turso transport without network
+        run: node --test services/kiani-sync/turso.test.mjs
