@@ -22,15 +22,13 @@ test('consumed or foreign challenge cannot return a key',async()=>{
  assert.equal(await store.consumeChallenge({accountId:'a',keyId:'k',value:'v',now:100}),null);
  assert.equal(calls,1);
 });
-test('recovery requires successful compare-and-swap and new device insertion',async()=>{
+test('recovery uses one atomic statement and propagates rejection',async()=>{
  const input={accountId:'a',oldVerifier:'old',newVerifier:'new',keyId:'k',newPublicKey:new Uint8Array([1]),now:100};
- for(const count of [0,1]){
-  const store=createAuthStore(null,async steps=>{
-   assert.equal(steps.length,3);
-   assert.match(steps[0].sql,/WHERE account_id=\? AND verifier=\?/);
-   assert.match(steps[1].sql,/WHERE changes\(\)=1/);
-   return [{affected_row_count:count},{affected_row_count:count},{affected_row_count:0}];
-  });
-  assert.equal(await store.rotateRecovery(input),count===1);
- }
+ const store=createAuthStore(async(sql,args)=>{
+  assert.match(sql,/INSERT INTO recovery_operations/);
+  assert.deepEqual(args,['k','a','old','new','01',100]);
+  return {};
+ });
+ assert.equal(await store.rotateRecovery(input),true);
+ await assert.rejects(createAuthStore(async()=>{throw new Error('Rejected')}).rotateRecovery(input));
 });
