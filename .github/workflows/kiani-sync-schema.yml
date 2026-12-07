@@ -39,4 +39,4 @@ jobs:
           PY
 
       - name: Test Turso transport without network
-        run: node --test services/kiani-sync/turso.test.mjs
+        run: node --test services/kiani-sync/*.test.mjs
