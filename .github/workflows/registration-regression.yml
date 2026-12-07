@@ -23,7 +23,7 @@ jobs:
           gradle-version: '9.3.1'
           cache-disabled: true
       - name: Compile and run JVM and Robolectric tests only
-        run: gradle :app:testDebugUnitTest --tests '*PreAuthConsentTest' --tests '*RegistrationPolicyTest' --tests '*RegistrationUiTest' --tests '*BasicClassicEntryTest' --stacktrace
+        run: gradle :app:testDebugUnitTest --tests '*PreAuthConsentTest' --tests '*RegistrationPolicyTest' --tests '*RegistrationUiTest' --tests '*BasicClassicEntryTest' --tests '*KianiIdentityTest' --stacktrace
       - name: Report results
         if: always()
         run: |
