@@ -66,10 +66,10 @@ service cloud.firestore {
     }
 
     function canWriteStudentData(userId) {
-      let path = /databases/$(database)/documents/users/$(userId);
-      return isOwner(userId) && exists(path) && get(path).data.userId == userId &&
-             get(path).data.onboardingCompleted == true && !processingSuspended(userId) &&
-             hasRegistrationAuthorization(get(path).data);
+      let profile = get(/databases/$(database)/documents/users/$(userId)).data;
+      return isOwner(userId) && profile != null && profile.userId == userId &&
+             profile.onboardingCompleted == true && !consentRevoked(userId) &&
+             hasRegistrationAuthorization(profile.age);
     }
 
     function canWriteTutorHistory(userId) {
@@ -122,11 +122,11 @@ service cloud.firestore {
              !value.matches(".*[0-9]([ _'-]*[0-9]){5}.*");
     }
 
-    function hasRegistrationAuthorization(data) {
+    function hasRegistrationAuthorization(age) {
       // Only the trusted issuer integration can write this document. Default-deny also prevents client reads.
       let approval = get(/databases/$(database)/documents/registrationAuthorizations/$(request.auth.uid)).data;
       return approval != null && approval.expiresAt is timestamp && approval.expiresAt > request.time &&
-             (data.age >= 18
+             (age >= 18
                ? approval.ageBand == 'adult'
                : approval.ageBand == 'minor' &&
                  request.auth.token.get('kiani_minor_registration_authorized', false) == true);
@@ -135,7 +135,7 @@ service cloud.firestore {
     function isAllowedRegistrationUpdate(next, prev) {
       return (!prev.onboardingCompleted || (next.onboardingCompleted &&
                (next.age >= 18) == (prev.age >= 18))) &&
-             hasRegistrationAuthorization(next) &&
+             hasRegistrationAuthorization(next.age) &&
              (next.nickname == prev.nickname || isSafeNickname(next.nickname));
     }
 
@@ -406,45 +406,40 @@ service cloud.firestore {
       return id == before.get(field, defaultId) || id == defaultId || verifiedStock(uid, id, category);
     }
 
+    function validProfileCreate(uid, data) {
+      return !consentRevoked(uid) && hasRegistrationAuthorization(data.age) &&
+        data.keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt', 'koinPolicy']) &&
+        data.eduCoins == 0 && data.get('koinPolicy', 0) == 1 &&
+        data.get('extraHints', 0) <= 2 && data.get('xpMultiplierRemaining', 0) == 0 &&
+        data.get('streakProtectors', 0) == 0 && data.xp == 0 && data.level == 1 && data.streakDays == 0 &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt) &&
+        isSafeNickname(data.nickname) && isValidStudentProfile(data, uid);
+    }
+
+    function validProfileUpdate(uid, next, prev) {
+      let keys = next.diff(prev).affectedKeys();
+      return !consentRevoked(uid) && next.userId == prev.userId && next.createdAt == prev.createdAt &&
+        isValidTimestamp(next.updatedAt) &&
+        (prev.onboardingCompleted || keys.hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'updatedAt'])) &&
+        isAllowedRegistrationUpdate(next, prev) && isAllowedProfileAction(keys, next, prev) &&
+        isValidStudentProfile(next, uid);
+    }
+
     // --- USER PROFILE & NESTED SUBCOLLECTIONS ---
 
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
 
-      allow create: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       incoming().keys().hasOnly(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted', 'primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice', 'xp', 'level', 'eduCoins', 'streakDays', 'longestStreak', 'streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'lastActiveDate', 'activeDates', 'passingGrade', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones', 'strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId', 'createdAt', 'updatedAt', 'koinPolicy']) &&
-                       incoming().eduCoins == 0 &&
-                       incoming().get('koinPolicy', 0) == 1 &&
-                       incoming().get('extraHints', 0) <= 2 &&
-                       incoming().get('xpMultiplierRemaining', 0) == 0 &&
-                       incoming().get('streakProtectors', 0) == 0 &&
-                       incoming().xp == 0 &&
-                       incoming().level == 1 &&
-                       incoming().streakDays == 0 &&
-                       isValidTimestamp(incoming().createdAt) &&
-                       isValidTimestamp(incoming().updatedAt) &&
-                       isSafeNickname(incoming().nickname) &&
-                       !processingSuspended(userId) &&
-                       hasRegistrationAuthorization(incoming()) &&
-                       isValidStudentProfile(incoming(), userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        validProfileCreate(userId, request.resource.data);
 
-      allow update: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       !processingSuspended(userId) &&
-                       request.resource.data.userId == resource.data.userId &&
-                       request.resource.data.createdAt == resource.data.createdAt &&
-                       isValidTimestamp(request.resource.data.updatedAt) &&
-                       (existing().onboardingCompleted == true ||
-                        incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'updatedAt'])) &&
-                       isAllowedProfileAction(incoming().diff(existing()).affectedKeys(), incoming(), existing()) &&
-                       isAllowedRegistrationUpdate(incoming(), existing()) &&
-                       isValidStudentProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        validProfileUpdate(userId, request.resource.data, resource.data);
 
       allow update: if canWriteStudentData(userId) && isValidId(userId) &&
-                       isValidTimestamp(incoming().updatedAt) &&
-                       isKoinPurchaseProfile(userId, existing(), incoming(), incoming().diff(existing()).affectedKeys());
+        isValidTimestamp(request.resource.data.updatedAt) &&
+        isKoinPurchaseProfile(userId, resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
 
       allow delete: if false;
 
