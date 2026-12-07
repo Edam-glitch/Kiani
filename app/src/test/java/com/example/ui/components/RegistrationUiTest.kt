@@ -14,6 +14,7 @@ import com.example.entryStep
 import com.example.data.model.StudentProfile
 import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.AuthScreen
 import com.example.ui.theme.MentiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,6 +27,19 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class RegistrationUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun comenzarDoesNotRequireGoogleConfiguration() {
+        var started = 0
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                AuthScreen(onAuthSuccess = { error("Google not expected") },
+                    onBeginLocal = { started++ }, googleAvailable = false)
+            }
+        }
+        compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
+        compose.onNodeWithTag("begin_local").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, started) }
+    }
 
     @Test fun verifiesInputAndAllowsChangingAccountBeforeAnError() {
         var signOuts = 0

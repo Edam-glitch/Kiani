@@ -3,12 +3,13 @@ package com.example.data.local
 import androidx.room.withTransaction
 import java.util.UUID
 import org.json.JSONObject
+import com.example.data.model.EducationLevels
+import com.example.data.security.RegistrationPolicy
 
 class KianiRegistration(private val database: KianiDatabase) {
     suspend fun begin(nickname: String, educationLevel: String): String {
-        val name = nickname.trim()
-        val level = educationLevel.trim()
-        require(name.length in 1..80 && level.length in 1..80)
+        val name = requireNotNull(RegistrationPolicy.nickname(nickname))
+        val level = EducationLevels.requireValid(educationLevel.trim())
         return database.withTransaction {
             val dao = database.records()
             val existing = dao.get("installation", "identity", "active")

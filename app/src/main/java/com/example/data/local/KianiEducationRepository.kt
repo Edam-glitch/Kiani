@@ -8,6 +8,7 @@ import com.example.data.model.*
 import com.example.domain.pet.MochiPetEngine
 import com.example.domain.pet.MochiStateTransition
 import com.example.data.repository.AssessmentOutcome
+import com.example.data.security.RegistrationPolicy
 import com.example.ui.components.OfflineLearningLibrary
 import java.text.Normalizer
 import java.util.Locale
@@ -102,9 +103,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val profile = dashboard(accountId).first
         val topic = requireNotNull(dao.get(accountId, "local_topic", topicId))
         val grade = correct * 5.0 / total
-        val passed = grade >= profile.passingGrade
-        val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
         val old = dao.get(accountId, "local_practice", attemptId)
+        val passed = old?.let { JSONObject(it.payload).getBoolean("passed") } ?: (grade >= profile.passingGrade)
+        val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
         if (old == null) {
             val result = JSONObject().put("topic", topicId).put("type", type.key)
                 .put("grade", grade).put("passed", passed).put("correct", correct).put("total", total)
@@ -162,10 +163,11 @@ class KianiEducationRepository(private val database: KianiDatabase) {
 
     suspend fun updateSettings(accountId: String, nickname: String, level: String, goal: Int, passing: Double) = database.withTransaction {
         require(activeAccount() == accountId)
-        require(nickname.trim().length in 1..80 && goal in 1..20 && passing in 1.0..5.0)
+        val safeNickname = requireNotNull(RegistrationPolicy.nickname(nickname))
+        require(goal in 1..20 && passing in 1.0..5.0)
         EducationLevels.requireValid(level)
         val profile = requireNotNull(dao.get(accountId, "profile", "student"))
-        val json = JSONObject(profile.payload).put("nickname", nickname.trim()).put("educationLevel", level)
+        val json = JSONObject(profile.payload).put("nickname", safeNickname).put("educationLevel", level)
             .put("dailyGoal", goal).put("passingGrade", passing)
         check(dao.update(accountId, "profile", "student", json.toString(), profile.revision) == 1)
     }

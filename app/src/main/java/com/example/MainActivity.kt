@@ -263,6 +263,7 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
+                                TextButton(onClick = { localChoice = true }) { Text("COMENZAR sin Google") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -722,7 +723,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_PROGRESS) {
                                 if (profile == null) BasicClassicPanel("Progreso", "La sincronización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
-                                else ProgressScreen(data = data)
+                                else ProgressScreen(data = data, independentMode = independentMode)
                             }
 
                             composable(ROUTE_PROFILE) {
@@ -740,7 +741,8 @@ internal fun KianiMainShell(
                                     onSaveProfileSettings = onSaveProfileSettings,
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
-                                    onSignOut = onSignOut
+                                    onSignOut = onSignOut,
+                                    independentMode = independentMode
                                 )
                             }
                         }

@@ -61,7 +61,7 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context, googleAvailable) { if (googleAvailable) CredentialManager.create(context) else null }
 
     var declaredAdult by remember { mutableStateOf(false) }
     var guardianDeclared by remember { mutableStateOf(false) }
@@ -200,7 +200,7 @@ fun AuthScreen(
                     isLoading = true
                     onGoogleSignInClicked(
                         context = context,
-                        credentialManager = credentialManager,
+                        credentialManager = requireNotNull(credentialManager),
                         onAuthSuccess = {
                             isLoading = false
                             onAuthSuccess()

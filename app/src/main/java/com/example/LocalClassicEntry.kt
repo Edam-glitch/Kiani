@@ -14,6 +14,7 @@ import com.example.integration.Mochi3dConnection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.EducationLevels
+import com.example.data.security.RegistrationPolicy
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.LearningTestScreen
@@ -52,6 +53,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
             Text("El apodo y el nivel se guardan solo en este dispositivo. No necesitas enviar tu edad ni tus credenciales.")
             OutlinedTextField(nickname, { nickname = it }, label = { Text("Apodo") },
                 singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("local_nickname"))
+            Text("Usa un apodo de 2 a 36 caracteres, sin correo ni números de identificación.")
             Box {
                 OutlinedButton(onClick = { expanded = true }, enabled = !busy) { Text(EducationLevels.label(grade)) }
                 DropdownMenu(expanded, { expanded = false }) {
@@ -62,7 +64,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
             }
             if (busy) CircularProgressIndicator()
             error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = model::retryOpen) { Text("Reintentar lectura") } }
-            Button(onClick = { model.register(nickname, grade) }, enabled = !busy && nickname.trim().length in 1..80,
+            Button(onClick = { model.register(nickname, grade) }, enabled = !busy && RegistrationPolicy.nickname(nickname) != null,
                 modifier = Modifier.fillMaxWidth().testTag("local_register")) { Text("COMENZAR") }
             TextButton(onClick = onBackToWelcome, enabled = !busy) { Text("Volver") }
         }

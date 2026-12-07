@@ -68,7 +68,8 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null,
+    independentMode: Boolean = false
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -325,7 +326,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Protección de datos para menores: tus datos educativos son privados y solo se vinculan a tu cuenta de Google.",
+                            text = if (independentMode) "Tu perfil y prácticas se guardan en este dispositivo. No se sincronizan con Google." else "Protección de datos para menores: tus datos educativos son privados y solo se vinculan a tu cuenta de Google.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -340,7 +341,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cerrar sesión")
+                        Text(if (independentMode) "Volver a bienvenida" else "Cerrar sesión")
                     }
                 }
             }
