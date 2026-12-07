@@ -2,7 +2,7 @@
 const changed = r => r.affected_row_count === 1;
 const unhex = s => Uint8Array.from(s.match(/../g), x=>parseInt(x,16));
 const hex = b => Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
-export function createAuthStore(execute, batch) {
+export function createAuthStore(execute) {
  return {
  async createChallengeIfActive({accountId,keyId,value,expiresAt}) {
   return changed(await execute('INSERT INTO auth_challenges(value,account_id,key_id,expires_at) SELECT ?,account_id,key_id,? FROM device_keys WHERE account_id=? AND key_id=? AND revoked_at IS NULL',[value,expiresAt,accountId,keyId]));
@@ -21,13 +21,8 @@ export function createAuthStore(execute, batch) {
   return r.rows.length ? {accountId:r.rows[0][0].value,keyId:r.rows[0][1].value} : null;
  },
  async rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now}) {
-  // Batch must guarantee rollback on any failed statement and return per-step results.
-  const results=await batch([
-   {sql:'UPDATE recovery_keys SET verifier=?,rotated_at=? WHERE account_id=? AND verifier=?',args:[newVerifier,now,accountId,oldVerifier]},
-   {sql:'INSERT INTO device_keys(account_id,key_id,public_key) SELECT ?,?,? WHERE changes()=1',args:[accountId,keyId,hex(newPublicKey)]},
-   {sql:'UPDATE device_keys SET revoked_at=? WHERE account_id=? AND key_id<>? AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM device_keys WHERE account_id=? AND key_id=?)',args:[now,accountId,keyId,accountId,keyId]}
-  ]);
-  return changed(results[0]) && changed(results[1]);
+  await execute('INSERT INTO recovery_operations(key_id,account_id,old_verifier,new_verifier,public_key,created_at) VALUES(?,?,?,?,?,?)',[keyId,accountId,oldVerifier,newVerifier,hex(newPublicKey),now]);
+  return true;
  }
  };
 }
