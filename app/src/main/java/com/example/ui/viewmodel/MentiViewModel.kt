@@ -68,6 +68,10 @@ class MentiViewModel(
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
 ) : ViewModel() {
+    companion object {
+        fun independent(repository: com.example.data.local.KianiEducationRepository): LocalMentiViewModel =
+            LocalMentiViewModel(repository)
+    }
 
     private val pedagogyEngine = AdaptivePedagogyEngine()
     private val diagnosticController = DynamicDiagnosticController()

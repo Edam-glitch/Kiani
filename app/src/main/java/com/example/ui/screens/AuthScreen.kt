@@ -55,7 +55,9 @@ import com.example.firebase.onGoogleSignInClicked
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onBeginLocal: (() -> Unit)? = null,
+    googleAvailable: Boolean = true
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -165,6 +167,16 @@ fun AuthScreen(
                 }
             }
 
+            if (onBeginLocal != null) {
+                JetsnackButton(onClick = onBeginLocal, enabled = !isLoading,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).testTag("begin_local")) {
+                    Text("COMENZAR")
+                }
+                Text("Aprende en este dispositivo sin iniciar sesión.")
+                Spacer(modifier = Modifier.height(18.dp))
+            }
+            if (googleAvailable) {
             Text("Antes de continuar: Google comparte una credencial de identidad con Firebase para autenticar tu cuenta. Esto no verifica tu edad ni autoriza tu perfil educativo.")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; guardianDeclared = false; informedConsent = false }, enabled = !isLoading)
@@ -239,6 +251,7 @@ fun AuthScreen(
                 }
             }
 
+            }
             Spacer(modifier = Modifier.height(18.dp))
 
             JetsnackCard(

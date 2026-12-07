@@ -2,6 +2,9 @@ package com.example
 
 import android.os.Bundle
 import com.example.data.model.EducationLevels
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiEducationRepository
+import com.example.ui.viewmodel.LocalMentiViewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.CancellationException
@@ -178,17 +181,31 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
+            val localModel: LocalMentiViewModel = viewModel(factory = viewModelFactory {
+                initializer { MentiViewModel.independent(KianiEducationRepository(KianiDatabase.open(applicationContext))) }
+            })
+            val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()
+            val localBusy by localModel.busy.collectAsStateWithLifecycle()
+            var localChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
+            if (localChoice == true || (localChoice == null && localDashboard != null)) {
+                MentiTheme(accessibility = accessibility) {
+                    LocalClassicEntry(localModel, accessibility, a11yPrefs) { localChoice = false }
+                }
+                return@setContent
+            }
+            if (localChoice == null && localBusy) {
+                MentiTheme(accessibility = accessibility) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                }
+                return@setContent
+            }
             // A CI APK may compile without google-services.json. Never crash or simulate login.
             val firebaseConfigured = remember {
                 FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
             }
             if (!firebaseConfigured) {
                 MentiTheme(accessibility = accessibility) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text("Kiani necesita la configuración de Firebase para conectar tu cuenta. Esta versión todavía no permite iniciar sesión.", textAlign = TextAlign.Center)
-                        }
-                    }
+                    AuthScreen(onAuthSuccess = {}, onBeginLocal = { localChoice = true }, googleAvailable = false)
                 }
                 return@setContent
             }
@@ -234,7 +251,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (user == null || consentPending) {
-                        AuthScreen(onAuthSuccess = {})
+                        AuthScreen(onAuthSuccess = {}, onBeginLocal = { localChoice = true })
                     } else if (!verified) {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
@@ -533,7 +550,8 @@ internal fun KianiMainShell(
     onMochiClipComplete: (Long) -> Unit = {},
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
-    enrollmentGrade: String? = null
+    enrollmentGrade: String? = null,
+    independentMode: Boolean = false
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -649,7 +667,8 @@ internal fun KianiMainShell(
                                     onStartMinigame = onStartMinigame,
                                     onDismissEvolution = onDismissEvolution,
                                     onPostponeSurprise = onPostponeSurprise,
-                                    onRetrySync = onRetrySync
+                                    onRetrySync = onRetrySync,
+                                    independentMode = independentMode
                                 )
                             }
 

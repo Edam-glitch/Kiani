@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import com.example.data.model.*
+import com.example.data.repository.LocalDiagnosticQuestions
+import com.example.domain.pedagogy.DynamicDiagnosticController
+import com.example.domain.pedagogy.LocalLearningRecommendation
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +15,43 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun registrationDiagnosticAndPetPersistInRoom() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            assertEquals(id, repo.register("Otro", "primaria"))
+            assertFalse(repo.dashboard(id).first.testCompleted)
+            assertNull(repo.dashboard(id).second)
+            val controller = DynamicDiagnosticController()
+            var answers = emptyList<DiagnosticAnswerRecord>()
+            while (!controller.evaluateNextStep(answers).shouldFinalize) {
+                val question = requireNotNull(LocalDiagnosticQuestions.select(0, "autodidacta",
+                    controller.evaluateNextStep(answers), answers, emptyList()))
+                val option = question.options.first()
+                answers = requireNotNull(controller.appendAnswerSafely(answers, DiagnosticAnswerRecord(
+                    question.stepIndex, question.categoryLabel, question.questionText, option.text,
+                    option.approachTag, option.correctForMiniTask)))
+                repo.saveAnswers(id, answers)
+            }
+            assertEquals(11, answers.size)
+            assertEquals(answers, KianiEducationRepository(db).loadAnswers(id))
+            val analysis = LocalLearningRecommendation.analyze(answers)
+            repo.saveDiagnostic(id, analysis)
+            val reopened = KianiEducationRepository(db)
+            assertTrue(reopened.dashboard(id).first.testCompleted)
+            assertEquals(analysis.explanation, reopened.dashboard(id).first.profileExplanation)
+            assertTrue(reopened.loadAnswers(id).isEmpty())
+            assertFalse(requireNotNull(reopened.dashboard(id).second).hatched)
+            reopened.hatch(id, "Mochi")
+            reopened.care(id, "feed_free")
+            assertTrue(requireNotNull(reopened.dashboard(id).second).hatched)
+            assertTrue(requireNotNull(reopened.dashboard(id).second).petXp > 1L)
+            assertEquals(0L, reopened.dashboard(id).first.eduCoins)
+        } finally { db.close() }
+    }
+
     @Test fun isolatesAccountsAndRejectsStaleUpdates() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()

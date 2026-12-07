@@ -84,7 +84,8 @@ fun HomeScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
-    onRetrySync: () -> Unit = {}
+    onRetrySync: () -> Unit = {},
+    independentMode: Boolean = false
 ) {
     val profile = data.profile ?: return
     val focusManager = LocalFocusManager.current
@@ -289,10 +290,14 @@ fun HomeScreen(
             }
         }
 
-        item {
-            TopicDiscoveryCard(userId = profile.userId, age = profile.age,
-                existingTitles = data.topics.map { it.title }, generating = generatingTopics,
-                onChoose = onGenerateTopics)
+        if (!independentMode) {
+            item {
+                TopicDiscoveryCard(userId = profile.userId, age = profile.age,
+                    existingTitles = data.topics.map { it.title }, generating = generatingTopics,
+                    onChoose = onGenerateTopics)
+            }
+        } else {
+            item { Text("Modo en este dispositivo · Abre Aprender para acceder a los recursos educativos incluidos. La IA remota y los Koins verificados requieren autorización.") }
         }
 
         // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)
