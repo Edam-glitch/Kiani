@@ -55,8 +55,9 @@ service cloud.firestore {
 
     function processingSuspended(userId) {
       let path = /databases/$(database)/documents/registrationAuthorizations/$(userId);
-      return get(path).data.get('sequence', null) != null &&
-             !get(path).data.keys().hasAny(['ageBand']) || consentRevoked(userId);
+      return consentRevoked(userId) || (exists(path) &&
+             get(path).data.get('sequence', null) != null &&
+             !get(path).data.keys().hasAny(['ageBand']));
     }
 
     function consentRevoked(userId) {
@@ -67,14 +68,14 @@ service cloud.firestore {
     function canWriteStudentData(userId) {
       let path = /databases/$(database)/documents/users/$(userId);
       return isOwner(userId) && exists(path) && get(path).data.userId == userId &&
-             get(path).data.onboardingCompleted == true && !processingSuspended(userId);
+             get(path).data.onboardingCompleted == true && !processingSuspended(userId) &&
+             hasRegistrationAuthorization(get(path).data);
     }
 
     function canWriteTutorHistory(userId) {
       return canWriteStudentData(userId) &&
              get(/databases/$(database)/documents/users/$(userId)).data.age >= 18 &&
-             request.auth.token.get('kiani_adult_ai_qa', false) == true &&
-             hasRegistrationAuthorization(get(/databases/$(database)/documents/users/$(userId)).data);
+             request.auth.token.get('kiani_adult_ai_qa', false) == true;
     }
 
     function isValidId(id) {
@@ -132,7 +133,9 @@ service cloud.firestore {
     }
 
     function isAllowedRegistrationUpdate(next, prev) {
-      return (!prev.onboardingCompleted || next.onboardingCompleted) &&
+      return (!prev.onboardingCompleted || (next.onboardingCompleted &&
+               (next.age >= 18) == (prev.age >= 18))) &&
+             hasRegistrationAuthorization(next) &&
              (next.nickname == prev.nickname || isSafeNickname(next.nickname));
     }
 
@@ -423,7 +426,8 @@ service cloud.firestore {
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isSafeNickname(incoming().nickname) &&
-                       !consentRevoked(userId) &&
+                       !processingSuspended(userId) &&
+                       hasRegistrationAuthorization(incoming()) &&
                        isValidStudentProfile(incoming(), userId);
 
       allow update: if isOwner(userId) &&

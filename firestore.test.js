@@ -1088,3 +1088,20 @@ test("Minimal enrollment cannot grant diagnostic, progress, pet or AI write priv
   await assertFails(db.doc("basicEnrollments/" + uid).update({externalAi:true}));
   await assertFails(db.doc("basicEnrollments/" + uid).update({testCompleted:true}));
 });
+
+
+test("Expired or removed eligibility blocks completed-profile and pet writes", async () => {
+  const db = googleAccount(ALICE_UID);
+  const profile = db.doc("users/" + ALICE_UID);
+  const pet = profile.collection("pets").doc("mochi");
+  await assertSucceeds(profile.set(validProfilePayload(ALICE_UID)));
+  await assertSucceeds(pet.set(validPetPayload(ALICE_UID)));
+  await authorizeRegistration(ALICE_UID, "minor", pastDate());
+  await assertFails(profile.update({nickname: "Valeria", updatedAt: serverTimestamp()}));
+  await assertFails(pet.update({food: 90, updatedAt: serverTimestamp()}));
+  await testEnv.withSecurityRulesDisabled(ctx => ctx.firestore().doc("registrationAuthorizations/" + ALICE_UID).delete());
+  await assertFails(profile.update({nickname: "Valeria", updatedAt: serverTimestamp()}));
+  await assertFails(pet.update({food: 90, updatedAt: serverTimestamp()}));
+  await authorizeRegistration(ALICE_UID, "minor");
+  await assertSucceeds(profile.update({nickname: "Valeria", updatedAt: serverTimestamp()}));
+});
