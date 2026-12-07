@@ -139,42 +139,76 @@ service cloud.firestore {
              (next.nickname == prev.nickname || isSafeNickname(next.nickname));
     }
 
-    function isValidStudentProfile(data, userId) {
+    function validProfileGroup0(data, userId) {
       return data.userId == userId &&
              data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 40 &&
              data.age is int && data.age >= 10 && data.age <= 120 &&
              data.gender in ['femenino', 'masculino', 'no_binario', 'prefiero_no_responder'] &&
              data.grade in ['primaria', 'secundaria', 'decimo', 'undecimo', 'tecnico', 'universitario', 'posgrado', 'autodidacta', 'otro'] &&
              data.onboardingCompleted is bool &&
-             data.testCompleted is bool &&
-             isBoundedString(data.get('primaryApproach', ''), 40) &&
+             data.testCompleted is bool;
+    }
+
+    function validProfileGroup1(data, userId) {
+      return isBoundedString(data.get('primaryApproach', ''), 40) &&
              isBoundedStringList(data.get('secondaryApproaches', []), 8) &&
              isBoundedMap(data.get('approachScores', {}), 12) &&
              isBoundedStringList(data.get('strengths', []), 10) &&
              isBoundedStringList(data.get('strategies', []), 10) &&
              isBoundedString(data.get('profileExplanation', ''), 1500) &&
              isIntInRange(data.get('confidencePercent', 0), 0, 100) &&
-             isBoundedString(data.get('evolutionNotice', ''), 500) &&
-             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             isBoundedString(data.get('evolutionNotice', ''), 500);
+    }
+
+    function validProfileGroup2(data, userId) {
+      return data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
              data.level is int && data.level >= 1 && data.level <= 500 &&
              data.eduCoins is int && data.eduCoins >= 0 && data.eduCoins <= 10000000 &&
              data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
-             isIntInRange(data.get('longestStreak', 0), 0, 10000) &&
-             isIntInRange(data.get('streakProtectors', 0), 0, 100) &&
+             isIntInRange(data.get('longestStreak', 0), 0, 10000);
+    }
+
+    function validProfileGroup3(data, userId) {
+      return isIntInRange(data.get('streakProtectors', 0), 0, 100) &&
              isIntInRange(data.get('xpMultiplierRemaining', 0), 0, 100) &&
              isIntInRange(data.get('extraHints', 0), 0, 500) &&
              isIntInRange(data.get('dailyGoalLessons', 1), 1, 20) &&
              isIntInRange(data.get('dailyLessonsCompleted', 0), 0, 100) &&
-             isBoundedString(data.get('lastActiveDate', ''), 20) &&
+             data.passingGrade is number && data.passingGrade >= 1.0 && data.passingGrade <= 5.0;
+    }
+
+    function validProfileGroup4(data, userId) {
+      return isBoundedString(data.get('lastActiveDate', ''), 20) &&
              isBoundedStringList(data.get('activeDates', []), 366) &&
-             data.passingGrade is number && data.passingGrade >= 1.0 && data.passingGrade <= 5.0 &&
              isBoundedStringList(data.get('unlockedBadges', []), 50) &&
              isBoundedString(data.get('completedMissionsDate', ''), 20) &&
              isBoundedStringList(data.get('completedMissionIds', []), 20) &&
-             isBoundedIntList(data.get('claimedStreakMilestones', []), 20) &&
-             isBoundedMap(data.get('strategyEvidenceScores', {}), 20) &&
+             isBoundedIntList(data.get('claimedStreakMilestones', []), 20);
+    }
+
+    function validProfileGroup5(data, userId) {
+      return isBoundedMap(data.get('strategyEvidenceScores', {}), 20) &&
              isBoundedMap(data.get('subjectStrategyMap', {}), 25) &&
              isBoundedString(data.get('stagnationAlertTopicId', ''), 128);
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return validProfileGroup0(data, userId) &&
+             validProfileGroup1(data, userId) &&
+             validProfileGroup2(data, userId) &&
+             validProfileGroup3(data, userId) &&
+             validProfileGroup4(data, userId) &&
+             validProfileGroup5(data, userId);
+    }
+
+    // Unchanged fields retain their prior validation; each changed group is checked in full.
+    function isValidStudentProfileChanges(data, userId, keys) {
+      return (!keys.hasAny(['userId', 'nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'testCompleted']) || validProfileGroup0(data, userId)) &&
+             (!keys.hasAny(['primaryApproach', 'secondaryApproaches', 'approachScores', 'strengths', 'strategies', 'profileExplanation', 'confidencePercent', 'evolutionNotice']) || validProfileGroup1(data, userId)) &&
+             (!keys.hasAny(['xp', 'level', 'eduCoins', 'streakDays', 'longestStreak']) || validProfileGroup2(data, userId)) &&
+             (!keys.hasAny(['streakProtectors', 'xpMultiplierRemaining', 'extraHints', 'dailyGoalLessons', 'dailyLessonsCompleted', 'passingGrade']) || validProfileGroup3(data, userId)) &&
+             (!keys.hasAny(['lastActiveDate', 'activeDates', 'unlockedBadges', 'completedMissionsDate', 'completedMissionIds', 'claimedStreakMilestones']) || validProfileGroup4(data, userId)) &&
+             (!keys.hasAny(['strategyEvidenceScores', 'subjectStrategyMap', 'stagnationAlertTopicId']) || validProfileGroup5(data, userId));
     }
 
     function isValidGamificationDelta(next, prev) {
@@ -422,7 +456,7 @@ service cloud.firestore {
         isValidTimestamp(next.updatedAt) &&
         (prev.onboardingCompleted || keys.hasOnly(['nickname', 'age', 'gender', 'grade', 'onboardingCompleted', 'updatedAt'])) &&
         isAllowedRegistrationUpdate(next, prev) && isAllowedProfileAction(keys, next, prev) &&
-        isValidStudentProfile(next, uid);
+        isValidStudentProfileChanges(next, uid, keys);
     }
 
     // --- USER PROFILE & NESTED SUBCOLLECTIONS ---
