@@ -150,7 +150,8 @@ fun PetWorldScreen(
     onBack: () -> Unit,
     onOpenMochi3d: (() -> Unit)? = null,
     mochiCareFeedback: MochiCareFeedback? = null,
-    onMochiClipComplete: (Long) -> Unit = {}
+    onMochiClipComplete: (Long) -> Unit = {},
+    independentMode: Boolean = false
 ) {
     BackHandler { onBack() }
     val profile = data.profile ?: return
@@ -309,7 +310,7 @@ fun PetWorldScreen(
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
                         )
-                        Arcade3DSection(profileId = profile.userId)
+                        Arcade3DSection(profileId = profile.userId, independentMode = independentMode)
                         SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -712,6 +712,7 @@ internal fun KianiMainShell(
                                         onLaunchMinigame = onStartMinigame,
                                         onBack = { navigateToTab(petReturnRoute) },
                                         onOpenMochi3d = onOpenMochi3d,
+                                        independentMode = independentMode,
                                         mochiCareFeedback = mochiCareFeedback,
                                         onMochiClipComplete = onMochiClipComplete
                                     )

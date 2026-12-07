@@ -297,7 +297,7 @@ fun HomeScreen(
                     onChoose = onGenerateTopics)
             }
         } else {
-            item { Text("Modo en este dispositivo · Abre Aprender para acceder a los recursos educativos incluidos. La IA remota y los Koins verificados requieren autorización.") }
+            item { Text("Modo local · Puedes agregar Matemáticas, Lenguaje o Ciencias naturales. Los temas libres con IA y los Koins verificados requieren un servicio autorizado.") }
         }
 
         // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)

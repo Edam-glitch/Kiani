@@ -7,6 +7,9 @@ import com.example.data.model.*
 import com.example.data.repository.LocalDiagnosticQuestions
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.LocalLearningRecommendation
+import com.example.domain.pet.MochiAnimationController
+import com.example.ui.components.OfflineLearningLibrary
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +30,17 @@ class LocalMentiViewModel(private val repository: KianiEducationRepository) : Vi
     val retaking = _retaking.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
+    private val _lesson = MutableStateFlow(LessonSessionUiState())
+    val lesson = _lesson.asStateFlow()
+    private val _minigame = MutableStateFlow(MinigameUiState())
+    val minigame = _minigame.asStateFlow()
+    val mochiAnimationController = MochiAnimationController()
+    val mochiAnimationState = mochiAnimationController.state
+    private val _mochiCareFeedback = MutableStateFlow<MochiCareFeedback?>(null)
+    val mochiCareFeedback = _mochiCareFeedback.asStateFlow()
+    private var careAttempt = 0L
+    private var lessonAttempt = ""
+    private var gameAttempt = ""
     private var accountId: String? = null
     private val excluded = mutableListOf<String>()
 
@@ -40,7 +54,9 @@ class LocalMentiViewModel(private val repository: KianiEducationRepository) : Vi
     private suspend fun refresh() {
         val id = accountId ?: return
         val (profile, pet) = repository.dashboard(id)
-        _dashboard.value = DashboardData(profile = profile, pet = pet)
+        val (topics, evaluations) = repository.learning(id)
+        _dashboard.value = DashboardData(profile = profile, pet = pet, topics = topics, evaluations = evaluations)
+        pet?.let { mochiAnimationController.syncFromPet(it) }
     }
 
     fun retryOpen() = work {
@@ -146,12 +162,108 @@ class LocalMentiViewModel(private val repository: KianiEducationRepository) : Vi
     fun hatch(name: String) = work { repository.hatch(requireNotNull(accountId), name); refresh() }
     fun care(action: String, item: InventoryItem?) {
         if (item != null) { remoteUnavailable(); return }
-        work { _message.value = repository.care(requireNotNull(accountId), action); refresh() }
+        work {
+            val transition = repository.careTransition(requireNotNull(accountId), action)
+            refresh()
+            mochiAnimationController.dispatch(transition.animationEvent, transition.updatedPet)
+            _mochiCareFeedback.value = MochiCareFeedback(action, ++careAttempt,
+                mochiAnimationState.value.eventSequenceId, transition.feedbackMessage)
+            _message.value = transition.feedbackMessage
+        }
     }
     fun settings(nick: String, grade: String, goal: Int, passing: Double) = work {
         repository.updateSettings(requireNotNull(accountId), nick, grade, goal, passing)
         refresh()
         _message.value = "Preferencias guardadas en este dispositivo."
+    }
+    fun addTopics(input: String, onDone: () -> Unit) = work {
+        val count = repository.addTopics(requireNotNull(accountId), input)
+        refresh()
+        _message.value = if (count > 0) "Temas locales disponibles en Aprender." else
+            "Contenido local disponible: " + OfflineLearningLibrary.cards.joinToString { it.title }
+        if (count > 0) onDone()
+    }
+    fun hideTopic(id: String) = work { repository.hideTopic(requireNotNull(accountId), id); refresh() }
+
+    fun startLesson(topic: LearningTopic, index: Int, type: EvaluationType) {
+        if (_lesson.value.loading || _minigame.value.loading || _lesson.value.lesson != null || _minigame.value.game != null) return
+        val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
+        if (index != 0) return
+        lessonAttempt = UUID.randomUUID().toString()
+        _lesson.value = LessonSessionUiState(lesson = GeneratedLesson(
+            topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = topic.title,
+            evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
+            microIntroTitle = topic.title, microIntroBody = content.intro, colombianExample = content.example,
+            petEncouragement = "Practica a tu ritmo con Mochi.",
+            activities = content.questions.mapIndexed { i, q ->
+                LessonActivity(id = "local_${i}", kind = ActivityKind.MULTIPLE_CHOICE, prompt = q.prompt,
+                    contextCard = "", options = q.choices, correctAnswer = q.choices[q.correctIndex],
+                    hint = content.intro, explanation = q.explanation, alternativeExample = content.example)
+            }, learningObjective = content.card.summary, reviewSummary = content.intro))
+    }
+    fun beginActivities() { _lesson.value = _lesson.value.copy(showingIntro = false) }
+    fun hint() { val s = _lesson.value; if (!s.showHint) _lesson.value = s.copy(showHint = true, hintsUsedCount = s.hintsUsedCount + 1) }
+    fun alternative() { val s = _lesson.value; _lesson.value = s.copy(showAlternativeExample = !s.showAlternativeExample) }
+    fun advanceLesson(correct: Boolean, score: Double, weak: String?) {
+        val state = _lesson.value
+        val lesson = state.lesson ?: return
+        if (state.loading || state.outcome != null || state.error != null || state.showingIntro) return
+        val count = state.correctCount + if (correct) 1 else 0
+        val next = state.currentActivityIndex + 1
+        if (next < lesson.activities.size) {
+            _lesson.value = state.copy(currentActivityIndex = next, correctCount = count,
+                earnedScorePoints = state.earnedScorePoints + score.coerceIn(0.0, 1.0),
+                weakConcepts = if (!correct && weak != null) state.weakConcepts + weak else state.weakConcepts,
+                showHint = false, showAlternativeExample = false)
+            return
+        }
+        val attempt = lessonAttempt
+        _lesson.value = state.copy(loading = true, correctCount = count)
+        viewModelScope.launch {
+            try {
+                val result = repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
+                    lesson.evaluationType, count, lesson.activities.size)
+                refresh()
+                if (lessonAttempt == attempt) _lesson.value = state.copy(correctCount = count, outcome = result)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { if (lessonAttempt == attempt) _lesson.value = state.copy(error = "No se guardó la práctica local.") }
+        }
+    }
+    fun closeLesson() { if (!_lesson.value.loading) { lessonAttempt = ""; _lesson.value = LessonSessionUiState() } }
+
+    fun startGame(topic: LearningTopic) {
+        if (_lesson.value.lesson != null || _minigame.value.game != null) return
+        val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
+        gameAttempt = UUID.randomUUID().toString()
+        _minigame.value = MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
+            topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.",
+            content.questions.map { q -> MinigameRound(q.prompt, "Piensa a tu ritmo", q.choices,
+                q.choices[q.correctIndex], q.explanation, q.explanation) }))
+    }
+    fun advanceGame(won: Boolean) {
+        val state = _minigame.value
+        val game = state.game ?: return
+        if (state.loading || state.outcome != null || state.error != null) return
+        val count = state.correctRounds + if (won) 1 else 0
+        if (state.currentRoundIndex + 1 < game.rounds.size) {
+            _minigame.value = state.copy(currentRoundIndex = state.currentRoundIndex + 1, correctRounds = count)
+            return
+        }
+        val attempt = gameAttempt
+        _minigame.value = state.copy(loading = true, correctRounds = count)
+        viewModelScope.launch {
+            try {
+                val result = repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,
+                    EvaluationType.MINIJUEGO, count, game.rounds.size)
+                refresh()
+                if (gameAttempt == attempt) _minigame.value = state.copy(correctRounds = count, outcome = result)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { if (gameAttempt == attempt) _minigame.value = state.copy(error = "No se guardó el reto local.") }
+        }
+    }
+    fun closeGame() { if (!_minigame.value.loading) { gameAttempt = ""; _minigame.value = MinigameUiState() } }
+    fun onMochiAnimationCompleted(sequence: Long) {
+        if (mochiAnimationState.value.eventSequenceId == sequence) mochiAnimationController.onClipCompleted()
     }
     fun remoteUnavailable() { _message.value = "Esta función necesita un servicio educativo autorizado; no se enviaron datos ni se modificaron Koins." }
     fun clearMessage() { _message.value = null }

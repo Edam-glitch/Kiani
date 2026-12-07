@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.example.integration.Mochi3dConnection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.EducationLevels
@@ -30,6 +32,10 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val retaking by model.retaking.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val lesson by model.lesson.collectAsStateWithLifecycle()
+    val game by model.minigame.collectAsStateWithLifecycle()
+    val careFeedback by model.mochiCareFeedback.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message, error, dashboard) {
         if (dashboard != null) (message ?: error)?.let { snackbar.showSnackbar(it); model.clearMessage() }
@@ -68,17 +74,17 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         return
     }
     KianiMainShell(
-        data = data, pet = data.pet, lessonState = LessonSessionUiState(), minigameState = MinigameUiState(),
+        data = data, pet = data.pet, lessonState = lesson, minigameState = game,
         accessibility = accessibility, generatingTopics = false, surpriseDismissed = false,
         snackbarHostState = snackbar,
-        onGenerateTopics = { _, _ -> model.remoteUnavailable() },
-        onStartLesson = { _, _, _ -> model.remoteUnavailable() },
-        onStartMinigame = { model.remoteUnavailable() },
-        onDeleteTopic = { model.remoteUnavailable() },
+        onGenerateTopics = model::addTopics,
+        onStartLesson = model::startLesson,
+        onStartMinigame = model::startGame,
+        onDeleteTopic = model::hideTopic,
         onDismissEvolution = {}, onPostponeSurprise = {},
-        onBeginLessonActivities = {}, onRequestLessonHint = {}, onToggleAlternativeExample = {},
-        onEvaluateOpenAnswer = {}, onAdvanceLessonActivity = { _, _, _ -> }, onCloseLesson = {},
-        onAdvanceMinigameRound = {}, onCloseMinigame = {},
+        onBeginLessonActivities = model::beginActivities, onRequestLessonHint = model::hint, onToggleAlternativeExample = model::alternative,
+        onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = model::advanceLesson, onCloseLesson = model::closeLesson,
+        onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
         onCareForPet = model::care, onBuyShopItem = { model.remoteUnavailable() }, onEquipItem = { model.remoteUnavailable() },
         onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },
         onSetHighContrast = { scope.launch { prefs.setHighContrast(it) } },
@@ -88,6 +94,10 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSetAccentTheme = { scope.launch { prefs.setAccentTheme(it) } },
         onSaveProfileSettings = model::settings, onRetakeTest = model::retake,
         onSignOut = onBackToWelcome, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
+        mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted,
+        onOpenMochi3d = if (remember(context) { Mochi3dConnection.available(context) }) {
+            { Mochi3dConnection.open(context, scope, model) }
+        } else null,
         independentMode = true
     )
 }

@@ -10,6 +10,12 @@ import android.os.ResultReceiver
 import com.example.domain.pet.Mochi3dRenderProjection
 import com.example.domain.pet.Mochi3dRenderState
 import com.example.ui.viewmodel.MentiViewModel
+import com.example.ui.viewmodel.LocalMentiViewModel
+import com.example.ui.viewmodel.DashboardData
+import com.example.domain.pet.MochiAnimationState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.SyncState
 import kotlinx.coroutines.CompletableDeferred
@@ -42,12 +48,25 @@ object Mochi3dConnection {
         runCatching { context.assets.open(PACK).use { true } }.getOrDefault(false)
 
     fun open(context: Context, scope: CoroutineScope, owner: MentiViewModel) {
-        val data = (owner.dashboardState.value as? SyncState.Ready)?.data ?: return
+        openRenderer(context, scope, { (owner.dashboardState.value as? SyncState.Ready)?.data },
+            owner.dashboardState.map { (it as? SyncState.Ready)?.data }, owner.mochiAnimationState,
+            owner.mochiCareFeedback, { owner.careForPet(it) }, owner::onMochiAnimationCompleted)
+    }
+
+    fun open(context: Context, scope: CoroutineScope, owner: LocalMentiViewModel) {
+        openRenderer(context, scope, { owner.dashboard.value }, owner.dashboard, owner.mochiAnimationState,
+            owner.mochiCareFeedback, { owner.care(it, null) }, owner::onMochiAnimationCompleted)
+    }
+
+    private fun openRenderer(context: Context, scope: CoroutineScope, currentData: () -> DashboardData?,
+        dashboard: Flow<DashboardData?>, animationState: StateFlow<MochiAnimationState>,
+        feedback: StateFlow<MochiCareFeedback?>, care: (String) -> Unit, clipComplete: (Long) -> Unit) {
+        val data = currentData() ?: return
         val pet = data.pet ?: return
-        val initial = Mochi3dRenderProjection.project(pet, data.inventory, owner.mochiAnimationState.value)
+        val initial = Mochi3dRenderProjection.project(pet, data.inventory, animationState.value)
         if (!initial.supported || !available(context)) return
         val ready = CompletableDeferred<ResultReceiver?>()
-        val previousAttempt = owner.mochiCareFeedback.value?.attempt ?: 0L
+        val previousAttempt = feedback.value?.attempt ?: 0L
         var stream: Job? = null
         val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
             override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
@@ -60,16 +79,16 @@ object Mochi3dConnection {
                     ready.complete(receiverFrom(resultData, RENDERER))
                     return
                 }
-                val latest = (owner.dashboardState.value as? SyncState.Ready)?.data?.pet
+                val latest = currentData()?.pet
                 if (stream?.isActive != true || latest?.userId != pet.userId || !latest.hatched) return
                 when (resultCode) {
                     CARE -> resultData?.getString(ACTION)?.takeIf(careActions::contains)?.let {
-                        owner.careForPet(it)
+                        care(it)
                     }
                     CLIP_COMPLETE -> {
-                        val active = owner.mochiAnimationState.value
+                        val active = animationState.value
                         if (!active.activeClip.loop && resultData?.getString(SEQUENCE)?.toLongOrNull() == active.eventSequenceId) {
-                            owner.onMochiAnimationCompleted(active.eventSequenceId)
+                            clipComplete(active.eventSequenceId)
                         }
                     }
                 }
@@ -77,8 +96,7 @@ object Mochi3dConnection {
         }
         stream = scope.launch {
             val renderer = withTimeoutOrNull(15_000) { ready.await() } ?: return@launch
-            combine(owner.dashboardState, owner.mochiAnimationState, owner.mochiCareFeedback) { sync, animation, care ->
-                val current = (sync as? SyncState.Ready)?.data
+            combine(dashboard, animationState, feedback) { current, animation, care ->
                 val state = current?.pet?.takeIf { it.userId == pet.userId }?.let {
                     Mochi3dRenderProjection.project(it, current.inventory, animation)
                 }

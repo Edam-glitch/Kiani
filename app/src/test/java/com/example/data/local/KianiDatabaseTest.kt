@@ -15,6 +15,29 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun localPracticeIsIdempotentAndDoesNotMintCoins() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            assertEquals(1, repo.addTopics(id, "Matematicas"))
+            assertEquals(0, repo.addTopics(id, "Tema inexistente"))
+            val outcome = repo.recordPractice(id, "attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
+            repo.recordPractice(id, "attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
+            assertEquals(0L, outcome.coinsEarned)
+            assertEquals(0L, repo.dashboard(id).first.eduCoins)
+            val (topics, results) = KianiEducationRepository(db).learning(id)
+            assertEquals(1L, topics.single().attemptsCount)
+            assertEquals(5.0, results.single().grade, 0.0)
+            repo.hideTopic(id, "fractions")
+            assertTrue(repo.learning(id).first.isEmpty())
+            assertEquals(1, repo.learning(id).second.size)
+            repo.addTopics(id, "Fracciones equivalentes")
+            assertEquals(1L, repo.learning(id).first.single().attemptsCount)
+        } finally { db.close() }
+    }
+
     @Test fun registrationDiagnosticAndPetPersistInRoom() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()

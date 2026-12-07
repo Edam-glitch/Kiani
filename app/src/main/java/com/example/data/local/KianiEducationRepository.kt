@@ -6,6 +6,11 @@ import org.json.JSONObject
 import org.json.JSONArray
 import com.example.data.model.*
 import com.example.domain.pet.MochiPetEngine
+import com.example.domain.pet.MochiStateTransition
+import com.example.data.repository.AssessmentOutcome
+import com.example.ui.components.OfflineLearningLibrary
+import java.text.Normalizer
+import java.util.Locale
 
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
@@ -42,6 +47,83 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val pet = dao.get(accountId, "pet", "mochi")?.payload?.let { decodePet(accountId, JSONObject(it)) }
         return profile to pet
     }
+
+    // Local results are practice only; no server-issued reward or official evaluation is minted.
+    suspend fun learning(accountId: String): Pair<List<LearningTopic>, List<EvaluationRecord>> = database.withTransaction {
+        require(activeAccount() == accountId)
+        val records = dao.snapshot(accountId)
+        val topics = records.filter { it.category == "local_topic" }.mapNotNull { record ->
+            val card = OfflineLearningLibrary.cards.firstOrNull { it.id == record.recordId } ?: return@mapNotNull null
+            val j = JSONObject(record.payload)
+            if (!j.optBoolean("enabled", true)) return@mapNotNull null
+            val attempts = j.optLong("attempts")
+            LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
+                summary = card.summary, totalLessons = 1, lessonTitles = listOf(card.title),
+                completedLessons = if (attempts > 0) 1 else 0,
+                attemptsCount = attempts, bestGrade = j.optDouble("best", 0.0),
+                averageGrade = if (attempts > 0) j.optDouble("sum", 0.0) / attempts else 0.0,
+                masteryStatus = j.optString("mastery", MasteryStatus.NO_ESTUDIADO.key),
+                reviewIntervalDays = 1, nextReviewEpochMs = j.optLong("review"))
+        }
+        val evaluations = records.filter { it.category == "local_practice" }.mapNotNull { record ->
+            val j = JSONObject(record.payload)
+            val card = OfflineLearningLibrary.cards.firstOrNull { it.id == j.getString("topic") } ?: return@mapNotNull null
+            EvaluationRecord(id = record.recordId, userId = accountId, topicId = card.id,
+                topicTitle = card.title, subject = card.area, evaluationType = j.getString("type"),
+                grade = j.getDouble("grade"), passed = j.getBoolean("passed"),
+                correctCount = j.getLong("correct"), totalCount = j.getLong("total"),
+                aiFeedback = "Práctica local de contenido revisado; sin recompensa verificada.")
+        }
+        topics to evaluations
+    }
+
+    suspend fun addTopics(accountId: String, input: String): Int = database.withTransaction {
+        require(activeAccount() == accountId)
+        val queries = input.split(',', ';', '\n').map(::normalized).filter { it.isNotBlank() }.toSet()
+        val cards = OfflineLearningLibrary.cards.filter { normalized(it.title) in queries || normalized(it.area) in queries }
+        cards.forEach { card ->
+            val j = dao.get(accountId, "local_topic", card.id)?.payload?.let(::JSONObject) ?: JSONObject()
+            putRecord(accountId, "local_topic", card.id, j.put("enabled", true).toString())
+        }
+        cards.size
+    }
+
+    suspend fun hideTopic(accountId: String, topicId: String) = database.withTransaction {
+        require(activeAccount() == accountId)
+        val record = requireNotNull(dao.get(accountId, "local_topic", topicId))
+        putRecord(accountId, "local_topic", topicId, JSONObject(record.payload).put("enabled", false).toString())
+    }
+
+    suspend fun recordPractice(accountId: String, attemptId: String, topicId: String, type: EvaluationType,
+                               correct: Int, total: Int): AssessmentOutcome = database.withTransaction {
+        require(activeAccount() == accountId)
+        val lesson = requireNotNull(OfflineLearningLibrary.open(topicId))
+        require(total == lesson.questions.size && correct in 0..total)
+        val profile = dashboard(accountId).first
+        val topic = requireNotNull(dao.get(accountId, "local_topic", topicId))
+        val grade = correct * 5.0 / total
+        val passed = grade >= profile.passingGrade
+        val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
+        val old = dao.get(accountId, "local_practice", attemptId)
+        if (old == null) {
+            val result = JSONObject().put("topic", topicId).put("type", type.key)
+                .put("grade", grade).put("passed", passed).put("correct", correct).put("total", total)
+            dao.insert(KianiRecord(accountId, "local_practice", attemptId, result.toString(), 1))
+            val j = JSONObject(topic.payload)
+            putRecord(accountId, "local_topic", topicId, j.put("attempts", j.optLong("attempts") + 1)
+                .put("best", maxOf(j.optDouble("best", 0.0), grade)).put("sum", j.optDouble("sum", 0.0) + grade)
+                .put("mastery", mastery.key).put("review", System.currentTimeMillis() + 86_400_000L).toString())
+        } else {
+            val j = JSONObject(old.payload)
+            require(j.getString("topic") == topicId && j.getString("type") == type.key &&
+                j.getInt("correct") == correct && j.getInt("total") == total)
+        }
+        AssessmentOutcome(grade, passed, 0, 0, listOf("Práctica local. No concede Koins verificados."),
+            mastery, 1, 0, null)
+    }
+
+    private fun normalized(value: String): String = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
 
     suspend fun loadAnswers(accountId: String): List<DiagnosticAnswerRecord> {
         require(activeAccount() == accountId)
@@ -96,7 +178,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
             name = MochiPetEngine.normalizePetName(name), hatched = true, petXp = 1, stage = PetStage.BEBE.key)).toString())
     }
 
-    suspend fun care(accountId: String, action: String): String = database.withTransaction {
+    suspend fun care(accountId: String, action: String): String = careTransition(accountId, action).feedbackMessage
+
+    suspend fun careTransition(accountId: String, action: String): MochiStateTransition = database.withTransaction {
         require(activeAccount() == accountId)
         require(action in setOf("feed_free", "bathe", "sleep", "study_school", "train_gym", "play_park", "hug"))
         val record = requireNotNull(dao.get(accountId, "pet", "mochi"))
@@ -104,7 +188,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         require(pet.hatched)
         val transition = MochiPetEngine.applyCareAction(pet, action)
         putRecord(accountId, "pet", "mochi", encodePet(transition.updatedPet).toString())
-        transition.feedbackMessage
+        transition
     }
 
     private suspend fun putRecord(accountId: String, category: String, id: String, payload: String) {
