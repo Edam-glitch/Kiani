@@ -40,3 +40,6 @@ jobs:
 
       - name: Test Turso transport without network
         run: node --test services/kiani-sync/*.test.mjs
+
+      - name: Verify atomic recovery in SQLite
+        run: python3 services/kiani-sync/recovery_sql_test.py
