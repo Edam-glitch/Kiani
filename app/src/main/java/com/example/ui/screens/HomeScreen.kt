@@ -85,7 +85,8 @@ fun HomeScreen(
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
     onRetrySync: () -> Unit = {},
-    independentMode: Boolean = false
+    independentMode: Boolean = false,
+    onOpenDiagnostic: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val focusManager = LocalFocusManager.current
@@ -126,6 +127,16 @@ fun HomeScreen(
                 onStreakClick = onOpenProgress,
                 onCoinsClick = onOpenPetWorld
             )
+        }
+
+        if (independentMode && !profile.testCompleted) item {
+            MentiCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Personaliza tu aprendizaje", style = MaterialTheme.typography.titleMedium)
+                    Text("Puedes explorar Kiani sin completar el diagnóstico. Hazlo cuando quieras.")
+                    TextButton(onClick = onOpenDiagnostic, modifier = Modifier.testTag("open_optional_diagnostic")) { Text("Iniciar diagnóstico") }
+                }
+            }
         }
 
         if (data.partialSyncWarnings.isNotEmpty()) {

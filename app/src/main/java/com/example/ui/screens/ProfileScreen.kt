@@ -317,7 +317,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Psychology, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Repetir test de aprendizaje")
+                        Text(if (independentMode && !profile.testCompleted) "Iniciar diagnóstico" else "Repetir test de aprendizaje")
                     }
 
                     Row(
@@ -334,7 +334,7 @@ fun ProfileScreen(
                     }
 
                     if(onManageSync!=null) OutlinedButton(onClick=onManageSync,modifier=Modifier.fillMaxWidth().testTag("manage_kiani_sync")) {
-                        Text("Cuenta y sincronización Kiani")
+                        Text(if (independentMode) "Cuenta y sincronización Kiani" else "Volver a mi cuenta Kiani")
                     }
                     OutlinedButton(
                         onClick = onSignOut,

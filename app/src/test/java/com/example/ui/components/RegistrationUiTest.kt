@@ -41,6 +41,22 @@ class RegistrationUiTest {
         compose.runOnIdle { assertEquals(1, started) }
     }
 
+    @Test fun unifiedWelcomeKeepsRecoveryAndHistoricalAccessOptional() {
+        var start=0;var recover=0;var legacy=0
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                AuthScreen(onAuthSuccess={error("Unexpected Google exchange")},onBeginLocal={start++},
+                    googleAvailable=false,onRecoverKiani={recover++},onLegacyAccess={legacy++})
+            }
+        }
+        compose.onNodeWithText("Declaro que tengo 18 años o más").assertDoesNotExist()
+        compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
+        compose.onNodeWithTag("recover_kiani").performScrollTo().performClick()
+        compose.onNodeWithTag("legacy_access").performScrollTo().performClick()
+        compose.onNodeWithTag("begin_local").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf(1,1,1),listOf(start,recover,legacy)) }
+    }
+
     @Test fun verifiesInputAndAllowsChangingAccountBeforeAnError() {
         var signOuts = 0
         var submitted: List<Any>? = null

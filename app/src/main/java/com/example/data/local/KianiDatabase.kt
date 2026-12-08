@@ -29,6 +29,9 @@ interface KianiRecordDao {
     @Query("DELETE FROM kiani_records WHERE accountId = :accountId AND category = :category AND recordId = :recordId")
     suspend fun delete(accountId: String, category: String, recordId: String): Int
 
+    @Query("SELECT accountId FROM kiani_records WHERE category = 'profile' AND recordId = 'student' ORDER BY accountId")
+    suspend fun profileAccounts(): List<String>
+
     @Query("SELECT * FROM kiani_records WHERE accountId = :accountId ORDER BY category, recordId")
     suspend fun snapshot(accountId: String): List<KianiRecord>
 }

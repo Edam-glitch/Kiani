@@ -15,6 +15,32 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun comenzarCreatesOneOwnIdentityAndPreservesHistoricalRows() = runBlocking {
+        val db=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),KianiDatabase::class.java).build()
+        try {
+            val dao=db.records()
+            val history=KianiRecord("legacy-google","history","ledger","historical",1)
+            dao.insert(history)
+            val registration=KianiRegistration(db)
+            val id=registration.begin()
+            val repo=KianiEducationRepository(db)
+            assertEquals("Estudiante",repo.dashboard(id).first.nickname)
+            assertEquals("autodidacta",repo.dashboard(id).first.grade)
+            assertFalse(repo.dashboard(id).first.testCompleted)
+            assertEquals(0,repo.dashboard(id).first.age)
+            assertEquals(0L,repo.dashboard(id).first.eduCoins)
+            repo.updateSettings(id,"Mi apodo","primaria",2,3.0)
+            assertEquals(id,KianiRegistration(db).begin())
+            assertEquals("Mi apodo",repo.dashboard(id).first.nickname)
+            assertEquals(listOf(history),dao.snapshot("legacy-google"))
+            assertEquals(listOf(id),dao.profileAccounts())
+            dao.delete("installation","identity","active")
+            assertTrue(runCatching { registration.begin() }.isFailure)
+            assertEquals(listOf(id),dao.profileAccounts())
+            assertEquals(listOf(history),dao.snapshot("legacy-google"))
+        } finally {db.close()}
+    }
+
     @Test fun localPracticeIsIdempotentAndDoesNotMintCoins() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()

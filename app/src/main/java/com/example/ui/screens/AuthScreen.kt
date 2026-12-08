@@ -57,7 +57,10 @@ import com.example.firebase.onGoogleSignInClicked
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
     onBeginLocal: (() -> Unit)? = null,
-    googleAvailable: Boolean = true
+    googleAvailable: Boolean = true,
+    onRecoverKiani: (() -> Unit)? = null,
+    onLegacyAccess: (() -> Unit)? = null,
+    onBackToKiani: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -131,7 +134,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = stringResource(R.string.auth_subtitle),
+                text = if (onBeginLocal != null) "Tu espacio de aprendizaje, con identidad propia de Kiani." else stringResource(R.string.auth_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -173,10 +176,13 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).testTag("begin_local")) {
                     Text("COMENZAR")
                 }
-                Text("Aprende en este dispositivo sin iniciar sesión.")
+                Text("Tu espacio se guarda en este dispositivo. No necesitas correo, contraseña ni Google.")
+                onRecoverKiani?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("recover_kiani")) { Text("Recuperar mi cuenta Kiani") } }
+                onLegacyAccess?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("legacy_access")) { Text("Consultar mi cuenta anterior") } }
                 Spacer(modifier = Modifier.height(18.dp))
             }
             if (googleAvailable) {
+            onBackToKiani?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading) { Text("Volver a Kiani") } }
             Text("Antes de continuar: Google comparte una credencial de identidad con Firebase para autenticar tu cuenta. Esto no verifica tu edad ni autoriza tu perfil educativo.")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; guardianDeclared = false; informedConsent = false }, enabled = !isLoading)
@@ -273,7 +279,7 @@ fun AuthScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = stringResource(R.string.auth_privacy_note),
+                        text = if (onBeginLocal != null) "Tus datos permanecen en Room. La copia cifrada y la recuperación son opcionales y requieren autorización aplicable." else stringResource(R.string.auth_privacy_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

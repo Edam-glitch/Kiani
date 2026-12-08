@@ -20,7 +20,8 @@ import com.example.data.sync.SyncCrypto
 import com.example.ui.viewmodel.LocalMentiViewModel
 
 @Composable
-internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose:()->Unit) {
+internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose:()->Unit,
+                            recoveryOnly:Boolean=false,onLegacyAccess:(()->Unit)?=null) {
     val busy by model.busy.collectAsStateWithLifecycle()
     val connected by model.syncConnected.collectAsStateWithLifecycle()
     val status by model.syncStatus.collectAsStateWithLifecycle()
@@ -44,7 +45,8 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         TextButton(onClick=onClose,enabled=!busy){Text("Volver")}
-        Text("Cuenta y sincronización Kiani",style=MaterialTheme.typography.headlineMedium)
+        Text(if(recoveryOnly) "Recuperar mi cuenta Kiani" else "Cuenta y sincronización Kiani",style=MaterialTheme.typography.headlineMedium)
+        onLegacyAccess?.let { TextButton(onClick=it,enabled=!busy) { Text("Consultar mi cuenta anterior") } }
         if(!model.syncEnabled){
             Text("Este servicio no está configurado en esta versión. Tu progreso sigue guardado en Room y puedes aprender sin conexión.")
             return@Column
@@ -53,11 +55,11 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         Text("La recuperación revoca el dispositivo anterior. Guarda el código completo fuera del teléfono; Kiani no puede reconstruir una clave perdida.")
         Row { Checkbox(checked=consent,onCheckedChange={consent=it},enabled=!busy)
             Text("Autorizo guardar mi copia cifrada. Si soy menor, mi representante debe autorizar este tratamiento. Esto no concede permisos de IA ni verifica la edad.") }
-        if(connected&&prepared==null) {
+        if(!recoveryOnly&&connected&&prepared==null) {
             Button(onClick=model::synchronize,enabled=!busy&&consent,modifier=Modifier.testTag("kiani_sync_now")){Text("Sincronizar y actualizar Koins")}
             OutlinedButton(onClick={showAcademic=true},enabled=!busy){Text("Actividades verificadas y ventajas")}
         }
-        if(hasProfile&&!connected&&prepared==null) Button(enabled=consent&&!busy,onClick={
+        if(!recoveryOnly&&hasProfile&&!connected&&prepared==null) Button(enabled=consent&&!busy,onClick={
             oldKit=null;prepared=RecoveryKit.create();deviceKeyId=SyncCrypto.random();saved=false
         }){Text("Preparar mi cuenta Kiani")}
         if(prepared==null) {

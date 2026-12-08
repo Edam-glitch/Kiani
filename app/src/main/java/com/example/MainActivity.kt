@@ -196,26 +196,33 @@ class MainActivity : ComponentActivity() {
             })
             val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()
             val localBusy by localModel.busy.collectAsStateWithLifecycle()
-            var localChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
-            if (localChoice == true || (localChoice == null && localDashboard != null)) {
-                MentiTheme(accessibility = accessibility) {
-                    LocalClassicEntry(localModel, accessibility, a11yPrefs) { localChoice = false }
-                }
-                return@setContent
-            }
-            if (localChoice == null && localBusy) {
-                MentiTheme(accessibility = accessibility) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                }
-                return@setContent
-            }
-            // A CI APK may compile without google-services.json. Never crash or simulate login.
+            var accessRoute by rememberSaveable { mutableStateOf("auto") }
             val firebaseConfigured = remember {
                 FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
             }
-            if (!firebaseConfigured) {
+            val route = if (accessRoute == "auto") {
+                if (localBusy) "loading" else if (localDashboard != null) "local" else "welcome"
+            } else accessRoute
+            // A cached Google session never chooses the route. Only explicit historical access
+            // below may construct the Firebase-authenticated interface.
+            if (route != "legacy" || !firebaseConfigured) {
                 MentiTheme(accessibility = accessibility) {
-                    AuthScreen(onAuthSuccess = {}, onBeginLocal = { localChoice = true }, googleAvailable = false)
+                    when (route) {
+                        "loading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        "local" -> LocalClassicEntry(localModel, accessibility, a11yPrefs,
+                            onBackToWelcome = { accessRoute = "welcome" },
+                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
+                        "recovery" -> KianiSyncPanel(localModel, localDashboard?.profile != null,
+                            onClose = { accessRoute = if (localDashboard != null) "local" else "welcome" },
+                            recoveryOnly = true,
+                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
+                        else -> AuthScreen(onAuthSuccess = {}, onBeginLocal = {
+                            accessRoute = "local"
+                            if (localDashboard == null) localModel.beginAccess()
+                        }, googleAvailable = false,
+                            onRecoverKiani = { accessRoute = "recovery" },
+                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
+                    }
                 }
                 return@setContent
             }
@@ -261,7 +268,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (user == null || consentPending) {
-                        AuthScreen(onAuthSuccess = {}, onBeginLocal = { localChoice = true })
+                        AuthScreen(onAuthSuccess = {}, onBackToKiani = { accessRoute = "welcome" })
                     } else if (!verified) {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
@@ -273,7 +280,7 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
-                                TextButton(onClick = { localChoice = true }) { Text("COMENZAR sin Google") }
+                                TextButton(onClick = { accessRoute = "welcome" }) { Text("Volver a Kiani") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -283,7 +290,8 @@ class MainActivity : ComponentActivity() {
                                 currentUserId = user.uid,
                                 accountOwner = accountOwner,
                                 accessibility = accessibility,
-                                a11yPrefs = a11yPrefs
+                                a11yPrefs = a11yPrefs,
+                                onReturnToKiani = { accessRoute = "welcome" }
                             )
                         }
                     }
@@ -298,7 +306,8 @@ private fun AuthenticatedMentiApp(
     currentUserId: String,
     accountOwner: ViewModelStoreOwner,
     accessibility: AccessibilitySettings,
-    a11yPrefs: AccessibilityPreferences
+    a11yPrefs: AccessibilityPreferences,
+    onReturnToKiani: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -350,7 +359,7 @@ private fun AuthenticatedMentiApp(
         enrollmentGrade = null
         try {
             val receipt = withTimeoutOrNull(15_000) {
-                FirebaseFirestore.getInstance().collection("basicEnrollments").document(currentUserId).get(Source.SERVER).await()
+                FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id)).collection("basicEnrollments").document(currentUserId).get(Source.SERVER).await()
             }
             if (receipt != null) {
                 enrollmentGrade = receipt.getString("grade")
@@ -489,6 +498,7 @@ private fun AuthenticatedMentiApp(
                 onRetrySync = { viewModel.retrySync(); enrollmentAttempt++ },
                 onHatchMochi = viewModel::hatchCompanionEgg,
                 onSignOut = changeAccount,
+                onManageSync = onReturnToKiani,
                 onConfigureRegistration = { editingRegistration = true },
                 enrollmentGrade = enrollmentGrade,
                 basicSyncMessage = when (sync) {
@@ -680,7 +690,8 @@ internal fun KianiMainShell(
                                     onDismissEvolution = onDismissEvolution,
                                     onPostponeSurprise = onPostponeSurprise,
                                     onRetrySync = onRetrySync,
-                                    independentMode = independentMode
+                                    independentMode = independentMode,
+                                    onOpenDiagnostic = onRetakeTest
                                 )
                             }
 
@@ -706,8 +717,9 @@ internal fun KianiMainShell(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
-                                        Text("Mochi todavía no está disponible.")
-                                        TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
+                                        Text(if (independentMode && !profile.testCompleted) "Conoce tu perfil de aprendizaje cuando quieras para descubrir el huevo de Mochi." else "Mochi todavía no está disponible.")
+                                        if (independentMode && !profile.testCompleted) Button(onClick = onRetakeTest) { Text("Abrir diagnóstico") }
+                                        else TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
                                     }
                                 } else if (!data.pet.hatched) {
                                     ProfileRevealAndHatchScreen(

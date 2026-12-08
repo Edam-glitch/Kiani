@@ -133,6 +133,11 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         refresh()
     }
 
+    fun beginAccess() = work {
+        accountId = repository.register("Estudiante", "autodidacta")
+        refresh()
+    }
+
     fun register(nickname: String, grade: String) = work {
         EducationLevels.requireValid(grade)
         accountId = repository.register(nickname, grade)
@@ -161,9 +166,21 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         }
     }
 
+    fun openDiagnostic() {
+        if (_busy.value || _diagnostic.value.loading || _diagnostic.value.analyzing) return
+        // Resume any saved initial answers; only explicit retake of a completed result restarts.
+        if (_dashboard.value?.profile?.testCompleted == true) retake()
+        else { _retaking.value = true; startDiagnostic() }
+    }
+
+    fun closeDiagnostic() {
+        if (!_diagnostic.value.loading && !_diagnostic.value.analyzing) _retaking.value = false
+    }
+
     fun retake() {
         val id = accountId ?: return
         if (_busy.value || _diagnostic.value.loading || _diagnostic.value.analyzing) return
+        if (_retaking.value) return
         _diagnostic.value = DiagnosticUiState()
         _retaking.value = true
         excluded.clear()
