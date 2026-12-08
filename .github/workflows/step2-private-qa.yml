@@ -93,6 +93,24 @@ jobs:
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          # QEMU links PulseAudio even with -noaudio; install only runner dependencies.
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libpulse0
+          dpkg-query -W libpulse0
+          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$qemu"
+          # Mirror emulator's bundled library paths when examining QEMU.
+          emu_libs="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib:$sdk/emulator/lib64/gles_swiftshader:$sdk/emulator/lib64/gles_angle"
+          for bin in "$sdk/emulator/emulator" "$qemu"; do
+            echo "Checking runtime dependencies: $bin"
+            deps="$(LD_LIBRARY_PATH="$emu_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$bin")"
+            printf '%s\n' "$deps"
+            if grep -q 'not found' <<< "$deps"; then
+              echo "::error::Unresolved emulator shared libraries"
+              exit 1
+            fi
+          done
+          echo 'EMULATOR_LDD_PASS: no unresolved dependencies'
           "$sdk/emulator/emulator" -version
           "$sdk/emulator/emulator" -accel-check
           echo no | avdmanager create avd --force --name kiani-step2-qa --package "system-images;android-35;google_apis;x86_64" --device pixel_6
