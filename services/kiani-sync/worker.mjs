@@ -41,13 +41,19 @@ async function rate(execute,pepper,ip,path,now) {
  const r=await execute('INSERT INTO request_windows(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',[bucket,(hour+1)*3600000,ceiling]);
  return r.rows.length===1;
 }
+// One SQLite read, so balance, inventory and receipts belong to the same database snapshot.
 async function wallet(execute,session) {
  const a=session.accountId,k=session.keyId;
- const balance=first(await execute('SELECT balance FROM wallets WHERE account_id=? AND '+active,[a,a,k]));
- if(!balance)throw new Error('Unauthorized');
- const stock=(await execute('SELECT item_id,quantity FROM shop_stock WHERE account_id=? AND '+active+' ORDER BY item_id',[a,a,k])).rows.map(row=>{const [id,q]=values(row);return {id,quantity:Number(q)};});
- const ledger=(await execute('SELECT operation_id,kind,item_id,amount,balance_after,created_at FROM wallet_ledger WHERE account_id=? AND '+active+' ORDER BY created_at DESC,operation_id DESC LIMIT 100',[a,a,k])).rows.map(row=>{const [id,kind,item,amount,balanceAfter,createdAt]=values(row);return {id,kind,item,amount:Number(amount),balanceAfter:Number(balanceAfter),createdAt:Number(createdAt)};});
- return {balance:Number(balance[0]),stock,ledger};
+ const row=first(await execute(`SELECT w.balance,
+   (SELECT json_group_array(json_object('id',item_id,'quantity',quantity)) FROM
+     (SELECT item_id,quantity FROM shop_stock WHERE account_id=w.account_id ORDER BY item_id)),
+   (SELECT json_group_array(json_object('id',operation_id,'kind',kind,'item',item_id,'amount',amount,'balanceAfter',balance_after,'createdAt',created_at)) FROM
+     (SELECT * FROM wallet_ledger WHERE account_id=w.account_id ORDER BY created_at DESC,operation_id DESC LIMIT 100)),
+   (SELECT json_group_array(json_object('id',operation_id,'item',item_id)) FROM
+     (SELECT operation_id,item_id FROM shop_consumptions WHERE account_id=w.account_id ORDER BY created_at,operation_id))
+   FROM wallets w WHERE w.account_id=? AND `+active,[a,a,k]));
+ if(!row)throw new Error('Unauthorized');
+ return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),consumptions:JSON.parse(row[3])};
 }
 async function operate(execute,session,kind,reference,id,now) {
  const a=session.accountId,k=session.keyId;
@@ -71,7 +77,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
  const auth=createAuth(createAuthStore(execute),pepper,clock);
  return async request=>{
   const path=new URL(request.url).pathname;
-  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit'].includes(path))return json({error:'not_found'},404);
+  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim'].includes(path))return json({error:'not_found'},404);
   const read=request.method==='GET';
   if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
   try{
@@ -116,11 +122,25 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
     return json({error:'conflict',revision:old?Number(old[0]):0},409);
    }
    if(path==='/v1/wallet')return json(await wallet(execute,session));
+   if(path==='/v1/claim'){
+    if(!exact(b,[]))throw new Error('Invalid input');
+    // Only the protected reviewed_study table can authorize credits; client cannot write it.
+    // One statement with triggers, account/device binding and unique immutable ledger IDs.
+    await execute(`INSERT INTO wallet_operations(account_id,key_id,operation_id,kind,reference,created_at)
+      SELECT r.account_id,?,'earn:'||r.evidence_id,'earn',r.evidence_id,?
+      FROM reviewed_study r WHERE r.account_id=? AND `+active+
+      ` AND NOT EXISTS(SELECT 1 FROM wallet_ledger l WHERE l.account_id=r.account_id AND l.operation_id='earn:'||r.evidence_id)
+      ORDER BY r.evidence_id LIMIT 100`,[k,now,a,a,k]);
+    return json(await wallet(execute,session));
+   }
    if(path==='/v1/credit'){
     if(!exact(b,['evidenceId'])||!isId(b.evidenceId))throw new Error('Invalid input');
     return json(await operate(execute,session,'earn',b.evidenceId,b.evidenceId,now));
    }
    if(!exact(b,['itemId','operationId'])||!Object.hasOwn(offers,b.itemId)||!isId(b.operationId))throw new Error('Invalid input');
+   // Keep the full canonical catalog but never debit for a benefit not yet delivered by the independent client.
+   if(path==='/v1/buy' && ['ventaja_pistas','ventaja_xp_2x','ventaja_protector_racha','ventaja_mision_especial'].includes(b.itemId))
+    return json({error:'benefit_unavailable'},409);
    return json(await operate(execute,session,path==='/v1/buy'?'spend':'consume',b.itemId,b.operationId,now));
   }catch(_){return json({error:'request_rejected'},400);}
  };

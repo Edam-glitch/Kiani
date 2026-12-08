@@ -72,6 +72,7 @@ test('real SQLite: reviewed rewards only, canonical price, replay, stock, conten
   const consume=()=>request('consume',{itemId:'fruta_lulo',operationId:'feed'},a.token);
   assert.equal((await consume()).status,200);assert.equal((await consume()).status,200);
   const w=(await request('wallet',undefined,a.token)).body;
+  assert.deepEqual(w.consumptions,[{id:'consume:feed',item:'fruta_lulo'}]);
   assert.equal(w.balance,5);assert.equal(w.stock.find(x=>x.id==='fruta_lulo').quantity,0);
   assert.equal(w.ledger.length,3);
   assert.equal((await request('wallet',undefined,b.token)).body.balance,0);
@@ -89,5 +90,19 @@ test('public enrollment rate limit and malformed credentials',async()=>{
  const {db,request}=fixture();try{
  for(let i=0;i<12;i++)assert.equal((await request('enroll',{})).status,400);
  assert.equal((await request('enroll',{})).status,429);
+ }finally{db.close();}
+});
+
+test('reviewed credits are automatically claimed once; unavailable perks never debit',async()=>{
+ const {db,request,enroll}=fixture();try{
+  const a=await enroll();
+  db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'review-a','STREAK_7_DAYS','streak','review');
+  db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'review-b','PASS_QUIZ','quiz','review');
+  const claims=await Promise.all([request('claim',{},a.token),request('claim',{},a.token)]);
+  assert.ok(claims.every(x=>x.status===200));
+  const before=(await request('wallet',undefined,a.token)).body;assert.equal(before.balance,175);assert.equal(before.ledger.length,2);
+  assert.equal((await request('buy',{itemId:'ventaja_pistas',operationId:'perk'},a.token)).status,409);
+  assert.deepEqual((await request('wallet',undefined,a.token)).body,before);
+  assert.equal((await request('claim',{amount:999},a.token)).status,400);
  }finally{db.close();}
 });
