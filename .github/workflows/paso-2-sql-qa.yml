@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Transactional initializer
+        run: python3 services/kiani-sync/qa_initialize_test.py
       - name: Schema integrity and repeatability
         run: |
           python3 - <<'PY'
