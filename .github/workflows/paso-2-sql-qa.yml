@@ -36,3 +36,7 @@ jobs:
         run: python3 services/kiani-sync/recovery_sql_test.py
       - name: Isolated service tests
         run: node --test services/kiani-sync/*.test.mjs
+      - name: Official SDK local validation
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts @libsql/client@0.18.0
+          node services/kiani-sync/qa-init-client.mjs --self-test
