@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
+import {createHandler} from './worker.mjs';
+import {randomHex} from './identity.mjs';
+import {offers,rewards} from './catalog.mjs';
+globalThis.crypto??=webcrypto;
+const fixture=()=>{
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ const execute=async(sql,args=[])=>{
+  const stmt=db.prepare(sql);
+  if(stmt.columns().length){return {rows:stmt.all(...args).map(row=>Object.values(row).map(value=>({value}))),affected_row_count:0};}
+  return {rows:[],affected_row_count:Number(stmt.run(...args).changes)};
+ };
+ const handler=createHandler(execute,randomHex());
+ const request=async(path,data,token,ip='192.0.2.1')=>{
+  const res=await handler(new Request('https://test.invalid/v1/'+path,{method:data===undefined?'GET':'POST',
+   headers:{'Content-Type':'application/json','CF-Connecting-IP':ip,...(token?{Authorization:'Bearer '+token}:{})},
+   ...(data===undefined?{}:{body:JSON.stringify(data)})}));return {status:res.status,body:await res.json()};
+ };
+ const device=()=>{const pair=generateKeyPairSync('ec',{namedCurve:'prime256v1'});return {pair,publicKey:pair.publicKey.export({type:'spki',format:'der'}).toString('hex')};};
+ const login=async(accountId,keyId,d)=>{
+  const c=await request('challenge',{accountId,keyId});assert.equal(c.status,200);
+  const payload={accountId,keyId,challenge:c.body.challenge,signature:sign('sha256',Buffer.from(c.body.challenge,'hex'),d.pair.privateKey).toString('hex')};
+  const x=await request('login',payload);assert.equal(x.status,200);assert.notEqual((await request('login',payload)).status,200);return x.body.token;
+ };
+ const enroll=async()=>{const d=device(),accountId=randomHex(),keyId=randomHex(),secret=randomHex();
+  const b={accountId,keyId,secret,publicKey:d.publicKey,consent:'encrypted-sync-v1'};
+  assert.equal((await request('enroll',b)).status,201);assert.equal((await request('enroll',b)).status,201);
+  return {d,accountId,keyId,secret,token:await login(accountId,keyId,d)};
+ };
+ return {db,request,enroll,device,login};
+};
+test('real SQLite: enroll, signed login, CAS snapshot, replay, recovery revokes old session, isolation',async()=>{
+ const {db,request,enroll,device,login}=fixture();
+ try{
+  const a=await enroll(),b=await enroll();const envelope='ab'.repeat(80);
+  assert.equal((await request('snapshot',undefined)).status,401);
+  assert.equal((await request('snapshot',{expectedRevision:0,ciphertext:envelope},a.token)).body.revision,1);
+  assert.equal((await request('snapshot',{expectedRevision:0,ciphertext:envelope},a.token)).body.revision,1);
+  assert.equal((await request('snapshot',{expectedRevision:0,ciphertext:'cd'.repeat(80)},a.token)).status,409);
+  assert.equal((await request('snapshot',{expectedRevision:9,ciphertext:envelope},b.token)).status,409);
+  assert.equal((await request('snapshot',undefined,b.token)).body.revision,0);
+  const next=device(),newSecret=randomHex();
+  assert.notEqual((await request('recover',{accountId:a.accountId,secret:b.secret,newSecret,publicKey:next.publicKey})).status,200);
+  const recovery=await request('recover',{accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey});assert.equal(recovery.status,200);
+  assert.equal((await request('snapshot',undefined,a.token)).status,401);
+  assert.equal((await request('snapshot',undefined,recovery.body.token)).body.ciphertext,envelope);
+  assert.notEqual((await request('challenge',{accountId:a.accountId,keyId:a.keyId})).status,200);
+  assert.notEqual((await request('recover',{accountId:a.accountId,secret:a.secret,newSecret:randomHex(),publicKey:next.publicKey})).status,200);
+  assert.ok(await login(a.accountId,recovery.body.keyId,next));
+ }finally{db.close();}
+});
+test('real SQLite: reviewed rewards only, canonical price, replay, stock, contention and account isolation',async()=>{
+ const {db,request,enroll}=fixture();
+ try{
+  const a=await enroll(),b=await enroll();
+  assert.equal((await request('credit',{evidenceId:'review'},a.token)).status,400);
+  db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'review','PASS_QUIZ','lesson1','independent-review');
+  const credit=()=>request('credit',{evidenceId:'review'},a.token);
+  assert.equal((await credit()).body.balance,25);assert.equal((await credit()).body.balance,25);
+  assert.equal((await request('credit',{evidenceId:'review'},b.token)).status,400);
+  assert.equal((await request('buy',{itemId:'fruta_lulo',operationId:'first',price:0},a.token)).status,400);
+  const buy=(id,op)=>request('buy',{itemId:id,operationId:op},a.token);
+  assert.equal((await buy('fruta_lulo','first')).body.balance,20);
+  assert.equal((await buy('fruta_lulo','first')).body.balance,20);
+  assert.equal((await buy('comida_completa','first')).status,400);
+  const outcomes=await Promise.all([buy('comida_completa','second'),buy('comida_completa','third')]);
+  assert.equal(outcomes.filter(x=>x.status===200).length,1);
+  const consume=()=>request('consume',{itemId:'fruta_lulo',operationId:'feed'},a.token);
+  assert.equal((await consume()).status,200);assert.equal((await consume()).status,200);
+  const w=(await request('wallet',undefined,a.token)).body;
+  assert.equal(w.balance,5);assert.equal(w.stock.find(x=>x.id==='fruta_lulo').quantity,0);
+  assert.equal(w.ledger.length,3);
+  assert.equal((await request('wallet',undefined,b.token)).body.balance,0);
+  assert.equal((await request('buy',{itemId:'fruta_lulo',operationId:'other'},b.token)).status,400);
+ }finally{db.close();}
+});
+test('catalog and reward values match Android and existing reviewed rewards',()=>{
+ const kotlin=readFileSync(new URL('../../app/src/main/java/com/example/data/model/ShopCatalog.kt',import.meta.url),'utf8');
+ const matches=[...kotlin.matchAll(/catalogId = "([^"]+)"[\s\S]*?price = (\d+)L,[\s\S]*?category = ShopCategory\.(\w+),[\s\S]*?consumable = (true|false),/g)];
+ assert.deepEqual(offers,Object.fromEntries(matches.map(([,id,p,c,b])=>[id,{price:Number(p),category:c.toLowerCase(),stackable:b==='true'}])));
+ const legacy=readFileSync(new URL('../../tools/koins/credit-reviewed-study.cjs',import.meta.url),'utf8');
+ assert.deepEqual(rewards,Object.fromEntries([...legacy.matchAll(/^  ([A-Z_0-9]+): \[(\d+), /gm)].map(([,id,n])=>[id,Number(n)])));
+});
+test('public enrollment rate limit and malformed credentials',async()=>{
+ const {db,request}=fixture();try{
+ for(let i=0;i<12;i++)assert.equal((await request('enroll',{})).status,400);
+ assert.equal((await request('enroll',{})).status,429);
+ }finally{db.close();}
+});

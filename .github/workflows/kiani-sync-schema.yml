@@ -38,7 +38,10 @@ jobs:
           print('SQLite schema constraints passed; no cloud or authentication tested')
           PY
 
-      - name: Test Turso transport without network
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Worker with real SQLite and Turso protocol without network
         run: node --test services/kiani-sync/*.test.mjs
 
       - name: Verify atomic recovery in SQLite

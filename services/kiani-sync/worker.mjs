@@ -1,0 +1,131 @@
+import {createTursoTransport} from './turso.mjs';
+import {createAuthStore} from './auth-store.mjs';
+import {createAuth} from './auth.mjs';
+import {recoveryVerifier} from './identity.mjs';
+import {offers} from './catalog.mjs';
+
+const isHex = s => typeof s==='string' && /^[a-f0-9]{64}$/.test(s);
+const isId = s => typeof s==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
+const bytes = (s,max=2048) => {
+ if(typeof s!=='string'||s.length<2||s.length>max||s.length%2||!/^[a-f0-9]+$/.test(s)) throw new Error('Invalid input');
+ return Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
+};
+const hex = b => Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const values = row => row?.map(x=>x.value);
+const first = r => values(r.rows[0]);
+const changed = r => r.affected_row_count===1;
+const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const limit = 1_000_000; // hex-encoded AES-GCM envelope, not plaintext.
+async function body(request) {
+ if(!request.headers.get('content-type')?.startsWith('application/json')) throw new Error('Invalid input');
+ const reader=request.body?.getReader(); if(!reader) throw new Error('Invalid input');
+ let length=0; const chunks=[];
+ try { for(;;){ const {done,value}=await reader.read(); if(done)break;
+  length+=value.byteLength; if(length>limit+4096){await reader.cancel();throw new Error('Invalid input');} chunks.push(value); }
+ } finally { reader.releaseLock(); }
+ const buf=new Uint8Array(length); let offset=0;
+ for(const c of chunks){buf.set(c,offset);offset+=c.length;}
+ const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf));
+ if(!data||Array.isArray(data)||typeof data!=='object') throw new Error('Invalid input');
+ return data;
+}
+const exact = (obj,keys) => Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
+const active = 'EXISTS (SELECT 1 FROM device_keys WHERE account_id=? AND key_id=? AND revoked_at IS NULL)';
+async function rate(execute,pepper,ip,path,now) {
+ if(typeof ip!=='string'||ip.length>100||!ip) return false;
+ const hour=Math.floor(now/3600000);
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bucket=hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip+'|'+path+'|'+hour))));
+ await execute('DELETE FROM request_windows WHERE expires_at<=?',[now]);
+ const ceiling=path==='/v1/enroll'||path==='/v1/recover'?12:120;
+ const r=await execute('INSERT INTO request_windows(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',[bucket,(hour+1)*3600000,ceiling]);
+ return r.rows.length===1;
+}
+async function wallet(execute,session) {
+ const a=session.accountId,k=session.keyId;
+ const balance=first(await execute('SELECT balance FROM wallets WHERE account_id=? AND '+active,[a,a,k]));
+ if(!balance)throw new Error('Unauthorized');
+ const stock=(await execute('SELECT item_id,quantity FROM shop_stock WHERE account_id=? AND '+active+' ORDER BY item_id',[a,a,k])).rows.map(row=>{const [id,q]=values(row);return {id,quantity:Number(q)};});
+ const ledger=(await execute('SELECT operation_id,kind,item_id,amount,balance_after,created_at FROM wallet_ledger WHERE account_id=? AND '+active+' ORDER BY created_at DESC,operation_id DESC LIMIT 100',[a,a,k])).rows.map(row=>{const [id,kind,item,amount,balanceAfter,createdAt]=values(row);return {id,kind,item,amount:Number(amount),balanceAfter:Number(balanceAfter),createdAt:Number(createdAt)};});
+ return {balance:Number(balance[0]),stock,ledger};
+}
+async function operate(execute,session,kind,reference,id,now) {
+ const a=session.accountId,k=session.keyId;
+ const op=kind+':'+id;
+ // Atomic trigger; on a transport retry check the durable receipt rather than debit again.
+ const receipt=async()=>first(await execute(kind==='consume'
+  ? 'SELECT item_id FROM shop_consumptions WHERE account_id=? AND operation_id=? AND '+active
+  : 'SELECT '+(kind==='earn'?'operation_id':'item_id')+' FROM wallet_ledger WHERE account_id=? AND operation_id=? AND '+active,[a,op,a,k]));
+ const expected=kind==='earn'?op:reference;
+ let old=await receipt();
+ if(!old){
+  try{await execute('INSERT INTO wallet_operations VALUES(?,?,?,?,?,?)',[a,k,op,kind,reference,now]);}
+  catch(e){old=await receipt();if(!old)throw e;}
+ }
+ if(old&&old[0]!==expected)throw new Error('Conflict');
+ const confirmed=await receipt();
+ if(!confirmed||confirmed[0]!==expected)throw new Error('Unauthorized');
+ return wallet(execute,session);
+}
+export function createHandler(execute,pepper,clock=()=>Date.now()) {
+ const auth=createAuth(createAuthStore(execute),pepper,clock);
+ return async request=>{
+  const path=new URL(request.url).pathname;
+  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit'].includes(path))return json({error:'not_found'},404);
+  const read=request.method==='GET';
+  if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
+  try{
+   const now=clock();
+   if(!await rate(execute,pepper,request.headers.get('CF-Connecting-IP'),path,now))return json({error:'rate_limit'},429);
+   const b=read?{}:await body(request);
+   if(path==='/v1/enroll'){
+    if(!exact(b,['accountId','keyId','publicKey','secret','consent'])||!isHex(b.accountId)||!isHex(b.keyId)||b.consent!=='encrypted-sync-v1')throw new Error('Invalid input');
+    const key=bytes(b.publicKey);
+    await crypto.subtle.importKey('spki',key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const verifier=await recoveryVerifier(b.secret,b.accountId,pepper);
+    const same=async()=>first(await execute('SELECT d.public_key,r.verifier FROM device_keys d JOIN recovery_keys r ON r.account_id=d.account_id WHERE d.account_id=? AND d.key_id=? AND d.revoked_at IS NULL',[b.accountId,b.keyId]));
+    try{await execute('INSERT INTO enroll_operations VALUES(?,?,?,?,?)',[b.accountId,b.keyId,hex(key),verifier,now]);}
+    catch(e){const old=await same();if(!old||old[0]!==hex(key)||old[1]!==verifier)throw e;}
+    return json({accountId:b.accountId,keyId:b.keyId},201);
+   }
+   if(path==='/v1/challenge'){
+    if(!exact(b,['accountId','keyId']))throw new Error('Invalid input');
+    return json({challenge:await auth.challenge(b.accountId,b.keyId)});
+   }
+   if(path==='/v1/login'){
+    if(!exact(b,['accountId','keyId','challenge','signature']))throw new Error('Invalid input');
+    return json(await auth.login(b.accountId,b.keyId,b.challenge,bytes(b.signature,144)));
+   }
+   if(path==='/v1/recover'){
+    if(!exact(b,['accountId','secret','newSecret','publicKey']))throw new Error('Invalid input');
+    return json(await auth.recover(b.accountId,b.secret,b.newSecret,bytes(b.publicKey)));
+   }
+   const header=request.headers.get('Authorization')||'';
+   const session=await auth.authenticate(header.startsWith('Bearer ')?header.slice(7):'');
+   if(!session)return json({error:'unauthorized'},401);
+   const a=session.accountId,k=session.keyId;
+   if(path==='/v1/snapshot'){
+    const get=async()=>first(await execute('SELECT revision,ciphertext FROM snapshots WHERE account_id=? AND '+active,[a,a,k]));
+    if(read){const row=await get();return json(row?{revision:Number(row[0]),ciphertext:row[1]}:{revision:0,ciphertext:null});}
+    if(!exact(b,['expectedRevision','ciphertext'])||!Number.isSafeInteger(b.expectedRevision)||b.expectedRevision<0||b.expectedRevision>=Number.MAX_SAFE_INTEGER-1||
+       typeof b.ciphertext!=='string'||b.ciphertext.length<56||b.ciphertext.length>limit||b.ciphertext.length%2||!/^[a-f0-9]+$/.test(b.ciphertext))throw new Error('Invalid input');
+    const r=await execute('INSERT INTO snapshots(account_id,revision,ciphertext,updated_at) SELECT ?,?,?,? WHERE '+active+' AND (?=0 OR EXISTS(SELECT 1 FROM snapshots WHERE account_id=? AND revision=?)) ON CONFLICT(account_id) DO UPDATE SET revision=excluded.revision,ciphertext=excluded.ciphertext,updated_at=excluded.updated_at WHERE snapshots.revision=?',[a,b.expectedRevision+1,b.ciphertext,now,a,k,b.expectedRevision,a,b.expectedRevision,b.expectedRevision]);
+    if(changed(r))return json({revision:b.expectedRevision+1});
+    const old=await get();
+    if(old&&Number(old[0])===b.expectedRevision+1&&old[1]===b.ciphertext)return json({revision:b.expectedRevision+1});
+    return json({error:'conflict',revision:old?Number(old[0]):0},409);
+   }
+   if(path==='/v1/wallet')return json(await wallet(execute,session));
+   if(path==='/v1/credit'){
+    if(!exact(b,['evidenceId'])||!isId(b.evidenceId))throw new Error('Invalid input');
+    return json(await operate(execute,session,'earn',b.evidenceId,b.evidenceId,now));
+   }
+   if(!exact(b,['itemId','operationId'])||!Object.hasOwn(offers,b.itemId)||!isId(b.operationId))throw new Error('Invalid input');
+   return json(await operate(execute,session,path==='/v1/buy'?'spend':'consume',b.itemId,b.operationId,now));
+  }catch(_){return json({error:'request_rejected'},400);}
+ };
+}
+export default {async fetch(request,env){
+ try{return await createHandler(createTursoTransport(env),env.KIANI_RECOVERY_PEPPER)(request);}
+ catch(_){return json({error:'service_unavailable'},503);}
+}};
