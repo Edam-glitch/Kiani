@@ -46,3 +46,6 @@ jobs:
 
       - name: Verify atomic recovery in SQLite
         run: python3 services/kiani-sync/recovery_sql_test.py
+
+      - name: Verify historical migration and rollback in SQLite
+        run: python3 services/kiani-sync/migration_test.py
