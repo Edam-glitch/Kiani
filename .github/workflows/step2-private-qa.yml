@@ -25,6 +25,100 @@ jobs:
         with:
           gradle-version: '9.3.1'
           cache-disabled: true
+      - name: Preflight: boot clean Android 15 before compiling APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          # QEMU links PulseAudio even with -noaudio; install only runner dependencies.
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libpulse0
+          dpkg-query -W libpulse0
+          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$qemu"
+          # Mirror emulator's bundled library paths when examining QEMU.
+          emu_libs="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib:$sdk/emulator/lib64/gles_swiftshader:$sdk/emulator/lib64/gles_angle"
+          for bin in "$sdk/emulator/emulator" "$qemu"; do
+            echo "Checking runtime dependencies: $bin"
+            deps="$(LD_LIBRARY_PATH="$emu_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$bin")"
+            printf '%s\n' "$deps"
+            if grep -q 'not found' <<< "$deps"; then
+              echo "::error::Unresolved emulator shared libraries"
+              exit 1
+            fi
+          done
+          echo 'EMULATOR_LDD_PASS: no unresolved dependencies'
+          "$sdk/emulator/emulator" -version
+          "$sdk/emulator/emulator" -accel-check
+          # Both avdmanager (Java) and emulator (native) must see the exact same .ini and .avd.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/kiani-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_SERIAL=emulator-5554\n' "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name kiani-step2-qa --path "$ANDROID_AVD_HOME/kiani-step2-qa.avd" --package "system-images;android-35;google_apis;x86_64" --device pixel_6
+          test -s "$ANDROID_AVD_HOME/kiani-step2-qa.ini"
+          test -s "$ANDROID_AVD_HOME/kiani-step2-qa.avd/config.ini"
+          grep -Fx "path=$ANDROID_AVD_HOME/kiani-step2-qa.avd" "$ANDROID_AVD_HOME/kiani-step2-qa.ini"
+          avdmanager list avd
+          "$sdk/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/avd-list.txt"
+          grep -Fx kiani-step2-qa "$RUNNER_TEMP/avd-list.txt"
+          echo 'AVD_PATH_PASS: Java and native emulator see same AVD'
+          adb start-server
+          export ANDROID_SERIAL=emulator-5554
+          "$sdk/emulator/emulator" -port 5554 -avd kiani-step2-qa -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on -camera-back none -camera-front none -memory 3072 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu=$!
+          printf '%s\n' "$emu" > "$RUNNER_TEMP/kiani-emulator.pid"
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ "$rc" -ne 0 ]; then
+              echo "::group::Emulator diagnostics (no real user data)"
+              tail -n 160 "$RUNNER_TEMP/emulator.log" || true
+              adb devices -l || true
+              timeout 15 adb logcat -b crash -d -t 100 || true
+              echo "::endgroup::"
+              timeout 15 adb emu kill >/dev/null 2>&1 || true
+              kill "$emu" 2>/dev/null || true
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          # Distinguish early emulator exit, offline ADB and actual boot timeout.
+          booted=false
+          for i in $(seq 1 150); do
+            if ! kill -0 "$emu" 2>/dev/null; then
+              echo "::error::Emulator exited before Android boot"
+              exit 1
+            fi
+            state="$(timeout 5 adb get-state 2>/dev/null || true)"
+            if [ "$state" = device ]; then
+              boot="$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$boot" = 1 ]; then booted=true; break; fi
+            fi
+            if [ $((i % 15)) -eq 0 ]; then
+              echo "Boot check $i: ADB state=${state:-unavailable}"
+              tail -n 4 "$RUNNER_TEMP/emulator.log" || true
+            fi
+            sleep 4
+          done
+          if [ "$booted" != true ]; then
+            echo "::error::Android 15 did not complete boot"
+            exit 1
+          fi
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          for i in $(seq 1 30); do
+            if timeout 10 adb shell cmd package list packages android | grep -q 'package:android'; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          timeout 15 adb shell cmd package list packages android | grep -q 'package:android'
+          echo 'ANDROID15_BOOT_PASS: ADB online, boot complete, API 35, package manager available'
       - name: Prepare isolated package without production credentials
         shell: bash
         run: |
@@ -84,83 +178,15 @@ jobs:
           PY
           sha256sum "$apk" | tee SHA256SUMS
           printf 'Source: 6ef79d5edac1a7c7c850c99d030e6d66e6033319\nPackage: com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5\nDebug QA certificate: %s\nAndroid API 35 signature and zipalign verified.\n' "$expected" > revision.txt
-      - name: Boot clean Android 15 emulator and smoke test isolated APK
+      - name: Install verified APK and validate COMENZAR on booted Android 15
         shell: bash
         run: |
           set -euo pipefail
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
-          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
-          test -c /dev/kvm
-          sudo chmod a+rw /dev/kvm
-          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
-          # QEMU links PulseAudio even with -noaudio; install only runner dependencies.
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends libpulse0
-          dpkg-query -W libpulse0
-          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
-          test -x "$qemu"
-          # Mirror emulator's bundled library paths when examining QEMU.
-          emu_libs="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib:$sdk/emulator/lib64/gles_swiftshader:$sdk/emulator/lib64/gles_angle"
-          for bin in "$sdk/emulator/emulator" "$qemu"; do
-            echo "Checking runtime dependencies: $bin"
-            deps="$(LD_LIBRARY_PATH="$emu_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$bin")"
-            printf '%s\n' "$deps"
-            if grep -q 'not found' <<< "$deps"; then
-              echo "::error::Unresolved emulator shared libraries"
-              exit 1
-            fi
-          done
-          echo 'EMULATOR_LDD_PASS: no unresolved dependencies'
-          "$sdk/emulator/emulator" -version
-          "$sdk/emulator/emulator" -accel-check
-          echo no | avdmanager create avd --force --name kiani-step2-qa --package "system-images;android-35;google_apis;x86_64" --device pixel_6
-          avdmanager list avd
-          adb start-server
-          export ANDROID_SERIAL=emulator-5554
-          "$sdk/emulator/emulator" -port 5554 -avd kiani-step2-qa -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on -camera-back none -camera-front none -memory 3072 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          emu=$!
-          cleanup() {
-            rc=$?
-            trap - EXIT
-            if [ "$rc" -ne 0 ]; then
-              echo "::group::Emulator diagnostics (no real user data)"
-              tail -n 160 "$RUNNER_TEMP/emulator.log" || true
-              adb devices -l || true
-              timeout 15 adb logcat -b crash -d -t 100 || true
-              echo "::endgroup::"
-            fi
-            timeout 15 adb emu kill >/dev/null 2>&1 || true
-            kill "$emu" 2>/dev/null || true
-            exit "$rc"
-          }
-          trap cleanup EXIT
-          # Distinguish early emulator exit, offline ADB and actual boot timeout.
-          booted=false
-          for i in $(seq 1 150); do
-            if ! kill -0 "$emu" 2>/dev/null; then
-              echo "::error::Emulator exited before Android boot"
-              exit 1
-            fi
-            state="$(timeout 5 adb get-state 2>/dev/null || true)"
-            if [ "$state" = device ]; then
-              boot="$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [ "$boot" = 1 ]; then booted=true; break; fi
-            fi
-            if [ $((i % 15)) -eq 0 ]; then
-              echo "Boot check $i: ADB state=${state:-unavailable}"
-              tail -n 4 "$RUNNER_TEMP/emulator.log" || true
-            fi
-            sleep 4
-          done
-          if [ "$booted" != true ]; then
-            echo "::error::Android 15 did not complete boot"
-            exit 1
-          fi
+          export PATH="$sdk/platform-tools:$PATH"
+          test "$(timeout 15 adb get-state)" = device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
-          for i in $(seq 1 30); do
-            if timeout 10 adb shell cmd package list packages android | grep -q 'package:android'; then break; fi
-            sleep 2
-          done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           pkg=com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5
@@ -249,6 +275,17 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
-      - name: Clean ephemeral plaintext and signing material
+      - name: Preserve diagnostics and clean ephemeral emulator and signing material
         if: always()
-        run: rm -rf "$RUNNER_TEMP/qa-plain" "$RUNNER_TEMP/qa-package.tar" "$RUNNER_TEMP/qa-signing.der" debug.keystore
+        shell: bash
+        run: |
+          if [ "${{ job.status }}" != success ]; then
+            tail -n 160 "$RUNNER_TEMP/emulator.log" 2>/dev/null || true
+            adb devices -l || true
+            timeout 15 adb -s emulator-5554 logcat -b crash -d -t 100 || true
+          fi
+          timeout 15 adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
+          if [ -s "$RUNNER_TEMP/kiani-emulator.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/kiani-emulator.pid")" 2>/dev/null || true
+          fi
+          rm -rf "$RUNNER_TEMP/kiani-android" "$RUNNER_TEMP/qa-plain" "$RUNNER_TEMP/qa-package.tar" "$RUNNER_TEMP/qa-signing.der" debug.keystore
