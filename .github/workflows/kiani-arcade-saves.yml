@@ -1,0 +1,38 @@
+name: Kiani game saves (headless, no APK)
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['tools/arcade/**','tools/mochi-heist/**','.github/workflows/kiani-arcade-saves.yml']
+permissions:
+  contents: read
+jobs:
+  godot-saves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned free Godot editor only
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 2 --max-time 120 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Run real Godot save and game rule tests
+        run: |
+          set -euo pipefail
+          engine="$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64"
+          work="$RUNNER_TEMP/kiani-save-tests"
+          export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+          mkdir -p "$work/project/scripts" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          printf 'config_version=5\n[application]\nconfig/name="Kiani Save Regression"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > "$work/project/project.godot"
+          for f in save_scope save_scope_test obby_checkpoint obby_checkpoint_test city_economy city_economy_test farm_rules farm_rules_test tycoon_rules tycoon_rules_test; do
+            cp "tools/arcade/overlays/$f.gd" "$work/project/scripts/kiani_$f.gd"
+          done
+          for f in save_scope_test obby_checkpoint_test city_economy_test farm_rules_test tycoon_rules_test; do
+            timeout 40 "$engine" --headless --path "$work/project" --script "res://scripts/kiani_$f.gd"
+          done
+          timeout 90 "$engine" --headless --editor --path tools/mochi-heist --import
+          timeout 40 "$engine" --headless --path tools/mochi-heist --script res://tests/run.gd

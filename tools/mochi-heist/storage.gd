@@ -26,7 +26,7 @@ func path_from(args: PackedStringArray, mobile: bool) -> String:
 		var original := "user://kiani-heist-" + scope + "-v1"
 		for suffix in [".json", ".previous"]:
 			if not FileAccess.file_exists(target + suffix) and FileAccess.file_exists(original + suffix):
-				if DirAccess.copy_absolute(original + suffix, target + suffix) != OK:
+				if DirAccess.copy_absolute(ProjectSettings.globalize_path(original + suffix), target + suffix) != OK:
 					return ""
 		return target
 	return "user://kiani-heist-" + scope + "-v1"

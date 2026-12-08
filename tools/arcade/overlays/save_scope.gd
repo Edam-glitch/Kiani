@@ -40,6 +40,6 @@ static func save_base(name: String) -> String:
 	if not target.is_empty() and not guest_dir.is_empty():
 		var original := path_for(scope, name)
 		if not FileAccess.file_exists(target + ".json") and FileAccess.file_exists(original + ".json"):
-			if DirAccess.copy_absolute(original + ".json", target + ".json") != OK:
+			if DirAccess.copy_absolute(ProjectSettings.globalize_path(original + ".json"), target + ".json") != OK:
 				return ""
 	return target
