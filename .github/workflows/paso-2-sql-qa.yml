@@ -1,0 +1,36 @@
+name: Paso 2 SQL QA aislado
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['.github/workflows/paso-2-sql-qa.yml', 'services/kiani-sync/**']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Schema integrity and repeatability
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db=sqlite3.connect(':memory:')
+          sql=Path('services/kiani-sync/schema.sql').read_text()
+          for _ in range(2):
+              db.executescript(sql)
+              assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+              assert not db.execute('PRAGMA foreign_key_check').fetchall()
+              assert db.execute('SELECT count(*) FROM accounts').fetchone()==(0,)
+              assert db.execute('SELECT count(*) FROM shop_catalog').fetchone()==(20,)
+              assert db.execute('SELECT count(*) FROM reward_catalog').fetchone()==(12,)
+          print('Schema integrity, repeatability and catalogs passed')
+          PY
+      - name: Recovery SQL
+        run: python3 services/kiani-sync/recovery_sql_test.py
+      - name: Isolated service tests
+        run: node --test services/kiani-sync/*.test.mjs
