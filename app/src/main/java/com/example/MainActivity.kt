@@ -200,29 +200,17 @@ class MainActivity : ComponentActivity() {
             val firebaseConfigured = remember {
                 FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
             }
-            val route = if (accessRoute == "auto") {
-                if (localBusy) "loading" else if (localDashboard != null) "local" else "welcome"
-            } else accessRoute
+            val route = resolveKianiAccessRoute(accessRoute, localDashboard?.profile != null, localBusy)
+            LaunchedEffect(accessRoute, route) {
+                if (accessRoute == "auto" && route != "loading") accessRoute = route
+            }
             // A cached Google session never chooses the route. Only explicit historical access
             // below may construct the Firebase-authenticated interface.
             if (route != "legacy" || !firebaseConfigured) {
                 MentiTheme(accessibility = accessibility) {
-                    when (route) {
-                        "loading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        "local" -> LocalClassicEntry(localModel, accessibility, a11yPrefs,
-                            onBackToWelcome = { accessRoute = "welcome" },
-                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
-                        "recovery" -> KianiSyncPanel(localModel, localDashboard?.profile != null,
-                            onClose = { accessRoute = if (localDashboard != null) "local" else "welcome" },
-                            recoveryOnly = true,
-                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
-                        else -> AuthScreen(onAuthSuccess = {}, onBeginLocal = {
-                            accessRoute = "local"
-                            if (localDashboard == null) localModel.beginAccess()
-                        }, googleAvailable = false,
-                            onRecoverKiani = { accessRoute = "recovery" },
-                            onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
-                    }
+                    KianiAccessContent(localModel, accessibility, a11yPrefs, route,
+                        onRoute = { accessRoute = it },
+                        onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
                 }
                 return@setContent
             }
@@ -236,6 +224,7 @@ class MainActivity : ComponentActivity() {
             val consentPending by consentExchangeInProgress.collectAsStateWithLifecycle()
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
+            val returnToKiani: () -> Unit = { accountModels.forAccount(null); accessRoute = "welcome" }
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
@@ -268,7 +257,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (user == null || consentPending) {
-                        AuthScreen(onAuthSuccess = {}, onBackToKiani = { accessRoute = "welcome" })
+                        AuthScreen(onAuthSuccess = {}, onBackToKiani = returnToKiani)
                     } else if (!verified) {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
@@ -280,7 +269,7 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
-                                TextButton(onClick = { accessRoute = "welcome" }) { Text("Volver a Kiani") }
+                                TextButton(onClick = returnToKiani) { Text("Volver a Kiani") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -291,7 +280,7 @@ class MainActivity : ComponentActivity() {
                                 accountOwner = accountOwner,
                                 accessibility = accessibility,
                                 a11yPrefs = a11yPrefs,
-                                onReturnToKiani = { accessRoute = "welcome" }
+                                onReturnToKiani = returnToKiani
                             )
                         }
                     }
@@ -713,13 +702,15 @@ internal fun KianiMainShell(
                                     BasicClassicPanel("Mochi", "El estado de Mochi requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
                                 } else if (data.pet == null) {
                                     Column(
-                                        Modifier.fillMaxSize().padding(24.dp),
+                                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         Text(if (independentMode && !profile.testCompleted) "Conoce tu perfil de aprendizaje cuando quieras para descubrir el huevo de Mochi." else "Mochi todavía no está disponible.")
-                                        if (independentMode && !profile.testCompleted) Button(onClick = onRetakeTest) { Text("Abrir diagnóstico") }
-                                        else TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
+                                        if (independentMode && !profile.testCompleted) {
+                                            Button(onClick = onRetakeTest) { Text("Abrir diagnóstico") }
+                                            com.example.ui.components.Arcade3DSection(profileId = profile.userId, independentMode = true)
+                                        } else TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
                                     }
                                 } else if (!data.pet.hatched) {
                                     ProfileRevealAndHatchScreen(

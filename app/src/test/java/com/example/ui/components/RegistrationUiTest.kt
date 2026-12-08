@@ -9,6 +9,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.KianiAccessContent
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiEducationRepository
+import com.example.data.preferences.AccessibilityPreferences
+import com.example.ui.viewmodel.LocalMentiViewModel
+import androidx.lifecycle.ViewModelStore
 import com.example.ClassicEntry
 import com.example.entryStep
 import com.example.data.model.StudentProfile
@@ -55,6 +67,37 @@ class RegistrationUiTest {
         compose.onNodeWithTag("legacy_access").performScrollTo().performClick()
         compose.onNodeWithTag("begin_local").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(listOf(1,1,1),listOf(start,recover,legacy)) }
+    }
+
+    @Test fun comenzarOpensClassicNavigationWithRealRoomBeforeDiagnostic() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
+        val owner=ViewModelStore()
+        try {
+            val model=LocalMentiViewModel(KianiEducationRepository(db))
+            owner.put("local",model)
+            compose.waitUntil(timeoutMillis=15000){!model.busy.value}
+            compose.setContent {
+                var route by remember { mutableStateOf("welcome") }
+                MentiTheme(accessibility=AccessibilitySettings()) {
+                    KianiAccessContent(model,AccessibilitySettings(),AccessibilityPreferences(context),route,
+                        onRoute={route=it})
+                }
+            }
+            compose.onNodeWithTag("begin_local").performScrollTo().performClick()
+            compose.waitUntil(timeoutMillis=15000){model.dashboard.value?.profile!=null && !model.busy.value}
+            compose.onNodeWithTag("nav_tab_home").assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_learn").assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_pet").assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_profile").assertIsDisplayed()
+            compose.onNodeWithTag("local_nickname").assertDoesNotExist()
+            compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
+            compose.runOnIdle { assertEquals(false,model.dashboard.value?.profile?.testCompleted) }
+            compose.onNodeWithTag("nav_tab_profile").performClick()
+            compose.onNodeWithTag("profile_nickname_input").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_home").performClick()
+            compose.onNodeWithTag("nav_tab_home").assertIsDisplayed()
+        }finally{owner.clear();db.close()}
     }
 
     @Test fun verifiesInputAndAllowsChangingAccountBeforeAnError() {

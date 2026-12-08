@@ -297,6 +297,7 @@ fun ProfileScreen(
             MentiCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
+                        enabled = !independentMode || profile.testCompleted,
                         onClick = { shareLearningProfileCard(context, profile) },
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier

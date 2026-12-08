@@ -134,7 +134,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     fun beginAccess() = work {
-        accountId = repository.register("Estudiante", "autodidacta")
+        accountId = repository.beginAccess()
         refresh()
     }
 
@@ -168,7 +168,8 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
 
     fun openDiagnostic() {
         if (_busy.value || _diagnostic.value.loading || _diagnostic.value.analyzing) return
-        // Resume any saved initial answers; only explicit retake of a completed result restarts.
+        // Resume a paused test without discarding its durable checkpoint.
+        if (_diagnostic.value.currentQuestion != null) { _retaking.value = true; return }
         if (_dashboard.value?.profile?.testCompleted == true) retake()
         else { _retaking.value = true; startDiagnostic() }
     }
@@ -184,7 +185,11 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         _diagnostic.value = DiagnosticUiState()
         _retaking.value = true
         excluded.clear()
-        diagnosticWork { repository.saveAnswers(id, emptyList()); next(emptyList()) }
+        diagnosticWork {
+            val answers = repository.loadAnswers(id)
+            require(answers.all(LocalDiagnosticQuestions::containsAnswer))
+            next(answers)
+        }
     }
 
     fun submit(option: DiagnosticOption) {

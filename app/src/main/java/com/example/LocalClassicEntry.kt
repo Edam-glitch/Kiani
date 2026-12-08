@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -13,15 +12,36 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.integration.Mochi3dConnection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.model.EducationLevels
-import com.example.data.security.RegistrationPolicy
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.viewmodel.LocalMentiViewModel
-import com.example.ui.viewmodel.LessonSessionUiState
-import com.example.ui.viewmodel.MinigameUiState
 import kotlinx.coroutines.launch
+
+/** Initial routing depends exclusively on local data, never on a cached Google session. */
+internal fun resolveKianiAccessRoute(requested: String, hasProfile: Boolean, loading: Boolean): String =
+    if (requested != "auto") requested else if (hasProfile) "local" else if (loading) "loading" else "welcome"
+
+@Composable
+internal fun KianiAccessContent(model: LocalMentiViewModel, accessibility: AccessibilitySettings,
+                                prefs: AccessibilityPreferences, route: String, onRoute: (String) -> Unit,
+                                onLegacyAccess: (() -> Unit)? = null) {
+    val dashboard by model.dashboard.collectAsStateWithLifecycle()
+    when (route) {
+        "loading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        "local" -> LocalClassicEntry(model, accessibility, prefs, onBackToWelcome = { onRoute("welcome") },
+            onLegacyAccess = onLegacyAccess)
+        "recovery" -> KianiSyncPanel(model, dashboard?.profile != null,
+            onClose = { onRoute(if (dashboard?.profile != null) "local" else "welcome") },
+            recoveryOnly = true, onLegacyAccess = onLegacyAccess)
+        else -> AuthScreen(onAuthSuccess = {}, onBeginLocal = {
+            onRoute("local")
+            if (dashboard?.profile == null) model.beginAccess()
+        }, googleAvailable = false, onRecoverKiani = { onRoute("recovery") },
+            onLegacyAccess = onLegacyAccess)
+    }
+}
 
 @Composable
 internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: AccessibilitySettings,
