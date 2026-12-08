@@ -1,0 +1,62 @@
+# Kiani · Protocolo de auditoría física del paso 2
+
+Estado: **preparado, no ejecutado en teléfono**.
+Fecha: 2026-12-07 (Colombia).
+Revisión de código a verificar: `6ef79d5edac1a7c7c850c99d030e6d66e6033319`.
+Rama: `codex/kiani-interfaz-ia`.
+Evidencia automatizada: [GitHub Actions 47986705024](https://github.com/Edam-glitch/Kiani/actions/runs/47986705024), Android/Room/Compose JVM y Robolectric (157/157, 45 suites, 0 fallos, errores u omisiones); Firestore emulado (33/33, 0 fallos u omisiones). Ambas tareas concluyeron con éxito. No equivale a prueba física, OAuth real ni conexión con Turso/Cloudflare reales.
+
+## Alcance y condiciones
+
+Auditar exclusivamente la entrada, registro, persistencia, reanudación y presentación de las pantallas iniciales del paso 2. Recorrido aprobado: **COMENZAR → apodo y nivel educativo → diagnóstico existente → interfaz clásica**. Una cuenta registrada salta el formulario; si el diagnóstico está pendiente, reanuda su checkpoint; si está completado, entra al shell clásico. No se revisan ni modifican el algoritmo, el contenido de preguntas, sus resultados pedagógicos, KALE, recompensas o juegos en esta fase.
+
+No generar, descargar, instalar ni distribuir una nueva APK como parte de este protocolo. No iniciar servicios de pago, publicar reglas, fusionar ramas ni desplegar. La auditoría física de esta revisión solo podrá ejecutarse cuando exista una instalación de prueba previamente autorizada cuya procedencia corresponda al código indicado (o a una revisión posterior que no cambie código). Una instalación anterior o de procedencia desconocida solo permite una observación exploratoria; no certifica esta revisión. Si no existe una instalación adecuada, marcar **BLOQUEADO** y detenerse; no intentar obtenerla sin autorización explícita.
+
+Usar un dispositivo o perfil Android de prueba aislado, adulto, con datos sintéticos. No borrar almacenamiento, desinstalar ni limpiar datos de una cuenta histórica o personal. No introducir correos, documentos, contraseñas ni nombres reales como datos de prueba; para rechazo usar `luz@example.com`. Evitar copiar o fotografiar códigos de recuperación, tokens, claves, datos históricos identificables o pantallas protegidas. No probar con menores reales ni compartir el APK con terceros. Mantener intactos los controles de autorización, consentimiento y revocación.
+
+## Preparación
+
+Registrar modelo de dispositivo, versión Android, tamaño/orientación, tamaño de texto, modo claro/oscuro, método de navegación (gestos/botones), versión instalada y evidencia de procedencia de la compilación. Registrar estado de red y si la sincronización está configurada; no habilitarla. Preparar, únicamente si ya se dispone de entornos aislados adecuados, una instalación/perfil sin cuenta, otra cuenta registrada con diagnóstico pendiente y una cuenta con diagnóstico completo. Se puede generar los estados segundo y tercero por el propio recorrido en el mismo perfil de prueba. No manipular Room manualmente en el dispositivo para simular éxito.
+
+## Matriz de comprobaciones
+
+| ID | Precondición y acción | Resultado esperado / criterio de aceptación | Estado |
+|---|---|---|---|
+| P2-01 | Instalación de prueba sin perfil: abrir en modo avión | Bienvenida legible; COMENZAR visible y accionable; no bloqueo por Google ni red | Pendiente |
+| P2-02 | Pulsar COMENZAR | Un único formulario de apodo y nivel; sin edad, género, correo, contraseña ni permisos de Google; sin crear cuenta antes de confirmar | Pendiente |
+| P2-03 | Apodo vacío, un carácter o correo ficticio; nivel sin elegir | Continuar deshabilitado; elegir nivel y apodo válido es suficiente; no se admite el correo ficticio | Pendiente |
+| P2-04 | Introducir «Luz Ágil», elegir Primaria y revisar el desplegable | Texto legible, selección inequívoca, teclado no tapa la acción, etiquetas educativas correctas | Pendiente |
+| P2-05 | Volver a bienvenida antes de confirmar; volver a entrar | No se crea perfil ni se salta registro; se puede continuar sin credenciales externas | Pendiente |
+| P2-06 | Confirmar campos válidos, evitar doble toque accidental | Se abre el diagnóstico existente, no una segunda ficha ni la interfaz antes de completarlo | Pendiente |
+| P2-07 | Responder una pregunta, esperar la siguiente, volver a bienvenida y pulsar COMENZAR | Reanuda el progreso guardado; no vuelve a pedir apodo o nivel ni repite la respuesta confirmada | Pendiente |
+| P2-08 | Con diagnóstico pendiente, enviar app a segundo plano, cerrarla desde recientes, volver a abrir; si es seguro, reiniciar el teléfono de prueba | Se conserva identidad y checkpoint; no vuelve a aparecer el formulario; no se pierde progreso confirmado | Pendiente |
+| P2-09 | Completar el diagnóstico existente sin evaluar su calidad pedagógica | Abre interfaz clásica; conserva apodo y nivel; aparecen Inicio, Aprender, Mochi y Perfil | Pendiente |
+| P2-10 | Abrir las cuatro pestañas; consultar pantalla inicial de Mochi y Perfil | Navegación estable; huevo o estado guardado de Mochi según corresponda; ajustes de perfil accesibles; no se pide Google | Pendiente |
+| P2-11 | Cerrar y reabrir con diagnóstico completado; volver a bienvenida y pulsar COMENZAR si está disponible | Interfaz clásica directa; misma cuenta y progreso; sin repetir formulario ni diagnóstico | Pendiente |
+| P2-12 | En el perfil de prueba, editar apodo o nivel desde Perfil, guardar y reabrir | Persiste el cambio sin crear nueva cuenta ni perder el estado completado | Pendiente |
+| P2-13 | Repetir acceso sin red y con red disponible (sin iniciar sincronización) | Mismo acceso local, sin inicio Google obligatorio ni envío de credenciales | Pendiente |
+| P2-14 | Abrir Recuperar mi cuenta Kiani desde bienvenida; regresar sin confirmar | Si servicio no configurado, aviso explícito y retorno seguro; si configurado, controles de consentimiento, código oculto y confirmación, sin efectuar recuperación real; no crear cuenta accidental | Pendiente |
+| P2-15 | Si la opción histórica aparece, abrirla y regresar antes de intercambiar credenciales | Opción voluntaria y separada; controles previos aplicables; volver a Kiani sin sustituir la identidad local | Pendiente |
+| P2-16 | Probar pantallas de bienvenida, formulario y primera pregunta en claro/oscuro, texto ampliado, rotación cuando esté permitida y navegación gestual | Sin contenido cortado, botones inaccesibles, contraste ilegible ni pérdida de datos confirmados; foco y desplazamiento correctos | Pendiente |
+| P2-17 | Activar TalkBack en entorno de prueba, navegar por COMENZAR, apodo, nivel y continuar | Lectura comprensible, orden lógico, estado habilitado/deshabilitado distinguible, controles operables | Pendiente |
+| P2-18 | Volver a una cuenta de prueba ya registrada sin realizar operaciones destructivas | No se sustituyen perfil ni progreso; cualquier error real de lectura debe ofrecer recuperación/reintento sin alta silenciosa | Pendiente |
+
+P2-14 y P2-15 solo verifican las pantallas y protecciones visibles disponibles en la configuración instalada. La recuperación remota efectiva, rotación real de dispositivos, revocación real y migración de cuentas históricas requieren un entorno autorizado separado; no se simulan ni se activan servicios para este protocolo.
+
+## Registro de evidencias
+
+Para cada ID anotar: APROBADO / FALLÓ / BLOQUEADO / NO APLICA (motivo), hora, dispositivo, revisión verificable, acción, resultado observado y referencia a evidencia privada. Una captura solo se toma en pantalla no protegida con datos sintéticos; si la protección impide capturar, describir lo observado sin desactivarla. No adjuntar datos privados al repositorio público. Ejemplo de ficha:
+
+- ID:
+- Dispositivo / Android / revisión:
+- Resultado esperado:
+- Resultado observado:
+- Evidencia privada sin secretos:
+- Estado y severidad:
+- Reproducción / condiciones:
+
+## Puerta de cierre
+
+P0: pérdida/mezcla de progreso, registro duplicado, exposición de datos o bypass de autorización. P1: recorrido bloqueado, formulario repetido, diagnóstico no reanudado, acceso clásico inalcanzable o controles esenciales inaccesibles. P2: defecto visual menor sin pérdida ni bloqueo. Toda anomalía se registra; corregir únicamente defectos reproducidos del paso 2, conservando el recorrido. Reejecutar las pruebas relevantes tras cambios de código. No marcar APROBADO por ausencia de una prueba ni por una APK de otra revisión.
+
+Puerta automatizada: aprobada (190/190 de las dos suites de CI indicadas). Puerta física: pendiente de instalación verificable y ejecución. Paso 1 certificado; paso 2 en fase de auditoría física; 1/12 certificados, 11 restantes. No avanzar al paso 3. Próxima acción autorizada: **Continuar con paso 2 — auditoría física**, sin generar APK ni desplegar.
