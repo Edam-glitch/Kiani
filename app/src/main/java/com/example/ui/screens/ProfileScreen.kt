@@ -69,7 +69,8 @@ fun ProfileScreen(
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
     onOpenProgress: (() -> Unit)? = null,
-    independentMode: Boolean = false
+    independentMode: Boolean = false,
+    onManageSync: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -332,6 +333,9 @@ fun ProfileScreen(
                         )
                     }
 
+                    if(onManageSync!=null) OutlinedButton(onClick=onManageSync,modifier=Modifier.fillMaxWidth().testTag("manage_kiani_sync")) {
+                        Text("Cuenta y sincronización Kiani")
+                    }
                     OutlinedButton(
                         onClick = onSignOut,
                         shape = RoundedCornerShape(16.dp),

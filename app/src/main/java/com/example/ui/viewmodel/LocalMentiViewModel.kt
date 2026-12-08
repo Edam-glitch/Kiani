@@ -3,6 +3,9 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.KianiEducationRepository
+import com.example.data.sync.*
+import com.example.data.resilience.EduCoinLedgerGuard
+import com.example.domain.pet.MochiStateTransition
 import com.example.data.model.*
 import com.example.data.repository.LocalDiagnosticQuestions
 import com.example.domain.pedagogy.DynamicDiagnosticController
@@ -16,7 +19,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Installation-scoped learning. Never constructs Firebase or a remote AI provider. */
-class LocalMentiViewModel(private val repository: KianiEducationRepository) : ViewModel() {
+class LocalMentiViewModel internal constructor(private val repository: KianiEducationRepository,
+    private val sync:KianiSyncCoordinator?=null) : ViewModel() {
+    val syncEnabled get()=sync!=null
+    private val _syncConnected=MutableStateFlow(false)
+    val syncConnected=_syncConnected.asStateFlow()
+    private val _syncStatus=MutableStateFlow<String?>(null)
+    val syncStatus=_syncStatus.asStateFlow()
     private val controller = DynamicDiagnosticController()
     private val _dashboard = MutableStateFlow<DashboardData?>(null)
     val dashboard = _dashboard.asStateFlow()
@@ -51,12 +60,59 @@ class LocalMentiViewModel(private val repository: KianiEducationRepository) : Vi
         finally { _busy.value = false }
     } }
 
-    private suspend fun refresh() {
-        val id = accountId ?: return
+    private suspend fun refresh():MochiStateTransition? {
+        val id = accountId ?: return null
+        _syncConnected.value=sync?.connected(id)==true
+        val wallet=if(_syncConnected.value) repository.wallet(id) else com.example.data.local.LocalWallet()
+        val transition=if(_syncConnected.value && sync?.wallet(id)!=null)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
         val (topics, evaluations) = repository.learning(id)
-        _dashboard.value = DashboardData(profile = profile, pet = pet, topics = topics, evaluations = evaluations)
+        val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
+        _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance), pet = pet, topics = topics, evaluations = evaluations,
+            inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         pet?.let { mochiAnimationController.syncFromPet(it) }
+        return transition
+    }
+
+    private fun syncWork(block:suspend (KianiSyncCoordinator)->Unit) {
+        val client=sync ?: run { _syncStatus.value="Sincronización no configurada en esta versión.";return }
+        if(!_busy.compareAndSet(false,true))return
+        _syncStatus.value=null
+        viewModelScope.launch {
+            try { block(client); _syncStatus.value="Operación confirmada. Tu progreso local se conserva." }
+            catch(e:CancellationException){throw e}
+            catch(_:SyncConflict){_syncStatus.value="Hay cambios incompatibles. No se sobrescribió el progreso local."}
+            catch(e:SyncHttpError){_syncStatus.value=when(e.status){401->"Sesión revocada o caducada. Recupera tu cuenta.";409->"Conflicto o beneficio no disponible.";429->"Límite temporal. Reintenta más tarde.";else->"El servicio rechazó la operación. No se modificará el saldo local sin confirmación."}}
+            catch(_:Exception){_syncStatus.value="No se pudo confirmar la operación. Conserva tu código y vuelve a intentarlo."}
+            finally {
+                try { accountId=repository.activeAccount();refresh() }
+                catch(e:CancellationException){throw e}
+                catch(_:Exception){_syncStatus.value="La lectura local necesita revisión; no se borraron datos."}
+                finally { _busy.value=false }
+            }
+        }
+    }
+    internal fun enrollSync(kit:RecoveryKit,keyId:String)=syncWork { client ->
+        val id=requireNotNull(accountId)
+        if(client.connected(id))client.synchronize(id) else client.enroll(id,kit,keyId)
+    }
+    internal fun recoverSync(old:RecoveryKit,next:RecoveryKit)=syncWork { client ->
+        accountId=client.recover(old,next)
+        _diagnostic.value=DiagnosticUiState();_retaking.value=false;_lesson.value=LessonSessionUiState();_minigame.value=MinigameUiState()
+        client.refreshWallet(requireNotNull(accountId))
+    }
+    fun synchronize()=syncWork { it.synchronize(requireNotNull(accountId)) }
+    fun buy(item:ShopItem) {
+        if(sync==null||!_syncConnected.value){remoteUnavailable();return}
+        if(!EduCoinLedgerGuard.isCanonicalOffer(item)){_message.value="Artículo no válido.";return}
+        if(item.catalogId in setOf("ventaja_pistas","ventaja_xp_2x","ventaja_protector_racha","ventaja_mision_especial")){
+            _message.value="Beneficio aún no disponible en el modo independiente. No se descontaron Koins.";return
+        }
+        work { sync.buy(requireNotNull(accountId),item.catalogId);refresh();_message.value="Compra confirmada: ${item.name}." }
+    }
+    fun equip(item:InventoryItem) {
+        if(sync==null||!_syncConnected.value){remoteUnavailable();return}
+        work {val id=requireNotNull(accountId);sync.refreshWallet(id);_message.value=repository.equip(id,item.catalogId,repository.wallet(id));refresh()}
     }
 
     fun retryOpen() = work {
@@ -161,15 +217,33 @@ class LocalMentiViewModel(private val repository: KianiEducationRepository) : Vi
 
     fun hatch(name: String) = work { repository.hatch(requireNotNull(accountId), name); refresh() }
     fun care(action: String, item: InventoryItem?) {
-        if (item != null) { remoteUnavailable(); return }
+        if(item!=null) {
+            if(sync==null||!_syncConnected.value){remoteUnavailable();return}
+            val offer=ShopCatalog.byId(item.catalogId)?:return
+            val expected=when(action){"feed_item"->ShopCategory.COMIDA;"give_gift"->ShopCategory.REGALO;"play_toy"->ShopCategory.JUGUETE;else->return}
+            if(offer.category!=expected||item.userId!=accountId)return
+            work {
+                val id=requireNotNull(accountId)
+                if(action=="play_toy"){
+                    sync.refreshWallet(id);val transition=repository.playOwnedToy(id,repository.wallet(id));refresh();presentCare(action,transition)
+                } else {
+                    sync.consume(id,item.catalogId)
+                    val transition=refresh()
+                    if(transition!=null)presentCare(action,transition) else _message.value="Consumo confirmado."
+                }
+            }
+            return
+        }
         work {
             val transition = repository.careTransition(requireNotNull(accountId), action)
             refresh()
-            mochiAnimationController.dispatch(transition.animationEvent, transition.updatedPet)
-            _mochiCareFeedback.value = MochiCareFeedback(action, ++careAttempt,
-                mochiAnimationState.value.eventSequenceId, transition.feedbackMessage)
-            _message.value = transition.feedbackMessage
+            presentCare(action,transition)
         }
+    }
+    private fun presentCare(action:String,transition:MochiStateTransition){
+        mochiAnimationController.dispatch(transition.animationEvent,transition.updatedPet)
+        _mochiCareFeedback.value=MochiCareFeedback(action,++careAttempt,mochiAnimationState.value.eventSequenceId,transition.feedbackMessage)
+        _message.value=transition.feedbackMessage
     }
     fun settings(nick: String, grade: String, goal: Int, passing: Double) = work {
         repository.updateSettings(requireNotNull(accountId), nick, grade, goal, passing)

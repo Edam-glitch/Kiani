@@ -4,6 +4,10 @@ import android.os.Bundle
 import com.example.data.model.EducationLevels
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiEducationRepository
+import com.example.data.sync.KianiSyncCoordinator
+import com.example.data.sync.KianiRoomSyncStore
+import com.example.data.sync.HttpsSyncTransport
+import com.example.data.sync.KeystoreSyncVault
 import com.example.ui.viewmodel.LocalMentiViewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -182,7 +186,13 @@ class MainActivity : ComponentActivity() {
                 initialValue = AccessibilitySettings()
             )
             val localModel: LocalMentiViewModel = viewModel(factory = viewModelFactory {
-                initializer { MentiViewModel.independent(KianiEducationRepository(KianiDatabase.open(applicationContext))) }
+                initializer {
+                    val db=KianiDatabase.open(applicationContext)
+                    val sync=BuildConfig.KIANI_SYNC_URL.takeIf { it.isNotBlank() }?.let {
+                        KianiSyncCoordinator(KianiRoomSyncStore(db,KeystoreSyncVault()),HttpsSyncTransport(it))
+                    }
+                    MentiViewModel.independent(KianiEducationRepository(db),sync)
+                }
             })
             val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()
             val localBusy by localModel.busy.collectAsStateWithLifecycle()
@@ -552,7 +562,8 @@ internal fun KianiMainShell(
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
     enrollmentGrade: String? = null,
-    independentMode: Boolean = false
+    independentMode: Boolean = false,
+    onManageSync: (() -> Unit)? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -742,7 +753,8 @@ internal fun KianiMainShell(
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
                                     onSignOut = onSignOut,
-                                    independentMode = independentMode
+                                    independentMode = independentMode,
+                                    onManageSync = onManageSync
                                 )
                             }
                         }

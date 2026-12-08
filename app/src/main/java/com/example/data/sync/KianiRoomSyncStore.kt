@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiRecord
 import com.example.data.model.EducationLevels
+import com.example.data.model.ShopCatalog
 import com.example.data.security.RegistrationPolicy
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +26,7 @@ internal class SyncConflict : IllegalStateException("Hay cambios en ambos dispos
 internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vault: SyncVault) {
     private val dao = db.records()
     // Never export identity, wallet cache, pending receipts, private keys or service tokens.
-    private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice")
+    private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice", "pet_effect")
     suspend fun activeId() = dao.get("installation", "identity", "active")?.payload
     suspend fun binding(id: String): SyncBinding? = dao.get(id,"sync_meta","binding")?.let {
         SyncBinding.read(JSONObject(vault.open(id,it.payload)))
@@ -68,6 +69,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
                 }
                 "diagnostic" -> if(k=="checkpoint") JSONArray(payload) else {require(k=="analysis");JSONObject(payload)}
                 "pet" -> {require(k=="mochi");JSONObject(payload)}
+                "pet_effect" -> { require(UUID.fromString(k).toString()==k); require(ShopCatalog.byId(JSONObject(payload).getString("item"))?.consumable==true) }
                 else -> JSONObject(payload)
             }
             KianiRecord(id,c,k,payload,1)

@@ -290,12 +290,19 @@ fun PetWorldScreen(
                         hasSportGear = data.inventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
                         onTrain = { requestActivity("train_gym") }
                     )
-                    PetRoom.PARQUE -> ParqueRoomSection(
-                        pet = pet,
-                        hasToy = data.inventory.any { it.catalogId == "juguete_basico" && it.quantity > 0L },
-                        onPlay = { requestActivity("play_park") },
-                        onAffection = { onCareAction("hug", null) }
-                    )
+                    PetRoom.PARQUE -> Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        ParqueRoomSection(pet=pet,
+                            hasToy=data.inventory.any { it.catalogId=="juguete_basico"&&it.quantity>0L },
+                            onPlay={requestActivity("play_park")},onAffection={onCareAction("hug",null)})
+                        if(independentMode) {
+                            data.inventory.firstOrNull { it.catalogId=="juguete_basico"&&it.quantity>0L }?.let { toy ->
+                                OutlinedButton(onClick={onCareAction("play_toy",toy)}) {Text("Jugar con ${toy.name}")}
+                            }
+                            data.inventory.filter { it.category=="regalo"&&it.quantity>0L }.forEach { gift ->
+                                OutlinedButton(onClick={onCareAction("give_gift",gift)}) {Text("Entregar ${gift.name} (x${gift.quantity})")}
+                            }
+                        }
+                    }
                     PetRoom.TIENDA -> TiendaRoomSection(
                         pet = pet,
                         eduCoins = profile.eduCoins,

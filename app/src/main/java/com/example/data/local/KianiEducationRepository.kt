@@ -13,6 +13,9 @@ import com.example.ui.components.OfflineLearningLibrary
 import java.text.Normalizer
 import java.util.Locale
 
+internal data class LocalWallet(val balance:Long=0,val inventory:List<InventoryItem> = emptyList(),
+                                val transactions:List<CoinTransaction> = emptyList(),val consumptions:List<Pair<String,String>> = emptyList())
+
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
 class KianiEducationRepository(private val database: KianiDatabase) {
@@ -193,6 +196,99 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         transition
     }
 
+    /** The wallet cache is a projection of an authenticated server response, not a minting authority. */
+    internal suspend fun wallet(accountId:String):LocalWallet {
+        require(activeAccount()==accountId)
+        val raw=dao.get(accountId,"sync_meta","wallet")?.payload ?: return LocalWallet()
+        val j=JSONObject(raw)
+        val balance=j.getLong("balance").also { require(it in 0..10_000_000) }
+        val stock=j.getJSONArray("stock")
+        val inventory=(0 until stock.length()).map { i ->
+            val item=stock.getJSONObject(i);val offer=requireNotNull(ShopCatalog.byId(item.getString("id")))
+            val quantity=item.getLong("quantity").also { require(it in 0..999 && (offer.consumable || it<=1)) }
+            InventoryItem(id=offer.catalogId,userId=accountId,catalogId=offer.catalogId,name=offer.name,
+                category=offer.category.key,quantity=quantity)
+        }.also { require(it.map { it.id }.distinct().size==it.size) }
+        val ledger=j.getJSONArray("ledger")
+        val transactions=(0 until ledger.length()).map { i ->
+            val row=ledger.getJSONObject(i);val kind=row.getString("kind");require(kind in setOf("earn","spend"))
+            val amount=row.getLong("amount").also { require(it in 1..2500) }
+            val label=if(kind=="spend") "Compra: "+requireNotNull(ShopCatalog.byId(row.getString("item"))).name else "Recompensa verificada"
+            CoinTransaction(id=row.getString("id"),userId=accountId,txType=kind,amount=amount,reason=label,
+                referenceKey=row.getString("id"),balanceAfter=row.getLong("balanceAfter").also { require(it in 0..10_000_000) })
+        }
+        val consumed=j.optJSONArray("consumptions")?:JSONArray()
+        val receipts=(0 until consumed.length()).map { i ->
+            val row=consumed.getJSONObject(i);val operation=row.getString("id")
+            require(operation.startsWith("consume:"))
+            val op=operation.removePrefix("consume:")
+            require(java.util.UUID.fromString(op).toString()==op)
+            val item=requireNotNull(ShopCatalog.byId(row.getString("item")))
+            require(item.consumable && item.category in setOf(ShopCategory.COMIDA,ShopCategory.REGALO))
+            op to item.catalogId
+        }.also { require(it.map { it.first }.distinct().size==it.size) }
+        return LocalWallet(balance,inventory,transactions,receipts)
+    }
+
+    /** Replay immutable consumption receipts once, with pet update and local receipt in one Room transaction. */
+    internal suspend fun reconcileWallet(accountId:String,wallet:LocalWallet):MochiStateTransition?=database.withTransaction {
+        require(activeAccount()==accountId)
+        val record=dao.get(accountId,"pet","mochi")?:return@withTransaction null
+        val before=decodePet(accountId,JSONObject(record.payload))
+        if(!before.hatched)return@withTransaction null
+        val owned=wallet.inventory.filter { it.quantity>0 }.associateBy { it.catalogId }
+        var pet=before.copy(
+            equippedSkin=before.equippedSkin.takeIf { it=="skin_default"||owned[it]?.category=="skin" }?:"skin_default",
+            equippedOutfit=before.equippedOutfit.takeIf { owned[it]?.category=="ropa" }.orEmpty(),
+            equippedAccessory=before.equippedAccessory.takeIf { owned[it]?.category=="accesorio" }.orEmpty(),
+            equippedDecor=before.equippedDecor.takeIf { owned[it]?.category=="decoracion" }.orEmpty(),
+            houseExpanded="ampliacion_vivienda" in owned,
+            unlockedAnimations=if("ventaja_animacion_mascota" in owned)listOf("saludo","baile_estelar") else listOf("saludo"))
+        if(!before.houseExpanded && pet.houseExpanded)pet=pet.copy(happiness=100)
+        if("baile_estelar" !in before.unlockedAnimations && "baile_estelar" in pet.unlockedAnimations)
+            pet=pet.copy(happiness=(pet.happiness+15).coerceAtMost(100))
+        var last:MochiStateTransition?=null
+        wallet.consumptions.forEach { (receipt,id) ->
+            if(dao.get(accountId,"pet_effect",receipt)==null) {
+                val offer=requireNotNull(ShopCatalog.byId(id))
+                val item=InventoryItem(id=id,userId=accountId,catalogId=id,name=offer.name,category=offer.category.key,quantity=1)
+                val action=if(offer.category==ShopCategory.COMIDA)"feed_item" else "give_gift"
+                val transition=MochiPetEngine.applyCareAction(pet,action,item)
+                pet=transition.updatedPet;last=transition
+                dao.insert(KianiRecord(accountId,"pet_effect",receipt,JSONObject().put("item",id).toString(),1))
+            }
+        }
+        if(pet!=before)putRecord(accountId,"pet","mochi",encodePet(pet).toString())
+        last
+    }
+
+    internal suspend fun equip(accountId:String,id:String,wallet:LocalWallet):String=database.withTransaction {
+        require(activeAccount()==accountId)
+        val offer=requireNotNull(ShopCatalog.byId(id));require(!offer.consumable)
+        require(wallet.inventory.any { it.userId==accountId&&it.catalogId==id&&it.quantity>0&&it.category==offer.category.key })
+        val record=requireNotNull(dao.get(accountId,"pet","mochi"))
+        val pet=decodePet(accountId,JSONObject(record.payload));require(pet.hatched)
+        val next=when(offer.category) {
+            ShopCategory.SKIN -> pet.copy(equippedSkin=if(pet.equippedSkin==id)"skin_default" else id)
+            ShopCategory.ROPA -> pet.copy(equippedOutfit=if(pet.equippedOutfit==id)"" else id)
+            ShopCategory.ACCESORIO -> pet.copy(equippedAccessory=if(pet.equippedAccessory==id)"" else id)
+            ShopCategory.DECORACION -> pet.copy(equippedDecor=if(pet.equippedDecor==id)"" else id)
+            else -> error("Objeto no equipable")
+        }
+        putRecord(accountId,"pet","mochi",encodePet(next.copy(happiness=(next.happiness+5).coerceAtMost(100))).toString())
+        "Apariencia de Mochi actualizada."
+    }
+
+    internal suspend fun playOwnedToy(accountId:String,wallet:LocalWallet):MochiStateTransition=database.withTransaction {
+        require(activeAccount()==accountId)
+        val item=requireNotNull(wallet.inventory.firstOrNull { it.catalogId=="juguete_basico" && it.quantity>0 })
+        val record=requireNotNull(dao.get(accountId,"pet","mochi"))
+        val pet=decodePet(accountId,JSONObject(record.payload));require(pet.hatched)
+        val transition=MochiPetEngine.applyCareAction(pet,"play_toy",item)
+        putRecord(accountId,"pet","mochi",encodePet(transition.updatedPet).toString())
+        transition
+    }
+
     private suspend fun putRecord(accountId: String, category: String, id: String, payload: String) {
         val previous = dao.get(accountId, category, id)
         if (previous == null) dao.insert(KianiRecord(accountId, category, id, payload, 1))
@@ -209,6 +305,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         .put("intelligence", p.intelligence).put("strength", p.strength).put("creativity", p.creativity)
         .put("agility", p.agility).put("curiosity", p.curiosity).put("xp", p.petXp)
         .put("lastVisit", p.lastVisitEpochMs).put("dialogue", p.lastDialogue)
+        .put("gifts",p.giftCount).put("skin",p.equippedSkin).put("outfit",p.equippedOutfit)
+        .put("accessory",p.equippedAccessory).put("decor",p.equippedDecor).put("house",p.houseExpanded)
+        .put("animations",JSONArray(p.unlockedAnimations)).put("memories",JSONArray(p.memories))
 
     private fun decodePet(accountId: String, j: JSONObject): VirtualPet = VirtualPet(
         id = "mochi", userId = accountId, name = j.getString("name"), hatched = j.getBoolean("hatched"),
@@ -217,7 +316,11 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         fitness = j.getLong("fitness"), education = j.getLong("education"), rest = j.getLong("rest"),
         affection = j.getLong("affection"), intelligence = j.getLong("intelligence"), strength = j.getLong("strength"),
         creativity = j.getLong("creativity"), agility = j.getLong("agility"), curiosity = j.getLong("curiosity"),
-        petXp = j.getLong("xp"), lastVisitEpochMs = j.getLong("lastVisit"), lastDialogue = j.getString("dialogue")
+        petXp = j.getLong("xp"), lastVisitEpochMs = j.getLong("lastVisit"), lastDialogue = j.getString("dialogue"),
+        giftCount=j.optLong("gifts"),equippedSkin=j.optString("skin","skin_default"),equippedOutfit=j.optString("outfit"),
+        equippedAccessory=j.optString("accessory"),equippedDecor=j.optString("decor"),houseExpanded=j.optBoolean("house"),
+        unlockedAnimations=if(j.has("animations")) strings(j.optJSONArray("animations")) else listOf("saludo"),
+        memories=strings(j.optJSONArray("memories"))
     )
 
     suspend fun saveDiagnostic(accountId: String, analysis: String) = database.withTransaction {

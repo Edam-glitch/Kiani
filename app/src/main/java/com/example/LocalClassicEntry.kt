@@ -43,6 +43,8 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     }
     val data = dashboard
     val profile = data?.profile
+    var showSync by remember { mutableStateOf(false) }
+    if(showSync) { KianiSyncPanel(model,profile!=null) {showSync=false};return }
     if (profile == null) {
         var nickname by rememberSaveable { mutableStateOf("") }
         var grade by rememberSaveable { mutableStateOf("autodidacta") }
@@ -66,6 +68,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
             error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = model::retryOpen) { Text("Reintentar lectura") } }
             Button(onClick = { model.register(nickname, grade) }, enabled = !busy && RegistrationPolicy.nickname(nickname) != null,
                 modifier = Modifier.fillMaxWidth().testTag("local_register")) { Text("COMENZAR") }
+            if(model.syncEnabled) OutlinedButton(onClick={showSync=true},enabled=!busy) {Text("Recuperar cuenta Kiani")}
             TextButton(onClick = onBackToWelcome, enabled = !busy) { Text("Volver") }
         }
         return
@@ -87,7 +90,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onBeginLessonActivities = model::beginActivities, onRequestLessonHint = model::hint, onToggleAlternativeExample = model::alternative,
         onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = model::advanceLesson, onCloseLesson = model::closeLesson,
         onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
-        onCareForPet = model::care, onBuyShopItem = { model.remoteUnavailable() }, onEquipItem = { model.remoteUnavailable() },
+        onCareForPet = model::care, onBuyShopItem = model::buy, onEquipItem = model::equip,
         onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },
         onSetHighContrast = { scope.launch { prefs.setHighContrast(it) } },
         onSetFontStyle = { scope.launch { prefs.setFontStyle(it) } },
@@ -100,6 +103,6 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onOpenMochi3d = if (remember(context) { Mochi3dConnection.available(context) }) {
             { Mochi3dConnection.open(context, scope, model) }
         } else null,
-        independentMode = true
+        independentMode = true, onManageSync = {showSync=true}
     )
 }
