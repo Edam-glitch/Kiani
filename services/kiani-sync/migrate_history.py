@@ -3,6 +3,8 @@ No network, credentials, Firestore writes, or production database access.
 The operator must freeze the source and establish the old-to-new account mapping.
 """
 import argparse
+import datetime
+import os
 import hashlib
 import json
 import re
@@ -77,6 +79,15 @@ def migrate(db, data):
             db.execute("INSERT INTO shop_stock VALUES(?,?,?)",(target,item,qty))
         perks=data.get("perks",{})
         db.execute("INSERT INTO academic_perks VALUES(?,?,?,?)",(target,integer(perks.get("hints",0),0,2997),integer(perks.get("multipliers",0),0,2997),integer(perks.get("protectors",0),0,999)))
+        progression=data.get("academicStatus")
+        if progression is not None:
+            xp=integer(progression["xp"],0,100_000_000)
+            streak=integer(progression["streak"],0,100_000)
+            last_day=progression["lastDay"]
+            if last_day:
+                if datetime.date.fromisoformat(last_day).isoformat()!=last_day:raise ValueError("Invalid last day")
+            elif streak:raise ValueError("Streak needs verified date")
+            db.execute("INSERT INTO academic_status(account_id,xp,streak,last_day) VALUES(?,?,?,?)",(target,xp,streak,last_day))
         db.execute("UPDATE wallets SET balance=? WHERE account_id=?",(balance,target))
         # Retain original records (including profile, evaluations, pet, unknown fields) unchanged.
         # Never expose this archive through public HTTP routes; encrypt the offline database at rest.
@@ -99,5 +110,6 @@ if __name__=="__main__":
     if args.apply_to_copy:
         # Explicitly named isolated output, never modify the supplied database.
         out=args.isolated_db.with_name(args.isolated_db.name+".reconciled")
-        if out.exists():raise SystemExit("Output already exists")
+        # Exclusive, private destination. Never overwrite an earlier copy.
+        fd=os.open(out,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
         with sqlite3.connect(out) as destination:copy.backup(destination)
