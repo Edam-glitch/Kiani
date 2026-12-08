@@ -3,6 +3,7 @@ import {createAuthStore} from './auth-store.mjs';
 import {createAuth} from './auth.mjs';
 import {recoveryVerifier} from './identity.mjs';
 import {offers} from './catalog.mjs';
+import {academic} from './academic.mjs';
 
 const isHex = s => typeof s==='string' && /^[a-f0-9]{64}$/.test(s);
 const isId = s => typeof s==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
@@ -51,9 +52,11 @@ async function wallet(execute,session) {
      (SELECT * FROM wallet_ledger WHERE account_id=w.account_id ORDER BY created_at DESC,operation_id DESC LIMIT 100)),
    (SELECT json_group_array(json_object('id',operation_id,'item',item_id)) FROM
      (SELECT operation_id,item_id FROM shop_consumptions WHERE account_id=w.account_id ORDER BY created_at,operation_id))
+    ,(SELECT json_object('hints',hints,'multipliers',multipliers,'protectors',protectors) FROM academic_perks WHERE account_id=w.account_id)
+   ,(SELECT json_object('xp',xp,'streak',streak,'lastDay',last_day) FROM academic_status WHERE account_id=w.account_id)
    FROM wallets w WHERE w.account_id=? AND `+active,[a,a,k]));
  if(!row)throw new Error('Unauthorized');
- return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),consumptions:JSON.parse(row[3])};
+ return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),consumptions:JSON.parse(row[3]),perks:row[4]?JSON.parse(row[4]):{hints:0,multipliers:0,protectors:0},academic:row[5]?JSON.parse(row[5]):{xp:0,streak:0,lastDay:''}};
 }
 async function operate(execute,session,kind,reference,id,now) {
  const a=session.accountId,k=session.keyId;
@@ -77,7 +80,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
  const auth=createAuth(createAuthStore(execute),pepper,clock);
  return async request=>{
   const path=new URL(request.url).pathname;
-  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim'].includes(path))return json({error:'not_found'},404);
+  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim','/v1/academic/catalog','/v1/academic/start','/v1/academic/hint','/v1/academic/submit'].includes(path))return json({error:'not_found'},404);
   const read=request.method==='GET';
   if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
   try{
@@ -118,6 +121,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
    const session=await auth.authenticate(header.startsWith('Bearer ')?header.slice(7):'');
    if(!session)return json({error:'unauthorized'},401);
    const a=session.accountId,k=session.keyId;
+   if(path.startsWith('/v1/academic/'))return json(await academic(execute,session,path.slice(4),b,now));
    if(path==='/v1/snapshot'){
     const get=async()=>first(await execute('SELECT revision,ciphertext FROM snapshots WHERE account_id=? AND '+active,[a,a,k]));
     if(read){const row=await get();return json(row?{revision:Number(row[0]),ciphertext:row[1]}:{revision:0,ciphertext:null});}
@@ -147,9 +151,6 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
    }
    if(!exact(b,['itemId','operationId'])||!Object.hasOwn(offers,b.itemId)||!isId(b.operationId))throw new Error('Invalid input');
    if(path==='/v1/consume'&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(b.operationId))throw new Error('Invalid consumption receipt');
-   // Keep the full canonical catalog but never debit for a benefit not yet delivered by the independent client.
-   if(path==='/v1/buy' && ['ventaja_pistas','ventaja_xp_2x','ventaja_protector_racha','ventaja_mision_especial'].includes(b.itemId))
-    return json({error:'benefit_unavailable'},409);
    return json(await operate(execute,session,path==='/v1/buy'?'spend':'consume',b.itemId,b.operationId,now));
   }catch(_){return json({error:'request_rejected'},400);}
  };

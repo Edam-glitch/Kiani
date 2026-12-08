@@ -109,8 +109,38 @@ test('reviewed credits are automatically claimed once; unavailable perks never d
   const claims=await Promise.all([request('claim',{},a.token),request('claim',{},a.token)]);
   assert.ok(claims.every(x=>x.status===200));
   const before=(await request('wallet',undefined,a.token)).body;assert.equal(before.balance,175);assert.equal(before.ledger.length,2);
-  assert.equal((await request('buy',{itemId:'ventaja_pistas',operationId:'perk'},a.token)).status,409);
-  assert.deepEqual((await request('wallet',undefined,a.token)).body,before);
+  assert.equal((await request('buy',{itemId:'ventaja_pistas',operationId:'perk'},a.token)).body.balance,160);
+  assert.equal((await request('wallet',undefined,a.token)).body.perks.hints,3);
   assert.equal((await request('claim',{amount:999},a.token)).status,400);
+ }finally{db.close();}
+});
+
+test('protected academic bank, four benefits, idempotent grading and claiming',async()=>{
+ const {db,request,enroll}=fixture();try{
+ const a=await enroll(),b=await enroll();const now=Date.now();
+ db.prepare('INSERT INTO academic_access VALUES(?,?)').run(a.accountId,now+86400000);
+ db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'seed','STREAK_30_DAYS','seed','review');
+ await request('claim',{},a.token);
+ for(const [i,item] of ['ventaja_pistas','ventaja_xp_2x','ventaja_protector_racha','ventaja_mision_especial'].entries()){
+  const q=await request('buy',{itemId:item,operationId:'perk'+i},a.token);assert.equal(q.status,200);
+  assert.equal((await request('buy',{itemId:item,operationId:'perk'+i},a.token)).body.balance,q.body.balance);
+ }
+ const q=JSON.stringify([{prompt:'2+3?',choices:['5','6'],correct:0,hint:'Suma tres a dos.'}]);
+ for(const [id,kind] of [['math','lesson'],['bonus','special']])db.prepare('INSERT INTO academic_bank VALUES(?,?,?,?,?,?)').run(id,'math',kind,q,now-1000,now+86400000);
+ assert.equal((await request('academic/catalog',{},b.token)).status,400);
+ assert.equal((await request('academic/catalog',{},a.token)).body.activities.length,2);
+ const session=(await request('academic/start',{activityId:'math'},a.token)).body;
+ assert.deepEqual(session.questions,[{prompt:'2+3?',choices:['5','6']}]);
+ assert.equal((await request('academic/hint',{sessionId:session.sessionId,index:0},a.token)).status,200);
+ assert.equal((await request('academic/hint',{sessionId:session.sessionId,index:0},a.token)).status,200);
+ assert.equal((await request('academic/submit',{sessionId:session.sessionId,answers:[0],score:100},a.token)).status,400);
+ const submit=()=>request('academic/submit',{sessionId:session.sessionId,answers:[0]},a.token);
+ const results=await Promise.all([submit(),submit()]);assert.deepEqual(results.map(x=>x.body),[{score:100,passed:true,xp:60},{score:100,passed:true,xp:60}]);
+ assert.equal((await request('academic/submit',{sessionId:session.sessionId,answers:[1]},a.token)).status,400);
+ const wallet=(await request('claim',{},a.token)).body;
+ assert.equal(wallet.perks.hints,2);assert.equal(wallet.perks.multipliers,2);assert.equal(wallet.perks.protectors,1);
+ assert.equal(wallet.academic.xp,60);assert.equal(wallet.academic.streak,1);
+ assert.deepEqual((await request('claim',{},a.token)).body,wallet);
+ assert.equal((await request('academic/start',{activityId:'bonus'},a.token)).status,200);
  }finally{db.close();}
 });
