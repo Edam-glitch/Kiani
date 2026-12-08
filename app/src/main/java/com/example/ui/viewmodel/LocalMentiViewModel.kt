@@ -77,7 +77,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val (topics, evaluations) = repository.learning(id)
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
         _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
-            streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/100,streakDays=wallet.streak), pet = pet, topics = topics, evaluations = evaluations,
+            streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak), pet = pet, topics = topics, evaluations = evaluations,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         pet?.let { mochiAnimationController.syncFromPet(it) }
         return transition

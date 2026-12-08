@@ -50,7 +50,7 @@ internal fun KianiAcademicPanel(model:LocalMentiViewModel,onClose:()->Unit){
                 for(i in 0 until list.length()){
                     val item=list.getJSONObject(i)
                     OutlinedButton(onClick={call("start",JSONObject().put("activityId",item.getString("id"))){
-                        session=it;answers=emptyMap();hints=emptyMap();result=null
+                        session=it;answers=emptyMap();hints=emptyMap();result=it.optJSONObject("result")
                     }},enabled=!loading&&!busy){Text(item.getString("topic")+" · "+item.getString("id"))}
                 }
             }
@@ -59,7 +59,7 @@ internal fun KianiAcademicPanel(model:LocalMentiViewModel,onClose:()->Unit){
             val sid=current.getString("sessionId")
             val q=current.getJSONArray("questions")
             val submitted=current.optBoolean("submitted")
-            if(submitted)Text("Esta actividad ya tiene un envío. Reenvía las mismas respuestas para consultar el recibo.")
+            if(submitted)Text("Esta actividad ya tiene un envío. Se conserva el resultado original.")
             for(i in 0 until q.length()){
                 val question=q.getJSONObject(i)
                 Text(question.getString("prompt"),style=MaterialTheme.typography.titleMedium)

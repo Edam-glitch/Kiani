@@ -30,7 +30,7 @@ export async function academic(execute,session,path,b,now){
  [a,sid,day,expires,b.activityId,now,now,...guard,a,day,a,a,day]);
   const s=row(await execute('SELECT id,activity_id,questions,expires_at,answers,score,xp_awarded FROM academic_sessions WHERE account_id=? AND activity_id=? AND day=? AND '+active,[a,b.activityId,day,...guard]));
   if(!s||Number(s[3])<=now&&!s[4])throw Error('Unavailable');
-  return {sessionId:s[0],activityId:s[1],expiresAt:Number(s[3]),questions:questions(s[2]).map(({prompt,choices})=>({prompt,choices})),submitted:s[4]!=null};
+  return {sessionId:s[0],activityId:s[1],expiresAt:Number(s[3]),questions:questions(s[2]).map(({prompt,choices})=>({prompt,choices})),submitted:s[4]!=null,...(s[4]!=null?{result:{score:Number(s[5]),passed:Number(s[5])>=60,xp:Number(s[6])}}:{})};
  }
  if(!id(b.sessionId))throw Error('Input');
  const s=await get(b.sessionId);if(!s)throw Error('Missing');

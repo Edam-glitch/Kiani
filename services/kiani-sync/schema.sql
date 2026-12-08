@@ -166,6 +166,7 @@ BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM device_keys WHERE account_id=NEW.account_id AND key_id=NEW.key_id AND revoked_at IS NULL) THEN RAISE(ABORT,'Inactive device') END;
  SELECT CASE WHEN NEW.kind='earn' AND NOT EXISTS(SELECT 1 FROM reviewed_study WHERE account_id=NEW.account_id AND evidence_id=NEW.reference AND NEW.operation_id='earn:'||evidence_id) THEN RAISE(ABORT,'Unreviewed evidence') END;
  SELECT CASE WHEN NEW.kind='spend' AND NOT EXISTS(SELECT 1 FROM shop_catalog c JOIN wallets w ON w.account_id=NEW.account_id WHERE c.id=NEW.reference AND w.balance>=c.price AND COALESCE((SELECT quantity FROM shop_stock WHERE account_id=NEW.account_id AND item_id=c.id),0)<CASE WHEN c.stackable=1 THEN 999 ELSE 1 END) THEN RAISE(ABORT,'Purchase rejected') END;
+ SELECT CASE WHEN NEW.kind='spend' AND NEW.reference IN ('ventaja_pistas','ventaja_xp_2x','ventaja_protector_racha','ventaja_mision_especial') AND NOT EXISTS(SELECT 1 FROM academic_access WHERE account_id=NEW.account_id AND expires_at>NEW.created_at) THEN RAISE(ABORT,'Academic benefit requires admission') END;
  SELECT CASE WHEN NEW.kind='consume' AND NOT EXISTS(SELECT 1 FROM shop_stock s JOIN shop_catalog c ON c.id=s.item_id WHERE s.account_id=NEW.account_id AND s.item_id=NEW.reference AND s.quantity>0 AND c.stackable=1 AND c.category IN ('comida','regalo')) THEN RAISE(ABORT,'Consumption rejected') END;
  UPDATE wallets SET balance=balance+CASE WHEN NEW.kind='earn' THEN (SELECT c.amount FROM reviewed_study r JOIN reward_catalog c ON c.kind=r.kind WHERE r.account_id=NEW.account_id AND r.evidence_id=NEW.reference) WHEN NEW.kind='spend' THEN -(SELECT price FROM shop_catalog WHERE id=NEW.reference) ELSE 0 END WHERE account_id=NEW.account_id;
  INSERT INTO wallet_ledger(account_id,operation_id,kind,item_id,amount,balance_after,created_at)
@@ -291,7 +292,7 @@ BEGIN
  INSERT OR IGNORE INTO reviewed_study
  SELECT p.account_id,'auto_'||r.kind,r.kind,r.kind,'academic:'||NEW.session_id
  FROM academic_status p JOIN reward_catalog r ON (r.kind='STREAK_7_DAYS' AND p.streak>=7) OR (r.kind='STREAK_30_DAYS' AND p.streak>=30) OR (r.kind='STREAK_100_DAYS' AND p.streak>=100)
- WHERE p.account_id=NEW.account_id;
+ WHERE p.account_id=NEW.account_id AND EXISTS(SELECT 1 FROM academic_sessions WHERE account_id=NEW.account_id AND id=NEW.session_id AND score>=60);
  DELETE FROM academic_submit_ops WHERE rowid=NEW.rowid;
 END;
 CREATE TABLE IF NOT EXISTS academic_protections (

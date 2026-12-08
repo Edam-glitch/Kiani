@@ -7,14 +7,14 @@ import {createHandler} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
 globalThis.crypto??=webcrypto;
-const fixture=()=>{
+const fixture=(clock=()=>Date.now())=>{
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
  const execute=async(sql,args=[])=>{
   const stmt=db.prepare(sql);
   if(stmt.columns().length){return {rows:stmt.all(...args).map(row=>Object.values(row).map(value=>({value}))),affected_row_count:0};}
   return {rows:[],affected_row_count:Number(stmt.run(...args).changes)};
  };
- const handler=createHandler(execute,randomHex());
+ const handler=createHandler(execute,randomHex(),clock);
  const request=async(path,data,token,ip='192.0.2.1')=>{
   const res=await handler(new Request('https://test.invalid/v1/'+path,{method:data===undefined?'GET':'POST',
    headers:{'Content-Type':'application/json','CF-Connecting-IP':ip,...(token?{Authorization:'Bearer '+token}:{})},
@@ -101,7 +101,7 @@ test('public enrollment rate limit and malformed credentials',async()=>{
  }finally{db.close();}
 });
 
-test('reviewed credits are automatically claimed once; unavailable perks never debit',async()=>{
+test('reviewed credits are automatically claimed once; protected perks require admission',async()=>{
  const {db,request,enroll}=fixture();try{
   const a=await enroll();
   db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'review-a','STREAK_7_DAYS','streak','review');
@@ -109,6 +109,9 @@ test('reviewed credits are automatically claimed once; unavailable perks never d
   const claims=await Promise.all([request('claim',{},a.token),request('claim',{},a.token)]);
   assert.ok(claims.every(x=>x.status===200));
   const before=(await request('wallet',undefined,a.token)).body;assert.equal(before.balance,175);assert.equal(before.ledger.length,2);
+  assert.equal((await request('buy',{itemId:'ventaja_pistas',operationId:'perk'},a.token)).status,400);
+  assert.deepEqual((await request('wallet',undefined,a.token)).body,before);
+  db.prepare('INSERT INTO academic_access VALUES(?,?)').run(a.accountId,Date.now()+86400000);
   assert.equal((await request('buy',{itemId:'ventaja_pistas',operationId:'perk'},a.token)).body.balance,160);
   assert.equal((await request('wallet',undefined,a.token)).body.perks.hints,3);
   assert.equal((await request('claim',{amount:999},a.token)).status,400);
@@ -142,5 +145,49 @@ test('protected academic bank, four benefits, idempotent grading and claiming',a
  assert.equal(wallet.academic.xp,60);assert.equal(wallet.academic.streak,1);
  assert.deepEqual((await request('claim',{},a.token)).body,wallet);
  assert.equal((await request('academic/start',{activityId:'bonus'},a.token)).status,200);
+ }finally{db.close();}
+});
+
+test('all twelve classic reward kinds, one-day protector, legacy dedup and failed answer',async()=>{
+ let now=Date.UTC(2026,0,1,12);
+ const {db,request,enroll,login}=fixture(()=>now);try{
+ const a=await enroll();let token=a.token;
+ db.prepare('INSERT INTO academic_access VALUES(?,?)').run(a.accountId,now+120*86400000);
+ const q=JSON.stringify([{prompt:'Test',choices:['A','B'],correct:0,hint:'Hint'}]);
+ for(const [id,kind] of [['lesson','lesson'],['quiz','quiz'],['surprise','surprise'],['recall','recall']])
+ db.prepare('INSERT INTO academic_bank VALUES(?,?,?,?,?,?)').run(id,'topic',kind,q,now-1000,now+120*86400000);
+ // Imported canonical review must prevent a second credit from the new engine.
+ db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(a.accountId,'legacy-lesson','COMPLETE_LESSON','lesson','old-review');
+ await request('claim',{},token);
+ const run=async(activity,answer=0)=>{
+  const x=await request('academic/start',{activityId:activity},token);assert.equal(x.status,200);
+  const r=await request('academic/submit',{sessionId:x.body.sessionId,answers:[answer]},token);assert.equal(r.status,200);
+  return r.body;
+ };
+ assert.equal((await run('lesson')).score,100);
+ assert.equal((await run('quiz',1)).score,0);
+ assert.equal((await run('surprise')).score,100);
+ assert.equal((await request('academic/start',{activityId:'recall'},token)).status,400);
+ let wallet=(await request('claim',{},token)).body;
+ assert.equal(wallet.balance,235);
+ assert.equal(db.prepare("SELECT count(*) n FROM reviewed_study WHERE account_id=? AND kind='COMPLETE_LESSON'").get(a.accountId).n,1);
+ const protector=await request('buy',{itemId:'ventaja_protector_racha',operationId:'protect'},token);assert.equal(protector.status,200);
+ // Controlled clock and previously verified progression simulate milestone boundaries.
+ for(const [days,prior,activity] of [[8,6,'recall'],[31,29,'quiz'],[101,99,'lesson']]){
+  now=Date.UTC(2026,0,1+days,12);token=await login(a.accountId,a.keyId,a.d);
+  const last=new Date(now-(days===8?2:1)*86400000).toISOString().slice(0,10);
+  db.prepare('UPDATE academic_status SET streak=?,last_day=? WHERE account_id=?').run(prior,last,a.accountId);
+  await run(activity);
+  wallet=(await request('claim',{},token)).body;
+  assert.equal(wallet.academic.streak,prior+1);
+ }
+ assert.equal(wallet.perks.protectors,0);
+ const kinds=db.prepare('SELECT DISTINCT kind FROM reviewed_study WHERE account_id=?').all(a.accountId).map(x=>x.kind).sort();
+ assert.deepEqual(kinds,Object.keys(rewards).sort());
+ const count=db.prepare('SELECT count(*) n FROM wallet_ledger WHERE account_id=?').get(a.accountId).n;
+ const before=wallet.balance;
+ for(let i=0;i<3;i++)assert.equal((await request('claim',{},token)).body.balance,before);
+ assert.equal(db.prepare('SELECT count(*) n FROM wallet_ledger WHERE account_id=?').get(a.accountId).n,count);
+ assert.equal(db.prepare("SELECT count(*) n FROM reviewed_study r WHERE account_id=? AND NOT EXISTS(SELECT 1 FROM wallet_ledger l WHERE l.account_id=r.account_id AND l.operation_id='earn:'||r.evidence_id)").get(a.accountId).n,0);
  }finally{db.close();}
 });
