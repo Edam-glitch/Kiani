@@ -16,7 +16,7 @@ internal fun interface SyncTransport {
 internal class HttpsSyncTransport(private val origin: String): SyncTransport {
     init { require(Regex("https://[A-Za-z0-9.-]+").matches(origin)) }
     override suspend fun request(path:String,body:JSONObject?,token:String?):JSONObject=withContext(Dispatchers.IO) {
-        require(path in setOf("enroll","challenge","login","recover","recovery-preview","snapshot","wallet","buy","consume","credit","claim"))
+        require(path in setOf("enroll","challenge","login","recover","recovery-preview","snapshot","wallet","buy","consume","credit","claim","academic/catalog","academic/start","academic/hint","academic/submit"))
         val c=URL("$origin/v1/$path").openConnection() as HttpsURLConnection
         try {
             c.instanceFollowRedirects=false
@@ -124,6 +124,18 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
         store.saveWallet(id,transport.request("consume",obj("itemId" to item,"operationId" to op),token))
         // The server receipt is retained and reapplied idempotently by Room if the app is interrupted.
         store.finish(id,"consume",item,op)
+    }
+    suspend fun academic(id:String,route:String,body:JSONObject):JSONObject {
+        require(route in setOf("catalog","start","hint","submit"))
+        val token=login(requireNotNull(store.binding(id)))
+        val result=transport.request("academic/$route",body,token)
+        // A completed result is durable even if this subsequent refresh fails.
+        if(route=="submit"||route=="hint") {
+            try { store.saveWallet(id,transport.request("claim",JSONObject(),token)) }
+            catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){ /* refresh on next sync; do not lose the confirmed result */ }
+        }
+        return result
     }
     suspend fun claim(id:String,evidenceId:String) {
         val token=login(requireNotNull(store.binding(id)))

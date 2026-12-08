@@ -31,6 +31,7 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     var saved by remember { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showAcademic by remember { mutableStateOf(false) }
     val activity=LocalContext.current as? Activity
     DisposableEffect(activity) {
         val window=activity?.window
@@ -38,7 +39,8 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onDispose { if(!alreadySecure)window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
-    BackHandler {if(!busy)onClose()}
+    BackHandler {if(!busy){if(showAcademic)showAcademic=false else onClose()}}
+    if(showAcademic){KianiAcademicPanel(model){showAcademic=false};return}
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         TextButton(onClick=onClose,enabled=!busy){Text("Volver")}
@@ -51,7 +53,10 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         Text("La recuperación revoca el dispositivo anterior. Guarda el código completo fuera del teléfono; Kiani no puede reconstruir una clave perdida.")
         Row { Checkbox(checked=consent,onCheckedChange={consent=it},enabled=!busy)
             Text("Autorizo guardar mi copia cifrada. Si soy menor, mi representante debe autorizar este tratamiento. Esto no concede permisos de IA ni verifica la edad.") }
-        if(connected&&prepared==null) Button(onClick=model::synchronize,enabled=!busy&&consent,modifier=Modifier.testTag("kiani_sync_now")){Text("Sincronizar y actualizar Koins")}
+        if(connected&&prepared==null) {
+            Button(onClick=model::synchronize,enabled=!busy&&consent,modifier=Modifier.testTag("kiani_sync_now")){Text("Sincronizar y actualizar Koins")}
+            OutlinedButton(onClick={showAcademic=true},enabled=!busy){Text("Actividades verificadas y ventajas")}
+        }
         if(hasProfile&&!connected&&prepared==null) Button(enabled=consent&&!busy,onClick={
             oldKit=null;prepared=RecoveryKit.create();deviceKeyId=SyncCrypto.random();saved=false
         }){Text("Preparar mi cuenta Kiani")}

@@ -76,7 +76,8 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val (profile, pet) = repository.dashboard(id)
         val (topics, evaluations) = repository.learning(id)
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
-        _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance), pet = pet, topics = topics, evaluations = evaluations,
+        _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
+            streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/100,streakDays=wallet.streak), pet = pet, topics = topics, evaluations = evaluations,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         pet?.let { mochiAnimationController.syncFromPet(it) }
         return transition
@@ -110,12 +111,16 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         client.refreshWallet(requireNotNull(accountId))
     }
     fun synchronize()=syncWork { it.synchronize(requireNotNull(accountId)) }
+    internal suspend fun academic(route:String,body:org.json.JSONObject):org.json.JSONObject {
+        val client=requireNotNull(sync)
+        val id=requireNotNull(accountId)
+        check(_busy.compareAndSet(false,true))
+        try { return client.academic(id,route,body) }
+        finally { try { refresh() } finally { _busy.value=false } }
+    }
     fun buy(item:ShopItem) {
         if(sync==null||!_syncConnected.value){remoteUnavailable();return}
         if(!EduCoinLedgerGuard.isCanonicalOffer(item)){_message.value="Artículo no válido.";return}
-        if(item.catalogId in setOf("ventaja_pistas","ventaja_xp_2x","ventaja_protector_racha","ventaja_mision_especial")){
-            _message.value="Beneficio aún no disponible en el modo independiente. No se descontaron Koins.";return
-        }
         work { sync.buy(requireNotNull(accountId),item.catalogId);refresh();_message.value="Compra confirmada: ${item.name}." }
     }
     fun equip(item:InventoryItem) {

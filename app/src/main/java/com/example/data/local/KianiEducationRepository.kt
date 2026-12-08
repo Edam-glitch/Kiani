@@ -14,7 +14,8 @@ import java.text.Normalizer
 import java.util.Locale
 
 internal data class LocalWallet(val balance:Long=0,val inventory:List<InventoryItem> = emptyList(),
-                                val transactions:List<CoinTransaction> = emptyList(),val consumptions:List<Pair<String,String>> = emptyList())
+                                val transactions:List<CoinTransaction> = emptyList(),val consumptions:List<Pair<String,String>> = emptyList(),
+                                val hints:Long=0,val multipliers:Long=0,val protectors:Long=0,val xp:Long=0,val streak:Long=0)
 
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
@@ -227,7 +228,10 @@ class KianiEducationRepository(private val database: KianiDatabase) {
             require(item.consumable && item.category in setOf(ShopCategory.COMIDA,ShopCategory.REGALO))
             op to item.catalogId
         }.also { require(it.map { it.first }.distinct().size==it.size) }
-        return LocalWallet(balance,inventory,transactions,receipts)
+        val perks=j.optJSONObject("perks");val academic=j.optJSONObject("academic")
+        return LocalWallet(balance,inventory,transactions,receipts,perks?.optLong("hints")?:0,
+            perks?.optLong("multipliers")?:0,perks?.optLong("protectors")?:0,
+            academic?.optLong("xp")?:0,academic?.optLong("streak")?:0)
     }
 
     /** Replay immutable consumption receipts once, with pet update and local receipt in one Room transaction. */
