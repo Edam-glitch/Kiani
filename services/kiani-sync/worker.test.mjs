@@ -43,13 +43,19 @@ test('real SQLite: enroll, signed login, CAS snapshot, replay, recovery revokes 
   assert.equal((await request('snapshot',{expectedRevision:0,ciphertext:'cd'.repeat(80)},a.token)).status,409);
   assert.equal((await request('snapshot',{expectedRevision:9,ciphertext:envelope},b.token)).status,409);
   assert.equal((await request('snapshot',undefined,b.token)).body.revision,0);
+  assert.equal(db.prepare('SELECT version FROM encrypted_sync_consents WHERE account_id=?').get(a.accountId).version,'encrypted-sync-v1');
+  const preview=await request('recovery-preview',{accountId:a.accountId,secret:a.secret});
+  assert.deepEqual(preview.body,{revision:1,ciphertext:envelope});
+  assert.equal((await request('recovery-preview',{accountId:a.accountId,secret:b.secret})).status,400);
   const next=device(),newSecret=randomHex();
-  assert.notEqual((await request('recover',{accountId:a.accountId,secret:b.secret,newSecret,publicKey:next.publicKey})).status,200);
-  const recovery=await request('recover',{accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey});assert.equal(recovery.status,200);
+  assert.equal((await request('recover',{accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey,expectedRevision:2})).status,400);
+  assert.equal((await request('snapshot',undefined,a.token)).status,200);
+  assert.notEqual((await request('recover',{accountId:a.accountId,secret:b.secret,newSecret,publicKey:next.publicKey,expectedRevision:1})).status,200);
+  const recovery=await request('recover',{accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey,expectedRevision:1});assert.equal(recovery.status,200);
   assert.equal((await request('snapshot',undefined,a.token)).status,401);
   assert.equal((await request('snapshot',undefined,recovery.body.token)).body.ciphertext,envelope);
   assert.notEqual((await request('challenge',{accountId:a.accountId,keyId:a.keyId})).status,200);
-  assert.notEqual((await request('recover',{accountId:a.accountId,secret:a.secret,newSecret:randomHex(),publicKey:next.publicKey})).status,200);
+  assert.notEqual((await request('recover',{accountId:a.accountId,secret:a.secret,newSecret:randomHex(),publicKey:next.publicKey,expectedRevision:1})).status,200);
   assert.ok(await login(a.accountId,recovery.body.keyId,next));
  }finally{db.close();}
 });

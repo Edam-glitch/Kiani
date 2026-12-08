@@ -16,7 +16,7 @@ internal fun interface SyncTransport {
 internal class HttpsSyncTransport(private val origin: String): SyncTransport {
     init { require(Regex("https://[A-Za-z0-9.-]+").matches(origin)) }
     override suspend fun request(path:String,body:JSONObject?,token:String?):JSONObject=withContext(Dispatchers.IO) {
-        require(path in setOf("enroll","challenge","login","recover","snapshot","wallet","buy","consume","credit","claim"))
+        require(path in setOf("enroll","challenge","login","recover","recovery-preview","snapshot","wallet","buy","consume","credit","claim"))
         val c=URL("$origin/v1/$path").openConnection() as HttpsURLConnection
         try {
             c.instanceFollowRedirects=false
@@ -68,15 +68,15 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     }
     suspend fun recover(old:RecoveryKit,next:RecoveryKit):String {
         require(old.accountId==next.accountId && old.dataKey==next.dataKey && old.secret!=next.secret)
+        // Validate the encrypted backup and local conflict before rotating credentials.
+        val preview=transport.request("recovery-preview",obj("accountId" to old.accountId,"secret" to old.secret),null)
+        val rev=preview.getLong("revision");require(rev>0) { "No existe copia remota" }
+        val raw=SyncCrypto.snapshotOpen(old.dataKey,old.accountId,rev,preview.getString("ciphertext"))
+        store.validateRestore(raw)
         val response=transport.request("recover",obj("accountId" to old.accountId,"secret" to old.secret,
-            "newSecret" to next.secret,"publicKey" to SyncCrypto.hex(signer.publicKey())),null)
-        val token=response.getString("token")
-        val b=SyncBinding(old.accountId,response.getString("keyId"),old.dataKey)
-        val remote=transport.request("snapshot",null,token)
-        val rev=remote.getLong("revision");require(rev>0) { "No existe copia remota" }
-        val raw=SyncCrypto.snapshotOpen(b.dataKey,b.remoteId,rev,remote.getString("ciphertext"))
-        val id=store.restore(raw,b.copy(revision=rev))
-        return id
+            "newSecret" to next.secret,"publicKey" to SyncCrypto.hex(signer.publicKey()),"expectedRevision" to rev),null)
+        val b=SyncBinding(old.accountId,response.getString("keyId"),old.dataKey,rev)
+        return store.restore(raw,b)
     }
     suspend fun synchronize(id:String) {
         val b=requireNotNull(store.binding(id));require(store.activeId()==id)

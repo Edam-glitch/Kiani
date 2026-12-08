@@ -70,8 +70,13 @@ BEGIN
  INSERT INTO device_keys(account_id,key_id,public_key) VALUES(NEW.account_id,NEW.key_id,NEW.public_key);
  INSERT INTO recovery_keys(account_id,verifier,rotated_at) VALUES(NEW.account_id,NEW.verifier,NEW.created_at);
  INSERT INTO wallets(account_id,balance) VALUES(NEW.account_id,0);
+ INSERT INTO encrypted_sync_consents(account_id,version,accepted_at) VALUES(NEW.account_id,'encrypted-sync-v1',NEW.created_at);
  DELETE FROM enroll_operations WHERE account_id=NEW.account_id;
 END;
+CREATE TABLE IF NOT EXISTS encrypted_sync_consents (
+ account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+ version TEXT NOT NULL CHECK(version='encrypted-sync-v1'), accepted_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS request_windows (
  bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL CHECK(hits BETWEEN 1 AND 1000),
  expires_at INTEGER NOT NULL

@@ -65,6 +65,7 @@ internal class KeystoreSyncVault : SyncVault {
 /** Two separate secrets: the recovery credential rotates; the data key never goes to the server. */
 internal data class RecoveryKit(val accountId: String, val secret: String, val dataKey: String) {
     init { require(listOf(accountId, secret, dataKey).all(SyncCrypto::validKey) && secret != dataKey) }
+    override fun toString() = "RecoveryKit(redacted)"
     fun encode() = "KIANI1-$accountId-$secret-$dataKey"
     companion object {
         fun create() = RecoveryKit(SyncCrypto.random(), SyncCrypto.random(), SyncCrypto.random())

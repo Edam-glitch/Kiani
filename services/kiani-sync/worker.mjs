@@ -37,7 +37,7 @@ async function rate(execute,pepper,ip,path,now) {
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bucket=hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip+'|'+path+'|'+hour))));
  await execute('DELETE FROM request_windows WHERE expires_at<=?',[now]);
- const ceiling=path==='/v1/enroll'||path==='/v1/recover'?12:120;
+ const ceiling=['/v1/enroll','/v1/recover','/v1/recovery-preview'].includes(path)?12:120;
  const r=await execute('INSERT INTO request_windows(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',[bucket,(hour+1)*3600000,ceiling]);
  return r.rows.length===1;
 }
@@ -77,7 +77,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
  const auth=createAuth(createAuthStore(execute),pepper,clock);
  return async request=>{
   const path=new URL(request.url).pathname;
-  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim'].includes(path))return json({error:'not_found'},404);
+  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim'].includes(path))return json({error:'not_found'},404);
   const read=request.method==='GET';
   if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
   try{
@@ -102,9 +102,17 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
     if(!exact(b,['accountId','keyId','challenge','signature']))throw new Error('Invalid input');
     return json(await auth.login(b.accountId,b.keyId,b.challenge,bytes(b.signature,144)));
    }
+   if(path==='/v1/recovery-preview'){
+    if(!exact(b,['accountId','secret'])||!isHex(b.accountId))throw new Error('Invalid input');
+    const verifier=await recoveryVerifier(b.secret,b.accountId,pepper);
+    const row=first(await execute('SELECT s.revision,s.ciphertext FROM snapshots s JOIN recovery_keys r ON r.account_id=s.account_id WHERE s.account_id=? AND r.verifier=?',[b.accountId,verifier]));
+    if(!row)throw new Error('Recovery unavailable');
+    return json({revision:Number(row[0]),ciphertext:row[1]});
+   }
    if(path==='/v1/recover'){
-    if(!exact(b,['accountId','secret','newSecret','publicKey']))throw new Error('Invalid input');
-    return json(await auth.recover(b.accountId,b.secret,b.newSecret,bytes(b.publicKey)));
+    if(!exact(b,['accountId','secret','newSecret','publicKey','expectedRevision'])||
+       !Number.isSafeInteger(b.expectedRevision)||b.expectedRevision<1)throw new Error('Invalid input');
+    return json(await auth.recover(b.accountId,b.secret,b.newSecret,bytes(b.publicKey),b.expectedRevision));
    }
    const header=request.headers.get('Authorization')||'';
    const session=await auth.authenticate(header.startsWith('Bearer ')?header.slice(7):'');

@@ -30,7 +30,7 @@ export function createAuth(store, pepper, now=()=>Date.now()) {
    if(!hex(token)) return null;
    return store.findActiveSession(await digest(token),now());
   },
-  async recover(accountId,secret,newSecret,newPublicKey) {
+  async recover(accountId,secret,newSecret,newPublicKey,expectedRevision) {
    if(!hex(accountId)||!(newPublicKey instanceof Uint8Array)) throw new Error('Unauthorized');
    await crypto.subtle.importKey('spki',newPublicKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
    const oldVerifier=await recoveryVerifier(secret,accountId,pepper);
@@ -38,7 +38,7 @@ export function createAuth(store, pepper, now=()=>Date.now()) {
    if(oldVerifier===newVerifier) throw new Error('Unauthorized');
    const keyId=randomHex();
    // Must compare-and-swap verifier, revoke old devices and sessions, and add new key in one transaction.
-   if(!await store.rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now:now()})) throw new Error('Unauthorized');
+   if(!await store.rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now:now(),expectedRevision})) throw new Error('Unauthorized');
    return {keyId,...await session(accountId,keyId)};
   }
  };

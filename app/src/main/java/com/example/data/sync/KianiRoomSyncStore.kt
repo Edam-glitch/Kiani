@@ -13,6 +13,7 @@ import java.util.UUID
 internal data class SyncBinding(val remoteId: String, val keyId: String, val dataKey: String,
                                 val revision: Long = 0, val digest: String = "") {
     init { require(listOf(remoteId, keyId, dataKey).all(SyncCrypto::validKey) && revision >= 0) }
+    override fun toString() = "SyncBinding(redacted)"
     fun json() = JSONObject().put("remoteId", remoteId).put("keyId", keyId).put("dataKey", dataKey)
         .put("revision", revision).put("digest", digest)
     companion object {
@@ -78,10 +79,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         require(rows.count { it.category=="profile"&&it.recordId=="student" }==1)
         return id to rows
     }
-    // Only restore into a new local account, an identical one, or the exact clean baseline.
-    // Do not delete an omitted record or overwrite concurrent local work.
-    suspend fun restore(raw: String, b: SyncBinding, expectedLocalDigest: String? = null): String = db.withTransaction {
-        val (id,rows)=parse(raw)
+    private suspend fun checkRestore(raw:String,id:String,rows:List<KianiRecord>,expectedLocalDigest:String?) {
         val existing=dao.snapshot(id).filter { it.category in categories }
         if(existing.isNotEmpty()) {
             val current=SyncCrypto.digest(export(id))
@@ -89,6 +87,16 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             val incoming=rows.map { it.category to it.recordId }.toSet()
             if(existing.any { (it.category to it.recordId) !in incoming }) throw SyncConflict()
         }
+    }
+    suspend fun validateRestore(raw:String)=db.withTransaction {
+        val (id,rows)=parse(raw);checkRestore(raw,id,rows,null)
+    }
+    // Only restore into a new local account, an identical one, or the exact clean baseline.
+    // Do not delete an omitted record or overwrite concurrent local work.
+    suspend fun restore(raw: String, b: SyncBinding, expectedLocalDigest: String? = null): String = db.withTransaction {
+        val (id,rows)=parse(raw)
+        checkRestore(raw,id,rows,expectedLocalDigest)
+        if(expectedLocalDigest!=null && activeId()!=id)throw SyncConflict()
         rows.forEach { row ->
             val old=dao.get(id,row.category,row.recordId)
             if(old==null) dao.insert(row)

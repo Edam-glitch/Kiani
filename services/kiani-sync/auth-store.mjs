@@ -20,8 +20,14 @@ export function createAuthStore(execute) {
   const r=await execute('SELECT s.account_id,s.key_id FROM auth_sessions s JOIN device_keys d ON d.key_id=s.key_id AND d.account_id=s.account_id WHERE s.hash=? AND s.expires_at>? AND d.revoked_at IS NULL',[hash,now]);
   return r.rows.length ? {accountId:r.rows[0][0].value,keyId:r.rows[0][1].value} : null;
  },
- async rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now}) {
-  await execute('INSERT INTO recovery_operations(key_id,account_id,old_verifier,new_verifier,public_key,created_at) VALUES(?,?,?,?,?,?)',[keyId,accountId,oldVerifier,newVerifier,hex(newPublicKey),now]);
+ async rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now,expectedRevision}) {
+  const params=[keyId,accountId,oldVerifier,newVerifier,hex(newPublicKey),now];
+  if(expectedRevision!==undefined){
+   const result=await execute('INSERT INTO recovery_operations(key_id,account_id,old_verifier,new_verifier,public_key,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM snapshots WHERE account_id=? AND revision=?)',[...params,accountId,expectedRevision]);
+   return changed(result);
+  }
+  // Retained internal interface for schema regression tests; public Worker always supplies a revision.
+  await execute('INSERT INTO recovery_operations(key_id,account_id,old_verifier,new_verifier,public_key,created_at) VALUES(?,?,?,?,?,?)',params);
   return true;
  }
  };
