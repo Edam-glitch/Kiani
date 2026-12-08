@@ -1,0 +1,168 @@
+name: Kiani step 2 isolated encrypted QA
+on:
+  push:
+    branches: [qa/paso-2-privada-6ef79d5]
+    paths: ['.github/workflows/step2-private-qa.yml']
+permissions:
+  contents: read
+jobs:
+  private-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KIANI_AI_GATEWAY_URL: ""
+      KIANI_SYNC_URL: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 6ef79d5edac1a7c7c850c99d030e6d66e6033319
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+      - name: Prepare isolated package without production credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 6ef79d5edac1a7c7c850c99d030e6d66e6033319
+          test ! -f app/google-services.json
+          test ! -f .env
+          test ! -f debug.keystore
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("app/build.gradle.kts")
+          s=p.read_text()
+          old='applicationId = "com.aistudio.menti.kxrzpm"'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'applicationId = "com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5"'))
+          p=Path("app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          assert s.count('android:allowBackup="true"')==1
+          p.write_text(s.replace('android:allowBackup="true"','android:allowBackup="false"').replace('android:label="@string/app_name"','android:label="Kiani QA Paso 2"'))
+          PY
+          git diff --stat
+          umask 077
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Kiani isolated step 2 QA'
+          keytool -exportcert -keystore debug.keystore -storepass android -alias androiddebugkey > "$RUNNER_TEMP/qa-signing.der"
+      - name: Build APK only, no production services
+        run: gradle :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
+      - name: Verify package, signature on API 35, integrity and alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          tools="$(dirname "$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)")"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          mkdir -p "$RUNNER_TEMP/qa-plain" "$RUNNER_TEMP/qa-encrypted"
+          cp "$apk" "$RUNNER_TEMP/qa-plain/Kiani-QA-Paso2.apk"
+          cd "$RUNNER_TEMP/qa-plain"
+          apk=Kiani-QA-Paso2.apk
+          "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 35 --max-sdk-version 35 "$apk" | tee firma.txt
+          expected="$(sha256sum "$RUNNER_TEMP/qa-signing.der" | cut -d ' ' -f1)"
+          grep -Fqi "certificate SHA-256 digest: $expected" firma.txt
+          grep -Eq 'Verified using v[23] scheme .*: true' firma.txt
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > manifiesto.txt
+          grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^native-code:" manifiesto.txt
+          grep -Fq "package: name='com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5'" manifiesto.txt
+          grep -Fq "sdkVersion:'24'" manifiesto.txt
+          grep -Fq "targetSdkVersion:'36'" manifiesto.txt
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("Kiani-QA-Paso2.apk") as z:
+              assert z.testzip() is None
+              assert "AndroidManifest.xml" in z.namelist()
+              print("APK ZIP integrity verified")
+          PY
+          sha256sum "$apk" | tee SHA256SUMS
+          printf 'Source: 6ef79d5edac1a7c7c850c99d030e6d66e6033319\nPackage: com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5\nDebug QA certificate: %s\nAndroid API 35 signature and zipalign verified.\n' "$expected" > revision.txt
+      - name: Encrypt installer and reports for private delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEMTCCApmgAwIBAgIUV/TfaLWxDi9zwZY+xjas20cwKy8wDQYJKoZIhvcNAQEL
+          BQAwKDEmMCQGA1UEAwwdS2lhbmkgU3RlcCAyIFByaXZhdGUgRGVsaXZlcnkwHhcN
+          MjYxMjA4MDQ1MTIwWhcNMjcwMTA3MDQ1MTIwWjAoMSYwJAYDVQQDDB1LaWFuaSBT
+          dGVwIDIgUHJpdmF0ZSBEZWxpdmVyeTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCC
+          AYoCggGBAK8IN39xYgMzBGRPQ5+YBmyfyeDmOZXb2PSWr4bhelHqKWxfEqC+tQ/F
+          UedimUqv/xwImcb6JmIIGZlFz3QhRB9nMPYRVeBcCzxXHmDaH4zRwugeIcFNpBSy
+          1an1pQ6MFb0J54KtCKUuema47Ae3Yx5OnZlI1KBinQhdfXjg6/sUx0FB2VkpaAbq
+          ix/ZL3hRYkcrwPYXaG+/x3oP1kZwEaKCZJyjYOCocyCmxK+4ZFLHUz6KYoOPnwJx
+          lKRJl5KBja6xE0f7j+SxgBRqZax9kVBRYAmE5Dpeh7knT4jwGC1HYq7ZEU+IoRUG
+          ApID0AcSXP8lhemsqHmrYLg9q9YwJlmcur9VOK5Z6qQMVeQQR/k6jvjJA/8qXUNA
+          gTm+hmiu3ytkEgnpWPI3UMuo4dbuFy5V6nGSywIMzpOZKWbexLLZxQgknlyKQRau
+          N7S23xl6qOfcc6/nGl8DIA7Yq5sl3Vesxuigk6T9kjiif4lMlsuPXtebnMn+Pywq
+          PzTuGcIASwIDAQABo1MwUTAdBgNVHQ4EFgQUEKtRRjgJJzhjnoy3ksfWl6jf1GMw
+          HwYDVR0jBBgwFoAUEKtRRjgJJzhjnoy3ksfWl6jf1GMwDwYDVR0TAQH/BAUwAwEB
+          /zANBgkqhkiG9w0BAQsFAAOCAYEAJPeSCG08GW+SiFtI2lV9lPrJt+L8FN1UoNty
+          cAS3jS9S4qLueGrxFDr+hW89yZlS0sgoQE5nrhZrfK5dfEIPF1fwqeTa9pEfHxhW
+          yD1hFGUCQ32nqABDurkHDKDb7TnHMxPkvQVy5Af2DBMSatmgi7UEFpKsiedU6ZJT
+          UmhOFa1jtaqHJ3jIMYPwcY0af9BATcqJbHDOs156z1VY22X92/TqCNjEp6SOkwgP
+          fUPv9gdsd2NAjl+rOME56Dw/4ORJHsBlRi2GBXtXbJezOcR9sGgE4hSASMcVtuxx
+          BW0nkUAoUz4jRfFeyucEv6L4G8FQDasZVmpaOKDFLoA85tY+uCvfAOZi1aZMVKqo
+          RfyS0UnfqJioIDQ6RJlqRp+Icxz9+PI7Si0VrZpY3EQebDuusd66czuF4R+w5zu1
+          78OpYTkP43mMJ5zNdqhzOIuRiBISfVAFcJxgvOWONewZzdPv+GJU22GvPKeR5GB/
+          Hr4N7XZCVzSf4i2t9CmkI8G6HSfV
+          -----END CERTIFICATE-----
+          CERT
+          tar -C "$RUNNER_TEMP/qa-plain" -cf "$RUNNER_TEMP/qa-package.tar" .
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/qa-package.tar" -outform DER -out "$RUNNER_TEMP/qa-encrypted/Kiani-QA-Paso2.cms" "$RUNNER_TEMP/recipient.crt"
+          openssl cms -cmsout -inform DER -in "$RUNNER_TEMP/qa-encrypted/Kiani-QA-Paso2.cms" -noout
+          test -s "$RUNNER_TEMP/qa-encrypted/Kiani-QA-Paso2.cms"
+      - name: Preserve only encrypted bytes for delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiani-step2-encrypted
+          path: ${{ runner.temp }}/qa-encrypted/Kiani-QA-Paso2.cms
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - name: Boot clean Android 15 emulator and smoke test isolated APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd --force --name kiani-step2-qa --package "system-images;android-35;google_apis;x86_64"
+          emulator -avd kiani-step2-qa -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emu" 2>/dev/null || true' EXIT
+          timeout 240 adb wait-for-device
+          for i in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell input keyevent 82
+          pkg=com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5
+          adb install "$RUNNER_TEMP/qa-plain/Kiani-QA-Paso2.apk"
+          adb shell am start -W -n "$pkg/com.example.MainActivity"
+          for i in $(seq 1 20); do
+            adb shell uiautomator dump /sdcard/kiani-qa.xml >/dev/null 2>&1 || true
+            if adb shell cat /sdcard/kiani-qa.xml 2>/dev/null | grep -qi 'COMENZAR'; then
+              echo 'ANDROID15_SMOKE_PASS: API 35, install and COMENZAR visible'
+              exit 0
+            fi
+            sleep 2
+          done
+          adb shell pidof "$pkg" || true
+          echo "::error::COMENZAR not verified on API 35"
+          exit 1
+      - name: Clean ephemeral plaintext and signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/qa-plain" "$RUNNER_TEMP/qa-package.tar" "$RUNNER_TEMP/qa-signing.der" debug.keystore
