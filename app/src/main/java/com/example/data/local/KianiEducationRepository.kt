@@ -22,7 +22,9 @@ data class KianiEducationProfile(val accountId: String, val nickname: String, va
 class KianiEducationRepository(private val database: KianiDatabase) {
     private val dao = database.records()
     suspend fun activeAccount(): String? = dao.get("installation", "identity", "active")?.payload
-    suspend fun beginAccess(): String = KianiRegistration(database).begin()
+    suspend fun registrationAvailable(): Boolean = database.withTransaction {
+        activeAccount() == null && dao.profileAccounts().isEmpty()
+    }
     suspend fun register(nickname: String, level: String): String = KianiRegistration(database).begin(nickname, level)
     fun observeProfile(accountId: String) = dao.observe(accountId, "profile", "student").map { record ->
         record?.let {

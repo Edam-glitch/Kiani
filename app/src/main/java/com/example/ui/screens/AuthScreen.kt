@@ -176,7 +176,7 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).testTag("begin_local")) {
                     Text("COMENZAR")
                 }
-                Text("Tu espacio se guarda en este dispositivo. No necesitas correo, contraseña ni Google.")
+                Text("Elige tu apodo y nivel, completa el diagnóstico y entra a tu espacio. No necesitas correo, contraseña ni Google.")
                 onRecoverKiani?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("recover_kiani")) { Text("Recuperar mi cuenta Kiani") } }
                 onLegacyAccess?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("legacy_access")) { Text("Consultar mi cuenta anterior") } }
                 Spacer(modifier = Modifier.height(18.dp))

@@ -680,8 +680,7 @@ internal fun KianiMainShell(
                                     onDismissEvolution = onDismissEvolution,
                                     onPostponeSurprise = onPostponeSurprise,
                                     onRetrySync = onRetrySync,
-                                    independentMode = independentMode,
-                                    onOpenDiagnostic = onRetakeTest
+                                    independentMode = independentMode
                                 )
                             }
 
@@ -707,11 +706,8 @@ internal fun KianiMainShell(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
-                                        Text(if (independentMode && !profile.testCompleted) "Conoce tu perfil de aprendizaje cuando quieras para descubrir el huevo de Mochi." else "Mochi todavía no está disponible.")
-                                        if (independentMode && !profile.testCompleted) {
-                                            Button(onClick = onRetakeTest) { Text("Abrir diagnóstico") }
-                                            com.example.ui.components.Arcade3DSection(profileId = profile.userId, independentMode = true)
-                                        } else TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
+                                        Text("Mochi todavía no está disponible.")
+                                        TextButton(onClick = onRetrySync) { Text("Reintentar sincronización") }
                                     }
                                 } else if (!data.pet.hatched) {
                                     ProfileRevealAndHatchScreen(

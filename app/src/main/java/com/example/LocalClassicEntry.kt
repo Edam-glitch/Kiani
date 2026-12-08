@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -12,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.integration.Mochi3dConnection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.model.EducationLevels
+import com.example.data.security.RegistrationPolicy
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.AuthScreen
@@ -37,7 +40,6 @@ internal fun KianiAccessContent(model: LocalMentiViewModel, accessibility: Acces
             recoveryOnly = true, onLegacyAccess = onLegacyAccess)
         else -> AuthScreen(onAuthSuccess = {}, onBeginLocal = {
             onRoute("local")
-            if (dashboard?.profile == null) model.beginAccess()
         }, googleAvailable = false, onRecoverKiani = { onRoute("recovery") },
             onLegacyAccess = onLegacyAccess)
     }
@@ -50,6 +52,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val dashboard by model.dashboard.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
+    val registrationAvailable by model.registrationAvailable.collectAsStateWithLifecycle()
     val diagnostic by model.diagnostic.collectAsStateWithLifecycle()
     val retaking by model.retaking.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
@@ -67,23 +70,35 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     var showSync by remember { mutableStateOf(false) }
     if(showSync) { KianiSyncPanel(model,profile!=null,onClose={showSync=false},onLegacyAccess=onLegacyAccess);return }
     if (profile == null) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (busy) { CircularProgressIndicator(); Text("Abriendo tu espacio Kiani…") }
-            else {
-                Text(error ?: "No se pudo abrir tu espacio Kiani.", color = MaterialTheme.colorScheme.error)
-                Button(onClick = model::beginAccess, modifier = Modifier.testTag("retry_kiani_access")) { Text("Reintentar") }
-                TextButton(onClick = { showSync=true }) { Text("Recuperar cuenta Kiani") }
-                TextButton(onClick = onBackToWelcome) { Text("Volver") }
+        if(registrationAvailable) {
+            KianiRegistrationForm(busy,error,model::register,onBackToWelcome,
+                onRecover={showSync=true})
+        } else {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (busy) { CircularProgressIndicator(); Text("Abriendo tu espacio Kiani…") }
+                else {
+                    Text(error ?: "No se pudo abrir tu espacio Kiani.", color = MaterialTheme.colorScheme.error)
+                    Button(onClick = model::retryOpen, modifier = Modifier.testTag("retry_kiani_access")) { Text("Reintentar lectura") }
+                    TextButton(onClick = { showSync=true }) { Text("Recuperar cuenta Kiani") }
+                    TextButton(onClick = onBackToWelcome) { Text("Volver") }
+                }
             }
         }
         return
     }
-    if (retaking) {
+    // Registration and the existing initial diagnosis are prerequisites; a completed
+    // profile enters directly, even after recreation/recovery. No diagnostic algorithm change.
+    if (profile.entryStep(retaking) == ClassicEntry.DIAGNOSTIC) {
         val canClose = !diagnostic.loading && !diagnostic.analyzing
-        androidx.activity.compose.BackHandler(enabled = true) { if (canClose) model.closeDiagnostic() }
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            TextButton(onClick = model::closeDiagnostic, enabled = canClose) { Text("Volver a Inicio") }
+        val close:()->Unit = {
+            if(profile.testCompleted) model.closeDiagnostic() else onBackToWelcome()
+        }
+        androidx.activity.compose.BackHandler(enabled = true) { if (canClose) close() }
+        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("kiani_diagnostic_entry")) {
+            TextButton(onClick = close, enabled = canClose) {
+                Text(if(profile.testCompleted) "Volver a Inicio" else "Volver a bienvenida")
+            }
             Box(Modifier.weight(1f)) {
                 LearningTestScreen(state = diagnostic, hapticsEnabled = accessibility.hapticsEnabled,
                     onStart = model::startDiagnostic, onSelectOption = model::submit, onRetry = model::retryDiagnostic)
@@ -118,4 +133,39 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         } else null,
         independentMode = true, onManageSync = {showSync=true}
     )
+}
+
+/** Only the two approved fields, persisted atomically when the student confirms. */
+@Composable
+internal fun KianiRegistrationForm(busy:Boolean,error:String?,onRegister:(String,String)->Unit,
+                                   onBack:()->Unit,onRecover:()->Unit) {
+    var nickname by rememberSaveable { mutableStateOf("") }
+    var grade by rememberSaveable { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)
+        .testTag("kiani_registration_form"),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        Text("Tu perfil de aprendizaje",style=MaterialTheme.typography.headlineMedium)
+        Text("Elige un apodo y tu nivel educativo. Tu cuenta Kiani se guarda en este dispositivo, sin Google.")
+        OutlinedTextField(nickname,{nickname=it.take(36)},label={Text("Apodo")},singleLine=true,
+            enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("local_nickname"))
+        Text("Usa un apodo de 2 a 36 caracteres, sin correo ni números de identificación.")
+        Box {
+            OutlinedButton(onClick={expanded=true},enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("local_grade")) {
+                Text(grade?.let(EducationLevels::label) ?: "Selecciona tu nivel educativo")
+            }
+            DropdownMenu(expanded,{expanded=false}) {
+                EducationLevels.labels.forEach{(key,label)->
+                    DropdownMenuItem(text={Text(label)},onClick={grade=key;expanded=false},
+                        modifier=Modifier.testTag("local_grade_$key"))
+                }
+            }
+        }
+        if(busy) CircularProgressIndicator()
+        error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
+        Button(onClick={onRegister(nickname,requireNotNull(grade))},
+            enabled=!busy&&grade!=null&&RegistrationPolicy.nickname(nickname)!=null,
+            modifier=Modifier.fillMaxWidth().testTag("local_register")) {Text("Continuar al diagnóstico")}
+        TextButton(onClick=onRecover,enabled=!busy){Text("Recuperar cuenta Kiani")}
+        TextButton(onClick=onBack,enabled=!busy){Text("Volver")}
+    }
 }

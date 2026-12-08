@@ -33,6 +33,8 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     val busy = _busy.asStateFlow()
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
+    private val _registrationAvailable = MutableStateFlow(false)
+    val registrationAvailable = _registrationAvailable.asStateFlow()
     private val _diagnostic = MutableStateFlow(DiagnosticUiState())
     val diagnostic = _diagnostic.asStateFlow()
     private val _retaking = MutableStateFlow(false)
@@ -54,7 +56,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     private val excluded = mutableListOf<String>()
 
     init { viewModelScope.launch {
-        try { accountId = repository.activeAccount(); refresh() }
+        try { openSavedAccount() }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { _error.value = "No se pudo abrir el perfil guardado. Reintenta." }
         finally { _busy.value = false }
@@ -99,7 +101,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             catch(e:SyncHttpError){_syncStatus.value=when(e.status){401->"Sesión revocada o caducada. Recupera tu cuenta.";409->"Conflicto o beneficio no disponible.";429->"Límite temporal. Reintenta más tarde.";else->"El servicio rechazó la operación. No se modificará el saldo local sin confirmación."}}
             catch(_:Exception){_syncStatus.value="No se pudo confirmar la operación. Conserva tu código y vuelve a intentarlo."}
             finally {
-                try { accountId=repository.activeAccount();refresh() }
+                try { openSavedAccount() }
                 catch(e:CancellationException){throw e}
                 catch(_:Exception){_syncStatus.value="La lectura local necesita revisión; no se borraron datos."}
                 finally { _busy.value=false }
@@ -135,19 +137,23 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         work {val id=requireNotNull(accountId);sync.refreshWallet(id);_message.value=repository.equip(id,item.catalogId,repository.wallet(id));refresh()}
     }
 
-    fun retryOpen() = work {
+    private suspend fun openSavedAccount() {
+        _registrationAvailable.value = false
         accountId = repository.activeAccount()
-        refresh()
+        if(accountId==null) {
+            _dashboard.value=null
+            _registrationAvailable.value=repository.registrationAvailable()
+            if(!_registrationAvailable.value) _error.value="Hay perfiles guardados sin una identidad activa. Recupera tu cuenta; no se creará otra."
+        } else refresh()
     }
 
-    fun beginAccess() = work {
-        accountId = repository.beginAccess()
-        refresh()
-    }
+    fun retryOpen() = work { openSavedAccount() }
 
     fun register(nickname: String, grade: String) = work {
         EducationLevels.requireValid(grade)
+        check(_registrationAvailable.value)
         accountId = repository.register(nickname, grade)
+        _registrationAvailable.value = false
         refresh()
     }
 

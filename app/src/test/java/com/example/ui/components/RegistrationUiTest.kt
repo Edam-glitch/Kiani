@@ -14,6 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.DisposableEffect
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -71,40 +75,78 @@ class RegistrationUiTest {
         compose.runOnIdle { assertEquals(listOf(1,1,1),listOf(start,recover,legacy)) }
     }
 
-    @Test fun comenzarOpensClassicNavigationWithRealRoomBeforeDiagnostic() {
+    @Test fun comenzarRequiresTwoFieldsThenResumesDiagnosticAndClassicWithRealRoom() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
-        val owner=ViewModelStore()
+        val epoch=mutableStateOf(0)
+        var current:LocalMentiViewModel?=null
         try {
-            val model=LocalMentiViewModel(KianiEducationRepository(db))
-            owner.put("local",model)
-            compose.waitUntil(timeoutMillis=15000){!model.busy.value}
             compose.setContent {
-                var route by remember { mutableStateOf("welcome") }
-                MentiTheme(accessibility=AccessibilitySettings()) {
-                    KianiAccessContent(model,AccessibilitySettings(),AccessibilityPreferences(context),route,
-                        onRoute={route=it})
+                key(epoch.value) {
+                    val owner=remember { ViewModelStore() }
+                    val model=remember { LocalMentiViewModel(KianiEducationRepository(db)).also { owner.put("local",it);current=it } }
+                    DisposableEffect(owner){onDispose{owner.clear()}}
+                    var route by remember { mutableStateOf("welcome") }
+                    MentiTheme(accessibility=AccessibilitySettings()) {
+                        KianiAccessContent(model,AccessibilitySettings(),AccessibilityPreferences(context),route,onRoute={route=it})
+                    }
                 }
             }
+            fun await(condition:()->Boolean) {
+                compose.waitUntil(timeoutMillis=30000) { shadowOf(Looper.getMainLooper()).idle();condition() }
+            }
+            fun model()=requireNotNull(current)
+            await{current?.busy?.value==false}
             compose.onNodeWithTag("begin_local").performScrollTo().performClick()
-            compose.waitUntil(timeoutMillis=15000){model.dashboard.value?.profile!=null && !model.busy.value}
+            compose.onNodeWithTag("local_register").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("local_nickname").performScrollTo().performTextReplacement("luz@example.com")
+            compose.onNodeWithTag("local_grade").performScrollTo().performClick()
+            compose.onNodeWithTag("local_grade_primaria").performClick()
+            compose.onNodeWithTag("local_register").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("local_nickname").performTextReplacement("Luz Ágil")
+            compose.onNodeWithTag("local_register").performScrollTo().performClick()
+            await{model().dashboard.value?.profile!=null && model().diagnostic.value.currentQuestion!=null}
+            compose.onNodeWithTag("kiani_diagnostic_entry").assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+            compose.onNodeWithTag("local_nickname").assertDoesNotExist()
+            val id=requireNotNull(model().dashboard.value?.profile?.userId)
+            assertEquals("Luz Ágil",model().dashboard.value?.profile?.nickname)
+            assertEquals("primaria",model().dashboard.value?.profile?.grade)
+            compose.runOnIdle { model().submit(requireNotNull(model().diagnostic.value.currentQuestion).options.first()) }
+            await{model().diagnostic.value.answers.size==1 && !model().diagnostic.value.loading}
+            val saved=model().diagnostic.value.answers
+            // Recreate the model and composition while retaining the same Room database.
+            val previous=model()
+            compose.runOnIdle { epoch.value++ }
+            await{current!==previous && current?.busy?.value==false && current?.dashboard?.value?.profile!=null}
+            compose.onNodeWithTag("begin_local").performScrollTo().performClick()
+            await{model().diagnostic.value.currentQuestion!=null && !model().diagnostic.value.loading}
+            assertEquals(saved,model().diagnostic.value.answers)
+            assertEquals(id,model().dashboard.value?.profile?.userId)
+            compose.onNodeWithTag("local_nickname").assertDoesNotExist()
+            // Drive the existing diagnostic callbacks; this is routing coverage, not a new test engine.
+            repeat(20) {
+                if(model().dashboard.value?.profile?.testCompleted==true)return@repeat
+                val size=model().diagnostic.value.answers.size
+                compose.runOnIdle { model().submit(requireNotNull(model().diagnostic.value.currentQuestion).options.first()) }
+                await{model().dashboard.value?.profile?.testCompleted==true ||
+                    (model().diagnostic.value.answers.size>size && !model().diagnostic.value.loading && !model().diagnostic.value.analyzing)}
+            }
+            await{model().dashboard.value?.profile?.testCompleted==true}
             compose.onNodeWithTag("nav_tab_home").assertIsDisplayed()
             compose.onNodeWithTag("nav_tab_learn").assertIsDisplayed()
             compose.onNodeWithTag("nav_tab_pet").assertIsDisplayed()
             compose.onNodeWithTag("nav_tab_profile").assertIsDisplayed()
-            compose.onNodeWithTag("local_nickname").assertDoesNotExist()
-            compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
-            compose.runOnIdle { assertEquals(false,model.dashboard.value?.profile?.testCompleted) }
-            compose.onNodeWithTag("nav_tab_learn").performClick()
-            compose.onNodeWithTag("learn_scroll").assertIsDisplayed()
-            compose.onNodeWithTag("nav_tab_pet").performClick()
-            compose.onNodeWithText("Abrir diagnóstico").assertIsDisplayed()
-            compose.onNodeWithTag("nav_tab_profile").performClick()
-            compose.onNodeWithTag("profile_scroll").performScrollToNode(hasTestTag("profile_nickname_input"))
-            compose.onNodeWithTag("profile_nickname_input").assertIsDisplayed()
-            compose.onNodeWithTag("nav_tab_home").performClick()
+            val completed=model()
+            compose.runOnIdle { epoch.value++ }
+            await{current!==completed && current?.busy?.value==false && current?.dashboard?.value?.profile?.testCompleted==true}
+            compose.onNodeWithTag("begin_local").performScrollTo().performClick()
             compose.onNodeWithTag("nav_tab_home").assertIsDisplayed()
-        }finally{owner.clear();db.close()}
+            compose.onNodeWithTag("kiani_registration_form").assertDoesNotExist()
+            compose.onNodeWithTag("kiani_diagnostic_entry").assertDoesNotExist()
+            assertEquals(id,model().dashboard.value?.profile?.userId)
+            assertEquals("Luz Ágil",model().dashboard.value?.profile?.nickname)
+        }finally{db.close()}
     }
 
     @Test fun verifiesInputAndAllowsChangingAccountBeforeAnError() {

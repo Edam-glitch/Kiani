@@ -7,9 +7,7 @@ import com.example.data.model.EducationLevels
 import com.example.data.security.RegistrationPolicy
 
 class KianiRegistration(private val database: KianiDatabase) {
-    /** No personal data or external credentials required for basic local access. */
-    suspend fun begin(): String = begin("Estudiante", "autodidacta")
-
+    /** Creates a local identity only after explicit nickname and educational level. */
     suspend fun begin(nickname: String, educationLevel: String): String {
         val name = requireNotNull(RegistrationPolicy.nickname(nickname))
         val level = EducationLevels.requireValid(educationLevel.trim())
