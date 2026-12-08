@@ -1,0 +1,77 @@
+package com.example.data.sync
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+internal object SyncCrypto {
+    private val hexPattern = Regex("[0-9a-f]+")
+    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+    fun bytes(s: String): ByteArray {
+        require(s.isNotEmpty() && s.length % 2 == 0 && hexPattern.matches(s))
+        return s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    }
+    fun random(): String = hex(ByteArray(32).also { SecureRandom().nextBytes(it) })
+    fun digest(s: String): String = hex(MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)))
+    fun validKey(s: String) = s.length == 64 && hexPattern.matches(s)
+    fun seal(key: SecretKey, aad: String, plaintext: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        require(cipher.iv.size == 12)
+        return hex(cipher.iv + cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8)))
+    }
+    fun open(key: SecretKey, aad: String, envelope: String): String {
+        require(envelope.length in 56..1_000_000)
+        val b = bytes(envelope)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, b.copyOfRange(0, 12)))
+        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return cipher.doFinal(b.copyOfRange(12, b.size)).toString(Charsets.UTF_8)
+    }
+    fun snapshotSeal(key: String, account: String, revision: Long, plaintext: String): String =
+        seal(SecretKeySpec(bytes(key), "AES"), "kiani-snapshot-v1:$account:$revision", plaintext)
+    fun snapshotOpen(key: String, account: String, revision: Long, envelope: String): String =
+        open(SecretKeySpec(bytes(key), "AES"), "kiani-snapshot-v1:$account:$revision", envelope)
+}
+
+internal interface SyncVault {
+    fun seal(localId: String, plaintext: String): String
+    fun open(localId: String, ciphertext: String): String
+}
+
+internal class KeystoreSyncVault : SyncVault {
+    @Synchronized private fun key(): SecretKey {
+        val alias = "kiani_sync_vault_v1"
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(alias, null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build())
+        }.generateKey()
+    }
+    override fun seal(localId: String, plaintext: String) = SyncCrypto.seal(key(), "kiani-vault-v1:$localId", plaintext)
+    override fun open(localId: String, ciphertext: String) = SyncCrypto.open(key(), "kiani-vault-v1:$localId", ciphertext)
+}
+
+/** Two separate secrets: the recovery credential rotates; the data key never goes to the server. */
+internal data class RecoveryKit(val accountId: String, val secret: String, val dataKey: String) {
+    init { require(listOf(accountId, secret, dataKey).all(SyncCrypto::validKey) && secret != dataKey) }
+    fun encode() = "KIANI1-$accountId-$secret-$dataKey"
+    companion object {
+        fun create() = RecoveryKit(SyncCrypto.random(), SyncCrypto.random(), SyncCrypto.random())
+        fun parse(raw: String): RecoveryKit {
+            val parts = raw.trim().split('-')
+            require(parts.size == 4 && parts[0] == "KIANI1")
+            return RecoveryKit(parts[1].lowercase(), parts[2].lowercase(), parts[3].lowercase())
+        }
+    }
+}

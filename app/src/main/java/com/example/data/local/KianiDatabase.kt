@@ -26,6 +26,9 @@ interface KianiRecordDao {
     @Query("UPDATE kiani_records SET payload = :payload, revision = revision + 1 WHERE accountId = :accountId AND category = :category AND recordId = :recordId AND revision = :expectedRevision")
     suspend fun update(accountId: String, category: String, recordId: String, payload: String, expectedRevision: Long): Int
 
+    @Query("DELETE FROM kiani_records WHERE accountId = :accountId AND category = :category AND recordId = :recordId")
+    suspend fun delete(accountId: String, category: String, recordId: String): Int
+
     @Query("SELECT * FROM kiani_records WHERE accountId = :accountId ORDER BY category, recordId")
     suspend fun snapshot(accountId: String): List<KianiRecord>
 }

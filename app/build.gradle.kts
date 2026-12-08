@@ -14,6 +14,12 @@ require(kianiGatewayUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+(?::[0-9]{1,5}
   "KIANI_AI_GATEWAY_URL must be an HTTPS first-party generation endpoint."
 }
 
+// No default host, no database credentials in the app. Only a first-party HTTPS endpoint.
+val kianiSyncUrl = providers.environmentVariable("KIANI_SYNC_URL").orElse("").get()
+require(kianiSyncUrl.isEmpty() || Regex("https://[A-Za-z0-9.-]+").matches(kianiSyncUrl)) {
+  "KIANI_SYNC_URL must be the HTTPS origin of the authorized Kiani Worker."
+}
+
 val mochi3dRoot = providers.gradleProperty("kianiMochi3dRoot").orNull?.let(::file)
 val arcade3d = providers.gradleProperty("kianiArcade3d").orNull == "true"
 if (arcade3d) {
@@ -42,6 +48,7 @@ android {
     versionCode = 1
     versionName = "1.0"
     buildConfigField("String", "KIANI_AI_GATEWAY_URL", "\"$kianiGatewayUrl\"")
+    buildConfigField("String", "KIANI_SYNC_URL", "\"$kianiSyncUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

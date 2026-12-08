@@ -1,0 +1,121 @@
+package com.example.data.sync
+
+import androidx.room.withTransaction
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiRecord
+import com.example.data.model.EducationLevels
+import com.example.data.security.RegistrationPolicy
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+internal data class SyncBinding(val remoteId: String, val keyId: String, val dataKey: String,
+                                val revision: Long = 0, val digest: String = "") {
+    init { require(listOf(remoteId, keyId, dataKey).all(SyncCrypto::validKey) && revision >= 0) }
+    fun json() = JSONObject().put("remoteId", remoteId).put("keyId", keyId).put("dataKey", dataKey)
+        .put("revision", revision).put("digest", digest)
+    companion object {
+        fun read(j: JSONObject) = SyncBinding(j.getString("remoteId"), j.getString("keyId"), j.getString("dataKey"),
+            j.getLong("revision"), j.getString("digest"))
+    }
+}
+
+internal class SyncConflict : IllegalStateException("Hay cambios en ambos dispositivos. Se conservó el progreso local.")
+
+internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vault: SyncVault) {
+    private val dao = db.records()
+    // Never export identity, wallet cache, pending receipts, private keys or service tokens.
+    private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice")
+    suspend fun activeId() = dao.get("installation", "identity", "active")?.payload
+    suspend fun binding(id: String): SyncBinding? = dao.get(id,"sync_meta","binding")?.let {
+        SyncBinding.read(JSONObject(vault.open(id,it.payload)))
+    }
+    suspend fun saveBinding(id: String, b: SyncBinding) = db.withTransaction {
+        require(activeId()==id)
+        put(id,"sync_meta","binding",vault.seal(id,b.json().toString()))
+    }
+    suspend fun snapshot(id: String): String = db.withTransaction { export(id) }
+    private suspend fun export(id: String): String {
+        val rows=dao.snapshot(id).filter { it.category in categories }
+        require(rows.any { it.category=="profile" && it.recordId=="student" })
+        val data=JSONArray()
+        rows.forEach { data.put(JSONObject().put("category",it.category).put("id",it.recordId).put("payload",it.payload)) }
+        return JSONObject().put("version",1).put("localId",id).put("records",data).toString()
+    }
+    private fun parse(raw: String): Pair<String,List<KianiRecord>> {
+        require(raw.toByteArray(Charsets.UTF_8).size<=480_000)
+        val j=JSONObject(raw)
+        require(j.getInt("version")==1)
+        val id=j.getString("localId")
+        require(UUID.fromString(id).toString()==id)
+        val arr=j.getJSONArray("records")
+        require(arr.length() in 1..5000)
+        val rows=(0 until arr.length()).map { i ->
+            val row=arr.getJSONObject(i)
+            val c=row.getString("category")
+            val k=row.getString("id")
+            val payload=row.getString("payload")
+            require(c in categories && k.matches(Regex("[A-Za-z0-9_-]{1,128}")) && payload.length<=100_000)
+            when(c) {
+                "profile" -> {
+                    require(k=="student")
+                    val profile=JSONObject(payload)
+                    require(RegistrationPolicy.nickname(profile.getString("nickname"))!=null)
+                    EducationLevels.requireValid(profile.getString("educationLevel"))
+                    require(profile.getBoolean("onboardingCompleted"))
+                    profile.getBoolean("testCompleted")
+                    require(profile.keys().asSequence().all { it in setOf("nickname","educationLevel","onboardingCompleted","testCompleted","dailyGoal","passingGrade") })
+                }
+                "diagnostic" -> if(k=="checkpoint") JSONArray(payload) else {require(k=="analysis");JSONObject(payload)}
+                "pet" -> {require(k=="mochi");JSONObject(payload)}
+                else -> JSONObject(payload)
+            }
+            KianiRecord(id,c,k,payload,1)
+        }
+        require(rows.map { it.category to it.recordId }.distinct().size==rows.size)
+        require(rows.count { it.category=="profile"&&it.recordId=="student" }==1)
+        return id to rows
+    }
+    // Only restore into a new local account, an identical one, or the exact clean baseline.
+    // Do not delete an omitted record or overwrite concurrent local work.
+    suspend fun restore(raw: String, b: SyncBinding, expectedLocalDigest: String? = null): String = db.withTransaction {
+        val (id,rows)=parse(raw)
+        val existing=dao.snapshot(id).filter { it.category in categories }
+        if(existing.isNotEmpty()) {
+            val current=SyncCrypto.digest(export(id))
+            if(current!=SyncCrypto.digest(raw) && current!=expectedLocalDigest) throw SyncConflict()
+            val incoming=rows.map { it.category to it.recordId }.toSet()
+            if(existing.any { (it.category to it.recordId) !in incoming }) throw SyncConflict()
+        }
+        rows.forEach { row ->
+            val old=dao.get(id,row.category,row.recordId)
+            if(old==null) dao.insert(row)
+            else if(old.payload!=row.payload) check(dao.update(id,row.category,row.recordId,row.payload,old.revision)==1)
+        }
+        put("installation","identity","active",id)
+        val digest=SyncCrypto.digest(export(id))
+        put(id,"sync_meta","binding",vault.seal(id,b.copy(digest=digest).json().toString()))
+        // Wallet cache is not a recoverable authority; require a fresh authenticated read.
+        dao.delete(id,"sync_meta","wallet")
+        id
+    }
+    suspend fun wallet(id:String): JSONObject?=dao.get(id,"sync_meta","wallet")?.payload?.let(::JSONObject)
+    suspend fun saveWallet(id:String,wallet:JSONObject)=db.withTransaction {
+        require(activeId()==id);put(id,"sync_meta","wallet",wallet.toString())
+    }
+    suspend fun pending(id:String,kind:String,item:String):String=db.withTransaction {
+        require(activeId()==id)
+        val key="$kind-$item"
+        dao.get(id,"sync_pending",key)?.payload ?: UUID.randomUUID().toString().also { put(id,"sync_pending",key,it) }
+    }
+    suspend fun finish(id:String,kind:String,item:String,operation:String)=db.withTransaction {
+        require(activeId()==id)
+        val key="$kind-$item"
+        if(dao.get(id,"sync_pending",key)?.payload==operation)dao.delete(id,"sync_pending",key)
+    }
+    private suspend fun put(id:String,category:String,key:String,value:String) {
+        val old=dao.get(id,category,key)
+        if(old==null)dao.insert(KianiRecord(id,category,key,value,1))
+        else check(dao.update(id,category,key,value,old.revision)==1)
+    }
+}
