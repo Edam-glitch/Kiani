@@ -7,8 +7,8 @@ permissions:
   contents: read
 jobs:
   private-qa:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       KIANI_AI_GATEWAY_URL: ""
       KIANI_SYNC_URL: ""
@@ -84,6 +84,109 @@ jobs:
           PY
           sha256sum "$apk" | tee SHA256SUMS
           printf 'Source: 6ef79d5edac1a7c7c850c99d030e6d66e6033319\nPackage: com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5\nDebug QA certificate: %s\nAndroid API 35 signature and zipalign verified.\n' "$expected" > revision.txt
+      - name: Boot clean Android 15 emulator and smoke test isolated APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          "$sdk/emulator/emulator" -version
+          "$sdk/emulator/emulator" -accel-check
+          echo no | avdmanager create avd --force --name kiani-step2-qa --package "system-images;android-35;google_apis;x86_64" --device pixel_6
+          avdmanager list avd
+          adb start-server
+          export ANDROID_SERIAL=emulator-5554
+          "$sdk/emulator/emulator" -port 5554 -avd kiani-step2-qa -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on -camera-back none -camera-front none -memory 3072 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu=$!
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ "$rc" -ne 0 ]; then
+              echo "::group::Emulator diagnostics (no real user data)"
+              tail -n 160 "$RUNNER_TEMP/emulator.log" || true
+              adb devices -l || true
+              timeout 15 adb logcat -b crash -d -t 100 || true
+              echo "::endgroup::"
+            fi
+            timeout 15 adb emu kill >/dev/null 2>&1 || true
+            kill "$emu" 2>/dev/null || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          # Distinguish early emulator exit, offline ADB and actual boot timeout.
+          booted=false
+          for i in $(seq 1 150); do
+            if ! kill -0 "$emu" 2>/dev/null; then
+              echo "::error::Emulator exited before Android boot"
+              exit 1
+            fi
+            state="$(timeout 5 adb get-state 2>/dev/null || true)"
+            if [ "$state" = device ]; then
+              boot="$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$boot" = 1 ]; then booted=true; break; fi
+            fi
+            if [ $((i % 15)) -eq 0 ]; then
+              echo "Boot check $i: ADB state=${state:-unavailable}"
+              tail -n 4 "$RUNNER_TEMP/emulator.log" || true
+            fi
+            sleep 4
+          done
+          if [ "$booted" != true ]; then
+            echo "::error::Android 15 did not complete boot"
+            exit 1
+          fi
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          for i in $(seq 1 30); do
+            if timeout 10 adb shell cmd package list packages android | grep -q 'package:android'; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          pkg=com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5
+          apk="$RUNNER_TEMP/qa-plain/Kiani-QA-Paso2.apk"
+          adb install "$apk"
+          adb shell am start -W -n "$pkg/com.example.MainActivity"
+          visible=false
+          for i in $(seq 1 30); do
+            adb shell uiautomator dump /sdcard/kiani-qa.xml >/dev/null 2>&1 || true
+            if adb shell cat /sdcard/kiani-qa.xml 2>/dev/null | grep -qi 'COMENZAR'; then
+              visible=true; break
+            fi
+            sleep 2
+          done
+          if [ "$visible" != true ]; then
+            echo "::error::COMENZAR not verified on API 35"
+            exit 1
+          fi
+          adb shell cat /sdcard/kiani-qa.xml > "$RUNNER_TEMP/qa-welcome.xml"
+          xy="$(python3 - "$RUNNER_TEMP/qa-welcome.xml" <<'PY'
+          import re, sys, xml.etree.ElementTree as ET
+          for node in ET.parse(sys.argv[1]).iter("node"):
+              if node.get("text","").strip().upper()=="COMENZAR" or node.get("content-desc","").strip().upper()=="COMENZAR":
+                  x1,y1,x2,y2=map(int,re.findall(r"\d+",node.attrib["bounds"]))
+                  print((x1+x2)//2,(y1+y2)//2)
+                  break
+          else:
+              raise SystemExit("COMENZAR node not found")
+          PY
+          )"
+          read -r x y <<< "$xy"
+          adb shell input tap "$x" "$y"
+          form=false
+          for i in $(seq 1 20); do
+            adb shell uiautomator dump /sdcard/kiani-qa.xml >/dev/null 2>&1 || true
+            xml="$(adb shell cat /sdcard/kiani-qa.xml 2>/dev/null || true)"
+            if grep -qi 'Apodo' <<< "$xml" && grep -qi 'nivel educativo' <<< "$xml"; then
+              form=true; break
+            fi
+            sleep 2
+          done
+          test "$form" = true
+          echo 'ANDROID15_SMOKE_PASS: API 35, isolated APK installed, COMENZAR opens nickname and educational level'
+          printf 'Android 15 / API 35: clean installation, launch, COMENZAR and nickname/education form verified.\n' >> "$RUNNER_TEMP/qa-plain/revision.txt"
       - name: Encrypt installer and reports for private delivery
         shell: bash
         run: |
@@ -123,46 +226,11 @@ jobs:
       - name: Preserve only encrypted bytes for delivery
         uses: actions/upload-artifact@v4
         with:
-          name: kiani-step2-encrypted
+          name: kiani-step2-encrypted-api35-verified
           path: ${{ runner.temp }}/qa-encrypted/Kiani-QA-Paso2.cms
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
-      - name: Boot clean Android 15 emulator and smoke test isolated APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
-          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
-          test -e /dev/kvm
-          sudo chmod a+rw /dev/kvm
-          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
-          echo no | avdmanager create avd --force --name kiani-step2-qa --package "system-images;android-35;google_apis;x86_64"
-          emulator -avd kiani-step2-qa -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          emu=$!
-          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emu" 2>/dev/null || true' EXIT
-          timeout 240 adb wait-for-device
-          for i in $(seq 1 120); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-            sleep 2
-          done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
-          adb shell input keyevent 82
-          pkg=com.aistudio.menti.kxrzpm.qa.paso2.r6ef79d5
-          adb install "$RUNNER_TEMP/qa-plain/Kiani-QA-Paso2.apk"
-          adb shell am start -W -n "$pkg/com.example.MainActivity"
-          for i in $(seq 1 20); do
-            adb shell uiautomator dump /sdcard/kiani-qa.xml >/dev/null 2>&1 || true
-            if adb shell cat /sdcard/kiani-qa.xml 2>/dev/null | grep -qi 'COMENZAR'; then
-              echo 'ANDROID15_SMOKE_PASS: API 35, install and COMENZAR visible'
-              exit 0
-            fi
-            sleep 2
-          done
-          adb shell pidof "$pkg" || true
-          echo "::error::COMENZAR not verified on API 35"
-          exit 1
       - name: Clean ephemeral plaintext and signing material
         if: always()
         run: rm -rf "$RUNNER_TEMP/qa-plain" "$RUNNER_TEMP/qa-package.tar" "$RUNNER_TEMP/qa-signing.der" debug.keystore
