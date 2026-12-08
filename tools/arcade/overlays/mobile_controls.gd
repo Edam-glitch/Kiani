@@ -32,6 +32,58 @@ func _ready() -> void:
 	jump_label.position = Vector2(-48, -48)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	var controls := HBoxContainer.new()
+	controls.position = Vector2(12, 12)
+	add_child(controls)
+	var save := Button.new()
+	save.text = "Guardar posición"
+	controls.add_child(save)
+	save.pressed.connect(_save_checkpoint)
+	var load_button := Button.new()
+	load_button.text = "Cargar posición"
+	controls.add_child(load_button)
+	load_button.pressed.connect(_load_checkpoint)
+	checkpoint_status = Label.new()
+	controls.add_child(checkpoint_status)
+
+var checkpoint_status: Label
+
+func _save_checkpoint() -> void:
+	var player := get_tree().current_scene.get_node_or_null("Player") as Node3D
+	var base := preload("res://scripts/kiani_save_scope.gd").save_base("obby")
+	if player == null or base.is_empty():
+		checkpoint_status.text = "No hay guardado disponible."
+		return
+	var pos := player.global_position
+	var file := FileAccess.open(base + ".tmp", FileAccess.WRITE)
+	if file == null:
+		checkpoint_status.text = "No se pudo guardar."
+		return
+	file.store_string(JSON.stringify({"version":1,"position":[pos.x,pos.y,pos.z]}))
+	file.flush()
+	var written := file.get_error() == OK
+	file.close()
+	checkpoint_status.text = "Posición guardada." if written and DirAccess.rename_absolute(base + ".tmp",base + ".json") == OK else "No se pudo guardar."
+
+func _load_checkpoint() -> void:
+	var player := get_tree().current_scene.get_node_or_null("Player") as Node3D
+	var base := preload("res://scripts/kiani_save_scope.gd").save_base("obby")
+	if player == null or base.is_empty() or not FileAccess.file_exists(base + ".json"):
+		checkpoint_status.text = "No hay posición guardada."
+		return
+	var file := FileAccess.open(base + ".json",FileAccess.READ)
+	if file == null or file.get_length() > 1024:
+		return
+	var data = JSON.parse_string(file.get_as_text())
+	if not data is Dictionary or data.get("version") != 1 or not data.get("position") is Array or data.position.size()!=3:
+		return
+	for value in data.position:
+		if not (value is int or value is float) or not is_finite(float(value)) or absf(float(value))>10000.0:
+			return
+	player.global_position = Vector3(data.position[0],data.position[1],data.position[2])
+	if player is CharacterBody3D:
+		player.velocity = Vector3.ZERO
+	checkpoint_status.text = "Posición recuperada."
 
 func _stick() -> Stick:
 	var stick = Stick.new()

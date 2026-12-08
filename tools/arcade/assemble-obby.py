@@ -17,7 +17,7 @@ shutil.copy2(workspace / "virtual-joystick" / "LICENSE.md", notices / "virtual-j
 shutil.copy2(project / "LICENSE.md", notices / "kenney-mit.txt")
 shutil.copy2(project / "README.md", notices / "kenney-readme.md")
 shutil.copy2(workspace / "PROVENANCE.txt", notices / "PROVENANCE.txt")
-for name in ("mobile_controls.gd", "mochi_avatar.gd"):
+for name in ("mobile_controls.gd", "mochi_avatar.gd", "save_scope.gd"):
     source = overlays / name
     shutil.copy2(source, project / "scripts" / ("kiani_" + source.name))
 

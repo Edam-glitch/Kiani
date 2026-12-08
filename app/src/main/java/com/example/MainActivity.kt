@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
                 initializer {
                     val db=KianiDatabase.open(applicationContext)
                     val sync=BuildConfig.KIANI_SYNC_URL.takeIf { it.isNotBlank() }?.let {
-                        KianiSyncCoordinator(KianiRoomSyncStore(db,KeystoreSyncVault()),HttpsSyncTransport(it))
+                        KianiSyncCoordinator(KianiRoomSyncStore(db,KeystoreSyncVault(),com.example.data.sync.ArcadeSaveBridge(applicationContext)),HttpsSyncTransport(it))
                     }
                     MentiViewModel.independent(KianiEducationRepository(db),sync)
                 }

@@ -22,7 +22,13 @@ func path_from(args: PackedStringArray, mobile: bool) -> String:
 	if guests > 0:
 		if not guest.begins_with("/") or not guest.ends_with("/kiani-guest-arcade-v1") or ".." in guest.split("/"):
 			return ""
-		return guest + "/kiani-heist-" + scope + "-v1"
+		var target := guest + "/kiani-heist-" + scope + "-v1"
+		var original := "user://kiani-heist-" + scope + "-v1"
+		for suffix in [".json", ".previous"]:
+			if not FileAccess.file_exists(target + suffix) and FileAccess.file_exists(original + suffix):
+				if DirAccess.copy_absolute(original + suffix, target + suffix) != OK:
+					return ""
+		return target
 	return "user://kiani-heist-" + scope + "-v1"
 
 func load_run(base: String, run: RefCounted) -> String:

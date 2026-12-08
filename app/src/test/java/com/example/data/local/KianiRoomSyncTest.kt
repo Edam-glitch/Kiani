@@ -144,6 +144,28 @@ class KianiRoomSyncTest {
         }
     }
 
+    @Test fun fiveArcadeSavesRoundTripWithoutWalletOrCrossAccountWrites()=runBlocking {
+        val first=db();val second=db()
+        val dir1=java.nio.file.Files.createTempDirectory("arcade-source").toFile()
+        val dir2=java.nio.file.Files.createTempDirectory("arcade-target").toFile()
+        try {
+            val id=KianiEducationRepository(first).register("Estudiante","primaria")
+            val scope=ArcadeSaveBridge.scope(id)
+            for(game in ArcadeSaveBridge.games)java.io.File(dir1,"kiani-$game-$scope-v1.json").writeText(JSONObject().put("version",1).put("game",game).toString())
+            val bridge=ArcadeSaveBridge(dir1);val store=KianiRoomSyncStore(first,vault,bridge)
+            val raw=store.snapshot(id);val kit=RecoveryKit.create()
+            val target=KianiRoomSyncStore(second,vault,ArcadeSaveBridge(dir2))
+            target.restore(raw,SyncBinding(kit.accountId,SyncCrypto.random(),kit.dataKey,1))
+            assertEquals(bridge.read(id),ArcadeSaveBridge(dir2).read(id))
+            assertEquals(5,ArcadeSaveBridge(dir2).read(id).size)
+            assertEquals(0L,KianiEducationRepository(second).dashboard(id).first.eduCoins)
+            assertTrue(runCatching{ArcadeSaveBridge.validRecord("../bad","{}")}.isFailure)
+            java.io.File(dir2,"kiani-city-$scope-v1.json").writeText("{\"changed\":true}")
+            assertTrue(runCatching{target.restore(raw,SyncBinding(kit.accountId,SyncCrypto.random(),kit.dataKey,1))}.exceptionOrNull() is SyncConflict)
+            assertEquals("{\"changed\":true}",ArcadeSaveBridge(dir2).read(id)["city"])
+        }finally{first.close();second.close();dir1.deleteRecursively();dir2.deleteRecursively()}
+    }
+
     @Test fun purchaseOperationSurvivesStoreRecreation()=runBlocking {
         val db=db()
         try {

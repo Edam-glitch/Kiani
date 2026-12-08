@@ -1,6 +1,7 @@
 package com.example.arcade
 
 import android.os.Bundle
+import com.example.data.sync.ArcadeSaveBridge
 import org.godotengine.godot.GodotActivity
 
 /** A single game per isolated engine process. No wallet or academic write interface. */
@@ -8,6 +9,8 @@ class ArcadeActivity : GodotActivity() {
     private var pack = ""
     private var scope = ""
     private var valid = false
+    private var saveLock:ArcadeSaveBridge.SaveLock?=null
+    private var saveDir=""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val id = intent.getStringExtra("game")
@@ -16,12 +19,24 @@ class ArcadeActivity : GodotActivity() {
         if (id in setOf("obby", "city", "farm", "tycoon", "heist")) pack = "arcade/$id.pck"
         valid = pack.isNotEmpty() && scope.isNotEmpty() &&
             runCatching { assets.open(pack).use { it.read() >= 0 } }.getOrDefault(false)
+        if(valid) {
+            try {
+                val dir=ArcadeSaveBridge.directory(this)
+                saveLock=ArcadeSaveBridge.lock(dir,scope)
+                saveDir=dir.absolutePath
+            }catch(_:Exception){valid=false}
+        }
         super.onCreate(savedInstanceState)
         if (!valid) finish()
     }
 
     override fun getCommandLine(): MutableList<String> =
         if (valid) mutableListOf("--main-pack", "res://$pack",
-            "--rendering-method", "gl_compatibility", "--", "--kiani-save-scope=$scope")
+            "--rendering-method", "gl_compatibility", "--", "--kiani-save-scope=$scope",
+            "--kiani-guest-save-dir=$saveDir")
         else mutableListOf("--main-pack", "res://arcade/invalid.pck")
+
+    override fun onDestroy() {
+        try{super.onDestroy()}finally{saveLock?.close();saveLock=null}
+    }
 }

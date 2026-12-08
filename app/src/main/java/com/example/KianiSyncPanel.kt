@@ -84,6 +84,6 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
         status?.let { Text(it) }
-        Text("No se transfieren partidas de los juegos 3D ni datos de la cuenta Google. Las copias en conflicto no se sobrescriben automáticamente.",style=MaterialTheme.typography.bodySmall)
+        Text("Las partidas guardadas de las cinco aventuras se incluyen en la copia cifrada al cerrar el juego. Los datos de Google no se transfieren automáticamente. Las copias en conflicto no se sobrescriben.",style=MaterialTheme.typography.bodySmall)
     }
 }

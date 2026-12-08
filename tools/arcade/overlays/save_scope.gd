@@ -11,7 +11,7 @@ static func valid_scope(scope: String) -> bool:
 static func path_for(scope: String, name: String, guest_dir: String = "") -> String:
 	if not valid_scope(scope):
 		return ""
-	if name not in ["city", "farm", "tycoon"]:
+	if name not in ["obby", "city", "farm", "tycoon"]:
 		return ""
 	var base = "user://"
 	if not guest_dir.is_empty():
@@ -36,4 +36,10 @@ static func save_base(name: String) -> String:
 			guest_dir = arg.substr(guest_prefix.length())
 	if count != 1 or guest_count > 1 or (guest_count == 1 and guest_dir.is_empty()):
 		return ""
-	return path_for(scope, name, guest_dir)
+	var target := path_for(scope, name, guest_dir)
+	if not target.is_empty() and not guest_dir.is_empty():
+		var original := path_for(scope, name)
+		if not FileAccess.file_exists(target + ".json") and FileAccess.file_exists(original + ".json"):
+			if DirAccess.copy_absolute(original + ".json", target + ".json") != OK:
+				return ""
+	return target

@@ -24,10 +24,10 @@ internal data class SyncBinding(val remoteId: String, val keyId: String, val dat
 
 internal class SyncConflict : IllegalStateException("Hay cambios en ambos dispositivos. Se conservó el progreso local.")
 
-internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vault: SyncVault) {
+internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vault: SyncVault,private val arcade:ArcadeSaveBridge?=null) {
     private val dao = db.records()
     // Never export identity, wallet cache, pending receipts, private keys or service tokens.
-    private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice", "pet_effect")
+    private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice", "pet_effect", "arcade_save")
     suspend fun activeId() = dao.get("installation", "identity", "active")?.payload
     suspend fun binding(id: String): SyncBinding? = dao.get(id,"sync_meta","binding")?.let {
         SyncBinding.read(JSONObject(vault.open(id,it.payload)))
@@ -36,7 +36,15 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         require(activeId()==id)
         put(id,"sync_meta","binding",vault.seal(id,b.json().toString()))
     }
-    suspend fun snapshot(id: String): String = db.withTransaction { export(id) }
+    suspend fun snapshot(id: String): String {
+        val lock=arcade?.locked(id)
+        try {return db.withTransaction {captureArcade(id);export(id)}}finally{lock?.close()}
+    }
+    private suspend fun captureArcade(id:String) {
+        val files=arcade?.read(id)?:return
+        val known=dao.snapshot(id).filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
+        for((game,raw) in files)if(known[game]!=raw)put(id,"arcade_save",game,raw)
+    }
     private suspend fun export(id: String): String {
         val rows=dao.snapshot(id).filter { it.category in categories }
         require(rows.any { it.category=="profile" && it.recordId=="student" })
@@ -70,6 +78,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
                 }
                 "diagnostic" -> if(k=="checkpoint") JSONArray(payload) else {require(k=="analysis");JSONObject(payload)}
                 "pet" -> {require(k=="mochi");JSONObject(payload)}
+                "arcade_save" -> ArcadeSaveBridge.validRecord(k,payload)
                 "pet_effect" -> { require(UUID.fromString(k).toString()==k); require(ShopCatalog.byId(JSONObject(payload).getString("item"))?.consumable==true) }
                 else -> JSONObject(payload)
             }
@@ -88,14 +97,25 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             if(existing.any { (it.category to it.recordId) !in incoming }) throw SyncConflict()
         }
     }
-    suspend fun validateRestore(raw:String)=db.withTransaction {
-        val (id,rows)=parse(raw);checkRestore(raw,id,rows,null)
+    suspend fun validateRestore(raw:String) {
+        val (id,rows)=parse(raw)
+        val lock=arcade?.locked(id)
+        try {db.withTransaction {if(activeId()==id)captureArcade(id);checkRestore(raw,id,rows,null)
+            val incoming=rows.filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
+            if(arcade?.read(id)?.any{(k,v)->incoming[k]!=v}==true)throw SyncConflict()
+        }}finally{lock?.close()}
     }
     // Only restore into a new local account, an identical one, or the exact clean baseline.
     // Do not delete an omitted record or overwrite concurrent local work.
-    suspend fun restore(raw: String, b: SyncBinding, expectedLocalDigest: String? = null): String = db.withTransaction {
+    suspend fun restore(raw: String, b: SyncBinding, expectedLocalDigest: String? = null): String {
         val (id,rows)=parse(raw)
+        val lock=arcade?.locked(id)
+        try {return db.withTransaction {
+        if(activeId()==id)captureArcade(id)
         checkRestore(raw,id,rows,expectedLocalDigest)
+        val previous=dao.snapshot(id).filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
+        val incoming=rows.filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
+        arcade?.materialize(id,incoming,previous)
         if(expectedLocalDigest!=null && activeId()!=id)throw SyncConflict()
         rows.forEach { row ->
             val old=dao.get(id,row.category,row.recordId)
@@ -108,6 +128,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         // Wallet cache is not a recoverable authority; require a fresh authenticated read.
         dao.delete(id,"sync_meta","wallet")
         id
+        }}finally{lock?.close()}
     }
     suspend fun wallet(id:String): JSONObject?=dao.get(id,"sync_meta","wallet")?.payload?.let(::JSONObject)
     suspend fun saveWallet(id:String,wallet:JSONObject)=db.withTransaction {
