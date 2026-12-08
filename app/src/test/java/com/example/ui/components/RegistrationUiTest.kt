@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -93,8 +95,13 @@ class RegistrationUiTest {
             compose.onNodeWithTag("local_nickname").assertDoesNotExist()
             compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
             compose.runOnIdle { assertEquals(false,model.dashboard.value?.profile?.testCompleted) }
+            compose.onNodeWithTag("nav_tab_learn").performClick()
+            compose.onNodeWithTag("learn_scroll").assertIsDisplayed()
+            compose.onNodeWithTag("nav_tab_pet").performClick()
+            compose.onNodeWithText("Abrir diagnóstico").assertIsDisplayed()
             compose.onNodeWithTag("nav_tab_profile").performClick()
-            compose.onNodeWithTag("profile_nickname_input").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("profile_scroll").performScrollToNode(hasTestTag("profile_nickname_input"))
+            compose.onNodeWithTag("profile_nickname_input").assertIsDisplayed()
             compose.onNodeWithTag("nav_tab_home").performClick()
             compose.onNodeWithTag("nav_tab_home").assertIsDisplayed()
         }finally{owner.clear();db.close()}

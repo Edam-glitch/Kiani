@@ -225,6 +225,7 @@ class MainActivity : ComponentActivity() {
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
             val returnToKiani: () -> Unit = { accountModels.forAccount(null); accessRoute = "welcome" }
+            androidx.activity.compose.BackHandler(onBack = returnToKiani)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
@@ -389,11 +390,10 @@ private fun AuthenticatedMentiApp(
             val pet = data.pet
 
             // Restore the original registration form for new accounts.
-            if (sync is SyncState.Ready && (profile == null || shouldShowRegistration(profile, editingRegistration))) {
+            if (sync is SyncState.Ready && shouldShowRegistration(profile, editingRegistration)) {
                 Column(Modifier.fillMaxSize()) {
-                    if (profile != null && editingRegistration) {
-                        TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
-                    }
+                    TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
+                    TextButton(onClick = onReturnToKiani) { Text("Volver a Kiani") }
                     Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
@@ -418,6 +418,7 @@ private fun AuthenticatedMentiApp(
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                            TextButton(onClick = onReturnToKiani) { Text("Volver a Kiani") }
                         }
                         Box(Modifier.weight(1f)) {
                             LearningTestScreen(

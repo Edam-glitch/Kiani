@@ -87,7 +87,7 @@ fun ProfileScreen(
     val unlockedCustomThemes = data.inventory.any { it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("profile_scroll"),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {

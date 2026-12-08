@@ -61,7 +61,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     } }
 
     private suspend fun refresh():MochiStateTransition? {
-        val id = accountId ?: return null
+        val id = accountId
+        if (_dashboard.value?.profile?.userId != id) {
+            _dashboard.value = null
+            _syncConnected.value = false
+        }
+        if (id == null) return null
         // Broken credentials or an invalid/old wallet must not block offline education.
         _syncConnected.value=try {sync?.connected(id)==true}
         catch(e:CancellationException){throw e}
@@ -106,7 +111,9 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if(client.connected(id))client.synchronize(id) else client.enroll(id,kit,keyId)
     }
     internal fun recoverSync(old:RecoveryKit,next:RecoveryKit)=syncWork { client ->
-        accountId=client.recover(old,next)
+        val recovered=client.recover(old,next)
+        if(accountId!=recovered){_dashboard.value=null;_syncConnected.value=false}
+        accountId=recovered
         _diagnostic.value=DiagnosticUiState();_retaking.value=false;_lesson.value=LessonSessionUiState();_minigame.value=MinigameUiState()
         client.refreshWallet(requireNotNull(accountId))
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
 import com.example.data.model.*
 import com.example.data.repository.LocalDiagnosticQuestions
 import com.example.domain.pedagogy.DynamicDiagnosticController
@@ -31,6 +32,10 @@ class KianiDatabaseTest {
             assertEquals(0L,repo.dashboard(id).first.eduCoins)
             repo.updateSettings(id,"Mi apodo","primaria",2,3.0)
             assertEquals(id,KianiRegistration(db).begin())
+            val both=kotlinx.coroutines.coroutineScope {
+                listOf(async { registration.begin() },async { registration.begin() }).map { it.await() }
+            }
+            assertEquals(listOf(id,id),both)
             assertEquals("Mi apodo",repo.dashboard(id).first.nickname)
             assertEquals(listOf(history),dao.snapshot("legacy-google"))
             assertEquals(listOf(id),dao.profileAccounts())
