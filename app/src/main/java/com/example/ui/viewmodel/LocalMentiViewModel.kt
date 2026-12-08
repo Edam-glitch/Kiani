@@ -62,9 +62,17 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
 
     private suspend fun refresh():MochiStateTransition? {
         val id = accountId ?: return null
-        _syncConnected.value=sync?.connected(id)==true
-        val wallet=if(_syncConnected.value) repository.wallet(id) else com.example.data.local.LocalWallet()
-        val transition=if(_syncConnected.value && sync?.wallet(id)!=null)repository.reconcileWallet(id,wallet) else null
+        // Broken credentials or an invalid/old wallet must not block offline education.
+        _syncConnected.value=try {sync?.connected(id)==true}
+        catch(e:CancellationException){throw e}
+        catch(_:Exception){_syncStatus.value="La credencial local necesita recuperación; tus clases siguen disponibles.";false}
+        var validWallet=false
+        val wallet=if(_syncConnected.value)try {
+            repository.wallet(id).also {validWallet=sync?.wallet(id)!=null}
+        } catch(e:CancellationException){throw e}
+          catch(_:Exception){_syncStatus.value="Actualiza el saldo desde Cuenta y sincronización.";com.example.data.local.LocalWallet()}
+        else com.example.data.local.LocalWallet()
+        val transition=if(validWallet)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
         val (topics, evaluations) = repository.learning(id)
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)

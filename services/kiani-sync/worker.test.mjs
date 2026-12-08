@@ -75,10 +75,12 @@ test('real SQLite: reviewed rewards only, canonical price, replay, stock, conten
   assert.equal((await buy('comida_completa','first')).status,400);
   const outcomes=await Promise.all([buy('comida_completa','second'),buy('comida_completa','third')]);
   assert.equal(outcomes.filter(x=>x.status===200).length,1);
-  const consume=()=>request('consume',{itemId:'fruta_lulo',operationId:'feed'},a.token);
+  const receipt='12345678-1234-1234-1234-123456789abc';
+  assert.equal((await request('consume',{itemId:'fruta_lulo',operationId:'invalid'},a.token)).status,400);
+  const consume=()=>request('consume',{itemId:'fruta_lulo',operationId:receipt},a.token);
   assert.equal((await consume()).status,200);assert.equal((await consume()).status,200);
   const w=(await request('wallet',undefined,a.token)).body;
-  assert.deepEqual(w.consumptions,[{id:'consume:feed',item:'fruta_lulo'}]);
+  assert.deepEqual(w.consumptions,[{id:'consume:'+receipt,item:'fruta_lulo'}]);
   assert.equal(w.balance,5);assert.equal(w.stock.find(x=>x.id==='fruta_lulo').quantity,0);
   assert.equal(w.ledger.length,3);
   assert.equal((await request('wallet',undefined,b.token)).body.balance,0);

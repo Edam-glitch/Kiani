@@ -146,6 +146,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
     return json(await operate(execute,session,'earn',b.evidenceId,b.evidenceId,now));
    }
    if(!exact(b,['itemId','operationId'])||!Object.hasOwn(offers,b.itemId)||!isId(b.operationId))throw new Error('Invalid input');
+   if(path==='/v1/consume'&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(b.operationId))throw new Error('Invalid consumption receipt');
    // Keep the full canonical catalog but never debit for a benefit not yet delivered by the independent client.
    if(path==='/v1/buy' && ['ventaja_pistas','ventaja_xp_2x','ventaja_protector_racha','ventaja_mision_especial'].includes(b.itemId))
     return json({error:'benefit_unavailable'},409);

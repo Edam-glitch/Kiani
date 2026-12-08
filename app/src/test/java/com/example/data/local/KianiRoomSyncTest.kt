@@ -6,6 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.sync.*
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import org.json.JSONArray
+import com.example.data.model.LearningProfileAnalysis
+import com.example.data.model.InventoryItem
+import java.util.UUID
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +51,99 @@ class KianiRoomSyncTest {
             assertEquals(kit,RecoveryKit.parse(kit.encode()))
         } finally {first.close();second.close()}
     }
+    @Test fun coordinatorSynchronizesAndPreviewsRecoveryBeforeRevokingDevice()=runBlocking {
+        val first=db();val second=db()
+        try {
+            val repo=KianiEducationRepository(first);val id=repo.register("Estudiante","primaria")
+            val source=KianiRoomSyncStore(first,vault);val target=KianiRoomSyncStore(second,vault)
+            val kit=RecoveryKit.create();val server=ContractTransport()
+            val signer=object:DeviceSigner {
+                override fun publicKey()=byteArrayOf(1,2,3)
+                override fun sign(challenge:ByteArray)=byteArrayOf(4,5,6)
+            }
+            val a=KianiSyncCoordinator(source,server,signer);val b=KianiSyncCoordinator(target,server,signer)
+            a.enroll(id,kit,SyncCrypto.random())
+            assertEquals(1L,server.revision)
+            assertFalse(server.ciphertext.contains("Estudiante"))
+            repo.updateSettings(id,"Alias nuevo","primaria",2,3.0);a.synchronize(id)
+            assertEquals(2L,server.revision)
+            a.synchronize(id);assertEquals(2L,server.revision)
+            val wrong=kit.copy(dataKey=SyncCrypto.random())
+            assertTrue(runCatching { b.recover(wrong,wrong.copy(secret=SyncCrypto.random())) }.isFailure)
+            assertEquals(0,server.rotations)
+            val next=kit.copy(secret=SyncCrypto.random())
+            assertEquals(id,b.recover(kit,next))
+            assertEquals(1,server.rotations)
+            assertEquals("Alias nuevo",KianiEducationRepository(second).dashboard(id).first.nickname)
+            assertEquals(2L,target.binding(id)?.revision)
+            assertTrue(runCatching { a.synchronize(id) }.isFailure)
+            assertTrue(runCatching { b.recover(kit,kit.copy(secret=SyncCrypto.random())) }.isFailure)
+        } finally {first.close();second.close()}
+    }
+
+    @Test fun paidCareReceiptsAndWardrobeAreAppliedOnlyOnceInRoom()=runBlocking {
+        val db=db()
+        try {
+            val repo=KianiEducationRepository(db);val id=repo.register("Estudiante","primaria")
+            repo.saveDiagnostic(id,LearningProfileAnalysis(primaryApproach="experiencial",
+                secondaryApproaches=emptyList(),approachScores=emptyMap(),strengths=emptyList(),
+                strategies=emptyList(),explanation="Perfil inicial",confidencePercent=0))
+            repo.hatch(id,"Mochi")
+            val store=KianiRoomSyncStore(db,vault);val receipt=UUID.randomUUID().toString()
+            val walletJson=JSONObject().put("balance",10).put("stock",JSONArray()
+                .put(JSONObject().put("id","fruta_lulo").put("quantity",0))
+                .put(JSONObject().put("id","ropa_basica").put("quantity",1)))
+                .put("ledger",JSONArray()).put("consumptions",JSONArray()
+                    .put(JSONObject().put("id","consume:$receipt").put("item","fruta_lulo")))
+            store.saveWallet(id,walletJson)
+            val wallet=repo.wallet(id)
+            val before=requireNotNull(repo.dashboard(id).second).petXp
+            assertNotNull(repo.reconcileWallet(id,wallet))
+            val after=requireNotNull(repo.dashboard(id).second).petXp
+            assertTrue(after>before)
+            assertNull(KianiEducationRepository(db).reconcileWallet(id,wallet))
+            assertEquals(after,repo.dashboard(id).second?.petXp)
+            repo.equip(id,"ropa_basica",wallet)
+            assertEquals("ropa_basica",repo.dashboard(id).second?.equippedOutfit)
+            repo.equip(id,"ropa_basica",wallet)
+            assertEquals("",repo.dashboard(id).second?.equippedOutfit)
+            assertTrue(runCatching { repo.equip(id,"skin_epica",wallet) }.isFailure)
+            assertEquals(10L,wallet.balance)
+            assertEquals(0L,repo.dashboard(id).first.eduCoins) // cached wallet never rewrites local profile authority
+        } finally {db.close()}
+    }
+
+    // A protocol contract double, not a live Turso/Cloudflare call. Encryption and both Room DBs are real.
+    private class ContractTransport:SyncTransport {
+        var revision=0L
+        var ciphertext=""
+        var rotations=0
+        private var account=""
+        private var key=""
+        private var secret=""
+        private var token=""
+        override suspend fun request(path:String,body:JSONObject?,token:String?):JSONObject {
+            val b=body?:JSONObject()
+            require(!b.has("dataKey"))
+            fun response(vararg fields:Pair<String,Any>)=JSONObject().apply {fields.forEach{(k,v)->put(k,v)}}
+            fun authorize(){if(token!=this.token||token.isNullOrBlank())throw SyncHttpError(401)}
+            return when(path){
+                "enroll"->{account=b.getString("accountId");key=b.getString("keyId");secret=b.getString("secret");response("accountId" to account,"keyId" to key)}
+                "challenge"->{if(b.getString("keyId")!=key||b.getString("accountId")!=account)throw SyncHttpError(401);response("challenge" to SyncCrypto.random())}
+                "login"->{require(b.getString("keyId")==key);this.token=SyncCrypto.random();response("token" to this.token)}
+                "snapshot"->{
+                    authorize()
+                    if(body!=null){if(b.getLong("expectedRevision")!=revision)throw SyncHttpError(409);revision++;ciphertext=b.getString("ciphertext")}
+                    response("revision" to revision,"ciphertext" to ciphertext)
+                }
+                "recovery-preview"->{require(b.getString("secret")==secret&&b.getString("accountId")==account);response("revision" to revision,"ciphertext" to ciphertext)}
+                "recover"->{require(b.getString("secret")==secret&&b.getLong("expectedRevision")==revision);rotations++;secret=b.getString("newSecret");key=SyncCrypto.random();this.token=SyncCrypto.random();response("keyId" to key,"token" to this.token)}
+                "claim"->{authorize();response("balance" to 0,"stock" to JSONArray(),"ledger" to JSONArray(),"consumptions" to JSONArray())}
+                else->error("Unexpected route")
+            }
+        }
+    }
+
     @Test fun purchaseOperationSurvivesStoreRecreation()=runBlocking {
         val db=db()
         try {
