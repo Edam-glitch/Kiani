@@ -230,8 +230,10 @@ jobs:
           done
           test "$form" = true
           echo 'ANDROID15_SMOKE_PASS: API 35, isolated APK installed, COMENZAR opens nickname and educational level'
-          # Confirm the new offline recovery entry is actually present without enabling cloud.
-          adb shell input keyevent KEYCODE_BACK
+          # No profile was created in the form test. Relaunch the isolated QA app so
+          # the auto route returns to welcome, independent of system Back behavior.
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$pkg/com.example.MainActivity"
           recovery=false
           for i in $(seq 1 20); do
             adb shell rm -f /sdcard/kiani-qa.xml
