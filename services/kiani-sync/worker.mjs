@@ -17,8 +17,10 @@ const first = r => values(r.rows[0]);
 const changed = r => r.affected_row_count===1;
 const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const limit = 1_000_000; // hex-encoded AES-GCM envelope, not plaintext.
+const jsonContent = request => /^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('content-type')||'');
+const publicPaths = new Set(['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview']);
 async function body(request) {
- if(!request.headers.get('content-type')?.startsWith('application/json')) throw new Error('Invalid input');
+ if(!jsonContent(request)) throw new Error('Invalid input');
  const reader=request.body?.getReader(); if(!reader) throw new Error('Invalid input');
  let length=0; const chunks=[];
  try { for(;;){ const {done,value}=await reader.read(); if(done)break;
@@ -83,6 +85,12 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
   if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim','/v1/academic/catalog','/v1/academic/start','/v1/academic/hint','/v1/academic/submit'].includes(path))return json({error:'not_found'},404);
   const read=request.method==='GET';
   if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
+  // Reject obvious invalid traffic before the database-backed limiter.
+  const header=request.headers.get('Authorization')||'';
+  const token=header.startsWith('Bearer ')?header.slice(7):'';
+  if(!publicPaths.has(path)&&!isHex(token))return json({error:'unauthorized'},401);
+  const declared=request.headers.get('Content-Length');
+  if(!read&&(!jsonContent(request)|| (declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit+4096))))return json({error:'request_rejected'},400);
   try{
    const now=clock();
    if(!await rate(execute,pepper,request.headers.get('CF-Connecting-IP'),path,now))return json({error:'rate_limit'},429);
@@ -117,8 +125,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
        !Number.isSafeInteger(b.expectedRevision)||b.expectedRevision<1)throw new Error('Invalid input');
     return json(await auth.recover(b.accountId,b.secret,b.newSecret,bytes(b.publicKey),b.expectedRevision));
    }
-   const header=request.headers.get('Authorization')||'';
-   const session=await auth.authenticate(header.startsWith('Bearer ')?header.slice(7):'');
+   const session=await auth.authenticate(token);
    if(!session)return json({error:'unauthorized'},401);
    const a=session.accountId,k=session.keyId;
    if(path.startsWith('/v1/academic/'))return json(await academic(execute,session,path.slice(4),b,now));

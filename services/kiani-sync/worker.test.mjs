@@ -191,3 +191,15 @@ test('all twelve classic reward kinds, one-day protector, legacy dedup and faile
  assert.equal(db.prepare("SELECT count(*) n FROM reviewed_study r WHERE account_id=? AND NOT EXISTS(SELECT 1 FROM wallet_ledger l WHERE l.account_id=r.account_id AND l.operation_id='earn:'||r.evidence_id)").get(a.accountId).n,0);
  }finally{db.close();}
 });
+
+test('invalid request headers are rejected before database traffic',async()=>{
+ let calls=0;
+ const handler=createHandler(async()=>{calls++;throw Error('unexpected database call');},randomHex());
+ const ip={'CF-Connecting-IP':'192.0.2.1'};
+ const req=(path,method,headers,body)=>handler(new Request('https://test.invalid/v1/'+path,{method,headers:{...ip,...headers},...(body===undefined?{}:{body})}));
+ assert.equal((await req('wallet','GET',{})).status,401);
+ assert.equal((await req('wallet','GET',{Authorization:'Bearer invalid'})).status,401);
+ assert.equal((await req('enroll','POST',{'Content-Type':'application/jsonx'},'{}')).status,400);
+ assert.equal((await req('enroll','POST',{'Content-Type':'application/json','Content-Length':'1004097'},'{}')).status,400);
+ assert.equal(calls,0);
+});

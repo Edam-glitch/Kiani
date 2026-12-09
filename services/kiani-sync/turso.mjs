@@ -1,10 +1,14 @@
 // Server-side only. Never bundle this module or its credentials in Android.
 export function createTursoTransport(env, fetcher = fetch) {
   const url = new URL(env.TURSO_URL?.replace(/^libsql:/, "https:") || "invalid");
-  if (url.protocol !== "https:" || !url.hostname.endsWith(".turso.io") ||
+  if (url.protocol !== "https:" || !/^kiani-qa-edam-glitch\.(?:[a-z0-9-]+\.)+turso\.io$/.test(url.hostname) ||
       url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash ||
       !env.TURSO_AUTH_TOKEN) throw new Error("Invalid Turso configuration");
+  // One transport per Worker request; reserve headroom under the Free plan limit.
+  let remaining = 40;
   return async function execute(sql, args = []) {
+    if (remaining <= 0) throw new Error("Database request budget exceeded");
+    remaining--;
     const response = await fetcher(new URL("/v3/pipeline", url), {
       method: "POST", redirect: "error",
       headers: { "Authorization": "Bearer " + env.TURSO_AUTH_TOKEN, "Content-Type": "application/json" },
