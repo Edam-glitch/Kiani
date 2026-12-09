@@ -45,6 +45,8 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     }
     BackHandler {if(!busy){if(showAcademic)showAcademic=false else onClose()}}
     if(showAcademic){KianiAcademicPanel(model){showAcademic=false};return}
+    Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,
+        contentColor=MaterialTheme.colorScheme.onBackground) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         TextButton(onClick=onClose,enabled=!busy){Text("Volver")}
@@ -96,6 +98,7 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
         status?.let { Text(it) }
         Text("Las partidas guardadas de las cinco aventuras se incluyen en la copia cifrada al cerrar el juego. Los datos de Google no se transfieren automáticamente. Las copias en conflicto no se sobrescriben.",style=MaterialTheme.typography.bodySmall)
+    }
     }
 }
 

@@ -177,6 +177,7 @@ class KianiRoomSyncTest {
                 secondaryApproaches=emptyList(),approachScores=emptyMap(),strengths=emptyList(),
                 strategies=emptyList(),explanation="Perfil inicial",confidencePercent=0))
             repo.hatch(id,"Mochi")
+            repo.recordPractice(id,"portable-practice","fractions",com.example.data.model.EvaluationType.QUIZ_LECCION,3,3)
             val scope=ArcadeSaveBridge.scope(id)
             for(game in ArcadeSaveBridge.games)java.io.File(dir1,"kiani-$game-$scope-v1.json").writeText(JSONObject().put("game",game).toString())
             val source=KianiRoomSyncStore(first,vault,ArcadeSaveBridge(dir1))
@@ -204,6 +205,7 @@ class KianiRoomSyncTest {
             assertTrue(KianiEducationRepository(second).dashboard(id).first.testCompleted)
             assertEquals("Mochi",KianiEducationRepository(second).dashboard(id).second?.name)
             assertEquals(5,ArcadeSaveBridge(dir2).read(id).size)
+            assertEquals(1,KianiEducationRepository(second).learning(id).second.size)
             assertNull(target.binding(id));assertNull(target.wallet(id))
             KianiEducationRepository(second).updateSettings(id,"Apodo nuevo","primaria",2,3.0)
             assertTrue(runCatching{target.restorePortable(raw)}.exceptionOrNull() is SyncConflict)
@@ -214,6 +216,36 @@ class KianiRoomSyncTest {
             assertEquals(other,otherStore.activeId())
             assertNull(third.records().get(id,"profile","student"))
         }finally{first.close();second.close();third.close();dir1.deleteRecursively();dir2.deleteRecursively()}
+    }
+
+    @Test fun portableFileRestoresPendingDiagnosticAndLostPointerWithoutNewIdentity()=runBlocking {
+        val first=db();val second=db()
+        val file=java.io.File.createTempFile("kiani-backup-",".kiani")
+        try {
+            val repo=KianiEducationRepository(first);val id=repo.register("Luz Ágil","primaria")
+            val controller=com.example.domain.pedagogy.DynamicDiagnosticController()
+            val question=requireNotNull(com.example.data.repository.LocalDiagnosticQuestions.select(0,"primaria",
+                controller.evaluateNextStep(emptyList()),emptyList(),emptyList()))
+            val option=question.options.first()
+            val answers=listOf(com.example.data.model.DiagnosticAnswerRecord(question.stepIndex,question.categoryLabel,
+                question.questionText,option.text,option.approachTag,option.correctForMiniTask))
+            repo.saveAnswers(id,answers)
+            val source=KianiRoomSyncStore(first,vault)
+            val key=PortableBackup.createKey()
+            file.writeBytes(PortableBackup.seal(key,source.snapshot(id)))
+            val raw=PortableBackup.open(key,file.inputStream().use{PortableBackup.readBounded(it)})
+            val target=KianiRoomSyncStore(second,vault)
+            assertEquals(id,target.restorePortable(raw))
+            val recovered=KianiEducationRepository(second)
+            assertFalse(recovered.dashboard(id).first.testCompleted)
+            assertEquals(answers,recovered.loadAnswers(id))
+            assertFalse(recovered.registrationAvailable())
+            second.records().delete("installation","identity","active")
+            assertFalse(recovered.registrationAvailable())
+            assertEquals(id,target.restorePortable(raw))
+            assertEquals(answers,recovered.loadAnswers(id))
+            assertEquals(listOf(id),second.records().profileAccounts())
+        }finally{first.close();second.close();file.delete()}
     }
 
     @Test fun purchaseOperationSurvivesStoreRecreation()=runBlocking {
