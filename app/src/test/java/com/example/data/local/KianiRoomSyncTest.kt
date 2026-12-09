@@ -248,6 +248,39 @@ class KianiRoomSyncTest {
         }finally{first.close();second.close();file.delete()}
     }
 
+    @Test fun singleRecoveryKeyRestoresActualRoomAndRejectsInvalidOrDivergentCopies()=runBlocking {
+        val first=db();val second=db()
+        try {
+            val repo=KianiEducationRepository(first);val id=repo.register("Luz Ágil","primaria")
+            repo.addTopics(id,"Matematicas")
+            repo.recordPractice(id,"key-practice","fractions",com.example.data.model.EvaluationType.QUIZ_LECCION,3,3)
+            val source=KianiRoomSyncStore(first,vault)
+            source.saveWallet(id,JSONObject().put("balance",900))
+            val raw=source.snapshot(id)
+            val code=PortableRecoveryKey.seal(raw)
+            assertTrue(PortableRecoveryKey.validFormat(code))
+            assertFalse(code.contains("Luz"))
+            assertNotEquals(code,PortableRecoveryKey.seal(raw))
+            assertEquals(raw,PortableRecoveryKey.open(code))
+            val pos=code.length/2
+            val changed=code.substring(0,pos)+(if(code[pos]=='A')'B' else 'A')+code.substring(pos+1)
+            assertTrue(runCatching{PortableRecoveryKey.open(changed)}.isFailure)
+            assertTrue(runCatching{PortableRecoveryKey.open(code.dropLast(8))}.isFailure)
+            assertFalse(PortableRecoveryKey.validFormat("KIANI-LLAVE1-"+"A".repeat(250_001)))
+            assertTrue(runCatching{PortableRecoveryKey.seal("A".repeat(480_001))}.isFailure)
+            val random=ByteArray(250_000).also{java.security.SecureRandom().nextBytes(it)}
+            val incompressible=android.util.Base64.encodeToString(random,android.util.Base64.NO_WRAP)
+            assertTrue(runCatching{PortableRecoveryKey.seal(incompressible)}.exceptionOrNull() is PortableRecoveryKey.TooLarge)
+            val target=KianiRoomSyncStore(second,vault)
+            assertEquals(id,target.restorePortable(PortableRecoveryKey.open(code)))
+            assertEquals(raw,target.snapshot(id))
+            assertNull(target.wallet(id));assertNull(target.binding(id))
+            assertEquals(1,KianiEducationRepository(second).learning(id).second.size)
+            KianiEducationRepository(second).updateSettings(id,"Otro apodo","primaria",2,3.0)
+            assertTrue(runCatching{target.restorePortable(PortableRecoveryKey.open(code))}.exceptionOrNull() is SyncConflict)
+        }finally{first.close();second.close()}
+    }
+
     @Test fun purchaseOperationSurvivesStoreRecreation()=runBlocking {
         val db=db()
         try {

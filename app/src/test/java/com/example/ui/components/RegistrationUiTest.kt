@@ -76,7 +76,7 @@ class RegistrationUiTest {
         compose.runOnIdle { assertEquals(listOf(1,1,1),listOf(start,recover,legacy)) }
     }
 
-    @Test fun recoveryOffersOfflineFileWithoutCloudAndRequiresConsentAndKey() {
+    @Test fun recoveryOffersSingleKeyWithoutCloudAndRequiresConsentAndKey() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
         var model:LocalMentiViewModel?=null
@@ -95,12 +95,23 @@ class RegistrationUiTest {
             compose.onNodeWithTag("recover_kiani").performScrollTo().performClick()
             compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsNotEnabled()
             compose.onNodeWithTag("kiani_portable_consent").performScrollTo().performClick()
-            compose.onNodeWithTag("kiani_portable_key").performScrollTo().performTextReplacement("bad")
+            val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            compose.runOnIdle{clipboard.setPrimaryClip(android.content.ClipData.newPlainText("test","bad"))}
+            compose.onNodeWithTag("kiani_paste_key").performScrollTo().performClick()
             compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsNotEnabled()
-            compose.onNodeWithTag("kiani_portable_key").performScrollTo().performTextReplacement(com.example.data.sync.PortableBackup.createKey())
-            compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithTag("kiani_portable_restore").assertIsEnabled()
+            val source=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
+            val (id,code)=try{kotlinx.coroutines.runBlocking {
+                val id=KianiEducationRepository(source).register("Luz Ágil","primaria")
+                val raw=com.example.data.sync.KianiRoomSyncStore(source,com.example.data.sync.KeystoreSyncVault()).snapshot(id)
+                id to com.example.data.sync.PortableRecoveryKey.seal(raw)
+            }}finally{source.close()}
+            compose.runOnIdle{clipboard.setPrimaryClip(android.content.ClipData.newPlainText("test",code))}
+            compose.onNodeWithTag("kiani_paste_key").performScrollTo().performClick()
+            compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsEnabled().performClick()
+            compose.waitUntil(30000){shadowOf(Looper.getMainLooper()).idle();model?.dashboard?.value?.profile?.userId==id && model?.busy?.value==false}
+            compose.onNodeWithTag("kiani_copy_key").assertDoesNotExist()
             compose.onNodeWithTag("kiani_portable_prepare").assertDoesNotExist()
+            compose.runOnIdle{clipboard.clearPrimaryClip()}
         }finally{db.close()}
     }
 
@@ -136,6 +147,7 @@ class RegistrationUiTest {
             compose.onNodeWithTag("local_register").performScrollTo().performClick()
             await{model().dashboard.value?.profile!=null && model().diagnostic.value.currentQuestion!=null}
             compose.onNodeWithTag("kiani_diagnostic_entry").assertIsDisplayed()
+            compose.onNodeWithText("Volver a bienvenida").assertDoesNotExist()
             compose.onNodeWithTag("nav_tab_home").assertDoesNotExist()
             compose.onNodeWithTag("local_nickname").assertDoesNotExist()
             val id=requireNotNull(model().dashboard.value?.profile?.userId)

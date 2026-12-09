@@ -98,10 +98,24 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         viewModelScope.launch {
             try {_syncStatus.value=block(store)}
             catch(e:CancellationException){throw e}
-            catch(_:SyncConflict){_syncStatus.value="La copia pertenece a otra cuenta o contiene cambios distintos. No se sobrescribió tu progreso."}
-            catch(_:Exception){_syncStatus.value="No se pudo completar la copia o recuperación. Comprueba el archivo y su clave; no borres tus datos."}
+            catch(_:SyncConflict){_syncStatus.value="Hay otra cuenta o progreso distinto. No se sobrescribieron tus datos."}
+            catch(_:PortableRecoveryKey.TooLarge){_syncStatus.value="Tu progreso supera el tamaño de una llave. Usa la copia por archivo en Opciones de archivo."}
+            catch(_:Exception){_syncStatus.value="No se pudo completar. Comprueba tu llave o copia; no borres tus datos."}
             finally {_busy.value=false}
         }
+    }
+    internal fun copyRecoveryKey(copy:(String)->Unit)=portableWork {store ->
+        val id=requireNotNull(accountId)
+        require(store.activeId()==id)
+        val raw=store.snapshot(id)
+        val key=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default){PortableRecoveryKey.seal(raw)}
+        copy(key)
+        "Llave copiada. Guárdala en privado fuera de este teléfono."
+    }
+    internal fun recoverFromKey(key:String)=portableWork {store ->
+        val raw=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default){PortableRecoveryKey.open(key)}
+        restorePortableProgress(store,raw)
+        "Cuenta recuperada. Pulsa Volver para continuar."
     }
     internal fun exportPortable(resolver:android.content.ContentResolver,uri:android.net.Uri,key:String)=portableWork {store ->
         val id=requireNotNull(accountId)
@@ -120,6 +134,10 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             val encrypted=requireNotNull(resolver.openInputStream(uri)).use {PortableBackup.readBounded(it)}
             PortableBackup.open(key,encrypted)
         }
+        restorePortableProgress(store,raw)
+        "Cuenta recuperada desde tu copia local. Pulsa Volver para continuar con tu progreso."
+    }
+    private suspend fun restorePortableProgress(store:KianiRoomSyncStore,raw:String) {
         val recovered=store.restorePortable(raw)
         accountId=recovered
         _registrationAvailable.value=false
@@ -127,7 +145,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         _diagnostic.value=DiagnosticUiState();_retaking.value=false;excluded.clear()
         _lesson.value=LessonSessionUiState();_minigame.value=MinigameUiState()
         refresh()
-        "Cuenta recuperada desde tu copia local. Pulsa Volver para continuar con tu progreso."
     }
     private fun syncWork(block:suspend (KianiSyncCoordinator)->Unit) {
         val client=sync ?: run { _syncStatus.value="Sincronización no configurada en esta versión.";return }

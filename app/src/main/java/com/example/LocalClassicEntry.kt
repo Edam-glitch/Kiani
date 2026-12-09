@@ -91,14 +91,14 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     // profile enters directly, even after recreation/recovery. No diagnostic algorithm change.
     if (profile.entryStep(retaking) == ClassicEntry.DIAGNOSTIC) {
         val canClose = !diagnostic.loading && !diagnostic.analyzing
-        val close:()->Unit = {
-            if(profile.testCompleted) model.closeDiagnostic() else onBackToWelcome()
+        // Initial diagnosis has no return-to-welcome action. Android Back retains
+        // its normal behavior; durable Room checkpoints resume on reopening.
+        androidx.activity.compose.BackHandler(enabled = profile.testCompleted || !canClose) {
+            if(profile.testCompleted && canClose)model.closeDiagnostic()
         }
-        androidx.activity.compose.BackHandler(enabled = true) { if (canClose) close() }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("kiani_diagnostic_entry")) {
-            TextButton(onClick = close, enabled = canClose) {
-                Text(if(profile.testCompleted) "Volver a Inicio" else "Volver a bienvenida")
-            }
+        Column(Modifier.fillMaxSize().testTag("kiani_diagnostic_entry")) {
+            if(profile.testCompleted)TextButton(onClick = model::closeDiagnostic, enabled = canClose,
+                modifier=Modifier.safeDrawingPadding()) { Text("Volver a Inicio") }
             Box(Modifier.weight(1f)) {
                 LearningTestScreen(state = diagnostic, hapticsEnabled = accessibility.hapticsEnabled,
                     onStart = model::startDiagnostic, onSelectOption = model::submit, onRetry = model::retryDiagnostic)

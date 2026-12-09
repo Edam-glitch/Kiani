@@ -76,3 +76,7 @@ La comprobación P2-14 se amplía: la opción local debe funcionar sin conexión
 | P2-23 | Confirmar que la recuperación no muestra códigos en capturas y que no se importan Koins ni credenciales remotas | Protección y separación conservadas | Pendiente físico |
 
 Las pruebas automatizadas no certifican la interacción real con el selector Android ni recuperan datos sin copia y clave. No borrar la app original, sus datos o una instalación con progreso. Nueva APK no autorizada en esta iteración; ningún despliegue. Paso 2 sigue abierto hasta revalidar físicamente.
+
+
+## Adenda · Llave única y diagnóstico inicial sin retorno visible
+El propietario aprueba visualmente bienvenida R2 y confirma entrada de recuperación. Próxima revisión física: comprobar ausencia de Volver a bienvenida en diagnóstico inicial, encabezado legible, Copiar llave desde Perfil (previa autorización), guardar llave completa en lugar privado fuera del dispositivo, Pegar llave y Recuperar cuenta en instalación de prueba vacía; probar modo avión, llave dañada y conflicto sin sobrescritura. Renovar llave después de avanzar. No compartir secretos ni capturar pantallas protegidas. La llave autocontenida es un respaldo al portador, no acceso remoto, y puede ser larga; los archivos previos y respaldos grandes siguen admitidos en Opciones de archivo. No borrar datos ni desinstalar versiones existentes. CI y revalidación física pendientes.

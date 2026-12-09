@@ -129,6 +129,7 @@ fun LearningTestScreen(
                     ) {
                         Text(
                             text = "Descubre cómo aprendes",
+                            color = MaterialTheme.colorScheme.onBackground,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
