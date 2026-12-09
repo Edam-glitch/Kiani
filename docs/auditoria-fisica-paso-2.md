@@ -60,3 +60,19 @@ Para cada ID anotar: APROBADO / FALLÓ / BLOQUEADO / NO APLICA (motivo), hora, d
 P0: pérdida/mezcla de progreso, registro duplicado, exposición de datos o bypass de autorización. P1: recorrido bloqueado, formulario repetido, diagnóstico no reanudado, acceso clásico inalcanzable o controles esenciales inaccesibles. P2: defecto visual menor sin pérdida ni bloqueo. Toda anomalía se registra; corregir únicamente defectos reproducidos del paso 2, conservando el recorrido. Reejecutar las pruebas relevantes tras cambios de código. No marcar APROBADO por ausencia de una prueba ni por una APK de otra revisión.
 
 Puerta automatizada: aprobada (190/190 de las dos suites de CI indicadas). Puerta física: pendiente de instalación verificable y ejecución. Paso 1 certificado; paso 2 en fase de auditoría física; 1/12 certificados, 11 restantes. No avanzar al paso 3. Próxima acción autorizada: **Continuar con paso 2 — auditoría física**, sin generar APK ni desplegar.
+
+
+## Adenda · Revalidación de los defectos detectados
+Revisión actual de código: `06ff9dc32711ecc46c27041e5f4c205ad998c60f`. [CI 48216547572](https://github.com/Edam-glitch/Kiani/actions/runs/48216547572): 160/160 Android/Room/Compose, 33/33 Firestore, sin fallos ni omisiones. Sustituye la revisión inicial para la próxima auditoría. La APK anterior (6ef79d5) permitió observar el logo y COMENZAR, pero presentó contraste insuficiente, alineación incorrecta y recuperación remota no configurada. No certifica la corrección posterior.
+
+La comprobación P2-14 se amplía: la opción local debe funcionar sin conexión ni servicio remoto. El bloqueo de capturas se conserva. Pruebas adicionales, solo en instalaciones aisladas con datos sintéticos y tras autorización expresa de una nueva APK:
+
+| ID | Acción | Resultado esperado | Estado |
+|---|---|---|---|
+| P2-19 | Revisar bienvenida en claro y oscuro | COMENZAR centrado, explicación legible | Pendiente físico |
+| P2-20 | Desde Perfil, con cuenta de prueba, crear copia local en modo avión y guardar clave separadamente | Consentimiento, selector de documentos, archivo cifrado comprobado | Pendiente físico |
+| P2-21 | Abrir recuperación en otra instalación/perfil de prueba vacío; elegir archivo y clave correcta | Misma identidad y progreso guardado; no repetir formulario | Pendiente físico |
+| P2-22 | En entorno aislado, probar clave incorrecta y copia alterada; intentar recuperar sobre progreso divergente | Rechazo sin sustitución ni duplicación | Pendiente físico |
+| P2-23 | Confirmar que la recuperación no muestra códigos en capturas y que no se importan Koins ni credenciales remotas | Protección y separación conservadas | Pendiente físico |
+
+Las pruebas automatizadas no certifican la interacción real con el selector Android ni recuperan datos sin copia y clave. No borrar la app original, sus datos o una instalación con progreso. Nueva APK no autorizada en esta iteración; ningún despliegue. Paso 2 sigue abierto hasta revalidar físicamente.
