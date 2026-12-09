@@ -14,3 +14,9 @@ preview_urls = false
 # [ratelimits.simple]
 # limit = 60
 # period = 60
+
+# Additional global pilot admission ceiling: 200 per UTC hour in the existing
+# QA request_windows table. Rejected attempts still cost a database call.
+# This is not a global provider quota or an automatic billing guarantee.
+# Never enable request-body/Authorization logging; verify account logging,
+# private Free-plan settings and real foreign-key enforcement before activation.

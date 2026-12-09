@@ -15,7 +15,7 @@ const hex = b => Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const values = row => row?.map(x=>x.value);
 const first = r => values(r.rows[0]);
 const changed = r => r.affected_row_count===1;
-const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const limit = 1_000_000; // hex-encoded AES-GCM envelope, not plaintext.
 const jsonContent = request => /^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('content-type')||'');
 const publicPaths = new Set(['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview']);
@@ -34,9 +34,15 @@ async function body(request,maxBytes=limit+4096) {
 }
 const exact = (obj,keys) => Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
 const active = 'EXISTS (SELECT 1 FROM device_keys WHERE account_id=? AND key_id=? AND revoked_at IS NULL)';
-async function rate(execute,pepper,ip,path,now) {
+// Shared atomic admission budget, across Worker instances and IPs.
+ // Pilot ceiling is intentionally conservative; it is not a provider billing meter.
+ export const QA_HOURLY_ADMISSIONS=200;
+async function rate(execute,pepper,ip,path,now,globalLimit) {
  if(typeof ip!=='string'||ip.length>100||!ip) return false;
  const hour=Math.floor(now/3600000);
+ const expires=(hour+1)*3600000;
+ const global=await execute('INSERT INTO request_windows(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',['qa-global-hour:'+hour,expires,globalLimit]);
+ if(global.rows.length!==1)return false;
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bucket=hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip+'|'+path+'|'+hour))));
  const ceiling=['/v1/enroll','/v1/recover','/v1/recovery-preview'].includes(path)?12:120;
@@ -96,7 +102,8 @@ async function operate(execute,session,kind,reference,id,now) {
  if(!confirmed||confirmed[0]!==expected)throw new Error('Unauthorized');
  return wallet(execute,session);
 }
-export function createHandler(execute,pepper,clock=()=>Date.now()) {
+export function createHandler(execute,pepper,clock=()=>Date.now(),globalLimit=QA_HOURLY_ADMISSIONS) {
+ if(!Number.isInteger(globalLimit)||globalLimit<1||globalLimit>QA_HOURLY_ADMISSIONS)throw Error('Invalid QA budget');
  const auth=createAuth(createAuthStore(execute),pepper,clock);
  return async request=>{
   const path=new URL(request.url).pathname;
@@ -112,7 +119,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
   if(!read&&(!jsonContent(request)|| (declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>maxBytes))))return json({error:'request_rejected'},400);
   try{
    const now=clock();
-   if(!await rate(execute,pepper,request.headers.get('CF-Connecting-IP'),path,now))return json({error:'rate_limit'},429);
+   if(!await rate(execute,pepper,request.headers.get('CF-Connecting-IP'),path,now,globalLimit))return json({error:'rate_limit'},429);
    const b=read?{}:await body(request,maxBytes);
    if(path==='/v1/enroll'){
     if(!exact(b,['accountId','keyId','publicKey','secret','consent'])||!isHex(b.accountId)||!isHex(b.keyId)||b.consent!=='encrypted-sync-v1')throw new Error('Invalid input');

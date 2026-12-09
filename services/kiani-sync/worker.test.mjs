@@ -7,14 +7,14 @@ import worker,{createHandler} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
 globalThis.crypto??=webcrypto;
-const fixture=(clock=()=>Date.now())=>{
+const fixture=(clock=()=>Date.now(),globalLimit=undefined)=>{
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
  const execute=async(sql,args=[])=>{
   const stmt=db.prepare(sql);
   if(stmt.columns().length){return {rows:stmt.all(...args).map(row=>Object.values(row).map(value=>({value}))),affected_row_count:0};}
   return {rows:[],affected_row_count:Number(stmt.run(...args).changes)};
  };
- const handler=createHandler(execute,randomHex(),clock);
+ const handler=createHandler(execute,randomHex(),clock,globalLimit);
  const request=async(path,data,token,ip='192.0.2.1')=>{
   const res=await handler(new Request('https://test.invalid/v1/'+path,{method:data===undefined?'GET':'POST',
    headers:{'Content-Type':'application/json','CF-Connecting-IP':ip,...(token?{Authorization:'Bearer '+token}:{})},
@@ -287,4 +287,46 @@ test('non-snapshot bodies have a smaller streamed input limit',async()=>{
  const {db,request}=fixture();
  try{assert.equal((await request('enroll',{padding:'x'.repeat(65536)})).status,400);}
  finally{db.close();}
+});
+
+test('atomic QA admission ceiling spans IPs and paths and resets hourly',async()=>{
+ let now=1700000000000;
+ const {db,request}=fixture(()=>now,3);
+ try{
+  assert.equal((await request('enroll',{},undefined,'192.0.2.1')).status,400);
+  assert.equal((await request('challenge',{},undefined,'192.0.2.2')).status,400);
+  const responses=await Promise.all([request('login',{},undefined,'192.0.2.3'),request('recover',{},undefined,'192.0.2.4')]);
+  assert.deepEqual(responses.map(x=>x.status).sort(),[400,429]);
+  assert.equal((await request('enroll',{},undefined,'192.0.2.5')).status,429);
+  assert.equal(db.prepare("SELECT hits FROM request_windows WHERE bucket LIKE 'qa-global-hour:%'").get().hits,3);
+  now+=3600000;
+  assert.equal((await request('enroll',{},undefined,'192.0.2.5')).status,400);
+ }finally{db.close();}
+});
+test('academic access expires and invalid banks cannot create sessions',async()=>{
+ const now=1700000000000;const {db,enroll,request}=fixture(()=>now);
+ try{
+  const a=await enroll(),b=await enroll();
+  db.prepare('INSERT INTO academic_access VALUES(?,?)').run(a.accountId,now+1000);
+  db.prepare('INSERT INTO academic_access VALUES(?,?)').run(b.accountId,now+1000);
+  const insert=db.prepare('INSERT INTO academic_bank VALUES(?,?,?,?,?,?)');
+  insert.run('bad','math','lesson',JSON.stringify([null]),now-1000,now+10000);
+  insert.run('good','math','lesson',JSON.stringify([{prompt:'2+3?',choices:['5','6'],correct:0,hint:'add'}]),now-1000,now+10000);
+  assert.equal((await request('academic/start',{activityId:'bad'},a.token)).status,400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM academic_sessions').get().n,0);
+  const session=await request('academic/start',{activityId:'good'},a.token);assert.equal(session.status,200);
+  assert.deepEqual(session.body.questions,[{prompt:'2+3?',choices:['5','6']}]);
+  assert.equal((await request('academic/submit',{sessionId:session.body.sessionId,answers:[0]},b.token)).status,400);
+  db.prepare('UPDATE academic_access SET expires_at=? WHERE account_id=?').run(now,a.accountId);
+  assert.equal((await request('academic/catalog',{},a.token)).status,400);
+  assert.equal((await request('academic/submit',{sessionId:session.body.sessionId,answers:[0]},a.token)).status,400);
+  assert.equal(db.prepare('SELECT score FROM academic_sessions WHERE id=?').get(session.body.sessionId).score,null);
+ }finally{db.close();}
+});
+test('all responses prevent caching and referrer disclosure',async()=>{
+ const handler=createHandler(async()=>{throw Error('private');},randomHex());
+ const r=await handler(new Request('https://test.invalid/v1/unknown'));
+ assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.equal(r.headers.get('Referrer-Policy'),'no-referrer');
+ assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
 });
