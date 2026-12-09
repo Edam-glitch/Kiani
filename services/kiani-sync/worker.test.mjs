@@ -267,7 +267,7 @@ test('receipt pagination preserves order, tied timestamps and account isolation'
   for(let i=205;i>=1;i--)insert.run(a.accountId,id(i),'fruta_lulo',1000+Math.floor(i/150));
   insert.run(b.accountId,id(999),'fruta_lulo',1000);
   let result=(await request('wallet',undefined,a.token)).body;
-  assert.equal(result.consumptions.length,100);let all=[...result.consumptions];
+  assert.equal(result.consumptions.length,100);assert.equal(result.consumptionCount,205);let all=[...result.consumptions];
   const firstCursor=result.consumptionCursor;
   for(let n=0;result.consumptionCursor&&n<3;n++){
    const next=await request('wallet/consumptions',result.consumptionCursor,a.token);

@@ -80,9 +80,10 @@ async function wallet(execute,session) {
      (SELECT operation_id,item_id,created_at FROM shop_consumptions WHERE account_id=w.account_id ORDER BY created_at,operation_id LIMIT 101))
     ,(SELECT json_object('hints',hints,'multipliers',multipliers,'protectors',protectors) FROM academic_perks WHERE account_id=w.account_id)
    ,(SELECT json_object('xp',xp,'streak',streak,'lastDay',last_day) FROM academic_status WHERE account_id=w.account_id)
+   ,(SELECT count(*) FROM shop_consumptions WHERE account_id=w.account_id)
    FROM wallets w WHERE w.account_id=? AND `+active,[a,a,k]));
  if(!row)throw new Error('Unauthorized');
- return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),...receiptPage(JSON.parse(row[3])),perks:row[4]?JSON.parse(row[4]):{hints:0,multipliers:0,protectors:0},academic:row[5]?JSON.parse(row[5]):{xp:0,streak:0,lastDay:''}};
+ return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),...receiptPage(JSON.parse(row[3])),consumptionCount:Number(row[6]),perks:row[4]?JSON.parse(row[4]):{hints:0,multipliers:0,protectors:0},academic:row[5]?JSON.parse(row[5]):{xp:0,streak:0,lastDay:''}};
 }
 async function operate(execute,session,kind,reference,id,now) {
  const a=session.accountId,k=session.keyId;

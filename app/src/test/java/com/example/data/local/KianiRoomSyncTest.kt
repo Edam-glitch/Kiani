@@ -149,12 +149,12 @@ class KianiRoomSyncTest {
             fun cursor(n:Int)=JSONObject().put("createdAt",1000L).put("id",ids[n])
             fun page(n:Int)=JSONObject().put("consumptions",JSONArray().put(receipt(n)))
                 .put("consumptionCursor",if(n<2)cursor(n) else JSONObject.NULL)
-            var interrupted=true;var firstPageRequests=0
+            var interrupted=true;var firstPageRequests=0;var expectedCount=3
             val transport=SyncTransport { path,body,_ ->
                 when(path){
                     "challenge"->JSONObject().put("challenge",SyncCrypto.random())
                     "login"->JSONObject().put("token",SyncCrypto.random())
-                    "claim"->page(0).put("balance",10).put("stock",JSONArray()).put("ledger",JSONArray())
+                    "claim"->page(0).put("balance",10).put("stock",JSONArray()).put("ledger",JSONArray()).put("consumptionCount",expectedCount)
                     "wallet/consumptions"->{
                         when(body!!.getString("id")){
                             ids[0]->{firstPageRequests++;page(1)}
@@ -182,6 +182,16 @@ class KianiRoomSyncTest {
             assertNull(repo.reconcileWallet(id,wallet))
             assertEquals(xp,repo.dashboard(id).second!!.petXp)
             assertEquals(3,db.records().snapshot(id).count{it.category=="pet_effect"})
+            client.refreshWallet(id)
+            assertEquals(1,firstPageRequests) // unchanged complete history reused
+            expectedCount=4
+            assertTrue(runCatching{client.refreshWallet(id)}.isFailure)
+            assertNull(store.receiptStage(id))
+            assertEquals(3,repo.wallet(id).consumptions.size) // preserve prior complete wallet
+            assertEquals(2,firstPageRequests)
+            expectedCount=3
+            client.refreshWallet(id)
+            assertEquals(2,firstPageRequests)
         }finally{db.close()}
     }
 

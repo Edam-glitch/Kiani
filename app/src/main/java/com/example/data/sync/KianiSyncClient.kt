@@ -63,10 +63,28 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     // network interruption or pilot rate limit does not force a full restart.
     private suspend fun completeWallet(id:String,initial:JSONObject,token:String) {
         val first=initial.optJSONObject("consumptionCursor")
-        if(first==null){store.saveWallet(id,initial);return}
+        val count=initial.optLong("consumptionCount",-1L)
         val firstRows=initial.getJSONArray("consumptions")
+        if(first==null){
+            require(count<0 || count==firstRows.length().toLong())
+            store.saveWallet(id,initial);return
+        }
         require(firstRows.length() in 1..100)
-        val fingerprint=first.toString()+":"+firstRows.toString()
+        require(count<0 || count>firstRows.length())
+        // Receipts are immutable and append-only within an account. Reuse only a
+        // previously complete, count-verified history with the same first page.
+        val cached=store.wallet(id)
+        val cachedRows=cached?.optJSONArray("consumptions")
+        if(count>=0 && cached?.optLong("consumptionCount",-1L)==count &&
+            cachedRows!=null && cachedRows.length().toLong()==count &&
+            (0 until firstRows.length()).all {
+                cachedRows.getJSONObject(it).getString("id")==firstRows.getJSONObject(it).getString("id") &&
+                cachedRows.getJSONObject(it).getString("item")==firstRows.getJSONObject(it).getString("item")
+            }){
+            initial.put("consumptions",cachedRows).remove("consumptionCursor")
+            store.saveWallet(id,initial);return
+        }
+        val fingerprint=count.toString()+":"+first.toString()+":"+firstRows.toString()
         val previous=store.receiptStage(id)?.takeIf { it.optString("first")==fingerprint }
         val stage=previous?:JSONObject().put("first",fingerprint)
             .put("rows",JSONArray(firstRows.toString())).put("cursor",first)
@@ -91,6 +109,10 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
                 rows.put(row)
             }
             if(next==null){
+                if(count>=0 && rows.length().toLong()!=count){
+                    store.clearReceiptStage(id)
+                    throw IllegalStateException("El historial cambió durante la descarga; vuelve a sincronizar.")
+                }
                 initial.put("consumptions",rows).remove("consumptionCursor")
                 store.saveWallet(id,initial)
                 return

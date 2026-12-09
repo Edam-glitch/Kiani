@@ -191,6 +191,9 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
     suspend fun saveReceiptStage(id:String,stage:JSONObject)=db.withTransaction {
         require(activeId()==id);put(id,"sync_meta","receipt_stage",stage.toString())
     }
+    suspend fun clearReceiptStage(id:String)=db.withTransaction {
+        require(activeId()==id);dao.delete(id,"sync_meta","receipt_stage")
+    }
     suspend fun saveWallet(id:String,wallet:JSONObject)=db.withTransaction {
         require(activeId()==id);put(id,"sync_meta","wallet",wallet.toString())
         dao.delete(id,"sync_meta","receipt_stage")
