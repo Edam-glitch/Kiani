@@ -97,6 +97,40 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             if(existing.any { (it.category to it.recordId) !in incoming }) throw SyncConflict()
         }
     }
+    /** Local, user-held backup. Never creates remote credentials or overwrites different progress. */
+    suspend fun restorePortable(raw:String):String {
+        val (id,rows)=parse(raw)
+        val lock=arcade?.locked(id)
+        try {return db.withTransaction {
+            val active=activeId()
+            if(active!=null && active!=id)throw SyncConflict()
+            val profiles=dao.profileAccounts()
+            if(active==null && profiles.isNotEmpty() && id !in profiles)throw SyncConflict()
+            // Compare all existing rows including games; no update or deletion is allowed.
+            val existing=dao.snapshot(id).filter{it.category in categories}
+            val incomingRows=rows.associateBy{it.category to it.recordId}
+            if(existing.any{incomingRows[it.category to it.recordId]?.payload!=it.payload})throw SyncConflict()
+            // An existing profile must match exactly; a stale or newer divergent backup
+            // cannot merge records, change balances or replace local work.
+            if(existing.isNotEmpty() && existing.size!=rows.size)throw SyncConflict()
+            val incoming=rows.filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
+            if(arcade?.read(id)?.any{(k,v)->incoming[k]!=v}==true)throw SyncConflict()
+            if(arcade==null && incoming.isNotEmpty())throw SyncConflict()
+            rows.forEach {row -> if(dao.get(id,row.category,row.recordId)==null)dao.insert(row)}
+            if(active==null)put("installation","identity","active",id)
+            // Decode through the same production repository before materializing files.
+            val repository=com.example.data.local.KianiEducationRepository(db)
+            val profile=repository.dashboard(id).first
+            require(profile.dailyGoalLessons in 1L..20L && profile.passingGrade in 1.0..5.0)
+            repository.learning(id)
+            val answers=repository.loadAnswers(id)
+            require(answers.size<=12 && answers.map{it.stepIndex}==answers.indices.toList() &&
+                answers.all(com.example.data.repository.LocalDiagnosticQuestions::containsAnswer))
+            if(profile.testCompleted)require(rows.any{it.category=="diagnostic"&&it.recordId=="analysis"})
+            arcade?.materialize(id,incoming,emptyMap())
+            id
+        }}finally{lock?.close()}
+    }
     suspend fun validateRestore(raw:String) {
         val (id,rows)=parse(raw)
         val lock=arcade?.locked(id)

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -73,6 +74,34 @@ class RegistrationUiTest {
         compose.onNodeWithTag("legacy_access").performScrollTo().performClick()
         compose.onNodeWithTag("begin_local").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(listOf(1,1,1),listOf(start,recover,legacy)) }
+    }
+
+    @Test fun recoveryOffersOfflineFileWithoutCloudAndRequiresConsentAndKey() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
+        var model:LocalMentiViewModel?=null
+        try {
+            compose.setContent {
+                val owner=remember{ViewModelStore()}
+                val m=remember{LocalMentiViewModel(KianiEducationRepository(db),portableStore=
+                    com.example.data.sync.KianiRoomSyncStore(db,com.example.data.sync.KeystoreSyncVault())).also{owner.put("local",it);model=it}}
+                DisposableEffect(owner){onDispose{owner.clear()}}
+                var route by remember{mutableStateOf("welcome")}
+                MentiTheme(accessibility=AccessibilitySettings()){
+                    KianiAccessContent(m,AccessibilitySettings(),AccessibilityPreferences(context),route,onRoute={route=it})
+                }
+            }
+            compose.waitUntil(30000){shadowOf(Looper.getMainLooper()).idle();model?.busy?.value==false}
+            compose.onNodeWithTag("recover_kiani").performScrollTo().performClick()
+            compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("kiani_portable_consent").performScrollTo().performClick()
+            compose.onNodeWithTag("kiani_portable_key").performScrollTo().performTextReplacement("bad")
+            compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("kiani_portable_key").performScrollTo().performTextReplacement(com.example.data.sync.PortableBackup.createKey())
+            compose.onNodeWithTag("kiani_portable_restore").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("kiani_portable_restore").assertIsEnabled()
+            compose.onNodeWithTag("kiani_portable_prepare").assertDoesNotExist()
+        }finally{db.close()}
     }
 
     @Test fun comenzarRequiresTwoFieldsThenResumesDiagnosticAndClassicWithRealRoom() {

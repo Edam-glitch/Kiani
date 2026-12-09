@@ -188,10 +188,11 @@ class MainActivity : ComponentActivity() {
             val localModel: LocalMentiViewModel = viewModel(factory = viewModelFactory {
                 initializer {
                     val db=KianiDatabase.open(applicationContext)
+                    val store=KianiRoomSyncStore(db,KeystoreSyncVault(),com.example.data.sync.ArcadeSaveBridge(applicationContext))
                     val sync=BuildConfig.KIANI_SYNC_URL.takeIf { it.isNotBlank() }?.let {
-                        KianiSyncCoordinator(KianiRoomSyncStore(db,KeystoreSyncVault(),com.example.data.sync.ArcadeSaveBridge(applicationContext)),HttpsSyncTransport(it))
+                        KianiSyncCoordinator(store,HttpsSyncTransport(it))
                     }
-                    MentiViewModel.independent(KianiEducationRepository(db),sync)
+                    MentiViewModel.independent(KianiEducationRepository(db),sync,store)
                 }
             })
             val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()

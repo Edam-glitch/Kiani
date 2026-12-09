@@ -166,6 +166,56 @@ class KianiRoomSyncTest {
         }finally{first.close();second.close();dir1.deleteRecursively();dir2.deleteRecursively()}
     }
 
+    @Test fun portableBackupRestoresRealRoomAndFiveGamesWithoutRemoteAuthority()=runBlocking {
+        val first=db();val second=db();val third=db()
+        val dir1=java.nio.file.Files.createTempDirectory("portable-source").toFile()
+        val dir2=java.nio.file.Files.createTempDirectory("portable-target").toFile()
+        try {
+            val repo=KianiEducationRepository(first);val id=repo.register("Luz Ágil","primaria")
+            repo.addTopics(id,"Matematicas")
+            repo.saveDiagnostic(id,LearningProfileAnalysis(primaryApproach="experiencial",
+                secondaryApproaches=emptyList(),approachScores=emptyMap(),strengths=emptyList(),
+                strategies=emptyList(),explanation="Perfil inicial",confidencePercent=0))
+            repo.hatch(id,"Mochi")
+            val scope=ArcadeSaveBridge.scope(id)
+            for(game in ArcadeSaveBridge.games)java.io.File(dir1,"kiani-$game-$scope-v1.json").writeText(JSONObject().put("game",game).toString())
+            val source=KianiRoomSyncStore(first,vault,ArcadeSaveBridge(dir1))
+            val kit=RecoveryKit.create()
+            source.saveBinding(id,SyncBinding(kit.accountId,SyncCrypto.random(),kit.dataKey))
+            source.saveWallet(id,JSONObject().put("balance",900))
+            val raw=source.snapshot(id);val key=PortableBackup.createKey()
+            val bytes=PortableBackup.seal(key,raw)
+            assertFalse(bytes.toString(Charsets.US_ASCII).contains("Luz"))
+            assertFalse(bytes.toString(Charsets.US_ASCII).contains(key))
+            assertFalse(raw.contains("sync_meta"))
+            assertFalse(raw.contains(kit.dataKey))
+            assertFalse(bytes.contentEquals(PortableBackup.seal(key,raw)))
+            val target=KianiRoomSyncStore(second,vault,ArcadeSaveBridge(dir2))
+            assertTrue(runCatching{PortableBackup.open(PortableBackup.createKey(),bytes)}.isFailure)
+            val tampered=bytes.copyOf();tampered[tampered.lastIndex]=if(tampered.last()==48.toByte())49 else 48
+            assertTrue(runCatching{PortableBackup.open(key,tampered)}.isFailure)
+            assertTrue(runCatching{PortableBackup.open(key,bytes.copyOf(20))}.isFailure)
+            assertTrue(runCatching{PortableBackup.readBounded(java.io.ByteArrayInputStream(ByteArray(1_000_033)))}.isFailure)
+            assertNull(target.activeId())
+            assertEquals(id,target.restorePortable(PortableBackup.open(key,PortableBackup.readBounded(java.io.ByteArrayInputStream(bytes)))))
+            assertEquals(id,target.restorePortable(raw))
+            assertEquals(raw,target.snapshot(id))
+            assertEquals("Luz Ágil",KianiEducationRepository(second).dashboard(id).first.nickname)
+            assertTrue(KianiEducationRepository(second).dashboard(id).first.testCompleted)
+            assertEquals("Mochi",KianiEducationRepository(second).dashboard(id).second?.name)
+            assertEquals(5,ArcadeSaveBridge(dir2).read(id).size)
+            assertNull(target.binding(id));assertNull(target.wallet(id))
+            KianiEducationRepository(second).updateSettings(id,"Apodo nuevo","primaria",2,3.0)
+            assertTrue(runCatching{target.restorePortable(raw)}.exceptionOrNull() is SyncConflict)
+            assertEquals("Apodo nuevo",KianiEducationRepository(second).dashboard(id).first.nickname)
+            val other=KianiEducationRepository(third).register("Otra persona","primaria")
+            val otherStore=KianiRoomSyncStore(third,vault)
+            assertTrue(runCatching{otherStore.restorePortable(raw)}.exceptionOrNull() is SyncConflict)
+            assertEquals(other,otherStore.activeId())
+            assertNull(third.records().get(id,"profile","student"))
+        }finally{first.close();second.close();third.close();dir1.deleteRecursively();dir2.deleteRecursively()}
+    }
+
     @Test fun purchaseOperationSurvivesStoreRecreation()=runBlocking {
         val db=db()
         try {

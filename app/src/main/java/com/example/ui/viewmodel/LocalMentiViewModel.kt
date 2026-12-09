@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 
 /** Installation-scoped learning. Never constructs Firebase or a remote AI provider. */
 class LocalMentiViewModel internal constructor(private val repository: KianiEducationRepository,
-    private val sync:KianiSyncCoordinator?=null) : ViewModel() {
+    private val sync:KianiSyncCoordinator?=null, private val portableStore:KianiRoomSyncStore?=null) : ViewModel() {
+    internal val portableEnabled get()=portableStore!=null
     val syncEnabled get()=sync!=null
     private val _syncConnected=MutableStateFlow(false)
     val syncConnected=_syncConnected.asStateFlow()
@@ -90,6 +91,44 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         return transition
     }
 
+    private fun portableWork(block:suspend (KianiRoomSyncStore)->String) {
+        val store=portableStore?:return
+        if(_diagnostic.value.loading||_diagnostic.value.analyzing||!_busy.compareAndSet(false,true))return
+        _syncStatus.value=null
+        viewModelScope.launch {
+            try {_syncStatus.value=block(store)}
+            catch(e:CancellationException){throw e}
+            catch(_:SyncConflict){_syncStatus.value="La copia pertenece a otra cuenta o contiene cambios distintos. No se sobrescribió tu progreso."}
+            catch(_:Exception){_syncStatus.value="No se pudo completar la copia o recuperación. Comprueba el archivo y su clave; no borres tus datos."}
+            finally {_busy.value=false}
+        }
+    }
+    internal fun exportPortable(resolver:android.content.ContentResolver,uri:android.net.Uri,key:String)=portableWork {store ->
+        val id=requireNotNull(accountId)
+        require(store.activeId()==id)
+        val raw=store.snapshot(id)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val encrypted=PortableBackup.seal(key,raw)
+            requireNotNull(resolver.openOutputStream(uri,"wt")).use {it.write(encrypted)}
+            val readBack=requireNotNull(resolver.openInputStream(uri)).use {PortableBackup.readBounded(it)}
+            check(encrypted.contentEquals(readBack))
+        }
+        "Copia cifrada guardada y comprobada. Conserva el archivo y la clave por separado."
+    }
+    internal fun importPortable(resolver:android.content.ContentResolver,uri:android.net.Uri,key:String)=portableWork {store ->
+        val raw=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val encrypted=requireNotNull(resolver.openInputStream(uri)).use {PortableBackup.readBounded(it)}
+            PortableBackup.open(key,encrypted)
+        }
+        val recovered=store.restorePortable(raw)
+        accountId=recovered
+        _registrationAvailable.value=false
+        _dashboard.value=null;_syncConnected.value=false
+        _diagnostic.value=DiagnosticUiState();_retaking.value=false;excluded.clear()
+        _lesson.value=LessonSessionUiState();_minigame.value=MinigameUiState()
+        refresh()
+        "Cuenta recuperada desde tu copia local. Pulsa Volver para continuar con tu progreso."
+    }
     private fun syncWork(block:suspend (KianiSyncCoordinator)->Unit) {
         val client=sync ?: run { _syncStatus.value="Sincronización no configurada en esta versión.";return }
         if(!_busy.compareAndSet(false,true))return

@@ -70,8 +70,9 @@ class MentiViewModel(
 ) : ViewModel() {
     companion object {
         internal fun independent(repository: com.example.data.local.KianiEducationRepository,
-            sync:com.example.data.sync.KianiSyncCoordinator?=null): LocalMentiViewModel =
-            LocalMentiViewModel(repository,sync)
+            sync:com.example.data.sync.KianiSyncCoordinator?=null,
+            portableStore:com.example.data.sync.KianiRoomSyncStore?=null): LocalMentiViewModel =
+            LocalMentiViewModel(repository,sync,portableStore)
     }
 
     private val pedagogyEngine = AdaptivePedagogyEngine()
