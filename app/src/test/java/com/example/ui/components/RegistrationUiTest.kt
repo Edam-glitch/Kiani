@@ -115,6 +115,39 @@ class RegistrationUiTest {
         }finally{db.close()}
     }
 
+    @Test fun copyKeyFromExistingProfileUsesSensitiveClipboardAndPreservesRoom() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()
+        val id=kotlinx.coroutines.runBlocking{KianiEducationRepository(db).register("Luz Ágil","primaria")}
+        var model:LocalMentiViewModel?=null
+        val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        try {
+            compose.setContent {
+                val owner=remember{ViewModelStore()}
+                val m=remember{LocalMentiViewModel(KianiEducationRepository(db),portableStore=
+                    com.example.data.sync.KianiRoomSyncStore(db,com.example.data.sync.KeystoreSyncVault())).also{owner.put("local",it);model=it}}
+                DisposableEffect(owner){onDispose{owner.clear()}}
+                MentiTheme(accessibility=AccessibilitySettings()){
+                    com.example.KianiSyncPanel(m,hasProfile=true,onClose={})
+                }
+            }
+            compose.waitUntil(30000){shadowOf(Looper.getMainLooper()).idle();model?.dashboard?.value?.profile?.userId==id && model?.busy?.value==false}
+            compose.onNodeWithTag("kiani_copy_key").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("kiani_portable_consent").performScrollTo().performClick()
+            compose.onNodeWithTag("kiani_copy_key").performScrollTo().assertIsEnabled().performClick()
+            compose.waitUntil(30000){shadowOf(Looper.getMainLooper()).idle();model?.syncStatus?.value?.startsWith("Llave copiada.")==true && model?.busy?.value==false}
+            val code=compose.runOnIdle{
+                val clip=requireNotNull(clipboard.primaryClip)
+                org.junit.Assert.assertTrue(clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE")==true)
+                requireNotNull(clip.getItemAt(0).text).toString()
+            }
+            val raw=com.example.data.sync.PortableRecoveryKey.open(code)
+            assertEquals(id,org.json.JSONObject(raw).getString("localId"))
+            assertEquals(id,kotlinx.coroutines.runBlocking{KianiEducationRepository(db).activeAccount()})
+            compose.onNodeWithTag("kiani_portable_prepare").assertDoesNotExist()
+        }finally{compose.runOnIdle{clipboard.clearPrimaryClip()};db.close()}
+    }
+
     @Test fun comenzarRequiresTwoFieldsThenResumesDiagnosticAndClassicWithRealRoom() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val db=Room.inMemoryDatabaseBuilder(context,KianiDatabase::class.java).build()

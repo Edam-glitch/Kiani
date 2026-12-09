@@ -107,7 +107,7 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     }
 }
 
-/** Uses Android's document picker: no storage permission, server, or account required. */
+/** Primary recovery: copy and paste the complete private bearer key without a server. */
 @Composable
 private fun PortableBackupControls(model:LocalMentiViewModel,canExport:Boolean,busy:Boolean) {
     val context=LocalContext.current

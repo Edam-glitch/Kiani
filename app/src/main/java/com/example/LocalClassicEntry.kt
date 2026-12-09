@@ -96,9 +96,8 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         androidx.activity.compose.BackHandler(enabled = profile.testCompleted || !canClose) {
             if(profile.testCompleted && canClose)model.closeDiagnostic()
         }
-        Column(Modifier.fillMaxSize().testTag("kiani_diagnostic_entry")) {
-            if(profile.testCompleted)TextButton(onClick = model::closeDiagnostic, enabled = canClose,
-                modifier=Modifier.safeDrawingPadding()) { Text("Volver a Inicio") }
+        Column(Modifier.fillMaxSize().then(if(profile.testCompleted)Modifier.safeDrawingPadding() else Modifier).testTag("kiani_diagnostic_entry")) {
+            if(profile.testCompleted)TextButton(onClick = model::closeDiagnostic, enabled = canClose) { Text("Volver a Inicio") }
             Box(Modifier.weight(1f)) {
                 LearningTestScreen(state = diagnostic, hapticsEnabled = accessibility.hapticsEnabled,
                     onStart = model::startDiagnostic, onSelectOption = model::submit, onRetry = model::retryDiagnostic)
