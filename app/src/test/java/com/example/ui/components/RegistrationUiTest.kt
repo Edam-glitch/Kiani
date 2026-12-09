@@ -157,7 +157,8 @@ class RegistrationUiTest {
             compose.setContent {
                 key(epoch.value) {
                     val owner=remember { ViewModelStore() }
-                    val model=remember { LocalMentiViewModel(KianiEducationRepository(db)).also { owner.put("local",it);current=it } }
+                    val model=remember { LocalMentiViewModel(KianiEducationRepository(db),portableStore=
+                        com.example.data.sync.KianiRoomSyncStore(db,com.example.data.sync.KeystoreSyncVault())).also { owner.put("local",it);current=it } }
                     DisposableEffect(owner){onDispose{owner.clear()}}
                     var route by remember { mutableStateOf("welcome") }
                     MentiTheme(accessibility=AccessibilitySettings()) {
@@ -220,6 +221,16 @@ class RegistrationUiTest {
             compose.onNodeWithTag("kiani_diagnostic_entry").assertDoesNotExist()
             assertEquals(id,model().dashboard.value?.profile?.userId)
             assertEquals("Luz Ágil",model().dashboard.value?.profile?.nickname)
+            compose.onNodeWithTag("nav_tab_profile").performClick()
+            compose.onNodeWithTag("manage_kiani_sync").assertIsDisplayed()
+            compose.onNodeWithText("Copia de seguridad").assertIsDisplayed()
+            compose.onNodeWithTag("manage_kiani_sync").performClick()
+            compose.onNodeWithTag("kiani_copy_key").assertIsDisplayed()
+            compose.onNodeWithTag("kiani_copy_key").assertIsNotEnabled()
+            compose.onNodeWithTag("kiani_paste_key").assertDoesNotExist()
+            compose.onNodeWithTag("kiani_show_restore").performClick()
+            compose.onNodeWithTag("kiani_paste_key").performScrollTo().assertIsNotEnabled()
+            assertEquals(id,model().dashboard.value?.profile?.userId)
         }finally{db.close()}
     }
 

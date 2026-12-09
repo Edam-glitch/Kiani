@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -93,15 +94,32 @@ fun ProfileScreen(
     ) {
         item {
             Text(
-                text = "Perfil y accesibilidad",
+                text = if (independentMode) "Perfil y ajustes" else "Perfil y accesibilidad",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Personaliza tu tipografía, contraste visual y metas de estudio.",
+                text = if (independentMode) "Personaliza tu experiencia." else "Personaliza tu tipografía, contraste visual y metas de estudio.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // The main backup action belongs at the top of settings, not at the end.
+        if (independentMode && onManageSync != null) {
+            item {
+                Button(
+                    onClick = onManageSync,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("manage_kiani_sync"),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+                ) {
+                    Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Copia de seguridad", modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
         if (onOpenProgress != null) {
@@ -334,8 +352,8 @@ fun ProfileScreen(
                         )
                     }
 
-                    if(onManageSync!=null) OutlinedButton(onClick=onManageSync,modifier=Modifier.fillMaxWidth().testTag("manage_kiani_sync")) {
-                        Text(if (independentMode) "Cuenta y sincronización Kiani" else "Volver a mi cuenta Kiani")
+                    if(!independentMode && onManageSync!=null) OutlinedButton(onClick=onManageSync,modifier=Modifier.fillMaxWidth().testTag("manage_kiani_sync")) {
+                        Text("Volver a mi cuenta Kiani")
                     }
                     OutlinedButton(
                         onClick = onSignOut,

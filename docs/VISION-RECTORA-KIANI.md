@@ -68,3 +68,7 @@ La instrucción más reciente del propietario sustituye el requisito anterior de
 
 ## Rectificación del recorrido aprobado del paso 2
 La instrucción posterior del propietario restaura COMENZAR → apodo y nivel educativo → diagnóstico existente → interfaz clásica. Sustituye exclusivamente el acceso sin formulario y diagnóstico opcional de la sección precedente. Una cuenta Room ya registrada no repite el formulario: si falta diagnóstico continúa desde el checkpoint; si está completo entra al shell clásico. No se crea una identidad por omisión ni se repiten registros por recuperar un perfil previo. Se mantienen identidad propia, alias seguro, recuperación cifrada, consentimiento aplicable y consulta histórica voluntaria. El motor diagnóstico se conserva sin cambios; la comprobación de su navegación no constituye avance ni certificación del paso 3.
+
+
+## Aceptación física R3 y último ajuste de paso 2
+El propietario aprueba el funcionamiento de la R3 y pide concluir paso 2 tras colocar Copia de seguridad como opción grande al inicio de Perfil y ajustes, con texto breve y llave única. Mantener autorización, privacidad, progreso local, recuperación compatible y rechazo de conflictos; no modificar el test educativo. El cierre queda condicionado al resultado de la regresión del último ajuste; no avanzar al paso 3 sin instrucción posterior. No generar otra APK, gastos, fusiones ni despliegues por esta instrucción.

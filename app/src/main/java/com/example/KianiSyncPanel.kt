@@ -41,6 +41,7 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     var consent by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showAcademic by remember { mutableStateOf(false) }
+    var showOnline by remember { mutableStateOf(!model.portableEnabled) }
     val activity=LocalContext.current as? Activity
     DisposableEffect(activity) {
         val window=activity?.window
@@ -55,14 +56,18 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         TextButton(onClick=onClose,enabled=!busy){Text("Volver")}
-        Text(if(recoveryOnly) "Recuperar mi cuenta Kiani" else "Cuenta y sincronización Kiani",style=MaterialTheme.typography.headlineMedium)
-        onLegacyAccess?.let { TextButton(onClick=it,enabled=!busy) { Text("Consultar mi cuenta anterior") } }
+        Text(if(recoveryOnly) "Recuperar mi cuenta Kiani" else if(model.portableEnabled) "Copia de seguridad" else "Cuenta y sincronización Kiani",style=MaterialTheme.typography.headlineMedium)
         if(model.portableEnabled) {
             PortableBackupControls(model,hasProfile&&!recoveryOnly,busy)
-            HorizontalDivider()
         }
-        if(!model.syncEnabled){
-            if(!model.portableEnabled) Text("La recuperación en línea no está configurada.")
+        if(model.syncEnabled && model.portableEnabled) {
+            TextButton(onClick={showOnline=!showOnline},enabled=!busy,modifier=Modifier.testTag("kiani_online_options")) {
+                Text(if(showOnline) "Ocultar sincronización en línea" else "Sincronización en línea")
+            }
+        }
+        onLegacyAccess?.let { TextButton(onClick=it,enabled=!busy) { Text("Consultar mi cuenta anterior") } }
+        if(!model.syncEnabled || !showOnline){
+            if(!model.syncEnabled && !model.portableEnabled) Text("La recuperación en línea no está configurada.")
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
             status?.let { Text(it,modifier=Modifier.testTag("kiani_portable_status")) }
             return@Column
@@ -116,13 +121,13 @@ private fun PortableBackupControls(model:LocalMentiViewModel,canExport:Boolean,b
     var pasted by remember{mutableStateOf<String?>(null)}
     var feedback by remember{mutableStateOf<String?>(null)}
     var showFiles by remember{mutableStateOf(false)}
+    var showRestore by remember{mutableStateOf(!canExport)}
     Text("Tu llave Kiani",style=MaterialTheme.typography.titleLarge)
-    Text(if(canExport)"Copia tu llave y guárdala en privado. Vuelve a copiarla cuando avances." else "Pega tu llave guardada para recuperar tu progreso.")
-    Text("Quien tenga tu llave puede recuperar la copia. No la compartas.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(if(canExport)"Guarda tu llave fuera del teléfono. Actualízala al avanzar." else "Pega tu llave para recuperar tu progreso.")
     Row {
         Checkbox(checked=consent,onCheckedChange={consent=it;if(!it){pasted=null;feedback=null;showFiles=false}},
             enabled=!busy,modifier=Modifier.testTag("kiani_portable_consent"))
-        Text("Autorizo la copia o recuperación. Si soy menor, autoriza mi representante legal.")
+        Text("Autorizo la copia o recuperación. Si soy menor, autoriza mi representante legal.",style=MaterialTheme.typography.bodyMedium)
     }
     if(canExport)Button(enabled=consent&&!busy,onClick={
         pasted=null;feedback=null
@@ -134,6 +139,10 @@ private fun PortableBackupControls(model:LocalMentiViewModel,canExport:Boolean,b
             clipboard.setPrimaryClip(clip)
         }
     },modifier=Modifier.fillMaxWidth().testTag("kiani_copy_key")){Text("Copiar llave")}
+    if(canExport) TextButton(onClick={showRestore=!showRestore;pasted=null;feedback=null},enabled=!busy,modifier=Modifier.testTag("kiani_show_restore")) {
+        Text(if(showRestore) "Ocultar recuperación" else "Recuperar cuenta")
+    }
+    if(showRestore) {
     OutlinedButton(enabled=consent&&!busy,onClick={
         pasted=null;feedback=null
         val value=runCatching{clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()}.getOrNull()
@@ -146,7 +155,8 @@ private fun PortableBackupControls(model:LocalMentiViewModel,canExport:Boolean,b
         model.recoverFromKey(key)
     },modifier=Modifier.fillMaxWidth().testTag("kiani_portable_restore")){Text("Recuperar cuenta")}
     feedback?.let{Text(it,modifier=Modifier.testTag("kiani_key_feedback"))}
-    Text("Incluye tu progreso local, no los Koins ni las cuentas de Google.",style=MaterialTheme.typography.bodySmall)
+    }
+    Text("Llave privada: no la compartas. Solo progreso local; no Koins ni Google.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     TextButton(onClick={showFiles=!showFiles},enabled=consent&&!busy,
         modifier=Modifier.testTag("kiani_file_options")){Text(if(showFiles)"Ocultar opciones de archivo" else "Opciones de archivo")}
     if(showFiles)LegacyPortableBackupControls(model,canExport,busy)
