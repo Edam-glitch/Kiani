@@ -117,6 +117,12 @@ internal object LocalDiagnosticQuestions {
             answer.solvedCorrectly == (item.correct == null || item.correct == index)
     }
 
+    /** A restored or retried checkpoint must contain only consecutive, authentic bank answers. */
+    fun validCheckpoint(answers: List<DiagnosticAnswerRecord>): Boolean =
+        answers.size <= bank.size &&
+            answers.map { it.stepIndex } == answers.indices.toList() &&
+            answers.all(::containsAnswer)
+
     fun select(
         age: Long,
         grade: String,

@@ -46,6 +46,26 @@ class LocalDiagnosticQuestionsTest {
         assertNotEquals(young?.questionText, adult?.questionText)
     }
 
+    @Test fun checkpointRequiresConsecutiveAuthenticAnswers() {
+        val answers = (0..2).map { index ->
+            val q = requireNotNull(LocalDiagnosticQuestions.select(0, "primaria", step(index), emptyList(), emptyList()))
+            val option = q.options.first()
+            com.example.data.model.DiagnosticAnswerRecord(q.stepIndex, q.categoryLabel, q.questionText,
+                option.text, option.approachTag, option.correctForMiniTask)
+        }
+        assertTrue(LocalDiagnosticQuestions.validCheckpoint(emptyList()))
+        assertTrue(LocalDiagnosticQuestions.validCheckpoint(answers))
+        assertFalse(LocalDiagnosticQuestions.validCheckpoint(answers.drop(1)))
+        assertFalse(LocalDiagnosticQuestions.validCheckpoint(listOf(answers[0], answers[0])))
+        assertFalse(LocalDiagnosticQuestions.validCheckpoint(answers.reversed()))
+        assertFalse(LocalDiagnosticQuestions.validCheckpoint(answers.toMutableList().apply {
+            this[1] = this[1].copy(solvedCorrectly = !this[1].solvedCorrectly)
+        }))
+        assertFalse(LocalDiagnosticQuestions.validCheckpoint(answers.toMutableList().apply {
+            this[1] = this[1].copy(questionText = "Pregunta no perteneciente al banco")
+        }))
+    }
+
     @Test fun noQuestionWhenFinished() {
         assertNull(LocalDiagnosticQuestions.select(22, "universitario", step(11).copy(shouldFinalize = true), emptyList(), emptyList()))
     }

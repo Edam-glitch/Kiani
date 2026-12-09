@@ -230,7 +230,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val id = accountId ?: return
         diagnosticWork {
             val answers = repository.loadAnswers(id)
-            require(answers.all(LocalDiagnosticQuestions::containsAnswer))
             next(answers)
         }
     }
@@ -256,7 +255,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         excluded.clear()
         diagnosticWork {
             val answers = repository.loadAnswers(id)
-            require(answers.all(LocalDiagnosticQuestions::containsAnswer))
             next(answers)
         }
     }
@@ -299,6 +297,9 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     private suspend fun next(answers: List<DiagnosticAnswerRecord>) {
+        // Apply the same checkpoint validation on start, retake, submission and retry.
+        // Fail closed without deleting or replacing persisted evidence.
+        require(LocalDiagnosticQuestions.validCheckpoint(answers))
         val id = requireNotNull(accountId)
         val profile = requireNotNull(_dashboard.value?.profile)
         val decision = controller.evaluateNextStep(answers)
