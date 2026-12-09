@@ -4,6 +4,7 @@ import com.example.data.identity.KianiIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.ByteArrayOutputStream
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -16,7 +17,7 @@ internal fun interface SyncTransport {
 internal class HttpsSyncTransport(private val origin: String): SyncTransport {
     init { require(Regex("https://[A-Za-z0-9.-]+").matches(origin)) }
     override suspend fun request(path:String,body:JSONObject?,token:String?):JSONObject=withContext(Dispatchers.IO) {
-        require(path in setOf("enroll","challenge","login","recover","recovery-preview","snapshot","wallet","buy","consume","credit","claim","academic/catalog","academic/start","academic/hint","academic/submit"))
+        require(path in setOf("enroll","challenge","login","recover","recovery-preview","snapshot","wallet","wallet/consumptions","buy","consume","credit","claim","academic/catalog","academic/start","academic/hint","academic/submit"))
         val c=URL("$origin/v1/$path").openConnection() as HttpsURLConnection
         try {
             c.instanceFollowRedirects=false
@@ -58,6 +59,46 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
         return transport.request("login",obj("accountId" to b.remoteId,"keyId" to b.keyId,
             "challenge" to c,"signature" to SyncCrypto.hex(signer.sign(SyncCrypto.bytes(c)))),null).getString("token")
     }
+    // Fetch bounded pages; only publish a complete wallet. Persist the cursor so a
+    // network interruption or pilot rate limit does not force a full restart.
+    private suspend fun completeWallet(id:String,initial:JSONObject,token:String) {
+        val first=initial.optJSONObject("consumptionCursor")
+        if(first==null){store.saveWallet(id,initial);return}
+        val firstRows=initial.getJSONArray("consumptions")
+        require(firstRows.length() in 1..100)
+        val fingerprint=first.toString()+":"+firstRows.toString()
+        val previous=store.receiptStage(id)?.takeIf { it.optString("first")==fingerprint }
+        val stage=previous?:JSONObject().put("first",fingerprint)
+            .put("rows",JSONArray(firstRows.toString())).put("cursor",first)
+        val rows=stage.getJSONArray("rows")
+        val ids=mutableSetOf<String>()
+        for(i in 0 until rows.length())require(ids.add(rows.getJSONObject(i).getString("id")))
+        var cursor=stage.getJSONObject("cursor")
+        store.saveReceiptStage(id,stage)
+        repeat(20){
+            val page=transport.request("wallet/consumptions",cursor,token)
+            val received=page.getJSONArray("consumptions")
+            require(received.length()<=100)
+            val next=page.optJSONObject("consumptionCursor")
+            if(next!=null){
+                require(received.length()>0)
+                val time=next.getLong("createdAt");val prior=cursor.getLong("createdAt")
+                require(time>prior || (time==prior && next.getString("id")>cursor.getString("id")))
+            }
+            for(i in 0 until received.length()){
+                val row=received.getJSONObject(i)
+                require(ids.add(row.getString("id")))
+                rows.put(row)
+            }
+            if(next==null){
+                initial.put("consumptions",rows).remove("consumptionCursor")
+                store.saveWallet(id,initial)
+                return
+            }
+            cursor=next;stage.put("cursor",cursor);store.saveReceiptStage(id,stage)
+        }
+        throw IllegalStateException("Historial pendiente; vuelve a sincronizar para continuar.")
+    }
     suspend fun connected(id:String)=store.binding(id)!=null
     suspend fun enroll(id:String,kit:RecoveryKit,keyId:String) {
         require(store.activeId()==id && store.binding(id)==null && SyncCrypto.validKey(keyId))
@@ -96,12 +137,12 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
             val remoteDigest=SyncCrypto.digest(raw)
             if(remoteDigest==digest) {
                 store.saveBinding(id,b.copy(revision=rev,digest=digest))
-                store.saveWallet(id,transport.request("claim",JSONObject(),token));return
+                completeWallet(id,transport.request("claim",JSONObject(),token),token);return
             }
             if(rev!=b.revision) {
                 if(digest!=b.digest||JSONObject(raw).getString("localId")!=id)throw SyncConflict()
                 store.restore(raw,b.copy(revision=rev),digest)
-                store.saveWallet(id,transport.request("claim",JSONObject(),token));return
+                completeWallet(id,transport.request("claim",JSONObject(),token),token);return
             }
             if(remoteDigest!=b.digest)throw SyncConflict()
         }
@@ -112,23 +153,23 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
             require(receipt.getLong("revision")==rev+1)
             store.saveBinding(id,b.copy(revision=rev+1,digest=digest))
         }
-        store.saveWallet(id,transport.request("claim",JSONObject(),token))
+        completeWallet(id,transport.request("claim",JSONObject(),token),token)
     }
     suspend fun wallet(id:String):JSONObject?=store.wallet(id)
     suspend fun refreshWallet(id:String) {
         val token=login(requireNotNull(store.binding(id)))
-        store.saveWallet(id,transport.request("claim",JSONObject(),token))
+        completeWallet(id,transport.request("claim",JSONObject(),token),token)
     }
     suspend fun buy(id:String,item:String) {
         val op=store.pending(id,"buy",item)
         val token=login(requireNotNull(store.binding(id)))
-        store.saveWallet(id,transport.request("buy",obj("itemId" to item,"operationId" to op),token))
+        completeWallet(id,transport.request("buy",obj("itemId" to item,"operationId" to op),token),token)
         store.finish(id,"buy",item,op)
     }
     suspend fun consume(id:String,item:String) {
         val op=store.pending(id,"consume",item)
         val token=login(requireNotNull(store.binding(id)))
-        store.saveWallet(id,transport.request("consume",obj("itemId" to item,"operationId" to op),token))
+        completeWallet(id,transport.request("consume",obj("itemId" to item,"operationId" to op),token),token)
         // The server receipt is retained and reapplied idempotently by Room if the app is interrupted.
         store.finish(id,"consume",item,op)
     }
@@ -138,7 +179,7 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
         val result=transport.request("academic/$route",body,token)
         // A completed result is durable even if this subsequent refresh fails.
         if(route=="submit"||route=="hint") {
-            try { store.saveWallet(id,transport.request("claim",JSONObject(),token)) }
+            try { completeWallet(id,transport.request("claim",JSONObject(),token),token) }
             catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(_:Exception){ /* refresh on next sync; do not lose the confirmed result */ }
         }
@@ -146,6 +187,6 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     }
     suspend fun claim(id:String,evidenceId:String) {
         val token=login(requireNotNull(store.binding(id)))
-        store.saveWallet(id,transport.request("credit",obj("evidenceId" to evidenceId),token))
+        completeWallet(id,transport.request("credit",obj("evidenceId" to evidenceId),token),token)
     }
 }

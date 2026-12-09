@@ -161,12 +161,21 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         put(id,"sync_meta","binding",vault.seal(id,b.copy(digest=digest).json().toString()))
         // Wallet cache is not a recoverable authority; require a fresh authenticated read.
         dao.delete(id,"sync_meta","wallet")
+        dao.delete(id,"sync_meta","receipt_stage")
         id
         }}finally{lock?.close()}
     }
     suspend fun wallet(id:String): JSONObject?=dao.get(id,"sync_meta","wallet")?.payload?.let(::JSONObject)
+    suspend fun receiptStage(id:String):JSONObject?=db.withTransaction {
+        require(activeId()==id)
+        dao.get(id,"sync_meta","receipt_stage")?.payload?.let(::JSONObject)
+    }
+    suspend fun saveReceiptStage(id:String,stage:JSONObject)=db.withTransaction {
+        require(activeId()==id);put(id,"sync_meta","receipt_stage",stage.toString())
+    }
     suspend fun saveWallet(id:String,wallet:JSONObject)=db.withTransaction {
         require(activeId()==id);put(id,"sync_meta","wallet",wallet.toString())
+        dao.delete(id,"sync_meta","receipt_stage")
     }
     suspend fun pending(id:String,kind:String,item:String):String=db.withTransaction {
         require(activeId()==id)

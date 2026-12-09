@@ -19,12 +19,12 @@ const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Con
 const limit = 1_000_000; // hex-encoded AES-GCM envelope, not plaintext.
 const jsonContent = request => /^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('content-type')||'');
 const publicPaths = new Set(['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview']);
-async function body(request) {
+async function body(request,maxBytes=limit+4096) {
  if(!jsonContent(request)) throw new Error('Invalid input');
  const reader=request.body?.getReader(); if(!reader) throw new Error('Invalid input');
  let length=0; const chunks=[];
  try { for(;;){ const {done,value}=await reader.read(); if(done)break;
-  length+=value.byteLength; if(length>limit+4096){await reader.cancel();throw new Error('Invalid input');} chunks.push(value); }
+  length+=value.byteLength; if(length>maxBytes){await reader.cancel();throw new Error('Invalid input');} chunks.push(value); }
  } finally { reader.releaseLock(); }
  const buf=new Uint8Array(length); let offset=0;
  for(const c of chunks){buf.set(c,offset);offset+=c.length;}
@@ -46,7 +46,23 @@ async function rate(execute,pepper,ip,path,now) {
  await execute('DELETE FROM request_windows WHERE bucket IN (SELECT bucket FROM request_windows WHERE expires_at<=? LIMIT 32)',[now]);
  return true;
 }
-// One SQLite read, so balance, inventory and receipts belong to the same database snapshot.
+// Keep the chronological receipt order, including ties, and never accept a client account ID.
+const receiptPageSize=100;
+const receiptId=s=>typeof s==='string'&&/^consume:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(s);
+function receiptPage(rows){
+ const page=rows.slice(0,receiptPageSize);
+ const last=page[page.length-1];
+ return {consumptions:page.map(({id,item})=>({id,item})),
+  consumptionCursor:rows.length>receiptPageSize?{createdAt:Number(last.createdAt),id:last.id}:null};
+}
+async function moreReceipts(execute,session,b){
+ if(!exact(b,['createdAt','id'])||!Number.isSafeInteger(b.createdAt)||b.createdAt<0||!receiptId(b.id))throw new Error('Invalid cursor');
+ const a=session.accountId,k=session.keyId;
+ const r=await execute('SELECT operation_id,item_id,created_at FROM shop_consumptions WHERE account_id=? AND '+active+
+  ' AND (created_at,operation_id)>(?,?) ORDER BY created_at,operation_id LIMIT 101',[a,a,k,b.createdAt,b.id]);
+ return receiptPage(r.rows.map(row=>{const [id,item,createdAt]=values(row);return {id,item,createdAt};}));
+}
+// One SQLite read for the wallet and first receipt page.
 async function wallet(execute,session) {
  const a=session.accountId,k=session.keyId;
  const row=first(await execute(`SELECT w.balance,
@@ -54,13 +70,13 @@ async function wallet(execute,session) {
      (SELECT item_id,quantity FROM shop_stock WHERE account_id=w.account_id ORDER BY item_id)),
    (SELECT json_group_array(json_object('id',operation_id,'kind',kind,'item',item_id,'amount',amount,'balanceAfter',balance_after,'createdAt',created_at)) FROM
      (SELECT * FROM wallet_ledger WHERE account_id=w.account_id ORDER BY created_at DESC,operation_id DESC LIMIT 100)),
-   (SELECT json_group_array(json_object('id',operation_id,'item',item_id)) FROM
-     (SELECT operation_id,item_id FROM shop_consumptions WHERE account_id=w.account_id ORDER BY created_at,operation_id))
+   (SELECT json_group_array(json_object('id',operation_id,'item',item_id,'createdAt',created_at)) FROM
+     (SELECT operation_id,item_id,created_at FROM shop_consumptions WHERE account_id=w.account_id ORDER BY created_at,operation_id LIMIT 101))
     ,(SELECT json_object('hints',hints,'multipliers',multipliers,'protectors',protectors) FROM academic_perks WHERE account_id=w.account_id)
    ,(SELECT json_object('xp',xp,'streak',streak,'lastDay',last_day) FROM academic_status WHERE account_id=w.account_id)
    FROM wallets w WHERE w.account_id=? AND `+active,[a,a,k]));
  if(!row)throw new Error('Unauthorized');
- return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),consumptions:JSON.parse(row[3]),perks:row[4]?JSON.parse(row[4]):{hints:0,multipliers:0,protectors:0},academic:row[5]?JSON.parse(row[5]):{xp:0,streak:0,lastDay:''}};
+ return {balance:Number(row[0]),stock:JSON.parse(row[1]),ledger:JSON.parse(row[2]),...receiptPage(JSON.parse(row[3])),perks:row[4]?JSON.parse(row[4]):{hints:0,multipliers:0,protectors:0},academic:row[5]?JSON.parse(row[5]):{xp:0,streak:0,lastDay:''}};
 }
 async function operate(execute,session,kind,reference,id,now) {
  const a=session.accountId,k=session.keyId;
@@ -84,19 +100,20 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
  const auth=createAuth(createAuthStore(execute),pepper,clock);
  return async request=>{
   const path=new URL(request.url).pathname;
-  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/buy','/v1/consume','/v1/credit','/v1/claim','/v1/academic/catalog','/v1/academic/start','/v1/academic/hint','/v1/academic/submit'].includes(path))return json({error:'not_found'},404);
+  if(!['/v1/enroll','/v1/challenge','/v1/login','/v1/recover','/v1/recovery-preview','/v1/snapshot','/v1/wallet','/v1/wallet/consumptions','/v1/buy','/v1/consume','/v1/credit','/v1/claim','/v1/academic/catalog','/v1/academic/start','/v1/academic/hint','/v1/academic/submit'].includes(path))return json({error:'not_found'},404);
   const read=request.method==='GET';
   if(read?!['/v1/snapshot','/v1/wallet'].includes(path):request.method!=='POST'||path==='/v1/wallet')return json({error:'method'},405);
   // Reject obvious invalid traffic before the database-backed limiter.
   const header=request.headers.get('Authorization')||'';
   const token=header.startsWith('Bearer ')?header.slice(7):'';
   if(!publicPaths.has(path)&&!isHex(token))return json({error:'unauthorized'},401);
+  const maxBytes=path==='/v1/snapshot'?limit+4096:65536;
   const declared=request.headers.get('Content-Length');
-  if(!read&&(!jsonContent(request)|| (declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit+4096))))return json({error:'request_rejected'},400);
+  if(!read&&(!jsonContent(request)|| (declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>maxBytes))))return json({error:'request_rejected'},400);
   try{
    const now=clock();
    if(!await rate(execute,pepper,request.headers.get('CF-Connecting-IP'),path,now))return json({error:'rate_limit'},429);
-   const b=read?{}:await body(request);
+   const b=read?{}:await body(request,maxBytes);
    if(path==='/v1/enroll'){
     if(!exact(b,['accountId','keyId','publicKey','secret','consent'])||!isHex(b.accountId)||!isHex(b.keyId)||b.consent!=='encrypted-sync-v1')throw new Error('Invalid input');
     const key=bytes(b.publicKey);
@@ -143,6 +160,7 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
     return json({error:'conflict',revision:old?Number(old[0]):0},409);
    }
    if(path==='/v1/wallet')return json(await wallet(execute,session));
+   if(path==='/v1/wallet/consumptions')return json(await moreReceipts(execute,session,b));
    if(path==='/v1/claim'){
     if(!exact(b,[]))throw new Error('Invalid input');
     // Only the protected reviewed_study table can authorize credits; client cannot write it.

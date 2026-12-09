@@ -117,6 +117,57 @@ class KianiRoomSyncTest {
         } finally {db.close()}
     }
 
+    @Test fun receiptPagesResumeAfterInterruptionAndApplyEffectsOnlyOnce()=runBlocking {
+        val db=db()
+        try {
+            val repo=KianiEducationRepository(db);val id=repo.register("Estudiante","primaria")
+            repo.saveDiagnostic(id,LearningProfileAnalysis(primaryApproach="experiencial",
+                secondaryApproaches=emptyList(),approachScores=emptyMap(),strengths=emptyList(),
+                strategies=emptyList(),explanation="Perfil inicial",confidencePercent=0))
+            repo.hatch(id,"Mochi")
+            val store=KianiRoomSyncStore(db,vault);val kit=RecoveryKit.create()
+            store.saveBinding(id,SyncBinding(kit.accountId,SyncCrypto.random(),kit.dataKey))
+            val ids=(1..3).map { "consume:12345678-1234-1234-1234-"+it.toString().padStart(12,'0') }
+            fun receipt(n:Int)=JSONObject().put("id",ids[n]).put("item","fruta_lulo")
+            fun cursor(n:Int)=JSONObject().put("createdAt",1000L).put("id",ids[n])
+            fun page(n:Int)=JSONObject().put("consumptions",JSONArray().put(receipt(n)))
+                .put("consumptionCursor",if(n<2)cursor(n) else JSONObject.NULL)
+            var interrupted=true;var firstPageRequests=0
+            val transport=SyncTransport { path,body,_ ->
+                when(path){
+                    "challenge"->JSONObject().put("challenge",SyncCrypto.random())
+                    "login"->JSONObject().put("token",SyncCrypto.random())
+                    "claim"->page(0).put("balance",10).put("stock",JSONArray()).put("ledger",JSONArray())
+                    "wallet/consumptions"->{
+                        when(body!!.getString("id")){
+                            ids[0]->{firstPageRequests++;page(1)}
+                            ids[1]->{if(interrupted){interrupted=false;throw java.io.IOException("lost page")};page(2)}
+                            else->error("unexpected cursor")
+                        }
+                    }
+                    else->error("unexpected route")
+                }
+            }
+            val signer=object:DeviceSigner{
+                override fun publicKey()=byteArrayOf(1)
+                override fun sign(challenge:ByteArray)=byteArrayOf(2)
+            }
+            val client=KianiSyncCoordinator(store,transport,signer)
+            assertTrue(runCatching{client.refreshWallet(id)}.exceptionOrNull() is java.io.IOException)
+            assertNull(store.wallet(id))
+            assertNotNull(store.receiptStage(id))
+            client.refreshWallet(id)
+            assertEquals(1,firstPageRequests)
+            assertNull(store.receiptStage(id))
+            val wallet=repo.wallet(id);assertEquals(3,wallet.consumptions.size)
+            assertNotNull(repo.reconcileWallet(id,wallet))
+            val xp=repo.dashboard(id).second!!.petXp
+            assertNull(repo.reconcileWallet(id,wallet))
+            assertEquals(xp,repo.dashboard(id).second!!.petXp)
+            assertEquals(3,db.records().snapshot(id).count{it.category=="pet_effect"})
+        }finally{db.close()}
+    }
+
     // A protocol contract double, not a live Turso/Cloudflare call. Encryption and both Room DBs are real.
     private class ContractTransport:SyncTransport {
         var revision=0L

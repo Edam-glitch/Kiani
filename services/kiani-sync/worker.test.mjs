@@ -257,3 +257,34 @@ test('rate-window cleanup is bounded and skipped when request is denied',async()
   assert.equal(db.prepare("SELECT count(*) AS n FROM request_windows WHERE bucket='expired-after-limit'").get().n,1);
  }finally{db.close();}
 });
+
+test('receipt pagination preserves order, tied timestamps and account isolation',async()=>{
+ const {db,request,enroll}=fixture();
+ try{
+  const a=await enroll(),b=await enroll();
+  const insert=db.prepare('INSERT INTO shop_consumptions VALUES(?,?,?,?)');
+  const id=i=>'consume:12345678-1234-1234-1234-'+String(i).padStart(12,'0');
+  for(let i=205;i>=1;i--)insert.run(a.accountId,id(i),'fruta_lulo',1000+Math.floor(i/150));
+  insert.run(b.accountId,id(999),'fruta_lulo',1000);
+  let result=(await request('wallet',undefined,a.token)).body;
+  assert.equal(result.consumptions.length,100);let all=[...result.consumptions];
+  const firstCursor=result.consumptionCursor;
+  for(let n=0;result.consumptionCursor&&n<3;n++){
+   const next=await request('wallet/consumptions',result.consumptionCursor,a.token);
+   assert.equal(next.status,200);result=next.body;assert.ok(result.consumptions.length<=100);all.push(...result.consumptions);
+  }
+  assert.equal(result.consumptionCursor,null);
+  assert.deepEqual(all.map(x=>x.id),Array.from({length:205},(_,i)=>id(i+1)));
+  assert.equal((await request('wallet/consumptions',{...firstCursor,accountId:a.accountId},b.token)).status,400);
+  const other=await request('wallet/consumptions',firstCursor,b.token);
+  assert.equal(other.status,200);assert.ok(other.body.consumptions.every(x=>x.id===id(999)));
+  assert.equal((await request('wallet/consumptions',firstCursor)).status,401);
+  assert.equal((await request('wallet/consumptions',{createdAt:-1,id:id(1)},a.token)).status,400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM shop_consumptions').get().n,206);
+ }finally{db.close();}
+});
+test('non-snapshot bodies have a smaller streamed input limit',async()=>{
+ const {db,request}=fixture();
+ try{assert.equal((await request('enroll',{padding:'x'.repeat(65536)})).status,400);}
+ finally{db.close();}
+});
