@@ -39,10 +39,12 @@ async function rate(execute,pepper,ip,path,now) {
  const hour=Math.floor(now/3600000);
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bucket=hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip+'|'+path+'|'+hour))));
- await execute('DELETE FROM request_windows WHERE expires_at<=?',[now]);
  const ceiling=['/v1/enroll','/v1/recover','/v1/recovery-preview'].includes(path)?12:120;
  const r=await execute('INSERT INTO request_windows(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',[bucket,(hour+1)*3600000,ceiling]);
- return r.rows.length===1;
+ if(r.rows.length!==1)return false;
+ // No cleanup on denied requests; cap deletions to avoid unbounded write bursts.
+ await execute('DELETE FROM request_windows WHERE bucket IN (SELECT bucket FROM request_windows WHERE expires_at<=? LIMIT 32)',[now]);
+ return true;
 }
 // One SQLite read, so balance, inventory and receipts belong to the same database snapshot.
 async function wallet(execute,session) {

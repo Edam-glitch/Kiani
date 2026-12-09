@@ -69,7 +69,14 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     suspend fun recover(old:RecoveryKit,next:RecoveryKit):String {
         require(old.accountId==next.accountId && old.dataKey==next.dataKey && old.secret!=next.secret)
         // Validate the encrypted backup and local conflict before rotating credentials.
-        val preview=transport.request("recovery-preview",obj("accountId" to old.accountId,"secret" to old.secret),null)
+        val preview=try {
+            transport.request("recovery-preview",obj("accountId" to old.accountId,"secret" to old.secret),null)
+        } catch(e:SyncHttpError) {
+            if(e.status!=400)throw e
+            // A prior rotation may have committed despite a lost response. The saved
+            // replacement kit must prove access to the same encrypted backup first.
+            transport.request("recovery-preview",obj("accountId" to next.accountId,"secret" to next.secret),null)
+        }
         val rev=preview.getLong("revision");require(rev>0) { "No existe copia remota" }
         val raw=SyncCrypto.snapshotOpen(old.dataKey,old.accountId,rev,preview.getString("ciphertext"))
         store.validateRestore(raw)

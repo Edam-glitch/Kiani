@@ -72,6 +72,10 @@ class KianiRoomSyncTest {
             assertTrue(runCatching { b.recover(wrong,wrong.copy(secret=SyncCrypto.random())) }.isFailure)
             assertEquals(0,server.rotations)
             val next=kit.copy(secret=SyncCrypto.random())
+            server.loseRecoveryResponse=true
+            assertTrue(runCatching { b.recover(kit,next) }.exceptionOrNull() is java.io.IOException)
+            assertEquals(1,server.rotations)
+            assertNull(target.binding(id))
             assertEquals(id,b.recover(kit,next))
             assertEquals(1,server.rotations)
             assertEquals("Alias nuevo",KianiEducationRepository(second).dashboard(id).first.nickname)
@@ -118,6 +122,8 @@ class KianiRoomSyncTest {
         var revision=0L
         var ciphertext=""
         var rotations=0
+        var loseRecoveryResponse=false
+        private var recoveryPublicKey=""
         private var account=""
         private var key=""
         private var secret=""
@@ -136,8 +142,18 @@ class KianiRoomSyncTest {
                     if(body!=null){if(b.getLong("expectedRevision")!=revision)throw SyncHttpError(409);revision++;ciphertext=b.getString("ciphertext")}
                     response("revision" to revision,"ciphertext" to ciphertext)
                 }
-                "recovery-preview"->{require(b.getString("secret")==secret&&b.getString("accountId")==account);response("revision" to revision,"ciphertext" to ciphertext)}
-                "recover"->{require(b.getString("secret")==secret&&b.getLong("expectedRevision")==revision);rotations++;secret=b.getString("newSecret");key=SyncCrypto.random();this.token=SyncCrypto.random();response("keyId" to key,"token" to this.token)}
+                "recovery-preview"->{if(b.getString("secret")!=secret||b.getString("accountId")!=account)throw SyncHttpError(400);response("revision" to revision,"ciphertext" to ciphertext)}
+                "recover"->{
+                    require(b.getString("accountId")==account&&b.getLong("expectedRevision")==revision)
+                    if(b.getString("secret")==secret){
+                        rotations++;secret=b.getString("newSecret");key=SyncCrypto.random()
+                        recoveryPublicKey=b.getString("publicKey")
+                        this.token=""
+                    }else require(b.getString("newSecret")==secret&&b.getString("publicKey")==recoveryPublicKey)
+                    this.token=SyncCrypto.random()
+                    if(loseRecoveryResponse){loseRecoveryResponse=false;throw java.io.IOException("response lost")}
+                    response("keyId" to key,"token" to this.token)
+                }
                 "claim"->{authorize();response("balance" to 0,"stock" to JSONArray(),"ledger" to JSONArray(),"consumptions" to JSONArray())}
                 else->error("Unexpected route")
             }

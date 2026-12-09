@@ -36,9 +36,17 @@ export function createAuth(store, pepper, now=()=>Date.now()) {
    const oldVerifier=await recoveryVerifier(secret,accountId,pepper);
    const newVerifier=await recoveryVerifier(newSecret,accountId,pepper);
    if(oldVerifier===newVerifier) throw new Error('Unauthorized');
-   const keyId=randomHex();
-   // Must compare-and-swap verifier, revoke old devices and sessions, and add new key in one transaction.
-   if(!await store.rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now:now(),expectedRevision})) throw new Error('Unauthorized');
+   let keyId=randomHex();
+   // On an uncertain outcome, the current new secret, public key and snapshot revision
+   // must all match. A stale old secret alone never authorizes a retry.
+   try{
+    if(!await store.rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now:now(),expectedRevision})) throw new Error('Unauthorized');
+   }catch(error){
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<1)throw error;
+    const existing=await store.findRecoveredDevice({accountId,newVerifier,newPublicKey,expectedRevision});
+    if(!existing)throw error;
+    keyId=existing;
+   }
    return {keyId,...await session(accountId,keyId)};
   }
  };

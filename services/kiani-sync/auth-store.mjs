@@ -29,6 +29,10 @@ export function createAuthStore(execute) {
   const r=await execute('SELECT s.account_id,s.key_id FROM auth_sessions s JOIN device_keys d ON d.key_id=s.key_id AND d.account_id=s.account_id WHERE s.hash=? AND s.expires_at>? AND d.revoked_at IS NULL',[hash,now]);
   return r.rows.length ? {accountId:r.rows[0][0].value,keyId:r.rows[0][1].value} : null;
  },
+ async findRecoveredDevice({accountId,newVerifier,newPublicKey,expectedRevision}) {
+  const r=await execute('SELECT d.key_id FROM device_keys d JOIN recovery_keys r ON r.account_id=d.account_id JOIN snapshots s ON s.account_id=d.account_id WHERE d.account_id=? AND r.verifier=? AND d.public_key=? AND d.revoked_at IS NULL AND s.revision=? LIMIT 2',[accountId,newVerifier,hex(newPublicKey),expectedRevision]);
+  return r.rows.length===1?r.rows[0][0].value:null;
+ },
  async rotateRecovery({accountId,oldVerifier,newVerifier,keyId,newPublicKey,now,expectedRevision}) {
   const params=[keyId,accountId,oldVerifier,newVerifier,hex(newPublicKey),now];
   if(expectedRevision!==undefined){

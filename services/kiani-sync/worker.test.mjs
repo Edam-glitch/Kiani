@@ -54,6 +54,13 @@ test('real SQLite: enroll, signed login, CAS snapshot, replay, recovery revokes 
   const recovery=await request('recover',{accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey,expectedRevision:1});assert.equal(recovery.status,200);
   assert.equal((await request('snapshot',undefined,a.token)).status,401);
   assert.equal((await request('snapshot',undefined,recovery.body.token)).body.ciphertext,envelope);
+  const retry={accountId:a.accountId,secret:a.secret,newSecret,publicKey:next.publicKey,expectedRevision:1};
+  const repeated=await request('recover',retry);
+  assert.equal(repeated.status,200);assert.equal(repeated.body.keyId,recovery.body.keyId);
+  assert.equal((await request('snapshot',undefined,repeated.body.token)).body.ciphertext,envelope);
+  assert.equal((await request('recover',{...retry,expectedRevision:2})).status,400);
+  assert.equal((await request('recover',{...retry,publicKey:device().publicKey})).status,400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM device_keys WHERE account_id=? AND revoked_at IS NULL').get(a.accountId).n,1);
   assert.notEqual((await request('challenge',{accountId:a.accountId,keyId:a.keyId})).status,200);
   assert.notEqual((await request('recover',{accountId:a.accountId,secret:a.secret,newSecret:randomHex(),publicKey:next.publicKey,expectedRevision:1})).status,200);
   assert.ok(await login(a.accountId,recovery.body.keyId,next));
@@ -234,5 +241,19 @@ test('successful login cleans at most 32 expired sessions and challenges, preser
   assert.equal(db.prepare('SELECT count(*) AS n FROM auth_challenges WHERE expires_at<=?').get(now).n,8);
   assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at>?').get(now).n,2);
   assert.equal(db.prepare("SELECT count(*) AS n FROM auth_challenges WHERE value='active-challenge'").get().n,1);
+ }finally{db.close();}
+});
+
+test('rate-window cleanup is bounded and skipped when request is denied',async()=>{
+ const now=1700000000000;const {db,request}=fixture(()=>now);
+ try{
+  const insert=db.prepare('INSERT INTO request_windows VALUES(?,?,?)');
+  for(let i=0;i<40;i++)insert.run('expired-'+i,1,now-1);
+  await request('enroll',{});
+  assert.equal(db.prepare('SELECT count(*) AS n FROM request_windows WHERE expires_at<=?').get(now).n,8);
+  for(let i=0;i<11;i++)await request('enroll',{});
+  insert.run('expired-after-limit',1,now-1);
+  assert.equal((await request('enroll',{})).status,429);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM request_windows WHERE bucket='expired-after-limit'").get().n,1);
  }finally{db.close();}
 });
