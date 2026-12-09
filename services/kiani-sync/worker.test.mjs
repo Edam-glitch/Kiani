@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
-import {createHandler} from './worker.mjs';
+import worker,{createHandler} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
 globalThis.crypto??=webcrypto;
@@ -202,4 +202,37 @@ test('invalid request headers are rejected before database traffic',async()=>{
  assert.equal((await req('enroll','POST',{'Content-Type':'application/jsonx'},'{}')).status,400);
  assert.equal((await req('enroll','POST',{'Content-Type':'application/json','Content-Length':'1004097'},'{}')).status,400);
  assert.equal(calls,0);
+});
+
+test('QA edge gate fails closed and rejects excess traffic before Turso',async()=>{
+ const request=new Request('https://test.invalid/v1/wallet');
+ let databaseAccess=0,checks=0;
+ const env={get TURSO_URL(){databaseAccess++;throw Error('unexpected database access');}};
+ assert.equal((await worker.fetch(request,env)).status,503);
+ const gated={get TURSO_URL(){databaseAccess++;throw Error('unexpected database access');},KIANI_QA_EDGE_LIMIT:{async limit({key}){checks++;assert.equal(key,'kiani-qa');return {success:false};}}};
+ assert.equal((await worker.fetch(request,gated)).status,429);
+ assert.equal(checks,1);assert.equal(databaseAccess,0);
+ gated.KIANI_QA_EDGE_LIMIT.limit=async()=>{throw Error('edge unavailable');};
+ assert.equal((await worker.fetch(request,gated)).status,503);
+ assert.equal(databaseAccess,0);
+});
+test('successful login cleans at most 32 expired sessions and challenges, preserves active records',async()=>{
+ const now=1700000000000;
+ const {db,enroll,login}=fixture(()=>now);
+ try{
+  const a=await enroll();
+  const insertSession=db.prepare('INSERT INTO auth_sessions VALUES(?,?,?,?)');
+  const insertChallenge=db.prepare('INSERT INTO auth_challenges VALUES(?,?,?,?)');
+  for(let i=0;i<40;i++){
+   insertSession.run('expired-session-'+i,a.accountId,a.keyId,now-1);
+   insertChallenge.run('expired-challenge-'+i,a.accountId,a.keyId,now);
+  }
+  insertChallenge.run('active-challenge',a.accountId,a.keyId,now+60000);
+  const token=await login(a.accountId,a.keyId,a.d);
+  assert.ok(token);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at<=?').get(now).n,8);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM auth_challenges WHERE expires_at<=?').get(now).n,8);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at>?').get(now).n,2);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM auth_challenges WHERE value='active-challenge'").get().n,1);
+ }finally{db.close();}
 });

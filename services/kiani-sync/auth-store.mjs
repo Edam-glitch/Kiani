@@ -14,7 +14,16 @@ export function createAuthStore(execute) {
   return k.rows.length ? unhex(k.rows[0][0].value) : null;
  },
  async issueSessionIfActive({accountId,keyId,hash,expiresAt}) {
-  return changed(await execute('INSERT INTO auth_sessions(hash,account_id,key_id,expires_at) SELECT ?,account_id,key_id,? FROM device_keys WHERE account_id=? AND key_id=? AND revoked_at IS NULL',[hash,expiresAt,accountId,keyId]));
+  const issued=changed(await execute('INSERT INTO auth_sessions(hash,account_id,key_id,expires_at) SELECT ?,account_id,key_id,? FROM device_keys WHERE account_id=? AND key_id=? AND revoked_at IS NULL',[hash,expiresAt,accountId,keyId]));
+  if(issued){
+   // Successful signed login or recovery only; bound each cleanup to 32 rows.
+   const now=expiresAt-3600000;
+   try{
+    await execute('DELETE FROM auth_sessions WHERE hash IN (SELECT hash FROM auth_sessions WHERE expires_at<=? ORDER BY expires_at LIMIT 32)',[now]);
+    await execute('DELETE FROM auth_challenges WHERE value IN (SELECT value FROM auth_challenges WHERE expires_at<=? ORDER BY expires_at LIMIT 32)',[now]);
+   }catch(_){ /* maintenance must not invalidate an already issued session */ }
+  }
+  return issued;
  },
  async findActiveSession(hash,now) {
   const r=await execute('SELECT s.account_id,s.key_id FROM auth_sessions s JOIN device_keys d ON d.key_id=s.key_id AND d.account_id=s.account_id WHERE s.hash=? AND s.expires_at>? AND d.revoked_at IS NULL',[hash,now]);

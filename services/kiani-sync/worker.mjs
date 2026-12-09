@@ -163,6 +163,13 @@ export function createHandler(execute,pepper,clock=()=>Date.now()) {
  };
 }
 export default {async fetch(request,env){
- try{return await createHandler(createTursoTransport(env),env.KIANI_RECOVERY_PEPPER)(request);}
+ try{
+  // No remote database access until the QA edge gate is explicitly configured.
+  // The Cloudflare binding is approximate and per location, not a global quota.
+  if(typeof env.KIANI_QA_EDGE_LIMIT?.limit!=='function')return json({error:'service_unavailable'},503);
+  const decision=await env.KIANI_QA_EDGE_LIMIT.limit({key:'kiani-qa'});
+  if(decision?.success!==true)return json({error:'rate_limit'},429);
+  return await createHandler(createTursoTransport(env),env.KIANI_RECOVERY_PEPPER)(request);
+ }
  catch(_){return json({error:'service_unavailable'},503);}
 }};
