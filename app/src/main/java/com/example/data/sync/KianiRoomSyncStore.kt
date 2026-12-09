@@ -165,6 +165,24 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         id
         }}finally{lock?.close()}
     }
+    // Installation-local encrypted recovery journal, independent of the active profile.
+    // Never exported in portable or remote snapshots. No recovery runs automatically.
+    suspend fun pendingRecovery(remoteId:String):JSONObject?=db.withTransaction {
+        require(SyncCrypto.validKey(remoteId))
+        dao.get("installation","sync_pending_recovery",remoteId)?.let {
+            JSONObject(vault.open("pending-recovery:$remoteId",it.payload))
+        }
+    }
+    suspend fun savePendingRecovery(remoteId:String,stage:JSONObject)=db.withTransaction {
+        require(SyncCrypto.validKey(remoteId))
+        put("installation","sync_pending_recovery",remoteId,vault.seal("pending-recovery:$remoteId",stage.toString()))
+    }
+    suspend fun clearPendingRecovery(remoteId:String,stage:JSONObject)=db.withTransaction {
+        require(SyncCrypto.validKey(remoteId))
+        val row=dao.get("installation","sync_pending_recovery",remoteId)
+        if(row!=null && vault.open("pending-recovery:$remoteId",row.payload)==stage.toString())
+            dao.delete("installation","sync_pending_recovery",remoteId)
+    }
     suspend fun wallet(id:String): JSONObject?=dao.get(id,"sync_meta","wallet")?.payload?.let(::JSONObject)
     suspend fun receiptStage(id:String):JSONObject?=db.withTransaction {
         require(activeId()==id)

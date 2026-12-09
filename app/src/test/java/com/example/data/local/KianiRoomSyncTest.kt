@@ -76,12 +76,29 @@ class KianiRoomSyncTest {
             assertTrue(runCatching { b.recover(kit,next) }.exceptionOrNull() is java.io.IOException)
             assertEquals(1,server.rotations)
             assertNull(target.binding(id))
-            assertEquals(id,b.recover(kit,next))
+            val journalRow=second.records().get("installation","sync_pending_recovery",kit.accountId)!!
+            assertFalse(journalRow.payload.contains(next.secret))
+            assertFalse(journalRow.payload.contains(kit.dataKey))
+            // Recreate the coordinator/store as after process termination.
+            val restarted=KianiSyncCoordinator(KianiRoomSyncStore(second,vault),server,signer)
+            assertEquals(id,restarted.recover(kit,next))
             assertEquals(1,server.rotations)
+            assertNull(target.pendingRecovery(kit.accountId))
             assertEquals("Alias nuevo",KianiEducationRepository(second).dashboard(id).first.nickname)
             assertEquals(2L,target.binding(id)?.revision)
             assertTrue(runCatching { a.synchronize(id) }.isFailure)
             assertTrue(runCatching { b.recover(kit,kit.copy(secret=SyncCrypto.random())) }.isFailure)
+            // The unchanged classic screen can generate a fresh replacement after restart.
+            val lost=next.copy(secret=SyncCrypto.random())
+            server.loseRecoveryResponse=true
+            assertTrue(runCatching { b.recover(next,lost) }.exceptionOrNull() is java.io.IOException)
+            assertEquals(2,server.rotations)
+            val fresh=next.copy(secret=SyncCrypto.random())
+            val restartedAgain=KianiSyncCoordinator(KianiRoomSyncStore(second,vault),server,signer)
+            assertEquals(id,restartedAgain.recover(next,fresh))
+            assertEquals(3,server.rotations)
+            assertNull(target.pendingRecovery(kit.accountId))
+            assertTrue(runCatching { b.recover(lost,lost.copy(secret=SyncCrypto.random())) }.isFailure)
         } finally {first.close();second.close()}
     }
 

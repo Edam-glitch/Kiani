@@ -109,22 +109,46 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     }
     suspend fun recover(old:RecoveryKit,next:RecoveryKit):String {
         require(old.accountId==next.accountId && old.dataKey==next.dataKey && old.secret!=next.secret)
-        // Validate the encrypted backup and local conflict before rotating credentials.
-        val preview=try {
-            transport.request("recovery-preview",obj("accountId" to old.accountId,"secret" to old.secret),null)
-        } catch(e:SyncHttpError) {
-            if(e.status!=400)throw e
-            // A prior rotation may have committed despite a lost response. The saved
-            // replacement kit must prove access to the same encrypted backup first.
-            transport.request("recovery-preview",obj("accountId" to next.accountId,"secret" to next.secret),null)
+        // Resume only on an explicit recovery request with a matching user-held kit.
+        val proof=SyncCrypto.digest(old.encode())
+        val journal=store.pendingRecovery(old.accountId)
+        val prior=journal?.let { j ->
+            val from=RecoveryKit.parse(j.getString("from"))
+            val to=RecoveryKit.parse(j.getString("to"))
+            require(from.accountId==old.accountId && to.accountId==old.accountId)
+            if(from.dataKey==old.dataKey && to.dataKey==old.dataKey &&
+                (j.getString("proof")==proof || old==from || old==to))listOf(from,to) else null
         }
+        // Try the supplied kit first; then only matching encrypted journal candidates.
+        // Do not swallow timeouts, rate limits or cancellation.
+        val candidates=(listOf(old)+prior.orEmpty()+listOf(next)).distinct()
+        var selected:Pair<RecoveryKit,JSONObject>?=null
+        for(candidate in candidates){
+            try {
+                selected=candidate to transport.request("recovery-preview",
+                    obj("accountId" to candidate.accountId,"secret" to candidate.secret),null)
+                break
+            }catch(e:SyncHttpError){if(e.status!=400)throw e}
+        }
+        val (current,preview)=requireNotNull(selected){"Copia remota no disponible"}
         val rev=preview.getLong("revision");require(rev>0) { "No existe copia remota" }
         val raw=SyncCrypto.snapshotOpen(old.dataKey,old.accountId,rev,preview.getString("ciphertext"))
         store.validateRestore(raw)
-        val response=transport.request("recover",obj("accountId" to old.accountId,"secret" to old.secret,
+        // If the replacement is already active, replay the same rotation instead of
+        // rotating again. If the user saved a fresh kit after restart, rotate to that
+        // exact kit from whichever prior credential is still active.
+        val from=if(current.secret==next.secret)
+            (prior.orEmpty()+listOf(old)).first{it.secret!=next.secret}
+        else current
+        val stage=obj("proof" to (if(prior!=null)journal!!.getString("proof") else proof),
+            "from" to from.encode(),"to" to next.encode())
+        store.savePendingRecovery(old.accountId,stage)
+        val response=transport.request("recover",obj("accountId" to old.accountId,"secret" to from.secret,
             "newSecret" to next.secret,"publicKey" to SyncCrypto.hex(signer.publicKey()),"expectedRevision" to rev),null)
         val b=SyncBinding(old.accountId,response.getString("keyId"),old.dataKey,rev)
-        return store.restore(raw,b)
+        val restored=store.restore(raw,b)
+        store.clearPendingRecovery(old.accountId,stage)
+        return restored
     }
     suspend fun synchronize(id:String) {
         val b=requireNotNull(store.binding(id));require(store.activeId()==id)
