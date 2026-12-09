@@ -1,7 +1,9 @@
 // Server-side only. Never bundle this module or its credentials in Android.
 export function createTursoTransport(env, fetcher = fetch) {
   const url = new URL(env.TURSO_URL?.replace(/^libsql:/, "https:") || "invalid");
+  // A separately approved, non-secret hostname is mandatory; never infer it from the URL.
   if (url.protocol !== "https:" || !/^kiani-qa-edam-glitch\.(?:[a-z0-9-]+\.)+turso\.io$/.test(url.hostname) ||
+      typeof env.KIANI_QA_HOST !== "string" || url.hostname !== env.KIANI_QA_HOST ||
       url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash ||
       !env.TURSO_AUTH_TOKEN) throw new Error("Invalid Turso configuration");
   // One transport per Worker request; reserve headroom under the Free plan limit.

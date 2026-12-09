@@ -189,6 +189,28 @@ export function createHandler(execute,pepper,clock=()=>Date.now(),globalLimit=QA
   }catch(_){return json({error:'request_rejected'},400);}
  };
 }
+// SQLite-backed Durable Object. Only a private binding may reach this class.
+ // The fixed row stores aggregate counters, never user identifiers or request bodies.
+export class KianiQaBudget {
+ constructor(ctx){this.storage=ctx.storage;}
+ async fetch(request){
+  if(request.method!=='POST'||new URL(request.url).pathname!=='/reserve')return json({error:'not_found'},404);
+  try{
+   const now=Date.now(),month=new Date(now).toISOString().slice(0,7),day=Math.floor(now/86400000),hour=Math.floor(now/3600000);
+   const allowed=this.storage.transactionSync(()=>{
+    const sql=this.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY CHECK(id=1), month TEXT NOT NULL, day INTEGER NOT NULL, hour INTEGER NOT NULL, month_count INTEGER NOT NULL, day_count INTEGER NOT NULL, hour_count INTEGER NOT NULL)');
+    const prior=Array.from(sql.exec('SELECT * FROM budget WHERE id=1'))[0];
+    if(prior&&(month<prior.month||day<prior.day||hour<prior.hour))return false;
+    const m=prior?.month===month?prior.month_count:0,d=prior?.day===day?prior.day_count:0,h=prior?.hour===hour?prior.hour_count:0;
+    if(m>=40000||d>=2400||h>=QA_HOURLY_ADMISSIONS)return false;
+    sql.exec('INSERT INTO budget VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET month=excluded.month,day=excluded.day,hour=excluded.hour,month_count=excluded.month_count,day_count=excluded.day_count,hour_count=excluded.hour_count',month,day,hour,m+1,d+1,h+1);
+    return true;
+   });
+   return json({allowed},allowed?200:429);
+  }catch(_){return json({error:'service_unavailable'},503);}
+ }
+}
 export default {async fetch(request,env){
  try{
   // No remote database access until the QA edge gate is explicitly configured.
@@ -196,6 +218,12 @@ export default {async fetch(request,env){
   if(typeof env.KIANI_QA_EDGE_LIMIT?.limit!=='function')return json({error:'service_unavailable'},503);
   const decision=await env.KIANI_QA_EDGE_LIMIT.limit({key:'kiani-qa'});
   if(decision?.success!==true)return json({error:'rate_limit'},429);
+  // Require the persistent global gate before constructing the Turso transport.
+  const ns=env.KIANI_QA_BUDGET;
+  if(typeof ns?.idFromName!=='function'||typeof ns?.get!=='function')return json({error:'service_unavailable'},503);
+  const reservation=await ns.get(ns.idFromName('kiani-qa-global-v1')).fetch('https://budget.invalid/reserve',{method:'POST'});
+  if(reservation.status===429)return json({error:'rate_limit'},429);
+  if(reservation.status!==200||(await reservation.json()).allowed!==true)return json({error:'service_unavailable'},503);
   return await createHandler(createTursoTransport(env),env.KIANI_RECOVERY_PEPPER)(request);
  }
  catch(_){return json({error:'service_unavailable'},503);}

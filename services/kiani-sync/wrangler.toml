@@ -20,3 +20,15 @@ preview_urls = false
 # This is not a global provider quota or an automatic billing guarantee.
 # Never enable request-body/Authorization logging; verify account logging,
 # private Free-plan settings and real foreign-key enforcement before activation.
+
+# Mandatory before any future activation; intentionally commented out.
+# [vars]
+# KIANI_QA_HOST = "<independently verified exact QA hostname>"
+# [[durable_objects.bindings]]
+# name = "KIANI_QA_BUDGET"
+# class_name = "KianiQaBudget"
+# [[migrations]]
+# tag = "qa-budget-v1"
+# new_sqlite_classes = ["KianiQaBudget"]
+# Private global budget: 200/hour, 2400/day, 40000/month UTC admissions.
+# This is not a billable-row meter. No deployment or resource creation is authorized.

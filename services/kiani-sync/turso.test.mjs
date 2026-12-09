@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createTursoTransport} from './turso.mjs';
 import {DatabaseSync} from 'node:sqlite';
 const okBatch=result=>Response.json({results:[{type:'ok',response:{type:'batch',result:{step_results:[{rows:[]},{rows:[[{type:'integer',value:'1'}]]},result],step_errors:[null,null,null]}}},{type:'ok',response:{type:'close'}}]});
-const env = {TURSO_URL:'libsql://kiani-qa-edam-glitch.example.turso.io',TURSO_AUTH_TOKEN:'fake-test-token'};
+const env = {TURSO_URL:'libsql://kiani-qa-edam-glitch.example.turso.io',TURSO_AUTH_TOKEN:'fake-test-token',KIANI_QA_HOST:'kiani-qa-edam-glitch.example.turso.io'};
 test('rejects unsafe configuration',()=>{
   for(const url of ['http://kiani-qa-edam-glitch.example.turso.io','https://evil.example','https://kiani-prod-edam-glitch.example.turso.io','https://other.example.turso.io','https://kiani-qa-edam-glitch.example.turso.io.evil.example','https://kiani-qa-edam-glitch.example.turso.io/path'])
     assert.throws(()=>createTursoTransport({...env,TURSO_URL:url}));
@@ -75,4 +75,10 @@ test('guarded batch prevents orphan writes with real isolated SQLite',async()=>{
   await execute('INSERT INTO parents VALUES(1)');await execute('INSERT INTO children VALUES(1)');
   assert.equal(db.prepare('SELECT count(*) AS n FROM children').get().n,1);
  }finally{db.close();}
+});
+
+test('requires independently approved exact QA hostname',()=>{
+ for(const host of [undefined,'','kiani-qa-edam-glitch.other.turso.io','kiani-qa-edam-glitch.example.turso.io.'])
+  assert.throws(()=>createTursoTransport({...env,KIANI_QA_HOST:host}),/Invalid Turso configuration/);
+ assert.throws(()=>createTursoTransport({...env,TURSO_URL:'libsql://kiani-qa-edam-glitch.other.turso.io'}));
 });

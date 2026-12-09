@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
-import worker,{createHandler} from './worker.mjs';
+import worker,{createHandler,KianiQaBudget,QA_HOURLY_ADMISSIONS} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
 globalThis.crypto??=webcrypto;
@@ -329,4 +329,33 @@ test('all responses prevent caching and referrer disclosure',async()=>{
  assert.equal(r.headers.get('Cache-Control'),'private, no-store');
  assert.equal(r.headers.get('Referrer-Policy'),'no-referrer');
  assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+});
+
+test('persistent QA budget survives instance replacement and rejects the next admission',async()=>{
+ const db=new DatabaseSync(':memory:');
+ const storage={sql:{exec(sql,...args){const stmt=db.prepare(sql);return stmt.columns().length?stmt.all(...args):(stmt.run(...args),[]);}},transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ const reserve=instance=>instance.fetch(new Request('https://budget.invalid/reserve',{method:'POST'}));
+ try{
+  const first=new KianiQaBudget({storage});
+  for(let i=0;i<QA_HOURLY_ADMISSIONS;i++)assert.equal((await reserve(first)).status,200);
+  assert.equal((await reserve(new KianiQaBudget({storage}))).status,429);
+  assert.equal(db.prepare('SELECT hour_count FROM budget').get().hour_count,QA_HOURLY_ADMISSIONS);
+  // Simulate already exhausted daily and monthly windows without changing wall clock.
+  db.exec('UPDATE budget SET hour_count=0,day_count=2400');
+  assert.equal((await reserve(first)).status,429);
+  db.exec('UPDATE budget SET day_count=0,month_count=40000');
+  assert.equal((await reserve(first)).status,429);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM budget').get().n,1);
+ }finally{db.close();}
+});
+test('global gate unavailable or denied never accesses Turso',async()=>{
+ let calls=0;const req=new Request('https://test.invalid/v1/wallet');
+ const env={KIANI_QA_EDGE_LIMIT:{limit:async()=>({success:true})},get TURSO_URL(){calls++;throw Error('unexpected');}};
+ assert.equal((await worker.fetch(req,env)).status,503);
+ let response=()=>Response.json({allowed:false},{status:429});
+ env.KIANI_QA_BUDGET={idFromName:name=>{assert.equal(name,'kiani-qa-global-v1');return name;},get:()=>({fetch:async()=>response()})};
+ assert.equal((await worker.fetch(req,env)).status,429);
+ response=()=>Response.json({allowed:false});assert.equal((await worker.fetch(req,env)).status,503);
+ response=()=>{throw Error('storage unavailable');};assert.equal((await worker.fetch(req,env)).status,503);
+ assert.equal(calls,0);
 });
