@@ -21,10 +21,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          qa="$(mktemp -d "$RUNNER_TEMP/kiani-wrangler.XXXXXXXX")"
+          root="$(mktemp -d "$RUNNER_TEMP/kiani-wrangler.XXXXXXXX")"
+          qa="$root/services/kiani-sync"
           echo "QA_DIR=$qa" >> "$GITHUB_ENV"
-          mkdir -p "$qa/home"
+          mkdir -p "$qa/home" "$root/app/src/main/java/com/example/data/model" "$root/tools/koins"
           cp services/kiani-sync/*.mjs services/kiani-sync/schema.sql "$qa/"
+          cp app/src/main/java/com/example/data/model/ShopCatalog.kt "$root/app/src/main/java/com/example/data/model/"
+          cp tools/koins/credit-reviewed-study.cjs "$root/tools/koins/"
           cd "$qa"
           printf '%s\n' '{"name":"kiani-wrangler-offline-qa","private":true}' > package.json
           env -i PATH="$PATH" HOME="$qa/home" npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org wrangler@4.157.0
