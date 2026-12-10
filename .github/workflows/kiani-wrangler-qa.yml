@@ -1,0 +1,162 @@
+name: Kiani Wrangler QA aislado
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['.github/workflows/kiani-wrangler-qa.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/codex/kiani-interfaz-ia'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@733d24a74770e76e57105fbced18ef9110f71dda
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare disposable fixture and install pinned Wrangler
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$(mktemp -d "$RUNNER_TEMP/kiani-wrangler.XXXXXXXX")"
+          echo "QA_DIR=$qa" >> "$GITHUB_ENV"
+          mkdir -p "$qa/home"
+          cp services/kiani-sync/*.mjs services/kiani-sync/schema.sql "$qa/"
+          cd "$qa"
+          printf '%s\n' '{"name":"kiani-wrangler-offline-qa","private":true}' > package.json
+          env -i PATH="$PATH" HOME="$qa/home" npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org wrangler@4.157.0
+          node -e 'if(require("wrangler/package.json").version!=="4.157.0")process.exit(1)'
+          cat > wrangler.toml <<'TOML'
+          name = "kiani-sync-qa"
+          main = "worker.mjs"
+          compatibility_date = "2026-01-01"
+          workers_dev = false
+          preview_urls = false
+          keep_vars = true
+          send_metrics = false
+
+          [observability]
+          enabled = false
+
+          [vars]
+          KIANI_QA_HOST = "kiani-qa-edam-glitch.aws-sa-east-1.turso.io"
+
+          [[ratelimits]]
+          name = "KIANI_QA_EDGE_LIMIT"
+          namespace_id = "1001"
+
+          [ratelimits.simple]
+          limit = 60
+          period = 60
+
+          [[durable_objects.bindings]]
+          name = "KIANI_QA_BUDGET"
+          class_name = "KianiQaBudget"
+
+          [[migrations]]
+          tag = "qa-budget-v1"
+          new_sqlite_classes = ["KianiQaBudget"]
+          TOML
+          # Namespace 1001 is a disposable local fixture, NOT an approved account namespace.
+          cat > .dev.vars <<'VARS'
+          TURSO_URL=libsql://kiani-qa-edam-glitch.aws-sa-east-1.turso.io
+          TURSO_AUTH_TOKEN=not-a-real-token
+          KIANI_RECOVERY_PEPPER=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          VARS
+          # Probe exists only in the disposable fixture, never in the actual Worker.
+          cat > probe.mjs <<'JS'
+          import worker from './worker.mjs';
+          export {KianiQaBudget} from './worker.mjs';
+          export default {async fetch(request,env){
+            const path=new URL(request.url).pathname;
+            if(path==='/__qa/ready')return Response.json({ready:true});
+            if(path==='/__qa/edge'){
+              const result=await env.KIANI_QA_EDGE_LIMIT.limit({key:'local-only-probe'});
+              return Response.json({success:result.success}, {status:result.success?200:429});
+            }
+            if(path==='/__qa/budget'){
+              const ns=env.KIANI_QA_BUDGET;
+              return ns.get(ns.idFromName('local-only-probe')).fetch('https://budget.invalid/reserve',{method:'POST'});
+            }
+            return worker.fetch(request,env);
+          }};
+          JS
+          sed 's/main = "worker.mjs"/main = "probe.mjs"/' wrangler.toml > probe.toml
+          cat > verify.py <<'PY'
+          import http.client, json, os, signal, subprocess, time, tomllib
+          from pathlib import Path
+          cfg=tomllib.loads(Path("wrangler.toml").read_text())
+          assert cfg["name"]=="kiani-sync-qa" and cfg["main"]=="worker.mjs"
+          assert cfg["workers_dev"] is False and cfg["preview_urls"] is False
+          assert cfg["vars"]["KIANI_QA_HOST"]=="kiani-qa-edam-glitch.aws-sa-east-1.turso.io"
+          assert cfg["ratelimits"][0]["simple"]=={"limit":60,"period":60}
+          assert cfg["migrations"][0]["new_sqlite_classes"]==["KianiQaBudget"]
+          assert cfg["observability"]["enabled"] is False
+          assert not cfg.get("routes") and not cfg.get("account_id")
+          def request(path):
+              c=http.client.HTTPConnection("127.0.0.1",8787,timeout=8)
+              try:
+                  c.request("GET",path)
+                  r=c.getresponse()
+                  return r.status,json.loads(r.read())
+              finally:
+                  c.close()
+          def start():
+              p=subprocess.Popen(["./node_modules/.bin/wrangler","dev","--local","--config","probe.toml","--ip","127.0.0.1","--port","8787","--persist-to","./local-state"],start_new_session=True)
+              for _ in range(60):
+                  if p.poll() is not None: raise RuntimeError("Wrangler exited before readiness")
+                  try:
+                      if request("/__qa/ready")== (200,{"ready":True}): return p
+                  except (OSError,ValueError,http.client.HTTPException): pass
+                  time.sleep(0.5)
+              stop(p)
+              raise RuntimeError("Local runtime did not become ready")
+          def stop(p):
+              if p.poll() is None:
+                  os.killpg(p.pid,signal.SIGTERM)
+                  try: p.wait(timeout=10)
+                  except subprocess.TimeoutExpired:
+                      os.killpg(p.pid,signal.SIGKILL);p.wait()
+          # Avoid an hourly rollover during the exact quota/restart check.
+          if time.time()%3600>3540: raise RuntimeError("Too close to UTC hourly rollover; rerun later")
+          p=start()
+          try:
+              assert request("/v1/wallet")[0]==401, "Actual Worker did not pass both gates"
+              assert request("/unknown")[0]==404
+              assert request("/__qa/edge")== (200,{"success":True})
+              for i in range(200):
+                  assert request("/__qa/budget")== (200,{"allowed":True}),i
+              assert request("/__qa/budget")== (429,{"allowed":False})
+              print("Actual Worker, local rate-limiting binding and SQLite budget validated",flush=True)
+          finally: stop(p)
+          p=start()
+          try:
+              assert request("/__qa/budget")== (429,{"allowed":False})
+              print("SQLite budget persisted across local Wrangler restart",flush=True)
+          finally: stop(p)
+          PY
+      - name: Offline dry run and actual local runtime tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A fresh network namespace with only loopback, no default route.
+          # No inherited CI environment, Cloudflare credentials, or proxy variables.
+          sudo unshare --net -- /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            test "$(ls /sys/class/net | paste -sd, -)" = lo
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/home" CI=true WRANGLER_SEND_METRICS=false /bin/bash -c "
+              set -euo pipefail
+              ./node_modules/.bin/wrangler --version
+              ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.toml --outdir ./bundle
+              test -n \"\$(find bundle -type f -name \"*.js\" -print -quit)\"
+              node --test ./*.test.mjs
+              python3 verify.py
+            "
+          ' _ "$QA_DIR" "$(id -un)" "$PATH"
