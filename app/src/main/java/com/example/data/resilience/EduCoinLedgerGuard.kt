@@ -1,6 +1,7 @@
 package com.example.data.resilience
 
 import com.example.data.model.ShopItem
+import com.example.data.model.ShopCatalog
 import java.util.UUID
 
 /**
@@ -54,6 +55,19 @@ object EduCoinLedgerGuard {
         return accepted
     }
 
+    /** Reject purchases which would charge coins for an incomplete or unusable benefit. */
+    fun validateBenefitCapacity(catalogId: String, hints: Long, multiplier: Long, protectors: Long): String? =
+        when (catalogId) {
+            "ventaja_pistas" -> if (hints !in 0L..497L) "No tienes espacio para tres pistas más." else null
+            "ventaja_xp_2x" -> if (multiplier !in 0L..97L) "Ya tienes suficientes multiplicadores de XP." else null
+            "ventaja_protector_racha" -> if (protectors !in 0L..99L) "Ya tienes el máximo de protectores de racha." else null
+            else -> null
+        }
+
+    /** Only lessons spend the accelerator advertised for the next three lessons. */
+    fun multiplierAfterAssessment(remaining: Long, isLesson: Boolean): Long =
+        if (isLesson && remaining > 0L) remaining - 1L else remaining.coerceAtLeast(0L)
+
     /**
      * Validates a shop purchase against live Firestore balance and live inventory quantity.
      * Returns null if valid, or a user-facing Spanish error message if rejected.
@@ -63,6 +77,12 @@ object EduCoinLedgerGuard {
         item: ShopItem,
         liveOwnedQuantity: Long
     ): String? {
+        if (ShopCatalog.byId(item.catalogId) != item) {
+            return "El artículo no coincide con el catálogo de Kiani."
+        }
+        if (liveOwnedQuantity !in 0L..999L || (item.consumable && liveOwnedQuantity == 999L)) {
+            return "No puedes guardar más unidades de este artículo."
+        }
         if (item.price <= 0L || item.price > MAX_SINGLE_TX_AMOUNT) {
             return "El precio del artículo no es válido."
         }

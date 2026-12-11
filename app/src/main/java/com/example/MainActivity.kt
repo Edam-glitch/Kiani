@@ -15,15 +15,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
@@ -41,6 +42,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.ui.components.LocalKianiMotionVisible
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,11 +76,18 @@ import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.AccessibilityPreferences
+import com.example.data.preferences.GuestProgress
+import com.example.data.preferences.GuestProgressStore
+import com.example.data.preferences.KnowledgeProgressStore
+import com.example.ui.screens.GuestHomeScreen
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.preferences.ThemeMode
 import com.example.data.repository.GeminiAiRepository
+import com.example.data.ai.selectLearningGateway
+import com.example.data.ai.HybridLearningGateway
+import com.example.data.ai.createExperimentalLocalTutor
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
@@ -102,6 +112,8 @@ import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.TutorUiState
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -111,6 +123,7 @@ internal const val ROUTE_LEARN = "learn"
 internal const val ROUTE_TUTOR = "tutor"
 internal const val ROUTE_PROGRESS = "progress"
 internal const val ROUTE_PROFILE = "profile"
+internal const val ROUTE_PET = "pet"
 
 private enum class MainTab(
     val route: String,
@@ -120,8 +133,8 @@ private enum class MainTab(
 ) {
     HOME(ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     LEARN(ROUTE_LEARN, R.string.nav_learn, Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    PET(ROUTE_PET, R.string.nav_pet, Icons.Rounded.Pets, Icons.Outlined.Pets),
     TUTOR(ROUTE_TUTOR, R.string.nav_tutor, Icons.Rounded.Psychology, Icons.Outlined.Psychology),
-    PROGRESS(ROUTE_PROGRESS, R.string.nav_progress, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     PROFILE(ROUTE_PROFILE, R.string.nav_profile, Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
@@ -140,6 +153,83 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
+            val guestStore = remember { GuestProgressStore(applicationContext) }
+            val guestKnowledgeStore = remember { KnowledgeProgressStore(applicationContext, null) }
+            val initialGuest = remember { guestStore.load() }
+            var guest by remember { mutableStateOf(initialGuest.getOrElse { GuestProgress() }) }
+            var guestError by remember { mutableStateOf(if (initialGuest.isFailure) "No se pudo leer el progreso local." else null) }
+            var guestReadFailed by remember { mutableStateOf(initialGuest.isFailure) }
+            var confirmGuestRecovery by remember { mutableStateOf(false) }
+            fun saveGuest(next: GuestProgress) {
+                if (guestStore.save(next).isSuccess) {
+                    guest = next
+                    guestError = null
+                } else guestError = "No se pudo guardar el progreso local. Intenta de nuevo."
+            }
+            fun enterGuest() {
+                if (guestReadFailed) confirmGuestRecovery = true
+                else saveGuest(guest.copy(active = true))
+            }
+            if (confirmGuestRecovery) {
+                MentiTheme(accessibility = accessibility) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { confirmGuestRecovery = false },
+                        title = { Text("No pudimos leer tu progreso") },
+                        text = { Text("Puedes conservar los datos actuales y volver a intentar más tarde, o iniciar de nuevo. Iniciar de nuevo eliminará el avance local anterior.") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                val fresh = GuestProgress(active = true)
+                                if (guestKnowledgeStore.reset().isSuccess && guestStore.save(fresh).isSuccess) {
+                                    guestReadFailed = false
+                                    guest = fresh
+                                    guestError = null
+                                    confirmGuestRecovery = false
+                                } else guestError = "No se pudo restablecer el progreso."
+                            }) { Text("Iniciar de nuevo") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { confirmGuestRecovery = false }) { Text("Cancelar") }
+                        }
+                    )
+                }
+            }
+            if (guest.active) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(Modifier.fillMaxSize()) {
+                        GuestHomeScreen(progress = guest, onChange = { change -> saveGuest(change(guest)) },
+                            onExit = { saveGuest(guest.copy(active = false)) },
+                            onReset = {
+                                if (guestKnowledgeStore.reset().isSuccess) saveGuest(GuestProgress(active = true))
+                                else guestError = "No se pudo borrar el progreso de prácticas. Intenta de nuevo."
+                            },
+                            error = guestError)
+                    }
+                }
+                return@setContent
+            }
+            // A CI APK may compile without google-services.json. Never crash or simulate login.
+            val firebaseConfigured = remember {
+                FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            }
+            if (!firebaseConfigured) {
+                MentiTheme(accessibility = accessibility) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("La conexión de cuentas Google no está disponible en esta versión.", textAlign = TextAlign.Center)
+                                Button(onClick = ::enterGuest, modifier = Modifier.testTag("guest_enter")) {
+                                    Text("Entrar como invitado")
+                                }
+                                Text("Tu progreso se guarda solo en este celular. Si borras los datos de Kiani, desinstalas la aplicación o cambias de celular, perderás tu avance.", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                                    modifier = Modifier.testTag("guest_storage_warning"))
+                                guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
+                }
+                return@setContent
+            }
             val currentUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
@@ -151,7 +241,10 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val user = currentUser
                     if (user == null) {
-                        AuthScreen(onAuthSuccess = {})
+                        Column(Modifier.fillMaxSize()) {
+                            guestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            AuthScreen(onAuthSuccess = {}, onGuest = ::enterGuest)
+                        }
                     } else {
                         key(user.uid) {
                             AuthenticatedMentiApp(
@@ -185,8 +278,17 @@ private fun AuthenticatedMentiApp(
                 val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 MentiViewModel(
-                    repository = MentiFirestoreRepository(db),
-                    aiRepository = GeminiAiRepository(),
+                    repository = MentiFirestoreRepository(db, expectedUserId = currentUserId),
+                    aiRepository = GeminiAiRepository(
+                        gateway = selectLearningGateway(
+                            endpoint = BuildConfig.KIANI_AI_GATEWAY_URL,
+                            allowPrivateLegacy = BuildConfig.DEBUG && BuildConfig.KIANI_PRIVATE_LEGACY_AI
+                         )?.let { gateway ->
+                            HybridLearningGateway(gateway, experimentalTutor = createExperimentalLocalTutor(
+                                app, BuildConfig.KIANI_AI_GATEWAY_URL.isNotBlank()
+                            ))
+                        }
+                    ),
                     currentUserId = currentUserId,
                     sessionRecoveryStore = SessionRecoveryStore(app.applicationContext)
                 )
@@ -194,6 +296,8 @@ private fun AuthenticatedMentiApp(
         }
     )
 
+    val onboardingSaving by viewModel.onboardingSaving.collectAsStateWithLifecycle()
+    val onboardingError by viewModel.onboardingError.collectAsStateWithLifecycle()
     val dashboardSync by viewModel.dashboardState.collectAsStateWithLifecycle()
     val diagnosticState by viewModel.diagnosticState.collectAsStateWithLifecycle()
     val lessonState by viewModel.lessonState.collectAsStateWithLifecycle()
@@ -204,13 +308,13 @@ private fun AuthenticatedMentiApp(
     val surpriseDismissed by viewModel.surpriseDismissed.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
-    var showPetWorld by rememberSaveable { mutableStateOf(false) }
     var retakingTest by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
-        if (!snackbarMessage.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(snackbarMessage!!)
+        val message = snackbarMessage
+        if (!message.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(message)
             viewModel.consumeSnackbar()
         }
     }
@@ -221,7 +325,11 @@ private fun AuthenticatedMentiApp(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Cargando tu espacio Menti...", style = MaterialTheme.typography.bodyLarge)
+                    Text("Cargando tu espacio Kiani...", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Si no tienes una copia local, necesitas conexión para recuperar tu perfil.", textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+                    Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
+                    Button(onClick = { signOutUser(credentialManager, scope) }) { Text("Cerrar sesión") }
                 }
             }
         }
@@ -243,11 +351,13 @@ private fun AuthenticatedMentiApp(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = sync.message,
+                        text = "Comprueba tu conexión e intenta sincronizar de nuevo.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+                    Button(onClick = { viewModel.retrySync() }) { Text("Reintentar conexión") }
+                    Button(onClick = { signOutUser(credentialManager, scope) }) { Text("Cerrar sesión") }
                 }
             }
         }
@@ -261,6 +371,8 @@ private fun AuthenticatedMentiApp(
             if (profile == null || !profile.onboardingCompleted) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
+                    submitting = onboardingSaving,
+                    saveError = onboardingError,
                     onComplete = { nick, age, gender, grade ->
                         viewModel.completeOnboarding(nick, age, gender, grade)
                     }
@@ -307,9 +419,7 @@ private fun AuthenticatedMentiApp(
                 generatingTopics = generatingTopics,
                 petDialogueLoading = petDialogueLoading,
                 surpriseDismissed = surpriseDismissed,
-                showPetWorld = showPetWorld,
                 snackbarHostState = snackbarHostState,
-                onShowPetWorldChange = { showPetWorld = it },
                 onGenerateTopics = { input, onDone ->
                     viewModel.generateLearningPathForTopics(input, onDone)
                 },
@@ -349,6 +459,7 @@ private fun AuthenticatedMentiApp(
                     retakingTest = true
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
+                onRetrySync = { viewModel.retrySync() },
                 onSignOut = {
                     signOutUser(credentialManager, scope)
                 }
@@ -359,8 +470,7 @@ private fun AuthenticatedMentiApp(
 
 /**
  * Main authenticated 5-tab navigation shell.
- * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame,
- * PetWorld) so opening and closing an overlay never destroys tab selection or saved screen state.
+ * Keeps [NavHost] and [navController] mounted beneath full-screen overlays (LessonPlayer, Minigame) so opening and closing an overlay never destroys tab selection or saved screen state.
  */
 @Composable
 internal fun KianiMainShell(
@@ -373,9 +483,7 @@ internal fun KianiMainShell(
     generatingTopics: Boolean,
     petDialogueLoading: Boolean,
     surpriseDismissed: Boolean,
-    showPetWorld: Boolean,
     snackbarHostState: SnackbarHostState,
-    onShowPetWorldChange: (Boolean) -> Unit,
     onGenerateTopics: (String, () -> Unit) -> Unit,
     onRefreshPetDialogue: (String) -> Unit,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
@@ -404,14 +512,19 @@ internal fun KianiMainShell(
     onSetAccentTheme: (String) -> Unit,
     onSaveProfileSettings: (String, String, Int, Double) -> Unit,
     onRetakeTest: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onRetrySync: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
+    var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigateToTab(route: String) {
+        val from = navController.currentDestination?.route ?: ROUTE_HOME
+        if (from == route) return
+        if (route == ROUTE_PET) petReturnRoute = from
         navController.navigate(route) {
             popUpTo(ROUTE_HOME) { saveState = true }
             launchSingleTop = true
@@ -423,10 +536,10 @@ internal fun KianiMainShell(
         lessonState.error != null || lessonState.outcome != null
     val showMinigameOverlay = !showLessonOverlay && (minigameState.loading || minigameState.game != null ||
         minigameState.error != null || minigameState.outcome != null)
-    val showPetWorldOverlay = !showLessonOverlay && !showMinigameOverlay && showPetWorld
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Base layer: Adaptive 5-Tab Shell (stays mounted to preserve tab & screen state across overlays)
+        CompositionLocalProvider(LocalKianiMotionVisible provides !(showLessonOverlay || showMinigameOverlay)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 680.dp
 
@@ -440,7 +553,7 @@ internal fun KianiMainShell(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -462,13 +575,14 @@ internal fun KianiMainShell(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
                 ) {
                     if (useRail) {
                         NavigationRail(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             MainTab.entries.forEach { tab ->
-                                val selected = currentRoute == tab.route
+                                val selected = currentRoute == tab.route || (currentRoute == ROUTE_PROGRESS && tab.route == ROUTE_PROFILE)
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
@@ -509,13 +623,14 @@ internal fun KianiMainShell(
                                             navigateToTab(ROUTE_LEARN)
                                         }
                                     },
-                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onRefreshPetDialogue = { onRefreshPetDialogue("Saludos desde la pantalla de inicio") },
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
                                     onDismissEvolution = onDismissEvolution,
-                                    onPostponeSurprise = onPostponeSurprise
+                                    onPostponeSurprise = onPostponeSurprise,
+                                    onRetrySync = onRetrySync
                                 )
                             }
 
@@ -525,8 +640,21 @@ internal fun KianiMainShell(
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
                                     onDeleteTopic = onDeleteTopic,
-                                    onOpenPetWorld = { onShowPetWorldChange(true) },
+                                    onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                                )
+                            }
+
+                            composable(ROUTE_PET) {
+                                PetWorldScreen(
+                                    data = data,
+                                    petDialogueLoading = petDialogueLoading,
+                                    onCareAction = onCareForPet,
+                                    onAskPetToTalk = onRefreshPetDialogue,
+                                    onBuyItem = onBuyShopItem,
+                                    onEquipItem = onEquipItem,
+                                    onLaunchMinigame = onStartMinigame,
+                                    onBack = { navigateToTab(petReturnRoute) }
                                 )
                             }
 
@@ -554,6 +682,7 @@ internal fun KianiMainShell(
                                     onSetHaptics = onSetHaptics,
                                     onSetAccentTheme = onSetAccentTheme,
                                     onSaveProfileSettings = onSaveProfileSettings,
+                                    onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
                                     onSignOut = onSignOut
                                 )
@@ -562,6 +691,8 @@ internal fun KianiMainShell(
                     }
                 }
             }
+        }
+
         }
 
         // Top Layer: Full-screen Active Overlays (preserving NavHost state underneath)
@@ -596,25 +727,6 @@ internal fun KianiMainShell(
                     hapticsEnabled = accessibility.hapticsEnabled,
                     onAdvanceRound = onAdvanceMinigameRound,
                     onClose = onCloseMinigame
-                )
-            }
-        } else if (showPetWorldOverlay) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                PetWorldScreen(
-                    data = data,
-                    petDialogueLoading = petDialogueLoading,
-                    onCareAction = onCareForPet,
-                    onAskPetToTalk = onRefreshPetDialogue,
-                    onBuyItem = onBuyShopItem,
-                    onEquipItem = onEquipItem,
-                    onLaunchMinigame = { topic ->
-                        onShowPetWorldChange(false)
-                        onStartMinigame(topic)
-                    },
-                    onBack = { onShowPetWorldChange(false) }
                 )
             }
         }

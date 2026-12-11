@@ -16,7 +16,7 @@ import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
-import com.example.data.repository.GeminiAiRepository
+import com.example.data.repository.LearningAiProvider
 import com.example.data.repository.MentiFirestoreRepository
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
@@ -31,6 +31,7 @@ import com.example.domain.pet.MochiPetEngine
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +57,7 @@ private data class StreamSnapshot<T>(
 @OptIn(ExperimentalCoroutinesApi::class)
 class MentiViewModel(
     private val repository: MentiFirestoreRepository,
-    private val aiRepository: GeminiAiRepository,
+    private val aiRepository: LearningAiProvider,
     private val currentUserId: String,
     private val sessionRecoveryStore: SessionRecoveryStore? = null
 ) : ViewModel() {
@@ -161,6 +162,10 @@ class MentiViewModel(
             SyncState.Error(p.error)
         } else if (p.loading && p.value == null) {
             SyncState.Loading
+        } else if (p.value?.testCompleted == true && pet.value == null && pet.error != null) {
+            SyncState.Error(pet.error)
+        } else if (p.value?.testCompleted == true && pet.value == null && pet.loading) {
+            SyncState.Loading
         } else {
             val secondaryWarnings = listOfNotNull(
                 pet.error,
@@ -205,6 +210,8 @@ class MentiViewModel(
     val lessonState: StateFlow<LessonSessionUiState> = _lessonState.asStateFlow()
 
     private val _minigameState = MutableStateFlow(MinigameUiState())
+    private var minigameGeneration: Job? = null
+    private var minigameSessionId = 0L
     val minigameState: StateFlow<MinigameUiState> = _minigameState.asStateFlow()
 
     private val _tutorState = MutableStateFlow(TutorUiState())
@@ -264,23 +271,41 @@ class MentiViewModel(
 
     // --- ONBOARDING ---
 
-    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String) {
+    private val _onboardingSaving = MutableStateFlow(false)
+    val onboardingSaving = _onboardingSaving.asStateFlow()
+    private val _onboardingError = MutableStateFlow<String?>(null)
+    val onboardingError = _onboardingError.asStateFlow()
+
+    fun completeOnboarding(nickname: String, age: Int, gender: String, grade: String, onSaved: (Boolean) -> Unit = {}) {
+        if (!_onboardingSaving.compareAndSet(false, true)) return
+        _onboardingError.value = null
         viewModelScope.launch {
-            deduplicator.runExclusive("onboarding_save") {
+            try {
                 val res = repository.saveOnboardingProfile(nickname, age, gender, grade)
                 if (res.isFailure) {
-                    _snackbarMessage.value = res.exceptionOrNull()?.localizedMessage ?: "No pudimos guardar tus datos."
+                    _onboardingError.value = "No pudimos guardar tu perfil. Revisa tu conexión y vuelve a intentarlo."
                 }
+                onSaved(res.isSuccess)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _onboardingError.value = "No pudimos guardar tu perfil. Vuelve a intentarlo."
+                onSaved(false)
+            } finally {
+                _onboardingSaving.value = false
             }
         }
     }
 
     // --- DYNAMIC ADAPTIVE DIAGNOSTIC TEST (NO RIGID 6-QUESTION LIMIT) ---
 
+    private val rejectedDiagnosticQuestions = mutableListOf<String>()
+
     fun startOrResumeDiagnosticTest(forceRestart: Boolean = false) {
         val current = _diagnosticState.value
         if (!forceRestart && (current.loading || current.currentQuestion != null)) return
         val profile = currentData()?.profile ?: return
+        rejectedDiagnosticQuestions.clear()
 
         viewModelScope.launch {
             val restored = if (!forceRestart) {
@@ -333,7 +358,8 @@ class MentiViewModel(
                         age = age,
                         grade = grade,
                         stepDecision = stepDecision,
-                        previousAnswers = answers
+                        previousAnswers = answers,
+                        excludedQuestions = rejectedDiagnosticQuestions.toList()
                     )
                     _diagnosticState.update {
                         it.copy(
@@ -355,14 +381,14 @@ class MentiViewModel(
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "Diagnostic question timed out", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = "La IA tardó demasiado en responder. Toca reintentar.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic question failed", e)
                     _diagnosticState.update {
-                        it.copy(loading = false, error = e.localizedMessage ?: "No pudimos generar la pregunta.")
+                        it.copy(loading = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
@@ -372,6 +398,14 @@ class MentiViewModel(
     fun retryDiagnosticStep() {
         val profile = currentData()?.profile ?: return
         val state = _diagnosticState.value
+        if (state.loading || state.analyzing || state.completedAnalysis != null) return
+        // A misunderstood question is replaced, not submitted as evidence.
+        if (state.error == null) {
+            val question = state.currentQuestion ?: return
+            rejectedDiagnosticQuestions.add(question.questionText)
+            if (rejectedDiagnosticQuestions.size > 6) rejectedDiagnosticQuestions.removeAt(0)
+        }
+        _diagnosticState.update { it.copy(currentQuestion = null, loading = true, error = null) }
         val decision = diagnosticController.evaluateNextStep(state.answers)
         if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, state.answers)
@@ -403,6 +437,7 @@ class MentiViewModel(
             solvedCorrectly = option.correctForMiniTask
         )
         val updatedAnswers = diagnosticController.appendAnswerSafely(state.answers, record) ?: return
+        rejectedDiagnosticQuestions.clear()
         val decision = diagnosticController.evaluateNextStep(updatedAnswers)
 
         _diagnosticState.update {
@@ -474,14 +509,14 @@ class MentiViewModel(
                     }
                 } catch (e: TimeoutCancellationException) {
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = "El análisis tardó demasiado. Intenta nuevamente.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Diagnostic finalize failed", e)
                     _diagnosticState.update {
-                        it.copy(analyzing = false, error = e.localizedMessage ?: "No pudimos analizar el test.")
+                        it.copy(analyzing = false, error = com.example.domain.pedagogy.DiagnosticFailureMessage.forError(e))
                     }
                 }
             }
@@ -655,6 +690,7 @@ class MentiViewModel(
     }
 
     fun beginLessonActivities() {
+        aiRepository.clearPreparedLesson()
         _lessonState.update { it.copy(showingIntro = false) }
     }
 
@@ -875,27 +911,29 @@ class MentiViewModel(
     fun startAdaptiveMinigame(topic: LearningTopic) {
         val data = currentData() ?: return
         val profile = data.profile ?: return
+        if (_minigameState.value.loading) return
+        minigameGeneration?.cancel()
+        val session = ++minigameSessionId
         _minigameState.value = MinigameUiState(loading = true)
 
-        viewModelScope.launch {
-            deduplicator.runExclusive("minigame_${topic.id}") {
-                try {
-                    val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
-                    _minigameState.value = MinigameUiState(loading = false, game = game)
-                } catch (e: TimeoutCancellationException) {
-                    _minigameState.value = MinigameUiState(
-                        loading = false,
-                        error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Minigame generation failed", e)
-                    _minigameState.value = MinigameUiState(
-                        loading = false,
-                        error = e.localizedMessage ?: "No pudimos crear el minijuego."
-                    )
-                }
+        minigameGeneration = viewModelScope.launch {
+            try {
+                val game = aiRepository.generateAdaptiveMinigame(profile, data.pet, topic)
+                if (session != minigameSessionId) return@launch
+                _minigameState.value = if (game.rounds.isEmpty()) {
+                    MinigameUiState(error = "El minijuego no contiene rondas. Intenta de nuevo.")
+                } else MinigameUiState(loading = false, game = game)
+            } catch (e: TimeoutCancellationException) {
+                if (session == minigameSessionId) _minigameState.value = MinigameUiState(
+                    loading = false, error = "El minijuego tardó demasiado en crearse. Intenta de nuevo."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Minigame generation failed", e)
+                if (session == minigameSessionId) _minigameState.value = MinigameUiState(
+                    loading = false, error = "No pudimos crear el minijuego. Intenta de nuevo."
+                )
             }
         }
     }
@@ -903,22 +941,24 @@ class MentiViewModel(
     fun advanceMinigameRound(wonRound: Boolean) {
         val state = _minigameState.value
         val game = state.game ?: return
+        if (state.loading || state.outcome != null || state.currentRoundIndex !in game.rounds.indices) return
         val nextCorrect = state.correctRounds + if (wonRound) 1 else 0
         val nextIdx = state.currentRoundIndex + 1
 
         if (nextIdx < game.rounds.size) {
-            _minigameState.update {
-                it.copy(currentRoundIndex = nextIdx, correctRounds = nextCorrect)
-            }
+            _minigameState.value = state.copy(currentRoundIndex = nextIdx, correctRounds = nextCorrect)
         } else {
             val data = currentData() ?: return
             val profile = data.profile ?: return
             val topic = data.topics.firstOrNull { it.id == game.topicId }
-            val total = game.rounds.size.coerceAtLeast(1)
+            val total = game.rounds.size
             val grade = ((nextCorrect.toDouble() / total.toDouble()) * 5.0).coerceIn(0.0, 5.0)
+            val session = minigameSessionId
+            // Mark the final round synchronously, before launching persistence.
+            // Repeated taps cannot submit the same assessment twice.
+            _minigameState.value = state.copy(loading = true, currentRoundIndex = nextIdx, correctRounds = nextCorrect)
             viewModelScope.launch {
-                deduplicator.runExclusive("minigame_finish_${game.topicId}") {
-                    _minigameState.update { it.copy(loading = true) }
+                try {
                     val res = repository.recordAssessmentOutcome(
                         profile = profile,
                         pet = data.pet,
@@ -934,16 +974,19 @@ class MentiViewModel(
                         weakConcepts = emptyList(),
                         strategyUsed = PedagogicalStrategy.GAMIFICACION.key
                     )
+                    if (session != minigameSessionId) return@launch
                     if (res.isSuccess) {
                         mochiAnimationController.dispatch(MochiAnimationEvent.AcademicMilestoneCelebration)
                     }
                     _minigameState.update {
-                        it.copy(
-                            loading = false,
-                            correctRounds = nextCorrect,
-                            outcome = res.getOrNull(),
-                            error = res.exceptionOrNull()?.localizedMessage
-                        )
+                        it.copy(loading = false, outcome = res.getOrNull(), error = res.exceptionOrNull()?.localizedMessage)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Minigame persistence failed", e)
+                    if (session == minigameSessionId) _minigameState.update {
+                        it.copy(loading = false, error = "No se pudo confirmar el resultado del minijuego.")
                     }
                 }
             }
@@ -951,6 +994,9 @@ class MentiViewModel(
     }
 
     fun clearMinigame() {
+        ++minigameSessionId
+        minigameGeneration?.cancel()
+        minigameGeneration = null
         _minigameState.value = MinigameUiState()
     }
 
@@ -1053,7 +1099,9 @@ class MentiViewModel(
         viewModelScope.launch {
             deduplicator.runExclusive("tutor_send") {
                 _tutorState.update { it.copy(streaming = true, streamingReply = "", error = null) }
-                repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile)
+                // Firestore acknowledges writes only when connected. Queue persistence independently
+                // so a locally available tutor can answer even while the network is offline.
+                viewModelScope.launch { repository.saveTutorMessage("user", trimmed, topicCtx, profileForMission = profile) }
 
                 val accumulated = StringBuilder()
                 try {
@@ -1070,7 +1118,7 @@ class MentiViewModel(
                     }
                     val finalReply = accumulated.toString().trim()
                     if (finalReply.isNotBlank()) {
-                        repository.saveTutorMessage("model", finalReply, topicCtx)
+                        viewModelScope.launch { repository.saveTutorMessage("model", finalReply, topicCtx) }
                         _tutorState.update { it.copy(streaming = false, streamingReply = "") }
                     } else {
                         _tutorState.update {
@@ -1079,14 +1127,14 @@ class MentiViewModel(
                     }
                 } catch (e: TimeoutCancellationException) {
                     _tutorState.update {
-                        it.copy(streaming = false, error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
+                        it.copy(streaming = false, streamingReply = "", error = "El Tutor IA tardó demasiado en responder. Intenta de nuevo.")
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Tutor streaming failed", e)
                     _tutorState.update {
-                        it.copy(streaming = false, error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
+                        it.copy(streaming = false, streamingReply = "", error = e.localizedMessage ?: "Error al conectar con el Tutor IA.")
                     }
                 }
             }

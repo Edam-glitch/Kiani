@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.EducationLevels
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
@@ -66,10 +67,16 @@ fun ProfileScreen(
     onSetAccentTheme: (String) -> Unit,
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onOpenProgress: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
+    var showBankLab by remember { mutableStateOf(false) }
+    if (showBankLab) {
+        DiagnosticBankLab(onClose = { showBankLab = false })
+        return
+    }
 
     var nickname by remember(profile.nickname) { mutableStateOf(profile.nickname) }
     var grade by remember(profile.grade) { mutableStateOf(profile.grade) }
@@ -93,6 +100,20 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (onOpenProgress != null) {
+            item {
+                OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth().testTag("profile_open_progress")) {
+                    Text("Ver mi progreso académico")
+                }
+            }
+        }
+
+        item {
+            OutlinedButton(onClick = { showBankLab = true }, modifier = Modifier.fillMaxWidth().testTag("profile_open_bank")) {
+                Text("Banco pedagógico · práctica")
+            }
         }
 
         // 1. Accessibility & Visual Customization (Typography + High Contrast + Dark/Light Mode)
@@ -184,7 +205,7 @@ fun ProfileScreen(
                     if (unlockedCustomThemes) {
                         Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("indigo" to "Índigo Menti", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
+                            listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
                                 FilterChip(
                                     selected = accessibility.accentTheme == key,
                                     onClick = { onSetAccentTheme(key) },
@@ -230,17 +251,11 @@ fun ProfileScreen(
                             .testTag("profile_nickname_input")
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = grade == "decimo",
-                            onClick = { grade = "decimo" },
-                            label = { Text("Décimo (10.°)") }
-                        )
-                        FilterChip(
-                            selected = grade == "undecimo",
-                            onClick = { grade = "undecimo" },
-                            label = { Text("Undécimo (11.°)") }
-                        )
+                    Text("Nivel educativo", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EducationLevels.labels.forEach { (key, label) ->
+                            FilterChip(selected = grade == key, onClick = { grade = key }, label = { Text(label) })
+                        }
                     }
 
                     Text("Meta diaria: $dailyGoal lecciones por día", style = MaterialTheme.typography.labelLarge)
