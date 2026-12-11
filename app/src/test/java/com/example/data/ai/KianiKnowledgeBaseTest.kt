@@ -1,0 +1,58 @@
+package com.example.data.ai
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class KianiKnowledgeBaseTest {
+    @Test fun stableIdsAndAllLearningLevels() {
+        val concepts = KianiKnowledgeBase.concepts
+        assertEquals(84, concepts.size)
+        assertEquals(concepts.size, concepts.map { it.id }.distinct().size)
+        assertEquals(KianiKnowledgeBase.Level.entries.toSet(), concepts.map { it.level }.toSet())
+        assertTrue(concepts.all { it.explanation.isNotBlank() && it.example.isNotBlank() && it.source.contains(it.id) })
+        assertTrue(concepts.all { KianiKnowledgeBase.exact(it.title)?.id == it.id })
+    }
+    @Test fun levelAndSubjectFiltersAndSpanishNormalization() {
+        val algebra = KianiKnowledgeBase.search("ecuacion", "Álgebra", KianiKnowledgeBase.Level.GRADES_8_9)
+        assertEquals(listOf("math-equation"), algebra.map { it.id })
+        assertEquals("science-photosynthesis", KianiKnowledgeBase.exact("¿Qué es la fotosíntesis?")?.id)
+        assertTrue(KianiKnowledgeBase.search("ecuacion", "Inglés").isEmpty())
+        assertTrue(KianiKnowledgeBase.search("x".repeat(201)).isEmpty())
+    }
+    @Test fun groundedTutorAbstainsForUncoveredRequests() {
+        val response = KianiKnowledgeBase.answer("Explícame derivadas")!!
+        assertTrue(response.contains("2x"))
+        assertTrue(response.contains("revisión docente pendiente"))
+        assertNull(KianiKnowledgeBase.answer("No me expliques derivadas"))
+        assertNull(KianiKnowledgeBase.answer("¿Qué norma jurídica aplica a mi caso?"))
+        assertNull(KianiKnowledgeBase.answer("Fotosíntesis en bacterias específicas"))
+    }
+
+    @Test fun contextualRetrievalIsBoundedAndDoesNotClaimAnExactAnswer() {
+        val question = "¿Cómo se relacionan fotosíntesis, la célula y estados de la materia?"
+        assertNull(KianiKnowledgeBase.exact(question))
+        assertEquals(2, KianiKnowledgeBase.supportingConcepts(question).size)
+        assertTrue(KianiKnowledgeBase.retrievalContext(question).contains("Fuente:"))
+        assertTrue(KianiKnowledgeBase.retrievalContext("Tema desconocido").isBlank())
+        assertTrue(KianiKnowledgeBase.supportingConcepts("x".repeat(601)).isEmpty())
+    }
+
+    @Test fun universityAndDailyLifeAreSeparateDiscoverableLevels() {
+        val university = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.UNIVERSITY)
+        val life = KianiKnowledgeBase.search(level = KianiKnowledgeBase.Level.LIFE)
+        assertEquals(17, university.size)
+        assertEquals(17, life.size)
+        assertTrue(university.all { it.level == KianiKnowledgeBase.Level.UNIVERSITY })
+        assertEquals("uni-integral", KianiKnowledgeBase.exact("¿Qué es una integral definida?")?.id)
+        assertEquals("life-interest", KianiKnowledgeBase.exact("¿Qué es el interés compuesto?")?.id)
+        assertTrue(KianiKnowledgeBase.answer("Explica punto de equilibrio")!!.contains("20 ventas"))
+        assertTrue(KianiKnowledgeBase.search("contraseñas", level = KianiKnowledgeBase.Level.LIFE).any { it.id == "life-password" })
+        assertNull(KianiKnowledgeBase.answer("¿Debo firmar este contrato?"))
+    }
+
+    @Test fun civicAndCareerContentAvailable() {
+        assertEquals("career-nursing", KianiKnowledgeBase.exact("Explica seguridad del paciente")?.id)
+        assertEquals(6, KianiKnowledgeBase.search(subject = "Política y ciudadanía").size)
+        assertEquals("civic-equality", KianiKnowledgeBase.exact("¿Qué es igualdad material?")?.id)
+    }
+}
