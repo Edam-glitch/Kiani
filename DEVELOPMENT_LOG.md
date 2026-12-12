@@ -812,3 +812,8 @@ Evidencias:
 - Node aprobó 31/31 pruebas y `git diff --check` pasó. El refuerzo añade cobertura local al servidor existente. La prueba privada en Cloudflare y Turso QA sigue pendiente de autorización.
 
 - Se añadió y ejecutó una prueba local de retirada de datos ficticios. Verifica el borrado explícito de `academic_protections`, que no tiene borrado en cascada, y la retirada de la cuenta y actividad exactas sin afectar otra cuenta, el catálogo ajeno ni los contadores compartidos. Pasaron 32/32 pruebas. No se realizaron escrituras en Turso.
+
+### Paso 2.5 · Reanudación autorizada y publicación de las pruebas
+
+- La rama remota partió de `f2453864`. La comparación por ancestros dio cero commits remotos pendientes y tres locales. El push avanzó exclusivamente `codex/kiani-interfaz-ia` hasta `6df11f57` y el SHA se confirmó con `git ls-remote`. El workflow sigue desactivado.
+- El acceso de GitHub permite guardar código, pero el API devolvió HTTP 403 al crear el entorno protegido `kiani-qa-cloudflare`. La lista de entornos solo mostró `kiani-qa-turso`. El ejecutor carece de credenciales Cloudflare utilizables. Se pidió al propietario configurar el entorno de GitHub y depositar allí el acceso temporal de ámbito mínimo, sin compartir valores en el chat. No se activó el workflow, no se desplegó y no se ejecutó la prueba con Turso.
