@@ -13,8 +13,8 @@ jobs:
     # Intentionally disabled. Changing false to true requires separate owner authorization.
     # The activation commit must have the exact message below.
     # Before activation, owner must configure environment required reviewer, exact branch
-    # restriction, temporary Worker-scoped Editor token, and recheck free plans, usage
-    # and absence of custom domains/routes. No automatic deploys on service-code pushes.
+    # restriction, temporary Worker-scoped Editor token and KIANI_QA_APPROVED_SOURCE_SHA,
+    # and verify free plans, current usage and absence of custom domains/routes. No automatic deploys on service-code pushes.
     if: ${{ false && github.repository == 'Edam-glitch/Kiani' && github.event.repository.private == false && github.ref == 'refs/heads/codex/kiani-interfaz-ia' && github.event.head_commit.message == 'Authorize isolated Kiani QA Cloudflare deployment' }}
     environment: kiani-qa-cloudflare
     runs-on: ubuntu-24.04
@@ -27,6 +27,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify approval of the pinned runtime revision
+        env:
+          APPROVED_SOURCE: ${{ vars.KIANI_QA_APPROVED_SOURCE_SHA }}
+        run: |
+          test -n "$APPROVED_SOURCE"
+          test "$APPROVED_SOURCE" = "$(git rev-parse HEAD)"
       - name: Prepare approved source and pinned Wrangler without credentials
         shell: bash
         run: |
@@ -101,7 +107,7 @@ jobs:
           export HOME="$DEPLOY_DIR/home"
           # Never print API response bodies, secrets or account identifiers.
           cat > check.py <<'PY'
-          import json, os, re, sys, urllib.request, urllib.error
+          import json, os, re, sys, urllib.request
           account=os.environ.get("CLOUDFLARE_ACCOUNT_ID","")
           token=os.environ.get("CLOUDFLARE_API_TOKEN","")
           if not re.fullmatch(r"[a-fA-F0-9]{32}",account) or not token:
@@ -109,10 +115,14 @@ jobs:
           base="https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/scripts/kiani-sync-qa"
           def require(ok,message):
               if not ok: sys.exit(message)
+          class RejectRedirects(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          client=urllib.request.build_opener(RejectRedirects())
           def get(suffix):
               try:
                   req=urllib.request.Request(base+suffix,headers={"Authorization":"Bearer "+token,"Accept":"application/json"})
-                  with urllib.request.urlopen(req,timeout=20) as response:
+                  with client.open(req,timeout=20) as response:
                       data=json.load(response)
                   require(data.get("success") is True,"Cloudflare API rejected verification")
                   return data["result"]
@@ -124,7 +134,9 @@ jobs:
           require(sub.get("enabled") is False and sub.get("previews_enabled") is False,
                   "Public or preview URL enabled or unknown; stop")
           settings=get("/settings")
-          bindings={x["name"]:x for x in settings.get("bindings",[]) if x.get("name")}
+          reported_bindings=settings.get("bindings",[])
+          bindings={x["name"]:x for x in reported_bindings if x.get("name")}
+          require(len(bindings)==len(reported_bindings),"Bindings with missing or duplicate names; stop")
           expected={"TURSO_URL","TURSO_AUTH_TOKEN","KIANI_RECOVERY_PEPPER","KIANI_QA_HOST","KIANI_QA_EDGE_LIMIT"}
           if phase=="after": expected.add("KIANI_QA_BUDGET")
           require(set(bindings)==expected,"Unexpected/missing bindings; stop (never replace unknown configuration)")
@@ -133,7 +145,7 @@ jobs:
           host=bindings["KIANI_QA_HOST"]
           require(host.get("type")=="plain_text" and host.get("text")=="kiani-qa-edam-glitch.aws-sa-east-1.turso.io","QA host mismatch")
           edge=bindings["KIANI_QA_EDGE_LIMIT"]
-          require(edge.get("type")=="ratelimit" and edge.get("namespace_id")=="1285730461" and edge.get("simple",{}).get("limit")==60 and edge.get("simple",{}).get("period")==60,"Rate limit mismatch")
+          require(edge.get("type")=="ratelimit" and str(edge.get("namespace_id"))=="1285730461" and edge.get("simple",{}).get("limit")==60 and edge.get("simple",{}).get("period")==60,"Rate limit mismatch")
           if phase=="after":
               obj=bindings["KIANI_QA_BUDGET"]
               require(obj.get("type")=="durable_object_namespace" and obj.get("class_name")=="KianiQaBudget" and obj.get("script_name","kiani-sync-qa") in (None,"","kiani-sync-qa"),"Budget binding mismatch")
@@ -141,6 +153,8 @@ jobs:
           print("Cloudflare "+phase+": expected bindings and disabled URL settings verified")
           PY
           python3 check.py before
+          # A deployment may commit before Wrangler or post-verification reports an error.
+          # On any failure after this point, inspect Versions and bindings before retrying.
           # Only this exact existing Worker; never call secret put/delete, never test Turso.
           ./node_modules/.bin/wrangler deploy --config wrangler.toml --keep-vars
           python3 check.py after
