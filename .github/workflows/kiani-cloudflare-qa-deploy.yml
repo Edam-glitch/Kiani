@@ -1,0 +1,147 @@
+name: Kiani Cloudflare QA - protected deployment
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['.github/workflows/kiani-cloudflare-qa-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kiani-sync-qa-cloudflare-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    # Intentionally disabled. Changing false to true requires separate owner authorization.
+    # The activation commit must have the exact message below.
+    # Before activation, owner must configure environment required reviewer, exact branch
+    # restriction, temporary Worker-scoped Editor token, and recheck free plans, usage
+    # and absence of custom domains/routes. No automatic deploys on service-code pushes.
+    if: ${{ false && github.repository == 'Edam-glitch/Kiani' && github.event.repository.private == false && github.ref == 'refs/heads/codex/kiani-interfaz-ia' && github.event.head_commit.message == 'Authorize isolated Kiani QA Cloudflare deployment' }}
+    environment: kiani-qa-cloudflare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c17637316e78d040b34fd617df1f8d233753e8aa
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare approved source and pinned Wrangler without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = c17637316e78d040b34fd617df1f8d233753e8aa
+          qa="$(mktemp -d "$RUNNER_TEMP/kiani-cloudflare.XXXXXXXX")"
+          echo "DEPLOY_DIR=$qa" >> "$GITHUB_ENV"
+          mkdir -p "$qa/home"
+          # Copy only runtime modules; never copy local vars, probes, tests or credentials.
+          for f in worker turso auth auth-store academic catalog identity; do
+            cp "services/kiani-sync/$f.mjs" "$qa/"
+          done
+          cd "$qa"
+          printf '%s\n' '{"name":"kiani-cloudflare-qa-deployment","private":true}' > package.json
+          env -i PATH="$PATH" HOME="$qa/home" npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org wrangler@4.157.0
+          node -e 'if(require("wrangler/package.json").version!=="4.157.0")process.exit(1)'
+          cat > wrangler.toml <<'TOML'
+          name = "kiani-sync-qa"
+          main = "worker.mjs"
+          compatibility_date = "2026-01-01"
+          workers_dev = false
+          preview_urls = false
+          keep_vars = true
+          send_metrics = false
+
+          [observability]
+          enabled = false
+
+          [vars]
+          KIANI_QA_HOST = "kiani-qa-edam-glitch.aws-sa-east-1.turso.io"
+
+          [[ratelimits]]
+          name = "KIANI_QA_EDGE_LIMIT"
+          namespace_id = "1285730461"
+
+          [ratelimits.simple]
+          limit = 60
+          period = 60
+
+          [[durable_objects.bindings]]
+          name = "KIANI_QA_BUDGET"
+          class_name = "KianiQaBudget"
+
+          [[migrations]]
+          tag = "qa-budget-v1"
+          new_sqlite_classes = ["KianiQaBudget"]
+          TOML
+          # Validate config and bundle again with only loopback and no credentials.
+          sudo unshare --net -- /bin/bash -s -- "$qa" "$(id -u)" "$(id -g)" "$PATH" <<'NETNS'
+          set -euo pipefail
+          ip link set lo up
+          test "$(ip -o link show | wc -l)" -eq 1
+          test -z "$(ip -4 route show default)"
+          test -z "$(ip -6 route show default)"
+          cd "$1"
+          exec setpriv --reuid "$2" --regid "$3" --clear-groups --no-new-privs env -i PATH="$4" HOME="$1/home" CI=true WRANGLER_SEND_METRICS=false /bin/bash -s <<'OFFLINE'
+          set -euo pipefail
+          ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.toml --outdir ./bundle
+          test -n "$(find bundle -type f -name '*.js' -print -quit)"
+          OFFLINE
+          NETNS
+      - name: Verify existing Worker, deploy once and verify settings
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CI: 'true'
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          export HOME="$DEPLOY_DIR/home"
+          # Never print API response bodies, secrets or account identifiers.
+          cat > check.py <<'PY'
+          import json, os, re, sys, urllib.request, urllib.error
+          account=os.environ.get("CLOUDFLARE_ACCOUNT_ID","")
+          token=os.environ.get("CLOUDFLARE_API_TOKEN","")
+          if not re.fullmatch(r"[a-fA-F0-9]{32}",account) or not token:
+              sys.exit("Missing or invalid deployment credentials")
+          base="https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/scripts/kiani-sync-qa"
+          def require(ok,message):
+              if not ok: sys.exit(message)
+          def get(suffix):
+              try:
+                  req=urllib.request.Request(base+suffix,headers={"Authorization":"Bearer "+token,"Accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      data=json.load(response)
+                  require(data.get("success") is True,"Cloudflare API rejected verification")
+                  return data["result"]
+              except Exception:
+                  sys.exit("Cloudflare verification failed; no response body logged")
+          phase=sys.argv[1]
+          require(phase in ("before","after"),"Invalid phase")
+          sub=get("/subdomain")
+          require(sub.get("enabled") is False and sub.get("previews_enabled") is False,
+                  "Public or preview URL enabled or unknown; stop")
+          settings=get("/settings")
+          bindings={x["name"]:x for x in settings.get("bindings",[]) if x.get("name")}
+          expected={"TURSO_URL","TURSO_AUTH_TOKEN","KIANI_RECOVERY_PEPPER","KIANI_QA_HOST","KIANI_QA_EDGE_LIMIT"}
+          if phase=="after": expected.add("KIANI_QA_BUDGET")
+          require(set(bindings)==expected,"Unexpected/missing bindings; stop (never replace unknown configuration)")
+          for name in ("TURSO_URL","TURSO_AUTH_TOKEN","KIANI_RECOVERY_PEPPER"):
+              require(bindings[name].get("type")=="secret_text","Required secret missing or wrong type")
+          host=bindings["KIANI_QA_HOST"]
+          require(host.get("type")=="plain_text" and host.get("text")=="kiani-qa-edam-glitch.aws-sa-east-1.turso.io","QA host mismatch")
+          edge=bindings["KIANI_QA_EDGE_LIMIT"]
+          require(edge.get("type")=="ratelimit" and edge.get("namespace_id")=="1285730461" and edge.get("simple",{}).get("limit")==60 and edge.get("simple",{}).get("period")==60,"Rate limit mismatch")
+          if phase=="after":
+              obj=bindings["KIANI_QA_BUDGET"]
+              require(obj.get("type")=="durable_object_namespace" and obj.get("class_name")=="KianiQaBudget" and obj.get("script_name","kiani-sync-qa") in (None,"","kiani-sync-qa"),"Budget binding mismatch")
+              require(settings.get("observability",{}).get("enabled") is False,"Observability not disabled")
+          print("Cloudflare "+phase+": expected bindings and disabled URL settings verified")
+          PY
+          python3 check.py before
+          # Only this exact existing Worker; never call secret put/delete, never test Turso.
+          ./node_modules/.bin/wrangler deploy --config wrangler.toml --keep-vars
+          python3 check.py after
+          echo "QA deployment configuration verified. No application requests were sent."
