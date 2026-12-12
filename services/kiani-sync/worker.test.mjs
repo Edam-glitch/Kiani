@@ -6,6 +6,7 @@ import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
 import worker,{createHandler,KianiQaBudget,QA_HOURLY_ADMISSIONS} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
+import {claimPrivateRun,runPrivateQa} from './qa/private-run.mjs';
 globalThis.crypto??=webcrypto;
 const fixture=(clock=()=>Date.now(),globalLimit=undefined)=>{
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -381,7 +382,7 @@ test('global gate unavailable or denied never accesses Turso',async()=>{
  assert.equal(calls,0);
 });
 
-test('Worker entrypoint round-trips encrypted progress and a purchase through local SQLite over the Turso protocol', async t => {
+test('one private invocation exercises the Worker and Turso protocol through local SQLite', async t => {
  const db=new DatabaseSync(':memory:',{enableForeignKeyConstraints:false});
  t.after(()=>db.close());
  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -444,45 +445,67 @@ test('Worker entrypoint round-trips encrypted progress and a purchase through lo
  const accountId=randomHex(),keyId=randomHex(),secret=randomHex();
  const device=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
  const publicKey=device.publicKey.export({type:'spki',format:'der'}).toString('hex');
- await request('enroll',201,{accountId,keyId,secret,publicKey,consent:'encrypted-sync-v1'});
- const {challenge}=await request('challenge',200,{accountId,keyId});
- const signature=sign('sha256',Buffer.from(challenge,'hex'),device.privateKey).toString('hex');
- const {token}=await request('login',200,{accountId,keyId,challenge,signature});
- await request('login',400,{accountId,keyId,challenge,signature});
- const encoder=new TextEncoder();
- const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
- const iv=crypto.getRandomValues(new Uint8Array(12));
- const params={name:'AES-GCM',iv,additionalData:encoder.encode(`kiani-snapshot-v1:${accountId}:1`)};
- const progress=JSON.stringify({progress:{lesson:'qa-synthetic',completed:1},mochi:{energy:64}});
- const encrypted=await crypto.subtle.encrypt(params,key,encoder.encode(progress));
- const ciphertext=Buffer.concat([iv,Buffer.from(encrypted)]).toString('hex');
- assert.equal((await request('snapshot',200,{expectedRevision:0,ciphertext},token)).revision,1);
- const recovered=await request('recovery-preview',200,{accountId,secret});
- assert.equal(recovered.revision,1);
- const envelope=Buffer.from(recovered.ciphertext,'hex');
- const decrypted=await crypto.subtle.decrypt({...params,iv:envelope.subarray(0,12)},key,envelope.subarray(12));
- assert.equal(new TextDecoder().decode(decrypted),progress);
- await request('credit',400,{evidenceId:'qa-review'},token);
- db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(accountId,'qa-review','PASS_QUIZ','qa-synthetic','local-review');
- assert.equal((await request('claim',200,{},token)).balance,25);
- assert.equal((await request('claim',200,{},token)).balance,25);
- const buy={itemId:'fruta_lulo',operationId:'qa-buy'};
- assert.equal((await request('buy',200,buy,token)).balance,20);
- assert.equal((await request('buy',200,buy,token)).balance,20);
- const wallet=await request('wallet',200,undefined,token);
- assert.equal(wallet.stock.find(item=>item.id===buy.itemId).quantity,1);
- const next=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
- const replacement=next.publicKey.export({type:'spki',format:'der'}).toString('hex');
- const recovery=await request('recover',200,{accountId,secret,newSecret:randomHex(),publicKey:replacement,expectedRevision:1});
- await request('wallet',401,undefined,token);
- assert.deepEqual(await request('snapshot',200,undefined,recovery.token),{revision:1,ciphertext});
- const consumption={itemId:buy.itemId,operationId:'12345678-1234-1234-1234-123456789abc'};
- await request('consume',200,consumption,recovery.token);
- await request('consume',200,consumption,recovery.token);
- const finalWallet=await request('wallet',200,undefined,recovery.token);
- assert.equal(finalWallet.balance,20);
- assert.equal(finalWallet.stock.find(item=>item.id===buy.itemId).quantity,0);
- assert.deepEqual(finalWallet.consumptions,[{item:buy.itemId,id:'consume:'+consumption.operationId}]);
+ const scheduledTime=60_000,cron='1 0 * * *',runId=randomHex();
+ const controller={scheduledTime,cron};
+ const schedule={...controller,runId};
+ const claimDb=new DatabaseSync(':memory:');
+ t.after(()=>claimDb.close());
+ const claimStorage=budgetStorage(claimDb);
+ const operations={
+  preflight:()=>env.KIANI_QA_HOST===host,
+  claim:id=>claimPrivateRun(claimStorage,id),
+  async exercise(){
+    await request('enroll',201,{accountId,keyId,secret,publicKey,consent:'encrypted-sync-v1'});
+    const {challenge}=await request('challenge',200,{accountId,keyId});
+    const signature=sign('sha256',Buffer.from(challenge,'hex'),device.privateKey).toString('hex');
+    const {token}=await request('login',200,{accountId,keyId,challenge,signature});
+    await request('login',400,{accountId,keyId,challenge,signature});
+    const encoder=new TextEncoder();
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const params={name:'AES-GCM',iv,additionalData:encoder.encode(`kiani-snapshot-v1:${accountId}:1`)};
+    const progress=JSON.stringify({progress:{lesson:'qa-synthetic',completed:1},mochi:{energy:64}});
+    const encrypted=await crypto.subtle.encrypt(params,key,encoder.encode(progress));
+    const ciphertext=Buffer.concat([iv,Buffer.from(encrypted)]).toString('hex');
+    assert.equal((await request('snapshot',200,{expectedRevision:0,ciphertext},token)).revision,1);
+    const recovered=await request('recovery-preview',200,{accountId,secret});
+    assert.equal(recovered.revision,1);
+    const envelope=Buffer.from(recovered.ciphertext,'hex');
+    const decrypted=await crypto.subtle.decrypt({...params,iv:envelope.subarray(0,12)},key,envelope.subarray(12));
+    assert.equal(new TextDecoder().decode(decrypted),progress);
+    await request('credit',400,{evidenceId:'qa-review'},token);
+    db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(accountId,'qa-review','PASS_QUIZ','qa-synthetic','local-review');
+    assert.equal((await request('claim',200,{},token)).balance,25);
+    assert.equal((await request('claim',200,{},token)).balance,25);
+    const buy={itemId:'fruta_lulo',operationId:'qa-buy'};
+    assert.equal((await request('buy',200,buy,token)).balance,20);
+    assert.equal((await request('buy',200,buy,token)).balance,20);
+    const wallet=await request('wallet',200,undefined,token);
+    assert.equal(wallet.stock.find(item=>item.id===buy.itemId).quantity,1);
+    const next=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+    const replacement=next.publicKey.export({type:'spki',format:'der'}).toString('hex');
+    const recovery=await request('recover',200,{accountId,secret,newSecret:randomHex(),publicKey:replacement,expectedRevision:1});
+    await request('wallet',401,undefined,token);
+    assert.deepEqual(await request('snapshot',200,undefined,recovery.token),{revision:1,ciphertext});
+    const consumption={itemId:buy.itemId,operationId:'12345678-1234-1234-1234-123456789abc'};
+    await request('consume',200,consumption,recovery.token);
+    await request('consume',200,consumption,recovery.token);
+    const finalWallet=await request('wallet',200,undefined,recovery.token);
+    assert.equal(finalWallet.balance,20);
+    assert.equal(finalWallet.stock.find(item=>item.id===buy.itemId).quantity,0);
+    assert.deepEqual(finalWallet.consumptions,[{item:buy.itemId,id:'consume:'+consumption.operationId}]);
+   return true;
+  },
+  cleanup(){
+   db.prepare('DELETE FROM accounts WHERE id=?').run(accountId);
+   return db.prepare('SELECT id FROM accounts WHERE id=?').get(accountId)===undefined &&
+    db.prepare('SELECT account_id FROM reviewed_study WHERE account_id=?').get(accountId)===undefined;
+  }
+ };
+ assert.deepEqual(await runPrivateQa(controller,schedule,operations,scheduledTime),
+  {status:'passed',exercisePassed:true,cleanupVerified:true});
+ assert.deepEqual(await runPrivateQa(controller,schedule,operations,scheduledTime),
+  {status:'already_claimed'});
  assert.ok(calls>reservations.length);
  assert.equal(reservations.length,18);
  assert.ok(reservations.every(id=>id==='kiani-qa-global-v1'));
