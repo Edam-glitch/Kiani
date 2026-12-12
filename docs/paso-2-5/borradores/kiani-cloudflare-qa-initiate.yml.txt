@@ -1,0 +1,92 @@
+# BORRADOR LOCAL. Solo publicar bajo .github/workflows tras autorización expresa.
+name: Kiani QA - protected bot initiation
+on:
+  push:
+    branches: [codex/kiani-interfaz-ia]
+    paths: ['.github/kiani-qa/bootstrap-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: kiani-sync-qa-github-app-initiation
+  cancel-in-progress: false
+jobs:
+  initiate:
+    if: ${{ false && github.repository == 'Edam-glitch/Kiani' && github.event.repository.private == false && github.ref == 'refs/heads/codex/kiani-interfaz-ia' && github.actor == 'Edam-glitch' && github.triggering_actor == github.actor && github.run_attempt == '1' && github.event.head_commit.message == 'Request protected Kiani QA deployment' }}
+    environment: kiani-qa-initiator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate the approved request before reading the App key
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EVENT_BEFORE"
+          test "$(git diff --name-only "$EVENT_BEFORE" HEAD)" = '.github/kiani-qa/bootstrap-request.json'
+          test ! -e .github/kiani-qa/activation-request.json
+          python3 - <<'PY'
+          import datetime, json, pathlib, re
+          path = pathlib.Path('.github/kiani-qa/bootstrap-request.json')
+          if path.is_symlink() or path.stat().st_size > 768:
+              raise SystemExit('Invalid request file')
+          payload = json.loads(path.read_text())
+          if not isinstance(payload, dict) or set(payload) != {'source_sha', 'nonce', 'expires_utc'}:
+              raise SystemExit('Invalid request fields')
+          source = 'c17637316e78d040b34fd617df1f8d233753e8aa'
+          if payload['source_sha'] != source or not re.fullmatch(r'[0-9a-f]{64}', payload['nonce']):
+              raise SystemExit('Unexpected source or nonce')
+          deadline = datetime.datetime.strptime(payload['expires_utc'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)
+          margin = (deadline - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+          if not 0 < margin <= 1800:
+              raise SystemExit('Request outside its 30 minute window')
+          PY
+      - name: Issue a scoped installation token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.KIANI_QA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.KIANI_QA_APP_PRIVATE_KEY }}
+          owner: Edam-glitch
+          repositories: Kiani
+          permission-contents: write
+      - name: Publish only the activation marker, without a force push
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$APP_SLUG" = kiani-qa-deploy-edam
+          test -n "$APP_TOKEN"
+          python3 - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path('.github/kiani-qa')
+          marker = json.loads((root/'bootstrap-request.json').read_text())
+          marker['request_sha'] = os.environ['GITHUB_SHA']
+          with (root/'activation-request.json').open('x') as file:
+              json.dump(marker, file, sort_keys=True)
+              file.write('\n')
+          PY
+          git add -- .github/kiani-qa/activation-request.json
+          test "$(git diff --cached --name-only)" = '.github/kiani-qa/activation-request.json'
+          git -c user.name='kiani-qa-deploy-edam[bot]' -c user.email='kiani-qa-deploy-edam[bot]@users.noreply.github.com'             commit -m 'Authorize isolated Kiani QA Cloudflare deployment'
+          askpass="$(mktemp "$RUNNER_TEMP/kiani-app-askpass.XXXXXXXX")"
+          trap 'rm -f -- "$askpass"' EXIT
+          chmod 700 "$askpass"
+          cat > "$askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' x-access-token ;;
+            *Password*) printf '%s\n' "$APP_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+          git -c credential.helper= push https://github.com/Edam-glitch/Kiani.git HEAD:refs/heads/codex/kiani-interfaz-ia
