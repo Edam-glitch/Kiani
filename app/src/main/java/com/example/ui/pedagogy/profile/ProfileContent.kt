@@ -162,7 +162,8 @@ internal fun report(completed: ProfileCheckpoint, old: ProfileCheckpoint?): Stud
     val summary = when {
         p.demonstrated.isNotEmpty() -> "Resolviste un reto de ${p.demonstrated.first().skill.label}. ¡Probemos otro ejemplo cuando quieras!"
         p.toPractice.isNotEmpty() -> "Vamos paso a paso. Te acompañaré a practicar ${p.toPractice.first().skill.label}."
-        else -> "Gracias por contarme qué te interesa. Podemos explorar más cuando quieras."
+        p.preferences.isNotEmpty() -> "Gracias por contarme qué te interesa. Podemos explorar más cuando quieras."
+        else -> "Gracias por compartir cómo estudias. Podemos explorar otras actividades cuando quieras."
     }
     return StudentReport(summary, sections.snapshot(), ideas.snapshot(), examples.snapshot(), old?.let { changes(it, completed) },
         completed.attempt < Int.MAX_VALUE)

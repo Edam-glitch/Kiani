@@ -43,8 +43,13 @@ internal fun QuestionContent(
         }
     }
     val (guide, message) = when {
+        card.step == 11 -> Guide.ENCOURAGE to "Esta es la última actividad. También puedes pasarla."
+        card.step == 9 -> Guide.CURIOUS to "Puedes elegir lo que te sirve, aunque solo lo hagas a veces."
+        card.step == 6 -> Guide.CURIOUS to "Puedes combinar varias formas de participar."
         card.multiple -> Guide.CURIOUS to "Me interesa tu punto de vista. Aquí no hay respuestas correctas."
-        card.step in listOf(1, 5, 10) -> Guide.THINKING to "Tómate el tiempo que quieras para pensar."
+        card.step == 10 -> Guide.ENCOURAGE to "Ya casi terminamos. Tú decides si quieres hacer una pausa."
+        card.step == 7 -> Guide.THINKING to "Puedes volver a leer el enunciado las veces que necesites."
+        card.step in listOf(1, 5) -> Guide.THINKING to "Tómate el tiempo que quieras para pensar."
         else -> Guide.ENCOURAGE to "Vamos a tu ritmo. Si quieres, puedes pasar."
     }
     Speech(guide, message, reduced)

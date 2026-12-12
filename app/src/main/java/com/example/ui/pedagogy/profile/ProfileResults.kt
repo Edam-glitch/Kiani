@@ -20,6 +20,8 @@ internal fun ResultContent(report: StudentReport, reduced: Boolean, send: (Profi
     Speech(Guide.CELEBRATE, report.summary, reduced)
     Text("Este perfil refleja lo que hiciste hoy. Puede cambiar contigo.",
         style = MaterialTheme.typography.bodyLarge)
+    Text("Abre una sección o explora las ideas de práctica más abajo.",
+        style = MaterialTheme.typography.bodyMedium)
     var open by remember { mutableIntStateOf(-1) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         report.sections.forEachIndexed { index, section ->
@@ -54,7 +56,11 @@ internal fun ResultContent(report: StudentReport, reduced: Boolean, send: (Profi
         }
     }
     Primary("Terminar", "exit") { send(EXIT) }
-    if (report.canRepeat) Secondary("Hacer otro recorrido", "repeat") { send(REPEAT) }
+    if (report.canRepeat) {
+        Text("Repetir es opcional. Tu perfil actual se conserva hasta que confirmes el siguiente.",
+            style = MaterialTheme.typography.bodyMedium)
+        Secondary("Hacer otro recorrido", "repeat") { send(REPEAT) }
+    }
 }
 
 @Composable

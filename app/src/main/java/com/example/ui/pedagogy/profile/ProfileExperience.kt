@@ -80,14 +80,22 @@ private fun ProfileBody(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (page) {
-                        ProfilePage.Welcome -> Welcome(reduceMotion, send)
+                        ProfilePage.Loading, ProfilePage.Saving -> {
+                            val saving = page == ProfilePage.Saving
+                            Title(if (saving) "Guardando tu recorrido" else "Abriendo tu recorrido")
+                            Speech(Guide.THINKING, if (saving)
+                                "Espera la confirmación antes de continuar. Si sales ahora, al volver revisaremos qué quedó guardado."
+                                else "Vamos a revisar dónde quedaste.", reduceMotion)
+                            Secondary("Salir", "exit") { send(EXIT) }
+                        }
+                        ProfilePage.Welcome -> Welcome(session.grade, reduceMotion, send)
                         is ProfilePage.Question -> QuestionContent(page, reduceMotion, reader, send)
                         is ProfilePage.Pause -> {
                             Hero("Una pausa", Guide.REST, reduceMotion, "Aquí te espero. Tú decides cuándo seguir.")
                             Text(when {
                                 page.ready -> "Terminaste las actividades. Falta confirmar el cierre."
                                 page.count == 0 -> "Al volver, seguimos en la primera pregunta."
-                                else -> "Al volver, seguimos en la actividad ${page.count + 1}."
+                                else -> "Hay ${page.count} actividades guardadas. Seguimos en la actividad ${page.count + 1}."
                             })
                             Primary("Reanudar", "resume") { send(RESUME) }
                             Secondary("Salir por ahora", "exit") { send(EXIT) }
@@ -118,11 +126,16 @@ private fun ProfileBody(
                             Speech(Guide.SUPPORT, "Este contratiempo no cambia lo que sabes.", reduceMotion)
                             Text(when (page.kind) {
                                 Issue.SAVE -> "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu elección."
+                                Issue.LOCKED -> "No pudimos abrir el almacenamiento protegido. Vuelve a intentarlo cuando esté disponible."
                                 Issue.READ -> "No pudimos abrir tu recorrido. Intenta de nuevo."
                                 Issue.CHANGED -> "El recorrido cambió en otra ventana. Vuelve a abrir la versión más reciente."
                                 Issue.INCOMPATIBLE -> "No pudimos leer esta versión del recorrido. Tus datos siguen intactos."
                             }, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                            Primary(if (page.kind == Issue.SAVE) "Reintentar guardado" else "Volver a abrir", "retry") { send(RETRY) }
+                            Primary(when (page.kind) {
+                                Issue.SAVE -> "Reintentar guardado"
+                                Issue.LOCKED -> "Reintentar"
+                                else -> "Volver a abrir"
+                            }, "retry") { send(RETRY) }
                             Secondary("Salir", "exit") { send(EXIT) }
                         }
                         ProfilePage.Closed -> Unit
@@ -135,9 +148,14 @@ private fun ProfileBody(
 }
 
 @Composable
-private fun Welcome(reduced: Boolean, send: (ProfileEvent) -> Unit) {
-    Hero("¿Cómo te gusta aprender?", Guide.WELCOME, reduced,
-        "¡Hola! Soy Mochi. Vamos a descubrir qué te interesa y qué podemos practicar juntos.")
+private fun Welcome(grade: String, reduced: Boolean, send: (ProfileEvent) -> Unit) {
+    val hello = when (grade) {
+        "autodidacta" -> "Soy Mochi. Si aprendes por tu cuenta, podemos explorar cómo organizar tu práctica a tu ritmo."
+        "tecnico", "universitario", "posgrado" ->
+            "Soy Mochi. Exploremos cómo estudias y qué estrategias puedes aplicar en tu próximo proyecto."
+        else -> "¡Hola! Soy Mochi. Vamos a descubrir qué te interesa y qué podemos practicar juntos."
+    }
+    Hero("¿Cómo te gusta aprender?", Guide.WELCOME, reduced, hello)
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Feature(Icons.Rounded.Explore, "Elige y explora", "Entre 11 y 12 actividades cortas, sin reloj.")

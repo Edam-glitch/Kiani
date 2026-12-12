@@ -4,9 +4,12 @@ import com.example.domain.pedagogy.profile.CheckpointCodec
 import com.example.domain.pedagogy.profile.ProfileCheckpoint
 import com.example.domain.pedagogy.profile.ProfileEngine
 import com.example.domain.pedagogy.profile.Response
+import com.example.domain.pedagogy.profile.LearningProfileOutput
+import com.example.domain.pedagogy.profile.RequestedSupport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
+import kotlinx.coroutines.*
 
 /** One instance per host scope. These are canonical P1 payloads, never identities. */
 data class SessionRecord(
@@ -41,6 +44,8 @@ class MemoryProfileStore(initial: SessionRecord = SessionRecord()) : ProfileSess
 }
 
 sealed interface ProfilePage {
+    data object Loading : ProfilePage
+    data object Saving : ProfilePage
     data object Welcome : ProfilePage
     data class Question(val activity: ActivityCard, val chosen: Set<Int>) : ProfilePage
     data class Pause(val count: Int, val ready: Boolean) : ProfilePage
@@ -51,7 +56,7 @@ sealed interface ProfilePage {
     data object Closed : ProfilePage
 }
 
-enum class Issue { READ, SAVE, INCOMPATIBLE, CHANGED }
+enum class Issue { READ, SAVE, INCOMPATIBLE, CHANGED, LOCKED }
 
 sealed interface ProfileEvent {
     data class Choose(val optionId: Int) : ProfileEvent
@@ -64,8 +69,19 @@ sealed interface ProfileEvent {
 class ProfileFrame internal constructor(val page: ProfilePage)
 
 /** A presenter for a single account scope. It owns neither login nor a persistence layer. */
-class ProfileSession(private val grade: String, store: ProfileSessionStore) {
-    private var storage: ProfileSessionStore? = store
+class ProfileSession private constructor(
+    internal val grade: String,
+    private var storage: ProfileSessionStore?,
+    private var connection: Connection?
+) {
+    constructor(grade: String, store: ProfileSessionStore) : this(grade, store, null)
+    constructor(lease: ProfileLease, store: AsyncProfileStore) :
+        this(lease.owner.grade, null, Connection(lease, store))
+
+    private class Connection(val lease: ProfileLease, val store: AsyncProfileStore) {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
+    private var revisionFloor = 0L
     private val current = MutableStateFlow(ProfileFrame(ProfilePage.Welcome))
     val frames = current.asStateFlow()
     private var record = SessionRecord()
@@ -80,11 +96,66 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
     private fun decode(payload: String): ProfileCheckpoint =
         CheckpointCodec.decode(payload).also { require(it.grade == grade) }
 
+    // No suspended call holds the session monitor. A detached frame can never publish a result.
+    private fun transact(link: Connection, next: SessionRecord?) {
+        val expected = record.revision
+        show(if (next == null) ProfilePage.Loading else ProfilePage.Saving)
+        val token = current.value
+        link.scope.launch {
+            val owner = link.lease.owner
+            val result = try {
+                val value = if (next == null) link.store.read(link.lease)
+                else link.store.commit(link.lease, expected, ProfileSnapshot.from(owner, next))
+                value.checked(owner)
+            } catch (e: Exception) {
+                synchronized(this@ProfileSession) {
+                    if (current.value !== token) return@launch
+                    when (e) {
+                        is ProfileAccessException -> when (e.failure) {
+                            AccessFailure.INACTIVE -> detach()
+                            AccessFailure.INTEGRITY -> { pending = null; problem(Issue.INCOMPATIBLE) }
+                            AccessFailure.LOCKED -> problem(Issue.LOCKED)
+                        }
+                        is IllegalArgumentException -> { pending = null; problem(Issue.INCOMPATIBLE) }
+                        is CancellationException, is IOException ->
+                            problem(if (next == null) Issue.READ else Issue.SAVE)
+                        else -> throw e
+                    }
+                }
+                return@launch
+            }
+            synchronized(this@ProfileSession) {
+                if (current.value !== token || connection !== link) return@launch
+                pending = null
+                if (result.revision < revisionFloor ||
+                    (result.revision == record.revision && result != record && next != null)) {
+                    problem(Issue.INCOMPATIBLE)
+                    return@launch
+                }
+                revisionFloor = result.revision
+                when {
+                    next == null -> restore(result)
+                    result == next -> accept(next)
+                    result == record -> { pending = next; problem(Issue.SAVE) }
+                    else -> problem(Issue.CHANGED)
+                }
+            }
+        }
+    }
+
     private fun load() {
         selection = emptySet()
         pending = null
+        connection?.let { transact(it, null); return }
         try {
-            val snapshot = storage?.read() ?: return
+            restore(storage?.read() ?: return)
+        } catch (_: IOException) {
+            problem(Issue.READ)
+        }
+    }
+
+    private fun restore(snapshot: SessionRecord) {
+        try {
             require(snapshot.revision in 0 until Long.MAX_VALUE)
             ProfileEngine.resume(ProfileCheckpoint(grade))
             val previous = snapshot.previous?.let(::decode)
@@ -98,8 +169,6 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
             if (active != null) require(active.attempt == (finished?.attempt ?: -1) + 1)
             record = snapshot
             if (active == null) render() else pause(active)
-        } catch (_: IOException) {
-            problem(Issue.READ)
         } catch (_: IllegalArgumentException) {
             problem(Issue.INCOMPATIBLE)
         }
@@ -128,13 +197,14 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
 
     // Acknowledgement may be lost after a successful replacement. Reconcile on retry.
     private fun save(candidate: SessionRecord) {
-        val store = storage ?: return
         if (record.revision >= Long.MAX_VALUE - 1) {
             problem(Issue.INCOMPATIBLE)
             return
         }
         val next = candidate.copy(revision = record.revision + 1)
         pending = next
+        connection?.let { transact(it, next); return }
+        val store = storage ?: return
         try {
             if (!store.replace(record.revision, next) && store.read() != next) {
                 pending = null
@@ -145,6 +215,10 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
             problem(Issue.SAVE)
             return
         }
+        accept(next)
+    }
+
+    private fun accept(next: SessionRecord) {
         pending = null
         record = next
         selection = emptySet()
@@ -154,13 +228,25 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
     private fun saveDraft(checkpoint: ProfileCheckpoint) =
         save(record.copy(draft = CheckpointCodec.encode(checkpoint)))
 
+    /** Only a currently visible, confirmed result may be consulted by the host. */
+    @Synchronized fun confirmedOutput(
+        frame: ProfileFrame,
+        requests: Set<RequestedSupport> = emptySet()
+    ): LearningProfileOutput? {
+        if (frame !== current.value || frame.page !is ProfilePage.Result) return null
+        return LearningProfileOutput.project(decode(requireNotNull(record.finished)),
+            record.previous?.let(::decode), requests)
+    }
+
     @Synchronized internal fun exit(frame: ProfileFrame): Boolean {
-        if (current.value !== frame || storage == null) return false
+        if (current.value !== frame || current.value.page == ProfilePage.Closed) return false
         detach()
         return true
     }
 
     @Synchronized fun detach() {
+        connection?.scope?.cancel()
+        connection = null
         storage = null
         pending = null
         selection = emptySet()
@@ -170,7 +256,7 @@ class ProfileSession(private val grade: String, store: ProfileSessionStore) {
 
     /** Use the frame captured by the rendered button. Stale or duplicate events are inert. */
     @Synchronized fun send(frame: ProfileFrame, event: ProfileEvent) {
-        if (current.value !== frame || storage == null) return
+        if (current.value !== frame || current.value.page == ProfilePage.Closed) return
         val page = frame.page
         if (event == ProfileEvent.Command.EXIT) {
             detach()
