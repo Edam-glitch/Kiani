@@ -108,6 +108,7 @@ jobs:
           # Never print API response bodies, secrets or account identifiers.
           cat > check.py <<'PY'
           import json, os, re, sys, urllib.request
+          from pathlib import Path
           account=os.environ.get("CLOUDFLARE_ACCOUNT_ID","")
           token=os.environ.get("CLOUDFLARE_API_TOKEN","")
           if not re.fullmatch(r"[a-fA-F0-9]{32}",account) or not token:
@@ -128,8 +129,34 @@ jobs:
                   return data["result"]
               except Exception:
                   sys.exit("Cloudflare verification failed; no response body logged")
+          def active_version():
+              response=get("/deployments?per_page=1")
+              deployments=response.get("deployments") if isinstance(response,dict) else None
+              require(isinstance(deployments,list) and len(deployments)==1,
+                      "Cannot identify the active deployment")
+              versions=deployments[0].get("versions")
+              require(isinstance(versions,list) and len(versions)==1 and versions[0].get("percentage")==100,
+                      "Current deployment is split or ambiguous; stop")
+              version=versions[0].get("version_id")
+              require(isinstance(version,str) and re.fullmatch(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}",version),
+                      "Missing or invalid Worker version")
+              require(get("/versions/"+version).get("id")==version,"Worker version is unavailable")
+              return version
+
           phase=sys.argv[1]
-          require(phase in ("before","after"),"Invalid phase")
+          require(phase in ("before","after","diagnose"),"Invalid phase")
+          version=active_version()
+          prior=Path("previous-worker-version")
+          if phase=="diagnose":
+              settings=get("/settings")
+              budget_present=any(binding.get("name")=="KIANI_QA_BUDGET" and
+                  binding.get("class_name")=="KianiQaBudget" for binding in settings.get("bindings",[]))
+              print("Inspection: active version changed="+str(version!=prior.read_text().strip()).lower()+
+                    ", budget binding present="+str(budget_present).lower())
+              sys.exit(0)
+          schedules=get("/schedules")
+          require(isinstance(schedules,dict) and schedules.get("schedules")==[],
+                  "Existing or unknown Cron Triggers; stop")
           sub=get("/subdomain")
           require(sub.get("enabled") is False and sub.get("previews_enabled") is False,
                   "Public or preview URL enabled or unknown; stop")
@@ -150,12 +177,23 @@ jobs:
               obj=bindings["KIANI_QA_BUDGET"]
               require(obj.get("type")=="durable_object_namespace" and obj.get("class_name")=="KianiQaBudget" and obj.get("script_name","kiani-sync-qa") in (None,"","kiani-sync-qa"),"Budget binding mismatch")
               require(settings.get("observability",{}).get("enabled") is False,"Observability not disabled")
-          print("Cloudflare "+phase+": expected bindings and disabled URL settings verified")
+              previous=prior.read_text().strip()
+              require(version!=previous,"The active version did not change")
+              require(get("/versions/"+previous).get("id")==previous,"Previous version is unavailable")
+          else:
+              prior.write_text(version+"\n")
+          print("Cloudflare "+phase+": version and expected bindings, URLs and Cron Triggers verified")
           PY
           python3 check.py before
           # A deployment may commit before Wrangler or post-verification reports an error.
           # On any failure after this point, inspect Versions and bindings before retrying.
           # Only this exact existing Worker; never call secret put/delete, never test Turso.
-          ./node_modules/.bin/wrangler deploy --config wrangler.toml --keep-vars
-          python3 check.py after
+          if ! ./node_modules/.bin/wrangler deploy --config wrangler.toml --keep-vars; then
+            python3 check.py diagnose || true
+            exit 1
+          fi
+          if ! python3 check.py after; then
+            python3 check.py diagnose || true
+            exit 1
+          fi
           echo "QA deployment configuration verified. No application requests were sent."
