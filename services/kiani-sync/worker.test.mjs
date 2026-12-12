@@ -6,7 +6,8 @@ import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
 import worker,{createHandler,KianiQaBudget,QA_HOURLY_ADMISSIONS} from './worker.mjs';
 import {randomHex} from './identity.mjs';
 import {offers,rewards} from './catalog.mjs';
-import {claimPrivateRun,runPrivateQa} from './qa/private-run.mjs';
+import {KianiQaBudget as TemporaryQaBudget,scheduledQa} from './qa/entry.mjs';
+import {privateFixture} from './qa/exercise.mjs';
 globalThis.crypto??=webcrypto;
 const fixture=(clock=()=>Date.now(),globalLimit=undefined)=>{
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -382,12 +383,13 @@ test('global gate unavailable or denied never accesses Turso',async()=>{
  assert.equal(calls,0);
 });
 
-test('one private invocation exercises the Worker and Turso protocol through local SQLite', async t => {
+test('temporary scheduled Worker exercises an isolated fixture and retains unrelated expired rows', async t => {
  const db=new DatabaseSync(':memory:',{enableForeignKeyConstraints:false});
  t.after(()=>db.close());
  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
  let calls=0;
- const host='kiani-qa-edam-glitch.local-fixture.turso.io';
+ const host='kiani-qa-edam-glitch.aws-sa-east-1.turso.io';
+ let failPurchase=false;
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   assert.equal(url.href,`https://${host}/v3/pipeline`);
   assert.equal(options.redirect,'error');
@@ -401,6 +403,7 @@ test('one private invocation exercises the Worker and Turso protocol through loc
     step_results.push(null);step_errors.push(null);continue;
    }
    try{
+    if(failPurchase&&stmt.sql.startsWith('INSERT INTO wallet_operations VALUES('))throw Error('Injected outage');
     const prepared=db.prepare(stmt.sql);
     const args=(stmt.args??[]).map(({type,value})=>type==='integer'?Number(value):type==='null'?null:value);
     const returnsRows=prepared.columns().length>0;
@@ -419,98 +422,74 @@ test('one private invocation exercises the Worker and Turso protocol through loc
    {type:'ok',response:{type:'close'}}
   ]});
  });
- const budgetDb=new DatabaseSync(':memory:');
- t.after(()=>budgetDb.close());
- const object=new KianiQaBudget({storage:budgetStorage(budgetDb)});
- const edge={limit:async()=>({success:true})};
- const reservations=[];
- const budget={
+ const scheduledTime=Date.UTC(2026,11,12,8,0),cron='0 8 12 12 *';
+ t.mock.method(Date,'now',()=>scheduledTime+500);
+ const account=randomHex(),key=randomHex();
+ db.prepare('INSERT INTO accounts VALUES (?,1)').run(account);
+ db.prepare("INSERT INTO device_keys VALUES (?,?,'existing',NULL)").run(account,key);
+ db.prepare("INSERT INTO auth_sessions VALUES ('old-session',?,?,1)").run(account,key);
+ db.prepare("INSERT INTO auth_challenges VALUES ('old-challenge',?,?,1)").run(account,key);
+ db.exec("INSERT INTO request_windows VALUES ('old-window',8,1)");
+ db.prepare('INSERT INTO request_windows VALUES (?,9,?)')
+  .run('qa-global-hour:'+Math.floor(scheduledTime/3600000),scheduledTime+60000);
+ const unrelated=()=>({
+  sessions:db.prepare('SELECT * FROM auth_sessions WHERE account_id=?').all(account),
+  challenges:db.prepare('SELECT * FROM auth_challenges WHERE account_id=?').all(account),
+  windows:db.prepare("SELECT * FROM request_windows WHERE bucket NOT LIKE 'qa:%' ORDER BY bucket").all()
+ });
+ const before=unrelated();
+ const stores=new Map();
+ let edgeCalls=0;
+ const env={KIANI_QA_EDGE_LIMIT:{limit:async()=>{edgeCalls++;return {success:true};}},
+  KIANI_QA_HOST:host,TURSO_URL:`libsql://${host}`,TURSO_AUTH_TOKEN:'fixture-only',
+  KIANI_RECOVERY_PEPPER:randomHex(),KIANI_PRIVATE_QA_RUN_ID:randomHex(),
+  KIANI_PRIVATE_QA_CRON:cron,KIANI_PRIVATE_QA_SCHEDULED_TIME:String(scheduledTime)};
+ env.KIANI_QA_BUDGET={
   idFromName:name=>name,
-  get:id=>({fetch:async(url,options)=>{
-   reservations.push(id);
-   return object.fetch(new Request(url,options));
-  }})
- };
- const env={KIANI_QA_EDGE_LIMIT:edge,KIANI_QA_BUDGET:budget,KIANI_QA_HOST:host,
-  TURSO_URL:`libsql://${host}`,TURSO_AUTH_TOKEN:'local-fixture',KIANI_RECOVERY_PEPPER:randomHex()};
- async function request(path,status,data,token){
-  const headers={'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'};
-  if(token)headers.Authorization='Bearer '+token;
-  const res=await worker.fetch(new Request('https://worker.invalid/v1/'+path,{
-   method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data)
-  }),env);
-  assert.equal(res.status,status,path);
-  return res.json();
- }
- const accountId=randomHex(),keyId=randomHex(),secret=randomHex();
- const device=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
- const publicKey=device.publicKey.export({type:'spki',format:'der'}).toString('hex');
- const scheduledTime=60_000,cron='1 0 * * *',runId=randomHex();
- const controller={scheduledTime,cron};
- const schedule={...controller,runId};
- const claimDb=new DatabaseSync(':memory:');
- t.after(()=>claimDb.close());
- const claimStorage=budgetStorage(claimDb);
- const operations={
-  preflight:()=>env.KIANI_QA_HOST===host,
-  claim:id=>claimPrivateRun(claimStorage,id),
-  async exercise(){
-    await request('enroll',201,{accountId,keyId,secret,publicKey,consent:'encrypted-sync-v1'});
-    const {challenge}=await request('challenge',200,{accountId,keyId});
-    const signature=sign('sha256',Buffer.from(challenge,'hex'),device.privateKey).toString('hex');
-    const {token}=await request('login',200,{accountId,keyId,challenge,signature});
-    await request('login',400,{accountId,keyId,challenge,signature});
-    const encoder=new TextEncoder();
-    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const params={name:'AES-GCM',iv,additionalData:encoder.encode(`kiani-snapshot-v1:${accountId}:1`)};
-    const progress=JSON.stringify({progress:{lesson:'qa-synthetic',completed:1},mochi:{energy:64}});
-    const encrypted=await crypto.subtle.encrypt(params,key,encoder.encode(progress));
-    const ciphertext=Buffer.concat([iv,Buffer.from(encrypted)]).toString('hex');
-    assert.equal((await request('snapshot',200,{expectedRevision:0,ciphertext},token)).revision,1);
-    const recovered=await request('recovery-preview',200,{accountId,secret});
-    assert.equal(recovered.revision,1);
-    const envelope=Buffer.from(recovered.ciphertext,'hex');
-    const decrypted=await crypto.subtle.decrypt({...params,iv:envelope.subarray(0,12)},key,envelope.subarray(12));
-    assert.equal(new TextDecoder().decode(decrypted),progress);
-    await request('credit',400,{evidenceId:'qa-review'},token);
-    db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(accountId,'qa-review','PASS_QUIZ','qa-synthetic','local-review');
-    assert.equal((await request('claim',200,{},token)).balance,25);
-    assert.equal((await request('claim',200,{},token)).balance,25);
-    const buy={itemId:'fruta_lulo',operationId:'qa-buy'};
-    assert.equal((await request('buy',200,buy,token)).balance,20);
-    assert.equal((await request('buy',200,buy,token)).balance,20);
-    const wallet=await request('wallet',200,undefined,token);
-    assert.equal(wallet.stock.find(item=>item.id===buy.itemId).quantity,1);
-    const next=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
-    const replacement=next.publicKey.export({type:'spki',format:'der'}).toString('hex');
-    const recovery=await request('recover',200,{accountId,secret,newSecret:randomHex(),publicKey:replacement,expectedRevision:1});
-    await request('wallet',401,undefined,token);
-    assert.deepEqual(await request('snapshot',200,undefined,recovery.token),{revision:1,ciphertext});
-    const consumption={itemId:buy.itemId,operationId:'12345678-1234-1234-1234-123456789abc'};
-    await request('consume',200,consumption,recovery.token);
-    await request('consume',200,consumption,recovery.token);
-    const finalWallet=await request('wallet',200,undefined,recovery.token);
-    assert.equal(finalWallet.balance,20);
-    assert.equal(finalWallet.stock.find(item=>item.id===buy.itemId).quantity,0);
-    assert.deepEqual(finalWallet.consumptions,[{item:buy.itemId,id:'consume:'+consumption.operationId}]);
-   return true;
-  },
-  cleanup(){
-   db.prepare('DELETE FROM accounts WHERE id=?').run(accountId);
-   return db.prepare('SELECT id FROM accounts WHERE id=?').get(accountId)===undefined &&
-    db.prepare('SELECT account_id FROM reviewed_study WHERE account_id=?').get(accountId)===undefined;
+  get(id){
+   if(!stores.has(id)){
+    const store=new DatabaseSync(':memory:');t.after(()=>store.close());
+    stores.set(id,store);
+   }
+   const object=new TemporaryQaBudget({id,storage:budgetStorage(stores.get(id))},env);
+   return {fetch:(url,options)=>object.fetch(new Request(url,options))};
   }
  };
- assert.deepEqual(await runPrivateQa(controller,schedule,operations,scheduledTime),
-  {status:'passed',exercisePassed:true,cleanupVerified:true});
- assert.deepEqual(await runPrivateQa(controller,schedule,operations,scheduledTime),
-  {status:'already_claimed'});
- assert.ok(calls>reservations.length);
- assert.equal(reservations.length,18);
- assert.ok(reservations.every(id=>id==='kiani-qa-global-v1'));
- assert.equal(budgetDb.prepare('SELECT day_count FROM budget').get().day_count,18);
+ const controller={scheduledTime,cron};
+ assert.equal((await scheduledQa(controller,{...env,KIANI_QA_HOST:'incorrect.invalid'})).status,'preflight_failed');
+ assert.equal(calls,0);
+ const racing=await Promise.all([scheduledQa(controller,env),scheduledQa(controller,env)]);
+ assert.deepEqual(racing.map(result=>result.status).sort(),['already_claimed','passed']);
+ const completed=racing.find(result=>result.status==='passed');
+ assert.equal(completed.cleanupVerified,true);
+ assert.equal(completed.requests,28);
+ assert.equal(edgeCalls,completed.requests);
+ assert.equal(stores.get('kiani-qa-global-v1').prepare('SELECT day_count FROM budget').get().day_count,completed.requests);
+ assert.deepEqual(unrelated(),before);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM accounts').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM academic_bank').get().n,0);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM request_windows WHERE bucket LIKE 'qa:%'").get().n,0);
  assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
+
+ // Rehearse removing the temporary trigger configuration, then a separately approved failed run.
+ assert.equal((await scheduledQa(controller,{...env,KIANI_PRIVATE_QA_CRON:''})).status,'ignored');
+ env.KIANI_PRIVATE_QA_RUN_ID=randomHex();
+ failPurchase=true;
+ const partial=await scheduledQa(controller,env);
+ assert.equal(partial.status,'failed');
+ assert.equal(partial.cleanupVerified,true);
+ assert.deepEqual(unrelated(),before);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM accounts').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM academic_bank').get().n,0);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM request_windows WHERE bucket LIKE 'qa:%'").get().n,0);
+
+ env.KIANI_PRIVATE_QA_RUN_ID=randomHex();
+ const collision=(await privateFixture(env.KIANI_PRIVATE_QA_RUN_ID)).accounts[0];
+ db.prepare('INSERT INTO accounts VALUES (?,1)').run(collision);
+ const requestsBeforeCollision=edgeCalls;
+ assert.equal((await scheduledQa(controller,env)).status,'preflight_failed');
+ assert.equal(edgeCalls,requestsBeforeCollision);
+ assert.equal(db.prepare('SELECT id FROM accounts WHERE id=?').get(collision).id,collision);
 });
 
 test('fixture cleanup removes only the synthetic account and activity and preserves shared budget counters', t => {

@@ -26,7 +26,7 @@ jobs:
           echo "QA_DIR=$qa" >> "$GITHUB_ENV"
           mkdir -p "$qa/home" "$qa/qa" "$root/app/src/main/java/com/example/data/model" "$root/tools/koins"
           cp services/kiani-sync/*.mjs services/kiani-sync/schema.sql "$qa/"
-          cp services/kiani-sync/qa/private-run.mjs "$qa/qa/"
+          cp services/kiani-sync/qa/*.mjs "$qa/qa/"
           cp app/src/main/java/com/example/data/model/ShopCatalog.kt "$root/app/src/main/java/com/example/data/model/"
           cp tools/koins/credit-reviewed-study.cjs "$root/tools/koins/"
           cd "$qa"
