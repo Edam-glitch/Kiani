@@ -810,3 +810,5 @@ Evidencias:
 
 - `services/kiani-sync/worker.test.mjs` ahora ejecuta el punto de entrada del Worker, el Durable Object y el transporte Turso con dos bases SQLite locales y el intercambio HTTP interceptado. Recorre 18 solicitudes con una identidad ficticia, desafío firmado de un uso, copia cifrada compatible con el formato de Android, recuperación y revocación de la sesión, recompensa verificada, compra y consumo idempotentes. Comprueba el contador del Durable Object y el requisito de claves foráneas. Android/Room y el limitador de borde de Cloudflare no se ejecutan con este caso.
 - Node aprobó 31/31 pruebas y `git diff --check` pasó. El refuerzo añade cobertura local al servidor existente. La prueba privada en Cloudflare y Turso QA sigue pendiente de autorización.
+
+- Se añadió y ejecutó una prueba local de retirada de datos ficticios. Verifica el borrado explícito de `academic_protections`, que no tiene borrado en cascada, y la retirada de la cuenta y actividad exactas sin afectar otra cuenta, el catálogo ajeno ni los contadores compartidos. Pasaron 32/32 pruebas. No se realizaron escrituras en Turso.

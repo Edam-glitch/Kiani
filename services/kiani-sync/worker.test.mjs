@@ -489,3 +489,36 @@ test('Worker entrypoint round-trips encrypted progress and a purchase through lo
  assert.equal(budgetDb.prepare('SELECT day_count FROM budget').get().day_count,18);
  assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
 });
+
+test('fixture cleanup removes only the synthetic account and activity and preserves shared budget counters', t => {
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ const synthetic={accountId:randomHex(),activityId:'qa-'+randomHex().slice(0,32)};
+ const existing={accountId:randomHex(),activityId:'existing-lesson'};
+ for(const actor of [synthetic,existing]){
+  db.prepare('INSERT INTO accounts VALUES (?,1)').run(actor.accountId);
+  db.prepare("INSERT INTO academic_bank VALUES (?, 'Math', 'lesson', '[{}]', 1, 2)").run(actor.activityId);
+  db.prepare("INSERT INTO academic_sessions (account_id,id,activity_id,topic,kind,day,questions,expires_at) VALUES (?, 'session', ?, 'Math','lesson','1970-01-01','[{}]',2)").run(actor.accountId,actor.activityId);
+  db.prepare("INSERT INTO academic_protections VALUES (?, 'session')").run(actor.accountId);
+  db.prepare("INSERT INTO wallets VALUES (?, 0)").run(actor.accountId);
+  db.prepare("INSERT INTO shop_stock VALUES (?, 'fruta_lulo', 1)").run(actor.accountId);
+ }
+ db.exec("INSERT INTO request_windows VALUES ('qa-global-hour:1', 18, 3600000)");
+ const tables=['accounts','academic_sessions','academic_protections','wallets','shop_stock'];
+ // Only use exact identifiers captured at fixture creation. Protections have no foreign key.
+ assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
+ db.exec('BEGIN IMMEDIATE');
+ db.prepare('DELETE FROM academic_protections WHERE account_id=?').run(synthetic.accountId);
+ db.prepare('DELETE FROM accounts WHERE id=?').run(synthetic.accountId);
+ db.prepare('DELETE FROM academic_bank WHERE id=?').run(synthetic.activityId);
+ for(const table of tables){
+  const key=table==='accounts'?'id':'account_id';
+  assert.equal(db.prepare(`SELECT ${key} AS owner FROM ${table}`).get().owner,existing.accountId);
+  assert.equal(db.prepare(`SELECT count(*) AS count FROM ${table}`).get().count,1);
+ }
+ assert.deepEqual(db.prepare('SELECT id FROM academic_bank').all().map(row=>row.id),[existing.activityId]);
+ assert.equal(db.prepare('SELECT hits FROM request_windows').get().hits,18);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+ db.exec('COMMIT');
+});
