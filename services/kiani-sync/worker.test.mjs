@@ -331,9 +331,30 @@ test('all responses prevent caching and referrer disclosure',async()=>{
  assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
 });
 
+function budgetStorage(db) {
+ return {
+  sql:{exec(sql,...args){
+   const statement=db.prepare(sql);
+   if(statement.columns().length)return statement.all(...args);
+   statement.run(...args);
+   return [];
+  }},
+  transactionSync(run){
+   db.exec('BEGIN IMMEDIATE');
+   try{
+    const result=run();
+    db.exec('COMMIT');
+    return result;
+   }catch(error){
+    db.exec('ROLLBACK');
+    throw error;
+   }
+  }
+ };
+}
 test('persistent QA budget survives instance replacement and rejects the next admission',async()=>{
  const db=new DatabaseSync(':memory:');
- const storage={sql:{exec(sql,...args){const stmt=db.prepare(sql);return stmt.columns().length?stmt.all(...args):(stmt.run(...args),[]);}},transactionSync(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ const storage=budgetStorage(db);
  const reserve=instance=>instance.fetch(new Request('https://budget.invalid/reserve',{method:'POST'}));
  try{
   const first=new KianiQaBudget({storage});
@@ -358,4 +379,113 @@ test('global gate unavailable or denied never accesses Turso',async()=>{
  response=()=>Response.json({allowed:false});assert.equal((await worker.fetch(req,env)).status,503);
  response=()=>{throw Error('storage unavailable');};assert.equal((await worker.fetch(req,env)).status,503);
  assert.equal(calls,0);
+});
+
+test('Worker entrypoint round-trips encrypted progress and a purchase through local SQLite over the Turso protocol', async t => {
+ const db=new DatabaseSync(':memory:',{enableForeignKeyConstraints:false});
+ t.after(()=>db.close());
+ db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ let calls=0;
+ const host='kiani-qa-edam-glitch.local-fixture.turso.io';
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url.href,`https://${host}/v3/pipeline`);
+  assert.equal(options.redirect,'error');
+  calls++;
+  const [batch,close]=JSON.parse(options.body).requests;
+  assert.equal(batch.type,'batch');
+  assert.equal(close.type,'close');
+  const step_results=[],step_errors=[];
+  for(const {condition,stmt} of batch.batch.steps){
+   if(condition&&step_results[condition.step]===null){
+    step_results.push(null);step_errors.push(null);continue;
+   }
+   try{
+    const prepared=db.prepare(stmt.sql);
+    const args=(stmt.args??[]).map(({type,value})=>type==='integer'?Number(value):type==='null'?null:value);
+    const returnsRows=prepared.columns().length>0;
+    const rows=returnsRows?prepared.all(...args).map(row=>Object.values(row).map(value=>{
+     if(value===null)return {type:'null'};
+     return typeof value==='number'?{type:'integer',value:String(value)}:{type:'text',value};
+    })):[];
+    const affected_row_count=returnsRows?0:Number(prepared.run(...args).changes);
+    step_results.push({rows,affected_row_count});step_errors.push(null);
+   }catch{
+    step_results.push(null);step_errors.push({message:'Local SQLite rejected the statement'});
+   }
+  }
+  return Response.json({results:[
+   {type:'ok',response:{type:'batch',result:{step_results,step_errors}}},
+   {type:'ok',response:{type:'close'}}
+  ]});
+ });
+ const budgetDb=new DatabaseSync(':memory:');
+ t.after(()=>budgetDb.close());
+ const object=new KianiQaBudget({storage:budgetStorage(budgetDb)});
+ const edge={limit:async()=>({success:true})};
+ const reservations=[];
+ const budget={
+  idFromName:name=>name,
+  get:id=>({fetch:async(url,options)=>{
+   reservations.push(id);
+   return object.fetch(new Request(url,options));
+  }})
+ };
+ const env={KIANI_QA_EDGE_LIMIT:edge,KIANI_QA_BUDGET:budget,KIANI_QA_HOST:host,
+  TURSO_URL:`libsql://${host}`,TURSO_AUTH_TOKEN:'local-fixture',KIANI_RECOVERY_PEPPER:randomHex()};
+ async function request(path,status,data,token){
+  const headers={'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'};
+  if(token)headers.Authorization='Bearer '+token;
+  const res=await worker.fetch(new Request('https://worker.invalid/v1/'+path,{
+   method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data)
+  }),env);
+  assert.equal(res.status,status,path);
+  return res.json();
+ }
+ const accountId=randomHex(),keyId=randomHex(),secret=randomHex();
+ const device=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ const publicKey=device.publicKey.export({type:'spki',format:'der'}).toString('hex');
+ await request('enroll',201,{accountId,keyId,secret,publicKey,consent:'encrypted-sync-v1'});
+ const {challenge}=await request('challenge',200,{accountId,keyId});
+ const signature=sign('sha256',Buffer.from(challenge,'hex'),device.privateKey).toString('hex');
+ const {token}=await request('login',200,{accountId,keyId,challenge,signature});
+ await request('login',400,{accountId,keyId,challenge,signature});
+ const encoder=new TextEncoder();
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const params={name:'AES-GCM',iv,additionalData:encoder.encode(`kiani-snapshot-v1:${accountId}:1`)};
+ const progress=JSON.stringify({progress:{lesson:'qa-synthetic',completed:1},mochi:{energy:64}});
+ const encrypted=await crypto.subtle.encrypt(params,key,encoder.encode(progress));
+ const ciphertext=Buffer.concat([iv,Buffer.from(encrypted)]).toString('hex');
+ assert.equal((await request('snapshot',200,{expectedRevision:0,ciphertext},token)).revision,1);
+ const recovered=await request('recovery-preview',200,{accountId,secret});
+ assert.equal(recovered.revision,1);
+ const envelope=Buffer.from(recovered.ciphertext,'hex');
+ const decrypted=await crypto.subtle.decrypt({...params,iv:envelope.subarray(0,12)},key,envelope.subarray(12));
+ assert.equal(new TextDecoder().decode(decrypted),progress);
+ await request('credit',400,{evidenceId:'qa-review'},token);
+ db.prepare('INSERT INTO reviewed_study VALUES(?,?,?,?,?)').run(accountId,'qa-review','PASS_QUIZ','qa-synthetic','local-review');
+ assert.equal((await request('claim',200,{},token)).balance,25);
+ assert.equal((await request('claim',200,{},token)).balance,25);
+ const buy={itemId:'fruta_lulo',operationId:'qa-buy'};
+ assert.equal((await request('buy',200,buy,token)).balance,20);
+ assert.equal((await request('buy',200,buy,token)).balance,20);
+ const wallet=await request('wallet',200,undefined,token);
+ assert.equal(wallet.stock.find(item=>item.id===buy.itemId).quantity,1);
+ const next=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ const replacement=next.publicKey.export({type:'spki',format:'der'}).toString('hex');
+ const recovery=await request('recover',200,{accountId,secret,newSecret:randomHex(),publicKey:replacement,expectedRevision:1});
+ await request('wallet',401,undefined,token);
+ assert.deepEqual(await request('snapshot',200,undefined,recovery.token),{revision:1,ciphertext});
+ const consumption={itemId:buy.itemId,operationId:'12345678-1234-1234-1234-123456789abc'};
+ await request('consume',200,consumption,recovery.token);
+ await request('consume',200,consumption,recovery.token);
+ const finalWallet=await request('wallet',200,undefined,recovery.token);
+ assert.equal(finalWallet.balance,20);
+ assert.equal(finalWallet.stock.find(item=>item.id===buy.itemId).quantity,0);
+ assert.deepEqual(finalWallet.consumptions,[{item:buy.itemId,id:'consume:'+consumption.operationId}]);
+ assert.ok(calls>reservations.length);
+ assert.equal(reservations.length,18);
+ assert.ok(reservations.every(id=>id==='kiani-qa-global-v1'));
+ assert.equal(budgetDb.prepare('SELECT day_count FROM budget').get().day_count,18);
+ assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
 });
