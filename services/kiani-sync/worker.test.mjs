@@ -225,23 +225,23 @@ test('QA edge gate fails closed and rejects excess traffic before Turso',async()
  assert.equal((await worker.fetch(request,gated)).status,503);
  assert.equal(databaseAccess,0);
 });
-test('successful login cleans at most 32 expired sessions and challenges, preserves active records',async()=>{
+test('successful login cleans at most 32 expired sessions and challenges, including for another account, and preserves active records',async()=>{
  const now=1700000000000;
  const {db,enroll,login}=fixture(()=>now);
  try{
-  const a=await enroll();
+  const a=await enroll(), other=await enroll();
   const insertSession=db.prepare('INSERT INTO auth_sessions VALUES(?,?,?,?)');
   const insertChallenge=db.prepare('INSERT INTO auth_challenges VALUES(?,?,?,?)');
   for(let i=0;i<40;i++){
-   insertSession.run('expired-session-'+i,a.accountId,a.keyId,now-1);
-   insertChallenge.run('expired-challenge-'+i,a.accountId,a.keyId,now);
+   insertSession.run('expired-session-'+i,other.accountId,other.keyId,now-1);
+   insertChallenge.run('expired-challenge-'+i,other.accountId,other.keyId,now);
   }
   insertChallenge.run('active-challenge',a.accountId,a.keyId,now+60000);
   const token=await login(a.accountId,a.keyId,a.d);
   assert.ok(token);
   assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at<=?').get(now).n,8);
   assert.equal(db.prepare('SELECT count(*) AS n FROM auth_challenges WHERE expires_at<=?').get(now).n,8);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at>?').get(now).n,2);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM auth_sessions WHERE expires_at>?').get(now).n,3);
   assert.equal(db.prepare("SELECT count(*) AS n FROM auth_challenges WHERE value='active-challenge'").get().n,1);
  }finally{db.close();}
 });

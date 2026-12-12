@@ -33,9 +33,13 @@ jobs:
           printf '%s\n' '{"name":"kiani-wrangler-offline-qa","private":true}' > package.json
           env -i PATH="$PATH" HOME="$qa/home" npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org wrangler@4.157.0
           node -e 'if(require("wrangler/package.json").version!=="4.157.0")process.exit(1)'
+          # Keep the approved source intact and expose only actual runtime handlers.
+          cat > entry.mjs <<'JS'
+          export {default, KianiQaBudget} from './worker.mjs';
+          JS
           cat > wrangler.toml <<'TOML'
           name = "kiani-sync-qa"
-          main = "worker.mjs"
+          main = "entry.mjs"
           compatibility_date = "2026-01-01"
           workers_dev = false
           preview_urls = false
@@ -88,12 +92,12 @@ jobs:
             return worker.fetch(request,env);
           }};
           JS
-          sed 's/main = "worker.mjs"/main = "probe.mjs"/' wrangler.toml > probe.toml
+          sed 's/main = "entry.mjs"/main = "probe.mjs"/' wrangler.toml > probe.toml
           cat > verify.py <<'PY'
           import http.client, json, os, signal, subprocess, time, tomllib
           from pathlib import Path
           cfg=tomllib.loads(Path("wrangler.toml").read_text())
-          assert cfg["name"]=="kiani-sync-qa" and cfg["main"]=="worker.mjs"
+          assert cfg["name"]=="kiani-sync-qa" and cfg["main"]=="entry.mjs"
           assert cfg["workers_dev"] is False and cfg["preview_urls"] is False
           assert cfg["vars"]["KIANI_QA_HOST"]=="kiani-qa-edam-glitch.aws-sa-east-1.turso.io"
           assert cfg["ratelimits"][0]["simple"]=={"limit":60,"period":60}
@@ -108,12 +112,12 @@ jobs:
                   return r.status,json.loads(r.read())
               finally:
                   c.close()
-          def start():
-              p=subprocess.Popen(["./node_modules/.bin/wrangler","dev","--local","--config","probe.toml","--ip","127.0.0.1","--port","8787","--persist-to","./local-state"],start_new_session=True)
+          def start(config="probe.toml", ready="/__qa/ready", status=200):
+              p=subprocess.Popen(["./node_modules/.bin/wrangler","dev","--local","--config",config,"--ip","127.0.0.1","--port","8787","--persist-to","./local-state"],start_new_session=True)
               for _ in range(60):
                   if p.poll() is not None: raise RuntimeError("Wrangler exited before readiness")
                   try:
-                      if request("/__qa/ready")== (200,{"ready":True}): return p
+                      if request(ready)[0]==status: return p
                   except (OSError,ValueError,http.client.HTTPException): pass
                   time.sleep(0.5)
               stop(p)
@@ -124,6 +128,12 @@ jobs:
                   try: p.wait(timeout=10)
                   except subprocess.TimeoutExpired:
                       os.killpg(p.pid,signal.SIGKILL);p.wait()
+          # Start the actual deployment entrypoint before testing the instrumented probe.
+          p=start("wrangler.toml","/v1/wallet",401)
+          try:
+              assert request("/unknown")[0]==404
+              print("Actual deployment entrypoint started without test exports",flush=True)
+          finally: stop(p)
           # Avoid an hourly rollover during the exact quota/restart check.
           if time.time()%3600>3540: raise RuntimeError("Too close to UTC hourly rollover; rerun later")
           p=start()

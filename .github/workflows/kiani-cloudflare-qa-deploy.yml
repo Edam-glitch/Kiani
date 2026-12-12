@@ -49,9 +49,13 @@ jobs:
           printf '%s\n' '{"name":"kiani-cloudflare-qa-deployment","private":true}' > package.json
           env -i PATH="$PATH" HOME="$qa/home" npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org wrangler@4.157.0
           node -e 'if(require("wrangler/package.json").version!=="4.157.0")process.exit(1)'
+          # Keep the approved source intact and expose only actual runtime handlers.
+          cat > entry.mjs <<'JS'
+          export {default, KianiQaBudget} from './worker.mjs';
+          JS
           cat > wrangler.toml <<'TOML'
           name = "kiani-sync-qa"
-          main = "worker.mjs"
+          main = "entry.mjs"
           compatibility_date = "2026-01-01"
           workers_dev = false
           preview_urls = false
