@@ -1,0 +1,14 @@
+# Comprobación física del respaldo de Kiani
+
+Usa la APK privada de la revisión que integre los pasos 2.5 y 3. La ficha de GitHub indicará su commit, el SHA-256 del archivo y la huella de firma. Abre el enlace de descarga en Android con tu sesión de GitHub. Instala la APK cuando Android lo ofrezca. Si Android dice que la actualización es incompatible, conserva la instalación anterior y comunica el mensaje.
+
+## Qué probar en Android
+
+1. En una instalación de prueba, crea un perfil con apodo ficticio. Anota el nivel, un resultado del diagnóstico y el avance de una actividad. Deja una reevaluación a medias. Haz una práctica y anota el saldo, una prenda o accesorio de Mochi, una partida y dos ajustes visibles, por ejemplo tema oscuro y letra grande.
+2. Reinicia el teléfono y abre Kiani. Debe abrir el mismo perfil, mostrar el resultado anterior y permitir continuar la reevaluación en la actividad guardada. Esto verifica que la aplicación pueda volver a leer los registros protegidos en el teléfono.
+3. En **Perfil y ajustes → Copia de seguridad**, crea un **archivo cifrado** y guarda su llave por separado. Comprueba que puedes localizar el archivo y la llave antes de continuar. No compartas la llave, el archivo ni tus datos reales. La opción **Tu llave Kiani** también puede servir para copias pequeñas.
+4. En Android 9 o posterior, confirma que hay PIN, patrón o contraseña y que **Ajustes → Google → Copia de seguridad** está habilitada en la cuenta que usarás para restaurar. Desde ahí pulsa **Crear copia ahora**, si aparece. Android controla el momento y la disponibilidad de cada copia.
+5. Si Kiani solo contiene los datos ficticios de la prueba y conservas el archivo y la llave, desinstala Kiani y vuelve a instalar desde el mismo enlace. En otro teléfono, selecciona la copia de Android durante la configuración si está disponible. Al abrir Kiani, el perfil debe aparecer directamente, sin pedir llave ni repetir el registro. Compara los valores del paso 1. Si solo tienes una instalación con datos reales, consérvala. Puedes hacer esta prueba en otro teléfono o en un usuario de Android dedicado a pruebas, si tu equipo lo permite.
+6. Para comprobar el rescate sin Google, usa otra instalación de prueba vacía. En la bienvenida pulsa **Recuperar mi cuenta Kiani** y usa el archivo cifrado y su llave. Comprueba el mismo resultado. En una instalación que no reciba ninguna copia, **Comenzar** debe permitir registrar un perfil nuevo.
+
+Para comunicar el resultado basta con la versión de Android y «Reinicio», «Auto Backup» y «Archivo cifrado», cada uno con «funcionó», «falló» o «pendiente». Si falla, indica dónde ocurrió y qué mensaje apareció. La hora del respaldo de Google por sí sola no acredita la copia de Kiani. La prueba que cuenta es recuperar el perfil y su avance en una instalación vacía. [Android Auto Backup](https://developer.android.com/identity/data/autobackup)

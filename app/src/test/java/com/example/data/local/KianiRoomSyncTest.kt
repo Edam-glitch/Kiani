@@ -1,14 +1,26 @@
 package com.example.data.local
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.sync.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.json.JSONArray
 import com.example.data.model.LearningProfileAnalysis
 import com.example.data.model.InventoryItem
+import com.example.data.preferences.AccessibilityPreferences
+import com.example.data.preferences.FontStyleOption
+import com.example.data.preferences.ThemeMode
+import com.example.ui.components.MochiAudio
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.ui.components.WaterJourneyComic
 import java.util.UUID
 import org.junit.Assert.*
 import org.junit.Test
@@ -320,33 +332,80 @@ class KianiRoomSyncTest {
         val restoredGames = ArcadeSaveBridge(java.io.File(directory, "restored-games"))
         val context = ApplicationProvider.getApplicationContext<Context>()
         val math = context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
-        val scoped = ScopedPracticeBackup(context)
+        val manga = context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE)
+        val sound = context.getSharedPreferences("mochi_audio", Context.MODE_PRIVATE)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val sourceSettings = AccessibilityPreferences(PreferenceDataStoreFactory.create(scope = scope) {
+            directory.resolve("source.preferences_pb")
+        })
+        val targetSettings = AccessibilityPreferences(PreferenceDataStoreFactory.create(scope = scope) {
+            directory.resolve("target.preferences_pb")
+        })
         try {
             val repo = KianiEducationRepository(sourceDb)
             val id = repo.register("Estudiante", "primaria")
-            repo.addTopics(id, "Matematicas")
-            repo.recordPractice(id, "first", "fractions", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+            repo.updateSettings(id, "Estudiante", "primaria", 3, 3.5)
+            repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                emptyList(), emptyList(), "Perfil de ensayo", 0))
+            repo.hatch(id, "Mochi")
+            val cards = OfflineLearningLibrary.cards.take(2)
+            for (card in cards) {
+                repo.addTopics(id, card.title)
+                val count = requireNotNull(OfflineLearningLibrary.open(card.id)).questions.size
+                repo.recordPractice(id, "attempt-${card.id}", card.id,
+                    com.example.data.model.EvaluationType.QUIZ_LECCION, count, count)
+            }
             repo.buyOffline(id, "fruta_lulo")
+            repo.buyOffline(id, "ropa_basica")
+            repo.equip(id, "ropa_basica", repo.offlineWallet(id))
             assertTrue(runCatching { repo.buyOffline(id, "skin_legendaria") }.isFailure)
+            val expectedProfile = repo.dashboard(id)
+            val expectedWallet = repo.offlineWallet(id)
+            val expectedLearning = repo.learning(id)
+            assertEquals(25L, expectedWallet.balance)
+
+            sourceSettings.setThemeMode(ThemeMode.DARK)
+            sourceSettings.setFontStyle(FontStyleOption.READABLE)
+            sourceSettings.setFontScale(1.3f)
+            sourceSettings.setHighContrast(true)
+            sourceSettings.setHapticsEnabled(false)
+            sourceSettings.setAccentTheme("emerald")
+            val expectedSettings = sourceSettings.settingsFlow.first()
+            sound.edit().clear().putBoolean("muted", false).putFloat("volume", 0.7f).commit()
+            val comic = WaterJourneyComic.content
+            val bookmark = "$id:${comic.activityId}:${comic.activityVersion}"
+            manga.edit().clear().putInt(bookmark, 2).putBoolean("$bookmark:read", true).commit()
             math.edit().clear().putInt("$id:completed", 3).putInt("foreign:completed", 11).commit()
-            val source = KianiRoomSyncStore(sourceDb, vault, sourceGames, scoped)
+            val source = KianiRoomSyncStore(sourceDb, vault, sourceGames, ScopedPracticeBackup(context, sourceSettings))
             source.saveWallet(id, JSONObject().put("balance", 999))
             val privateToken = SyncCrypto.random()
             source.saveBinding(id, SyncBinding(SyncCrypto.random(), SyncCrypto.random(), privateToken))
-            val games = ArcadeSaveBridge.games.associateWith { game -> JSONObject().put("game", game).toString() }
+            val games = (ArcadeSaveBridge.games + "heist-previous").associateWith { game -> JSONObject().put("game", game).toString() }
             sourceGames.locked(id).use { sourceGames.materialize(id, games, emptyMap()) }
 
             val automatic = KianiAutoBackup(directory, source)
             automatic.prepare()
             val file = java.io.File(directory, "backup/kiani-progress-v1.snapshot")
             val captured = file.readText()
+            val raw = captured.substringAfter('\n').substringAfter('\n')
             assertFalse(captured.contains(privateToken))
             assertFalse(captured.contains("sync_meta"))
             assertTrue(captured.contains("local_wallet"))
             assertFalse(captured.contains("foreign:completed"))
-            val restored = KianiRoomSyncStore(restoredDb, vault, restoredGames, scoped)
+            val targetPractice = ScopedPracticeBackup(context, targetSettings)
+            targetPractice.validate(id, JSONObject(raw).getJSONObject("practice"))
+            val restored = KianiRoomSyncStore(restoredDb, vault, restoredGames, targetPractice)
             math.edit().clear().commit()
+            manga.edit().clear().commit()
+            sound.edit().clear().putBoolean("muted", true).commit()
+            targetSettings.setThemeMode(ThemeMode.LIGHT)
             val automaticRestore = KianiAutoBackup(directory, restored)
+            val invalidSettings = JSONObject(raw).apply {
+                getJSONObject("deviceSettings").put("volume", 100)
+            }
+            assertTrue(runCatching { restored.restorePortable(invalidSettings.toString()) }.isFailure)
+            assertNull(restored.activeId())
+            assertEquals(ThemeMode.LIGHT, targetSettings.settingsFlow.first().themeMode)
 
             file.writeText(captured.replace("Estudiante", "Modificado"))
             automaticRestore.restoreIfPresent()
@@ -355,11 +414,15 @@ class KianiRoomSyncTest {
             automaticRestore.restoreIfPresent()
             assertEquals(id, restored.activeId())
             val profile = KianiEducationRepository(restoredDb)
-            assertEquals("Estudiante", profile.dashboard(id).first.nickname)
-            assertEquals("primaria", profile.dashboard(id).first.grade)
-            assertEquals(1, profile.learning(id).second.size)
-            assertEquals(70L, profile.offlineWallet(id).balance)
-            assertEquals(1L, profile.offlineWallet(id).inventory.single().quantity)
+            assertEquals(expectedProfile, profile.dashboard(id))
+            assertEquals("ropa_basica", profile.dashboard(id).second?.equippedOutfit)
+            assertEquals(expectedLearning, profile.learning(id))
+            assertEquals(expectedWallet, profile.offlineWallet(id))
+            assertEquals(expectedSettings.copy(themeMode = ThemeMode.LIGHT), targetSettings.settingsFlow.first())
+            assertEquals(0.7f, MochiAudio.volume(context), 0f)
+            assertTrue(MochiAudio.muted(context))
+            assertEquals(2, manga.getInt(bookmark, 0))
+            assertTrue(manga.getBoolean("$bookmark:read", false))
             assertEquals(games, restoredGames.read(id))
             assertEquals(3, math.getInt("$id:completed", 0))
             assertFalse(math.contains("foreign:completed"))
@@ -370,11 +433,29 @@ class KianiRoomSyncTest {
             automaticRestore.restoreIfPresent()
             assertEquals("Nuevo apodo", profile.dashboard(id).first.nickname)
 
-            val raw = requireNotNull(source.snapshotForBackup())
             val fileKey = PortableBackup.createKey()
             assertEquals(raw, PortableBackup.open(fileKey, PortableBackup.seal(fileKey, raw)))
             assertEquals(raw, PortableRecoveryKey.open(PortableRecoveryKey.seal(raw)))
+            val manualDb = db()
+            try {
+                val manualSettings = AccessibilityPreferences(PreferenceDataStoreFactory.create(scope = scope) {
+                    directory.resolve("manual.preferences_pb")
+                })
+                sound.edit().clear().commit()
+                val manual = KianiRoomSyncStore(manualDb, vault,
+                    ArcadeSaveBridge(directory.resolve("manual-games")), ScopedPracticeBackup(context, manualSettings))
+                assertEquals(id, manual.restorePortable(PortableBackup.open(fileKey, PortableBackup.seal(fileKey, raw))))
+                assertEquals(expectedWallet, KianiEducationRepository(manualDb).offlineWallet(id))
+                assertEquals(expectedProfile, KianiEducationRepository(manualDb).dashboard(id))
+                assertEquals(expectedSettings, manualSettings.settingsFlow.first())
+                assertFalse(MochiAudio.muted(context))
+            } finally {
+                manualDb.close()
+            }
         } finally {
+            scope.cancel()
+            sound.edit().clear().commit()
+            manga.edit().clear().commit()
             math.edit().clear().commit()
             sourceDb.close()
             restoredDb.close()

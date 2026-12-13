@@ -2,12 +2,21 @@ package com.example.data.sync
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.data.preferences.AccessibilityPreferences
+import com.example.data.preferences.AccessibilitySettings
+import com.example.data.preferences.FontStyleOption
+import com.example.data.preferences.ThemeMode
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.ui.components.MochiAudio
 import com.example.ui.components.WaterJourneyComic
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 
 /** Export only closed, typed practice markers for the active local profile. */
-internal class ScopedPracticeBackup(context: Context) {
+internal class ScopedPracticeBackup(
+    private val context: Context,
+    private val accessibility: AccessibilityPreferences = AccessibilityPreferences(context)
+) {
     private val math = context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
     private val manga = context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE)
 
@@ -25,6 +34,38 @@ internal class ScopedPracticeBackup(context: Context) {
     fun snapshot(id: String): JSONObject = JSONObject()
         .put("math", capture(math, mathKeys(id)))
         .put("manga", capture(manga, mangaKeys(id)))
+
+    suspend fun snapshotSettings(): JSONObject {
+        val settings = accessibility.settingsFlow.first()
+        return JSONObject()
+            .put("theme", settings.themeMode.key)
+            .put("contrast", settings.highContrast)
+            .put("font", settings.fontStyle.key)
+            .put("scale", settings.fontScale.toDouble())
+            .put("haptics", settings.hapticsEnabled)
+            .put("accent", settings.accentTheme)
+            .put("volume", MochiAudio.volume(context).toDouble())
+            .put("muted", MochiAudio.muted(context))
+    }
+
+    private data class DeviceSettings(val accessibility: AccessibilitySettings, val volume: Float, val muted: Boolean)
+
+    private fun readSettings(json: JSONObject): DeviceSettings {
+        require(json.keys().asSequence().toSet() ==
+            setOf("theme", "contrast", "font", "scale", "haptics", "accent", "volume", "muted"))
+        val theme = ThemeMode.entries.single { it.key == json.get("theme") }
+        val font = FontStyleOption.entries.single { it.key == json.get("font") }
+        val scale = (json.get("scale") as Number).toFloat()
+        val volume = (json.get("volume") as Number).toFloat()
+        val accent = json.get("accent") as String
+        require(scale in 0.85f..1.35f && volume in 0f..1f && accent in setOf("indigo", "emerald", "sunset"))
+        return DeviceSettings(
+            AccessibilitySettings(theme, json.get("contrast") as Boolean, font, scale,
+                json.get("haptics") as Boolean, accent),
+            volume,
+            json.get("muted") as Boolean
+        )
+    }
 
     private fun capture(source: SharedPreferences, keys: Set<String>) = JSONObject().also { result ->
         val values = source.all
@@ -53,6 +94,16 @@ internal class ScopedPracticeBackup(context: Context) {
         validate(id, payload)
         fillMissing(math, payload.getJSONObject("math"))
         fillMissing(manga, payload.getJSONObject("manga"))
+    }
+
+    fun validateSettings(payload: JSONObject) {
+        readSettings(payload)
+    }
+
+    suspend fun restoreSettings(payload: JSONObject) {
+        val settings = readSettings(payload)
+        accessibility.restoreMissing(settings.accessibility)
+        MochiAudio.restoreMissing(context, settings.volume, settings.muted)
     }
 
     private fun fillMissing(destination: SharedPreferences, entries: JSONObject) {

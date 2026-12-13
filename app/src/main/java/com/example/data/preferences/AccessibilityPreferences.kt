@@ -42,7 +42,8 @@ data class AccessibilitySettings(
     val accentTheme: String = "indigo"
 )
 
-class AccessibilityPreferences(private val context: Context) {
+class AccessibilityPreferences internal constructor(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.applicationContext.a11yDataStore)
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
@@ -52,7 +53,7 @@ class AccessibilityPreferences(private val context: Context) {
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
     }
 
-    val settingsFlow: Flow<AccessibilitySettings> = context.applicationContext.a11yDataStore.data.map { prefs ->
+    val settingsFlow: Flow<AccessibilitySettings> = store.data.map { prefs ->
         AccessibilitySettings(
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
@@ -63,27 +64,38 @@ class AccessibilityPreferences(private val context: Context) {
         )
     }
 
+    internal suspend fun restoreMissing(settings: AccessibilitySettings) {
+        store.edit {
+            if (it[Keys.THEME_MODE] == null) it[Keys.THEME_MODE] = settings.themeMode.key
+            if (it[Keys.HIGH_CONTRAST] == null) it[Keys.HIGH_CONTRAST] = settings.highContrast
+            if (it[Keys.FONT_STYLE] == null) it[Keys.FONT_STYLE] = settings.fontStyle.key
+            if (it[Keys.FONT_SCALE] == null) it[Keys.FONT_SCALE] = settings.fontScale
+            if (it[Keys.HAPTICS_ENABLED] == null) it[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
+            if (it[Keys.ACCENT_THEME] == null) it[Keys.ACCENT_THEME] = settings.accentTheme
+        }
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.THEME_MODE] = mode.key }
+        store.edit { it[Keys.THEME_MODE] = mode.key }
     }
 
     suspend fun setHighContrast(enabled: Boolean) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.HIGH_CONTRAST] = enabled }
+        store.edit { it[Keys.HIGH_CONTRAST] = enabled }
     }
 
     suspend fun setFontStyle(style: FontStyleOption) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_STYLE] = style.key }
+        store.edit { it[Keys.FONT_STYLE] = style.key }
     }
 
     suspend fun setFontScale(scale: Float) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.FONT_SCALE] = scale.coerceIn(0.85f, 1.35f) }
+        store.edit { it[Keys.FONT_SCALE] = scale.coerceIn(0.85f, 1.35f) }
     }
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+        store.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
     suspend fun setAccentTheme(theme: String) {
-        context.applicationContext.a11yDataStore.edit { it[Keys.ACCENT_THEME] = theme }
+        store.edit { it[Keys.ACCENT_THEME] = theme }
     }
 }

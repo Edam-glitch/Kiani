@@ -15,6 +15,13 @@ object MochiAudio {
     fun muted(context: Context) = prefs(context).getBoolean("muted", true)
     fun setVolume(context: Context, value: Float) { prefs(context).edit().putFloat("volume",value.coerceIn(0f,1f)).apply() }
     fun setMuted(context: Context, value: Boolean) { prefs(context).edit().putBoolean("muted",value).apply() }
+    internal fun restoreMissing(context: Context, volume: Float, muted: Boolean) {
+        val preferences = prefs(context)
+        val editor = preferences.edit()
+        if (!preferences.contains("volume")) editor.putFloat("volume", volume)
+        if (!preferences.contains("muted")) editor.putBoolean("muted", muted)
+        check(editor.commit())
+    }
     fun preload(context: Context) = MochiSampleAudio.preload(context)
     fun play(context: Context, event: String) {
         val app = context.applicationContext

@@ -60,6 +60,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
                         files.map { (game, raw) -> KianiRecord(id, "arcade_save", game, raw, 1) }
                 val body = encode(id, merged, version = 2, practice = practice?.snapshot(id))
                 learningProfile.addTo(body, id, all)
+                if (practice != null) body.put("deviceSettings", practice.snapshotSettings())
                 body.toString().also { require(it.toByteArray(Charsets.UTF_8).size <= maxBackupBytes) }
             }
         } finally { lock?.close() }
@@ -140,6 +141,10 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         val profilesToRestore = learningProfile.parse(archive, id)
         val preferences = if (archive.has("practice")) archive.getJSONObject("practice") else null
         if (preferences != null) requireNotNull(practice).validate(id, preferences)
+        val deviceSettings = if (archive.has("deviceSettings")) {
+            require(archive.getInt("version") == 2)
+            archive.getJSONObject("deviceSettings").also { requireNotNull(practice).validateSettings(it) }
+        } else null
         val lock=arcade?.locked(id)
         try {return db.withTransaction {
             val active=activeId()
@@ -176,6 +181,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             education.migrate(id)
             arcade?.materialize(id,incoming,emptyMap())
             if (preferences != null) requireNotNull(practice).restore(id, preferences)
+            if (deviceSettings != null) requireNotNull(practice).restoreSettings(deviceSettings)
             id
         }}finally{lock?.close()}
     }
