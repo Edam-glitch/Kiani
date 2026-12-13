@@ -2,6 +2,8 @@ package com.example.data.local
 
 import android.content.Context
 import androidx.room.*
+import com.example.data.sync.KeystoreSyncVault
+import com.example.data.sync.SyncVault
 
 @Entity(tableName = "kiani_records", primaryKeys = ["accountId", "category", "recordId"])
 data class KianiRecord(
@@ -40,13 +42,21 @@ interface KianiRecordDao {
 abstract class KianiDatabase : RoomDatabase() {
     abstract fun records(): KianiRecordDao
 
+    internal var educationalVault: SyncVault? = null
+        private set
+
+    internal fun protectEducationWith(vault: SyncVault): KianiDatabase = apply {
+        check(educationalVault == null)
+        educationalVault = vault
+    }
+
     companion object {
         @Volatile private var instance: KianiDatabase? = null
 
         fun open(context: Context): KianiDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, KianiDatabase::class.java, "kiani-independent.db"
-            ).build().also { instance = it }
+            ).build().protectEducationWith(KeystoreSyncVault("kiani_educational_v1")).also { instance = it }
         }
     }
 }

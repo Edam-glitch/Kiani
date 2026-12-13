@@ -215,6 +215,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             autoBackup.restoreIfPresent()
         }
         accountId = repository.activeAccount()
+        accountId?.let { repository.protectPreviousProgress(it) }
         if(accountId==null) {
             _dashboard.value=null
             _registrationAvailable.value=repository.registrationAvailable()

@@ -3,8 +3,10 @@ package com.example.ui.pedagogy.profile
 import android.database.sqlite.SQLiteException
 import android.util.Base64
 import androidx.room.withTransaction
+import com.example.data.local.EducationalRecords
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiRecord
+import com.example.data.model.EducationLevels
 import com.example.domain.pedagogy.profile.CheckpointCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,9 +26,13 @@ class RoomProfileStore(
     private val activeLease: () -> ProfileLease?
 ) : AsyncProfileStore {
     private val records = database.records()
+    private val education = EducationalRecords(database)
 
     // Grade is a closed EducationLevels key. A length prefix avoids composite-key ambiguity.
-    private fun key(owner: ProfileOwner) = "${owner.profile.length}:${owner.profile}:${owner.grade}"
+    private fun key(owner: ProfileOwner): String {
+        backupOwner(owner.account, owner.profile, owner.grade)
+        return "${owner.profile.length}:${owner.profile}:${owner.grade}"
+    }
 
     private suspend fun verify(lease: ProfileLease): JSONObject {
         currentCoroutineContext().ensureActive()
@@ -58,6 +64,12 @@ class RoomProfileStore(
             throw ProfileAccessException(AccessFailure.INTEGRITY)
         } catch (_: IllegalArgumentException) {
             throw ProfileAccessException(AccessFailure.INTEGRITY)
+        } catch (_: javax.crypto.AEADBadTagException) {
+            throw ProfileAccessException(AccessFailure.INTEGRITY)
+        } catch (_: java.security.GeneralSecurityException) {
+            throw ProfileAccessException(AccessFailure.LOCKED)
+        } catch (_: java.security.ProviderException) {
+            throw ProfileAccessException(AccessFailure.LOCKED)
         } catch (e: SQLiteException) {
             throw IOException("Room operation failed", e)
         } catch (e: IllegalStateException) {
@@ -80,10 +92,10 @@ class RoomProfileStore(
     private suspend fun legacy(owner: ProfileOwner, student: JSONObject): Pair<Boolean, Boolean> {
         val completed = student.get("testCompleted") as? Boolean
             ?: throw ProfileAccessException(AccessFailure.INTEGRITY)
-        val analysis = records.get(owner.account, "diagnostic", "analysis")
+        val analysis = education.get(owner.account, "diagnostic", "analysis")
         require(completed == (analysis != null))
         if (analysis != null) JSONObject(analysis.payload)
-        val answers = records.get(owner.account, "diagnostic", "checkpoint")
+        val answers = education.get(owner.account, "diagnostic", "checkpoint")
         return Pair(answers != null && JSONArray(answers.payload).length() > 0, completed)
     }
 
@@ -190,8 +202,42 @@ class RoomProfileStore(
         }
     }
 
-    internal companion object {
-        const val CATEGORY = "learning_profile_p1"
+    // Only the backup coordinator may use these within its identity/restore transaction.
+    internal suspend fun exportForBackup(account: String, rows: List<KianiRecord>): List<ProfileSnapshot> {
+        require(records.get("installation", "identity", "active")?.payload == account)
+        return rows.filter { it.category == CATEGORY }.map { row ->
+            require(row.accountId == account)
+            val profile = row.recordId.substringAfter(':').substringBeforeLast(':')
+            val grade = row.recordId.substringAfterLast(':')
+            val owner = backupOwner(account, profile, grade)
+            require(row.recordId == key(owner))
+            load(owner)
+        }
+    }
+
+    internal suspend fun importFromBackup(account: String, snapshots: List<ProfileSnapshot>) {
+        require(records.get("installation", "identity", "active")?.payload == account)
+        snapshots.forEach { incoming ->
+            val owner = backupOwner(account, incoming.owner.profile, incoming.owner.grade)
+            incoming.checked(owner)
+            val previous = load(owner)
+            require(previous.revision == 0L)
+            write(owner, previous, incoming)
+        }
+    }
+
+    companion object {
+        /** Use with KianiDatabase.open and the active owner lease maintained by the host. */
+        fun forInstallation(database: KianiDatabase, activeLease: () -> ProfileLease?): RoomProfileStore =
+            RoomProfileStore(database, VaultProfileProtection(requireNotNull(database.educationalVault),
+                VaultProfileProtection.Purpose.LOCAL), activeLease)
+
+        internal fun backupOwner(account: String, profile: String, grade: String): ProfileOwner {
+            require(profile.length in 1..128 && profile.none { it.isISOControl() })
+            return ProfileOwner(account, profile, EducationLevels.requireValid(grade))
+        }
+
+        internal const val CATEGORY = "learning_profile_p1"
         private const val MAX_ENCODED = 32768
     }
 }

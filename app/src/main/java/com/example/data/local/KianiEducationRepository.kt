@@ -22,6 +22,8 @@ data class KianiEducationProfile(val accountId: String, val nickname: String, va
 
 class KianiEducationRepository(private val database: KianiDatabase) {
     private val dao = database.records()
+    private val education = EducationalRecords(database)
+    internal suspend fun protectPreviousProgress(account: String) = education.migrate(account)
     suspend fun activeAccount(): String? = dao.get("installation", "identity", "active")?.payload
     suspend fun registrationAvailable(): Boolean = database.withTransaction {
         activeAccount() == null && dao.profileAccounts().isEmpty()
@@ -37,7 +39,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         require(activeAccount() == accountId)
         val record = requireNotNull(dao.get(accountId, "profile", "student"))
         val json = JSONObject(record.payload)
-        val analysis = dao.get(accountId, "diagnostic", "analysis")?.payload?.let(::JSONObject)
+        val analysis = education.get(accountId, "diagnostic", "analysis")?.payload?.let(::JSONObject)
         val scores = analysis?.optJSONObject("scores")
         val profile = StudentProfile(
             id = accountId, userId = accountId, nickname = json.getString("nickname"),
@@ -63,7 +65,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val records = dao.snapshot(accountId)
         val topics = records.filter { it.category == "local_topic" }.mapNotNull { record ->
             val card = OfflineLearningLibrary.cards.firstOrNull { it.id == record.recordId } ?: return@mapNotNull null
-            val j = JSONObject(record.payload)
+            val j = JSONObject(education.decode(record).payload)
             if (!j.optBoolean("enabled", true)) return@mapNotNull null
             val attempts = j.optLong("attempts")
             LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
@@ -75,7 +77,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
                 reviewIntervalDays = 1, nextReviewEpochMs = j.optLong("review"))
         }
         val evaluations = records.filter { it.category == "local_practice" }.mapNotNull { record ->
-            val j = JSONObject(record.payload)
+            val j = JSONObject(education.decode(record).payload)
             val card = OfflineLearningLibrary.cards.firstOrNull { it.id == j.getString("topic") } ?: return@mapNotNull null
             EvaluationRecord(id = record.recordId, userId = accountId, topicId = card.id,
                 topicTitle = card.title, subject = card.area, evaluationType = j.getString("type"),
@@ -91,7 +93,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val queries = input.split(',', ';', '\n').map(::normalized).filter { it.isNotBlank() }.toSet()
         val cards = OfflineLearningLibrary.cards.filter { normalized(it.title) in queries || normalized(it.area) in queries }
         cards.forEach { card ->
-            val j = dao.get(accountId, "local_topic", card.id)?.payload?.let(::JSONObject) ?: JSONObject()
+            val j = education.get(accountId, "local_topic", card.id)?.payload?.let(::JSONObject) ?: JSONObject()
             putRecord(accountId, "local_topic", card.id, j.put("enabled", true).toString())
         }
         cards.size
@@ -99,7 +101,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
 
     suspend fun hideTopic(accountId: String, topicId: String) = database.withTransaction {
         require(activeAccount() == accountId)
-        val record = requireNotNull(dao.get(accountId, "local_topic", topicId))
+        val record = requireNotNull(education.get(accountId, "local_topic", topicId))
         putRecord(accountId, "local_topic", topicId, JSONObject(record.payload).put("enabled", false).toString())
     }
 
@@ -109,9 +111,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val lesson = requireNotNull(OfflineLearningLibrary.open(topicId))
         require(total == lesson.questions.size && correct in 0..total)
         val profile = dashboard(accountId).first
-        val topic = requireNotNull(dao.get(accountId, "local_topic", topicId))
+        val topic = requireNotNull(education.get(accountId, "local_topic", topicId))
         val grade = correct * 5.0 / total
-        val old = dao.get(accountId, "local_practice", attemptId)
+        val old = education.get(accountId, "local_practice", attemptId)
         val passed = old?.let { JSONObject(it.payload).getBoolean("passed") } ?: (grade >= profile.passingGrade)
         val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
         var coins = 0L
@@ -126,7 +128,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
             }
             val result = JSONObject().put("topic", topicId).put("type", type.key)
                 .put("grade", grade).put("passed", passed).put("correct", correct).put("total", total)
-            dao.insert(KianiRecord(accountId, "local_practice", attemptId, result.toString(), 1))
+            education.insert(KianiRecord(accountId, "local_practice", attemptId, result.toString(), 1))
             val j = JSONObject(topic.payload)
             putRecord(accountId, "local_topic", topicId, j.put("attempts", j.optLong("attempts") + 1)
                 .put("best", maxOf(j.optDouble("best", 0.0), grade)).put("sum", j.optDouble("sum", 0.0) + grade)
@@ -145,7 +147,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
 
     suspend fun loadAnswers(accountId: String): List<DiagnosticAnswerRecord> {
         require(activeAccount() == accountId)
-        val array = dao.get(accountId, "diagnostic", "checkpoint")?.payload?.let(::JSONArray) ?: return emptyList()
+        val array = education.get(accountId, "diagnostic", "checkpoint")?.payload?.let(::JSONArray) ?: return emptyList()
         return (0 until array.length()).map { index ->
             val j = array.getJSONObject(index)
             DiagnosticAnswerRecord(j.getInt("step"), j.getString("category"), j.getString("question"),
@@ -351,9 +353,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
     }
 
     private suspend fun putRecord(accountId: String, category: String, id: String, payload: String) {
-        val previous = dao.get(accountId, category, id)
-        if (previous == null) dao.insert(KianiRecord(accountId, category, id, payload, 1))
-        else check(dao.update(accountId, category, id, payload, previous.revision) == 1)
+        val previous = education.get(accountId, category, id)
+        if (previous == null) education.insert(KianiRecord(accountId, category, id, payload, 1))
+        else education.update(previous, payload)
     }
 
     private fun strings(array: JSONArray?): List<String> =
@@ -388,9 +390,9 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         require(activeAccount() == accountId)
         require(analysis.isNotBlank())
         val profile = requireNotNull(dao.get(accountId, "profile", "student"))
-        val previous = dao.get(accountId, "diagnostic", "analysis")
-        if (previous == null) dao.insert(KianiRecord(accountId, "diagnostic", "analysis", analysis, 1))
-        else check(dao.update(accountId, "diagnostic", "analysis", analysis, previous.revision) == 1)
+        val previous = education.get(accountId, "diagnostic", "analysis")
+        if (previous == null) education.insert(KianiRecord(accountId, "diagnostic", "analysis", analysis, 1))
+        else education.update(previous, analysis)
         val updated = JSONObject(profile.payload).put("testCompleted", true).toString()
         check(dao.update(accountId, "profile", "student", updated, profile.revision) == 1)
     }

@@ -1,11 +1,13 @@
 package com.example.data.sync
 
 import androidx.room.withTransaction
+import com.example.data.local.EducationalRecords
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiRecord
 import com.example.data.model.EducationLevels
 import com.example.data.model.ShopCatalog
 import com.example.data.security.RegistrationPolicy
+import com.example.ui.pedagogy.profile.RoomProfileStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -27,6 +29,8 @@ internal class SyncConflict : IllegalStateException("Hay cambios en ambos dispos
 internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vault: SyncVault,
     private val arcade: ArcadeSaveBridge? = null, private val practice: ScopedPracticeBackup? = null) {
     private val dao = db.records()
+    private val education = EducationalRecords(db)
+    private val learningProfile = LearningProfileBackup(db)
     private val backupCategories get() = categories + "local_wallet"
     // Never export identity, wallet cache, pending receipts, private keys or service tokens.
     private val categories = setOf("profile", "diagnostic", "pet", "local_topic", "local_practice", "pet_effect", "arcade_save")
@@ -48,14 +52,15 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         try {
             return db.withTransaction {
                 require(activeId() == id)
-                val rows = dao.snapshot(id).filter { it.category in backupCategories }
+                val all = dao.snapshot(id)
+                val rows = all.filter { it.category in backupCategories }.map { education.decode(it) }
                 val files = arcade?.read(id).orEmpty()
                 val merged = if (files.isEmpty()) rows else
                     rows.filterNot { it.category == "arcade_save" && it.recordId in files } +
                         files.map { (game, raw) -> KianiRecord(id, "arcade_save", game, raw, 1) }
-                encode(id, merged, version = 2, practice = practice?.snapshot(id)).also {
-                    require(it.toByteArray(Charsets.UTF_8).size <= maxBackupBytes)
-                }
+                val body = encode(id, merged, version = 2, practice = practice?.snapshot(id))
+                learningProfile.addTo(body, id, all)
+                body.toString().also { require(it.toByteArray(Charsets.UTF_8).size <= maxBackupBytes) }
             }
         } finally { lock?.close() }
     }
@@ -65,17 +70,17 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         for((game,raw) in files)if(known[game]!=raw)put(id,"arcade_save",game,raw)
     }
     private suspend fun export(id: String): String {
-        val rows=dao.snapshot(id).filter { it.category in categories }
-        return encode(id, rows, version = 1)
+        val rows=dao.snapshot(id).filter { it.category in categories }.map { education.decode(it) }
+        return encode(id, rows, version = 1).toString()
     }
-    private fun encode(id: String, rows: List<KianiRecord>, version: Int, practice: JSONObject? = null): String {
+    private fun encode(id: String, rows: List<KianiRecord>, version: Int, practice: JSONObject? = null): JSONObject {
         require(rows.size in 1..5000)
         require(rows.any { it.category=="profile" && it.recordId=="student" })
         val data=JSONArray()
         rows.forEach { data.put(JSONObject().put("category",it.category).put("id",it.recordId).put("payload",it.payload)) }
         return JSONObject().put("version",version).put("localId",id).put("records",data).apply {
             if (practice != null) put("practice", practice)
-        }.toString()
+        }
     }
     private fun parse(raw: String, portable: Boolean = false): Pair<String,List<KianiRecord>> {
         require(raw.toByteArray(Charsets.UTF_8).size <= if (portable) maxBackupBytes else 480_000)
@@ -132,6 +137,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
     suspend fun restorePortable(raw:String):String {
         val (id,rows)=parse(raw, portable = true)
         val archive = JSONObject(raw)
+        val profilesToRestore = learningProfile.parse(archive, id)
         val preferences = if (archive.has("practice")) archive.getJSONObject("practice") else null
         if (preferences != null) requireNotNull(practice).validate(id, preferences)
         val lock=arcade?.locked(id)
@@ -141,7 +147,12 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             val profiles=dao.profileAccounts()
             if(active==null && profiles.isNotEmpty() && id !in profiles)throw SyncConflict()
             // Compare all existing rows including games; no update or deletion is allowed.
-            val existing=dao.snapshot(id).filter{it.category in backupCategories}
+            val accountRows = dao.snapshot(id)
+            val existing=accountRows.filter{it.category in backupCategories}.map { education.decode(it) }
+            if (profilesToRestore != null && accountRows.isNotEmpty()) {
+                if (active != id || profilesToRestore.toSet() != RoomProfileStore.forInstallation(db) { null }
+                        .exportForBackup(id, accountRows).toSet()) throw SyncConflict()
+            }
             val incomingRows=rows.associateBy{it.category to it.recordId}
             if(existing.any{incomingRows[it.category to it.recordId]?.payload!=it.payload})throw SyncConflict()
             // An existing profile must match exactly; a stale or newer divergent backup
@@ -150,7 +161,7 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             val incoming=rows.filter{it.category=="arcade_save"}.associate{it.recordId to it.payload}
             if(arcade?.read(id)?.any{(k,v)->incoming[k]!=v}==true)throw SyncConflict()
             if(arcade==null && incoming.isNotEmpty())throw SyncConflict()
-            rows.forEach {row -> if(dao.get(id,row.category,row.recordId)==null)dao.insert(row)}
+            rows.forEach {row -> if(dao.get(id,row.category,row.recordId)==null)education.insert(row)}
             if(active==null)put("installation","identity","active",id)
             // Decode through the same production repository before materializing files.
             val repository=com.example.data.local.KianiEducationRepository(db)
@@ -161,6 +172,8 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
             require(answers.size<=12 && answers.map{it.stepIndex}==answers.indices.toList() &&
                 answers.all(com.example.data.repository.LocalDiagnosticQuestions::containsAnswer))
             if(profile.testCompleted)require(rows.any{it.category=="diagnostic"&&it.recordId=="analysis"})
+            if (profilesToRestore != null && accountRows.isEmpty()) learningProfile.restore(id, profilesToRestore)
+            education.migrate(id)
             arcade?.materialize(id,incoming,emptyMap())
             if (preferences != null) requireNotNull(practice).restore(id, preferences)
             id
@@ -188,10 +201,11 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         if(expectedLocalDigest!=null && activeId()!=id)throw SyncConflict()
         rows.forEach { row ->
             val old=dao.get(id,row.category,row.recordId)
-            if(old==null) dao.insert(row)
-            else if(old.payload!=row.payload) check(dao.update(id,row.category,row.recordId,row.payload,old.revision)==1)
+            if(old==null) education.insert(row)
+            else if(education.decode(old).payload!=row.payload) education.update(old, row.payload)
         }
         put("installation","identity","active",id)
+        education.migrate(id)
         val digest=SyncCrypto.digest(export(id))
         put(id,"sync_meta","binding",vault.seal(id,b.copy(digest=digest).json().toString()))
         // Wallet cache is not a recoverable authority; require a fresh authenticated read.

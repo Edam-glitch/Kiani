@@ -843,3 +843,9 @@ Evidencias:
 - `OfflineWallet.kt` y `KianiEducationRepository.kt` guardan compras, saldo, inventario, ventajas y recompensas de práctica en transacciones de Room. `KianiDatabaseTest.kt` y `KianiRoomSyncTest.kt` ejercitan deduplicación, privacidad, corrupción, restauración de perfil y partidas, y el límite del archivo manual.
 - La compilación independiente deja de configurar el transporte de Cloudflare en `app/build.gradle.kts`; se conservan los componentes históricos. Los workflows de Turso quedan bloqueados y el de Cloudflare conserva su bloqueo existente. Se actualizan la visión rectora, el contrato de integración de Code 2 y la [documentación de respaldo](docs/paso-2-5/respaldo-android.md).
 - Evidencias del commit `f32c6601` en [respaldo Android](docs/paso-2-5/respaldo-android.md): 165/165 JVM y Robolectric, 33/33 Firestore Emulator y comprobación de reglas XML de respaldo. Pendientes el respaldo real del dispositivo y su restauración por Google o transferencia entre celulares. La compilación de pruebas no produjo una APK.
+
+## 2026-12-13 — Integración de los pasos 2.5 y 3
+
+- La rama `codex/kiani-integracion-2-5-3` incorpora `20a4819c` de Code 2 sobre `73793e52`. La integración de infraestructura conserva el recorrido de registro y deja los puntos de montaje de Compose y navegación a Code 2.
+- `KianiDatabase.kt`, `EducationalRecords.kt`, `KianiEducationRepository.kt`, `KianiSyncCrypto.kt` y la apertura de `LocalMentiViewModel.kt` conectan el alias educativo, el cifrado de filas académicas y la migración transaccional. `RoomProfileStore.kt`, `LearningProfileBackup.kt`, `KianiRoomSyncStore.kt` y `KianiAutoBackup.kt` protegen el diagnóstico P1 y lo incluyen en la copia portable.
+- `EducationBackupIntegrationTest.kt` ejercita la recuperación sobre archivos Room y claves ficticias diferentes. El [contrato de entrega](docs/paso-2-5/integracion-perfil-educativo.md) documenta el formato y su integración para Code 2.

@@ -20,22 +20,31 @@ class KianiBackupAgent : BackupAgent() {
     override fun onRestore(data: BackupDataInput, appVersionCode: Int, newState: ParcelFileDescriptor) = Unit
 
     override fun onFullBackup(data: FullBackupDataOutput) {
+        if (Build.VERSION.SDK_INT < 28) {
+            super.onFullBackup(data)
+            return
+        }
         val store = KianiRoomSyncStore(KianiDatabase.open(this), KeystoreSyncVault(), ArcadeSaveBridge(this), ScopedPracticeBackup(this))
-        try {
-            if (Build.VERSION.SDK_INT >= 28) runBlocking(Dispatchers.IO) { KianiAutoBackup(filesDir, store).prepare() }
+        val backup = KianiAutoBackup(filesDir, store)
+        val staged = try {
+            runBlocking(Dispatchers.IO) { backup.prepare() }
         } catch (_: Exception) {
-            // Do not upload an incomplete replacement after a lock, quota or read failure.
+            // Preserve the preceding transport backup after an interrupted or invalid snapshot.
             throw IOException("Kiani backup could not take a consistent snapshot")
         }
-        super.onFullBackup(data)
+        try {
+            super.onFullBackup(data)
+        } finally {
+            if (staged) backup.clearStaging()
+        }
     }
 }
 
 internal class KianiAutoBackup(filesDir: File, private val store: KianiRoomSyncStore) {
     private val file = File(filesDir, "backup/kiani-progress-v1.snapshot")
 
-    suspend fun prepare() {
-        val raw = store.snapshotForBackup() ?: return
+    suspend fun prepare(): Boolean {
+        val raw = store.snapshotForBackup() ?: return false
         check(file.parentFile?.let { it.mkdirs() || it.isDirectory } == true)
         val target = AtomicFile(file)
         val output = target.startWrite()
@@ -43,11 +52,14 @@ internal class KianiAutoBackup(filesDir: File, private val store: KianiRoomSyncS
             output.write(("KIANI-AUTO1\n" + SyncCrypto.digest(raw) + "\n").toByteArray(Charsets.US_ASCII))
             output.write(raw.toByteArray(Charsets.UTF_8))
             target.finishWrite(output)
+            return true
         } catch (error: Exception) {
             target.failWrite(output)
             throw error
         }
     }
+
+    internal fun clearStaging() = AtomicFile(file).delete()
 
     /** Only a compatible archive may take the empty-identity path. Room rechecks inside the transaction. */
     suspend fun restoreIfPresent() {
@@ -60,6 +72,7 @@ internal class KianiAutoBackup(filesDir: File, private val store: KianiRoomSyncS
             val raw = requireNotNull(sections[2])
             require(sections[0] == "KIANI-AUTO1" && sections[1] == SyncCrypto.digest(raw))
             store.restorePortable(raw)
+            clearStaging()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

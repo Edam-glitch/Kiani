@@ -54,19 +54,27 @@ internal interface SyncVault {
     fun open(localId: String, ciphertext: String): String
 }
 
-internal class KeystoreSyncVault : SyncVault {
-    @Synchronized private fun key(): SecretKey {
-        val alias = "kiani_sync_vault_v1"
+internal class KeystoreSyncVault(
+    private val alias: String = "kiani_sync_vault_v1"
+) : SyncVault {
+    private var loaded: SecretKey? = null
+
+    private fun key(create: Boolean): SecretKey = synchronized(KeystoreSyncVault::class.java) {
+        loaded?.let { return@synchronized it }
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(alias, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+        (ks.getKey(alias, null) as? SecretKey)?.let { key ->
+            loaded = key
+            return@synchronized key
+        }
+        if (!create || ks.containsAlias(alias)) throw java.security.InvalidKeyException("Kiani vault unavailable")
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
             init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256).build())
-        }.generateKey()
+        }.generateKey().also { loaded = it }
     }
-    override fun seal(localId: String, plaintext: String) = SyncCrypto.seal(key(), "kiani-vault-v1:$localId", plaintext)
-    override fun open(localId: String, ciphertext: String) = SyncCrypto.open(key(), "kiani-vault-v1:$localId", ciphertext)
+    override fun seal(localId: String, plaintext: String) = SyncCrypto.seal(key(true), "kiani-vault-v1:$localId", plaintext)
+    override fun open(localId: String, ciphertext: String) = SyncCrypto.open(key(false), "kiani-vault-v1:$localId", ciphertext)
 }
 
 /** Two separate secrets: the recovery credential rotates; the data key never goes to the server. */
