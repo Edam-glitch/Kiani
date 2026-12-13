@@ -1,6 +1,8 @@
 package com.example.ui.pedagogy.profile
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -42,6 +44,8 @@ internal fun QuestionContent(
             Icon(Icons.Rounded.Pause, "Pausar el recorrido")
         }
     }
+    // Count only acknowledged steps. The optional verification has no empty twelfth slot.
+    if (card.step > 0) SavedSteps(card.step)
     val (guide, message) = when {
         card.step == 11 -> Guide.ENCOURAGE to "Esta es la última actividad. También puedes pasarla."
         card.step == 9 -> Guide.CURIOUS to "Puedes elegir lo que te sirve, aunque solo lo hagas a veces."
@@ -92,9 +96,37 @@ internal fun QuestionContent(
             }
         }
     }
+    if (card.multiple && page.chosen.isNotEmpty()) {
+        val count = page.chosen.size
+        Text(if (count == 1) "Una opción marcada" else "$count opciones marcadas",
+            Modifier.testTag("selection-count").semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelLarge)
+    }
     Primary("Continuar", "submit", page.chosen.isNotEmpty()) { send(SUBMIT) }
     if (page.chosen.isEmpty()) Secondary("Pasar esta pregunta", "skip") { send(SKIP) }
     else Secondary("Quitar selección", "clear") { send(CLEAR) }
+}
+
+@Composable
+private fun SavedSteps(count: Int) {
+    val colors = MaterialTheme.colorScheme
+    val text = if (count == 1) "1 actividad guardada" else "$count actividades guardadas"
+    Row(Modifier.fillMaxWidth().testTag("saved-steps").semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Rounded.CheckCircle, null, tint = colors.onSurface, modifier = Modifier.size(18.dp))
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+            color = colors.onSurface)
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f) {
+            Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(11) { i ->
+                    val done = i < count
+                    Box(Modifier.size(if (done) 8.dp else 5.dp)
+                        .align(Alignment.CenterVertically)
+                        .background(if (done) colors.primary else colors.outline, CircleShape))
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -94,6 +94,7 @@ private fun ProfileBody(
                             Hero("Una pausa", Guide.REST, reduceMotion, "Aquí te espero. Tú decides cuándo seguir.")
                             Text(when {
                                 page.ready -> "Terminaste las actividades. Falta confirmar el cierre."
+                                page.count == 1 -> "Hay una actividad guardada. Seguimos en la actividad 2."
                                 page.count == 0 -> "Al volver, seguimos en la primera pregunta."
                                 else -> "Hay ${page.count} actividades guardadas. Seguimos en la actividad ${page.count + 1}."
                             })

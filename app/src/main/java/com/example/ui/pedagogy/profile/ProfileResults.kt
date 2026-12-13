@@ -1,5 +1,6 @@
 package com.example.ui.pedagogy.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,8 @@ internal fun ResultContent(report: StudentReport, reduced: Boolean, send: (Profi
         style = MaterialTheme.typography.bodyLarge)
     Text("Abre una sección o explora las ideas de práctica más abajo.",
         style = MaterialTheme.typography.bodyMedium)
-    var open by remember { mutableIntStateOf(-1) }
+    var open by remember(report) { mutableIntStateOf(-1) }
+    BackHandler(enabled = open != -1) { open = -1 }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         report.sections.forEachIndexed { index, section ->
             Details(section.title, "section-$index", open == index, { open = if (open == index) -1 else index }) {

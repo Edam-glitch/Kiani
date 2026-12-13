@@ -1,5 +1,7 @@
 package com.example.ui.pedagogy.profile
 
+import android.animation.ValueAnimator
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -27,11 +29,14 @@ internal enum class Guide(val clip: String, val still: Float) {
     REST("v2_emote_19", .64f)
 }
 
-// Static illustration of the guide, never the learner's pet or a change to hatch state.
+// Play the existing clip once at a transition. Keep every assessment prompt still.
+internal fun Guide.canAnimate(reduced: Boolean, lightweight: Boolean, systemMotion: Boolean): Boolean =
+    !reduced && !lightweight && systemMotion && (this == Guide.WELCOME || this == Guide.REST || this == Guide.CELEBRATE)
 @Composable
 internal fun Companion(guide: Guide, reduced: Boolean, hero: Boolean = false) {
     val sample = remember { VirtualPet(name = "Mochi", stage = PetStage.BEBE.key) }
-    val still = reduced || rememberLightweightGraphics() || !hero
+    val enabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+    val still = !guide.canAnimate(reduced, rememberLightweightGraphics(), enabled)
     val size = if (hero) 148.dp else 64.dp
     Box(Modifier.size(size).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         if (hero) {
@@ -40,7 +45,8 @@ internal fun Companion(guide: Guide, reduced: Boolean, hero: Boolean = false) {
                 tint = MaterialTheme.colorScheme.primary)
         }
         PetAvatarView(pet = sample, size = size, animateFloat = !still,
-            previewEmoteId = guide.clip, previewScrub = if (still) guide.still else null)
+            previewEmoteId = guide.clip, previewSpeed = if (guide == Guide.REST) .8f else 1f,
+            previewScrub = if (still) guide.still else null)
     }
 }
 
@@ -48,7 +54,9 @@ internal fun Companion(guide: Guide, reduced: Boolean, hero: Boolean = false) {
 internal fun Speech(guide: Guide, message: String, reduced: Boolean) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Companion(guide, reduced)
+        // Leave room for the message when type is large on a narrow device.
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        if (scale < 1.5f) Companion(guide, reduced)
         Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
