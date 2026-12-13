@@ -15,7 +15,8 @@ import java.util.Locale
 
 internal data class LocalWallet(val balance:Long=0,val inventory:List<InventoryItem> = emptyList(),
                                 val transactions:List<CoinTransaction> = emptyList(),val consumptions:List<Pair<String,String>> = emptyList(),
-                                val hints:Long=0,val multipliers:Long=0,val protectors:Long=0,val xp:Long=0,val streak:Long=0)
+                                val hints:Long=0,val multipliers:Long=0,val protectors:Long=0,val xp:Long=0,val streak:Long=0,
+                                val day: String = "", val dayCompleted: Long = 0)
 
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
@@ -56,7 +57,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         return profile to pet
     }
 
-    // Local results are practice only; no server-issued reward or official evaluation is minted.
+    // Local practice never credits a server wallet or records an official grade.
     suspend fun learning(accountId: String): Pair<List<LearningTopic>, List<EvaluationRecord>> = database.withTransaction {
         require(activeAccount() == accountId)
         val records = dao.snapshot(accountId)
@@ -80,7 +81,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
                 topicTitle = card.title, subject = card.area, evaluationType = j.getString("type"),
                 grade = j.getDouble("grade"), passed = j.getBoolean("passed"),
                 correctCount = j.getLong("correct"), totalCount = j.getLong("total"),
-                aiFeedback = "Práctica local de contenido revisado; sin recompensa verificada.")
+                aiFeedback = "Práctica local de contenido revisado.")
         }
         topics to evaluations
     }
@@ -113,7 +114,16 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val old = dao.get(accountId, "local_practice", attemptId)
         val passed = old?.let { JSONObject(it.payload).getBoolean("passed") } ?: (grade >= profile.passingGrade)
         val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
+        var coins = 0L
+        var xp = 0L
         if (old == null) {
+            if (passed) {
+                val wallet = offlineState(accountId)
+                coins = wallet.reward(topicId, EduCoinRewards.COMPLETE_LESSON +
+                    EduCoinRewards.COMPLETE_TOPIC + EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS)
+                xp = wallet.recordXp()
+                putRecord(accountId, "local_wallet", "state", wallet.encode())
+            }
             val result = JSONObject().put("topic", topicId).put("type", type.key)
                 .put("grade", grade).put("passed", passed).put("correct", correct).put("total", total)
             dao.insert(KianiRecord(accountId, "local_practice", attemptId, result.toString(), 1))
@@ -126,7 +136,7 @@ class KianiEducationRepository(private val database: KianiDatabase) {
             require(j.getString("topic") == topicId && j.getString("type") == type.key &&
                 j.getInt("correct") == correct && j.getInt("total") == total)
         }
-        AssessmentOutcome(grade, passed, 0, 0, listOf("Práctica local. No concede Koins verificados."),
+        AssessmentOutcome(grade, passed, coins, xp, listOf("Práctica y recompensas de este perfil local."),
             mastery, 1, 0, null)
     }
 
@@ -198,6 +208,50 @@ class KianiEducationRepository(private val database: KianiDatabase) {
         val transition = MochiPetEngine.applyCareAction(pet, action)
         putRecord(accountId, "pet", "mochi", encodePet(transition.updatedPet).toString())
         transition
+    }
+
+    private suspend fun offlineState(accountId: String): OfflineWallet =
+        OfflineWallet.read(dao.get(accountId, "local_wallet", "state")?.payload?.let(::JSONObject))
+
+    internal suspend fun offlineWallet(accountId: String): LocalWallet {
+        require(activeAccount() == accountId)
+        return offlineState(accountId).display(accountId)
+    }
+
+    internal suspend fun buyOffline(accountId: String, item: String) = database.withTransaction {
+        require(activeAccount() == accountId)
+        val wallet = offlineState(accountId)
+        wallet.buy(item, java.util.UUID.randomUUID().toString())
+        wallet.applyPerk(item)
+        putRecord(accountId, "local_wallet", "state", wallet.encode())
+        reconcileWallet(accountId, wallet.display(accountId))
+    }
+
+    internal suspend fun careWithOfflineItem(accountId: String, action: String, itemId: String): MochiStateTransition =
+        database.withTransaction {
+            require(activeAccount() == accountId)
+            val categories = mapOf("feed_item" to ShopCategory.COMIDA, "give_gift" to ShopCategory.REGALO,
+                "play_toy" to ShopCategory.JUGUETE)
+            val offer = requireNotNull(ShopCatalog.byId(itemId))
+            require(categories[action] == offer.category)
+            val wallet = offlineState(accountId)
+            val inventoryItem = requireNotNull(wallet.display(accountId).inventory.firstOrNull { it.catalogId == itemId })
+            val pet = requireNotNull(dashboard(accountId).second)
+            require(pet.hatched)
+            if (offer.consumable) {
+                wallet.consume(itemId)
+                putRecord(accountId, "local_wallet", "state", wallet.encode())
+            }
+            val transition = MochiPetEngine.applyCareAction(pet, action, inventoryItem)
+            putRecord(accountId, "pet", "mochi", encodePet(transition.updatedPet).toString())
+            transition
+        }
+
+    internal suspend fun useOfflineHint(accountId: String) = database.withTransaction {
+        require(activeAccount() == accountId)
+        val wallet = offlineState(accountId)
+        wallet.useHint()
+        putRecord(accountId, "local_wallet", "state", wallet.encode())
     }
 
     /** The wallet cache is a projection of an authenticated server response, not a minting authority. */

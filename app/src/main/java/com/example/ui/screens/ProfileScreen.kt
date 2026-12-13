@@ -346,7 +346,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                         Text(
-                            text = if (independentMode) "Tu perfil y prácticas se guardan en este dispositivo. No se sincronizan con Google." else "Protección de datos para menores: tus datos educativos son privados y solo se vinculan a tu cuenta de Google.",
+                            text = if (independentMode) "Tu perfil se guarda aquí. Android puede restaurar una copia compatible si activaste su respaldo." else "Protección de datos para menores: tus datos educativos son privados y solo se vinculan a tu cuenta de Google.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -5,7 +5,8 @@ permissions:
   contents: read
 jobs:
   dry-run:
-    if: github.ref == 'refs/heads/codex/kiani-interfaz-ia'
+    # Suspended by the owner. Keep the historical workflow as a reference.
+    if: false && github.ref == 'refs/heads/codex/kiani-interfaz-ia'
     environment: kiani-qa-turso
     runs-on: ubuntu-latest
     timeout-minutes: 5

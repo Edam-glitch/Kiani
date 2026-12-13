@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 
 /** Installation-scoped learning. Never constructs Firebase or a remote AI provider. */
 class LocalMentiViewModel internal constructor(private val repository: KianiEducationRepository,
-    private val sync:KianiSyncCoordinator?=null, private val portableStore:KianiRoomSyncStore?=null) : ViewModel() {
+    private val sync:KianiSyncCoordinator?=null, private val portableStore:KianiRoomSyncStore?=null,
+    private val autoBackup: KianiAutoBackup? = null) : ViewModel() {
     internal val portableEnabled get()=portableStore!=null
     val syncEnabled get()=sync!=null
     private val _syncConnected=MutableStateFlow(false)
@@ -79,13 +80,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             repository.wallet(id).also {validWallet=sync?.wallet(id)!=null}
         } catch(e:CancellationException){throw e}
           catch(_:Exception){_syncStatus.value="Actualiza el saldo desde Cuenta y sincronización.";com.example.data.local.LocalWallet()}
-        else com.example.data.local.LocalWallet()
+        else if (sync == null) repository.offlineWallet(id) else com.example.data.local.LocalWallet()
         val transition=if(validWallet)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
         val (topics, evaluations) = repository.learning(id)
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
         _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
-            streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak), pet = pet, topics = topics, evaluations = evaluations,
+            streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak,
+            lastActiveDate=wallet.day,dailyLessonsCompleted=wallet.dayCompleted), pet = pet, topics = topics, evaluations = evaluations,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         pet?.let { mochiAnimationController.syncFromPet(it) }
         return transition
@@ -107,7 +109,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     internal fun copyRecoveryKey(copy:(String)->Unit)=portableWork {store ->
         val id=requireNotNull(accountId)
         require(store.activeId()==id)
-        val raw=store.snapshot(id)
+        val raw=requireNotNull(store.snapshotForBackup())
         val key=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default){PortableRecoveryKey.seal(raw)}
         copy(key)
         "Llave copiada. Guárdala en privado fuera de este teléfono."
@@ -120,7 +122,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     internal fun exportPortable(resolver:android.content.ContentResolver,uri:android.net.Uri,key:String)=portableWork {store ->
         val id=requireNotNull(accountId)
         require(store.activeId()==id)
-        val raw=store.snapshot(id)
+        val raw=requireNotNull(store.snapshotForBackup())
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val encrypted=PortableBackup.seal(key,raw)
             requireNotNull(resolver.openOutputStream(uri,"wt")).use {it.write(encrypted)}
@@ -184,17 +186,34 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         finally { try { refresh() } finally { _busy.value=false } }
     }
     fun buy(item:ShopItem) {
-        if(sync==null||!_syncConnected.value){remoteUnavailable();return}
         if(!EduCoinLedgerGuard.isCanonicalOffer(item)){_message.value="Artículo no válido.";return}
-        work { sync.buy(requireNotNull(accountId),item.catalogId);refresh();_message.value="Compra confirmada: ${item.name}." }
+        if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
+        work {
+            val id = requireNotNull(accountId)
+            if (sync == null) repository.buyOffline(id, item.catalogId) else sync.buy(id, item.catalogId)
+            refresh()
+            _message.value = "Compra confirmada: ${item.name}."
+        }
     }
     fun equip(item:InventoryItem) {
-        if(sync==null||!_syncConnected.value){remoteUnavailable();return}
-        work {val id=requireNotNull(accountId);sync.refreshWallet(id);_message.value=repository.equip(id,item.catalogId,repository.wallet(id));refresh()}
+        if (item.userId != accountId) return
+        if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
+        work {
+            val id = requireNotNull(accountId)
+            val wallet = if (sync == null) repository.offlineWallet(id) else {
+                sync.refreshWallet(id)
+                repository.wallet(id)
+            }
+            _message.value = repository.equip(id, item.catalogId, wallet)
+            refresh()
+        }
     }
 
     private suspend fun openSavedAccount() {
         _registrationAvailable.value = false
+        if (autoBackup != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            autoBackup.restoreIfPresent()
+        }
         accountId = repository.activeAccount()
         if(accountId==null) {
             _dashboard.value=null
@@ -323,13 +342,17 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun hatch(name: String) = work { repository.hatch(requireNotNull(accountId), name); refresh() }
     fun care(action: String, item: InventoryItem?) {
         if(item!=null) {
-            if(sync==null||!_syncConnected.value){remoteUnavailable();return}
+            if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
             val offer=ShopCatalog.byId(item.catalogId)?:return
             val expected=when(action){"feed_item"->ShopCategory.COMIDA;"give_gift"->ShopCategory.REGALO;"play_toy"->ShopCategory.JUGUETE;else->return}
             if(offer.category!=expected||item.userId!=accountId)return
             work {
                 val id=requireNotNull(accountId)
-                if(action=="play_toy"){
+                if (sync == null) {
+                    val transition = repository.careWithOfflineItem(id, action, item.catalogId)
+                    refresh()
+                    presentCare(action, transition)
+                } else if(action=="play_toy"){
                     sync.refreshWallet(id);val transition=repository.playOwnedToy(id,repository.wallet(id));refresh();presentCare(action,transition)
                 } else {
                     sync.consume(id,item.catalogId)
@@ -381,7 +404,15 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             }, learningObjective = content.card.summary, reviewSummary = content.intro))
     }
     fun beginActivities() { _lesson.value = _lesson.value.copy(showingIntro = false) }
-    fun hint() { val s = _lesson.value; if (!s.showHint) _lesson.value = s.copy(showHint = true, hintsUsedCount = s.hintsUsedCount + 1) }
+    fun hint() {
+        val state = _lesson.value
+        if (state.showHint) return
+        _lesson.value = state.copy(showHint = true, hintsUsedCount = state.hintsUsedCount + 1)
+        val id = accountId ?: return
+        if (sync == null && (_dashboard.value?.profile?.extraHints ?: 0L) > 0) {
+            work { repository.useOfflineHint(id); refresh() }
+        }
+    }
     fun alternative() { val s = _lesson.value; _lesson.value = s.copy(showAlternativeExample = !s.showAlternativeExample) }
     fun advanceLesson(correct: Boolean, score: Double, weak: String?) {
         val state = _lesson.value

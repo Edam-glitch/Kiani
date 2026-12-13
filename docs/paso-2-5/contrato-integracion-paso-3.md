@@ -15,3 +15,7 @@ Referencia de Code 2 consultada en solo lectura, commit `be4f967d23e583ad2137981
 | Privacidad | Minimizar respuestas y su conservación. Acordar la base y alcance del tratamiento de menores antes de sincronizar, y definir retención, revocación y borrado. El diagnóstico no acredita notas, dominio, recompensas ni Koins. |
 
 La puerta de integración exige pruebas de inscripción y recuperación por cuenta, cambio concurrente de titular, cierre antes y después de confirmar el checkpoint, dos envíos del mismo turno, checkpoint cifrado manipulado, lectores históricos y P1, repetición con conservación del perfil y conflicto de sincronización. También exige comprobar el recorrido visual y de accesibilidad con Android. Code Prime revisó el contrato y mantiene el alcance en infraestructura. Los cambios de Room, ViewModel, interfaz y motor pedagógico quedan para un encargo posterior.
+
+## Cambio de infraestructura del paso 2.5
+
+La fuente operativa es el perfil local certificado de Room. Las revisiones y los conflictos de diagnóstico se resuelven dentro del celular. La copia lógica versionada de Android y el archivo manual cifrado restauran en una instalación sin perfil. El discriminador del diagnóstico sigue siendo independiente de la versión de su contenedor. La integración futura de P1 debe conservar el último perfil confirmado y validar titular, intento y revisión antes de reemplazar un checkpoint. Cloudflare y Turso quedan como referencia histórica. El código y el contrato de datos de Code 2 se conservan. [Alcance vigente del respaldo](respaldo-android.md)

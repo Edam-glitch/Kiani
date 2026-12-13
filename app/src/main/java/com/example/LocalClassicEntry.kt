@@ -144,7 +144,7 @@ internal fun KianiRegistrationForm(busy:Boolean,error:String?,onRegister:(String
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)
         .testTag("kiani_registration_form"),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Text("Tu perfil de aprendizaje",style=MaterialTheme.typography.headlineMedium)
-        Text("Elige un apodo y tu nivel educativo. Tu cuenta Kiani se guarda en este dispositivo, sin Google.")
+        Text("Elige un apodo y tu nivel educativo. No necesitas iniciar sesión. Si Android tiene una copia compatible, puede recuperar tu progreso.")
         OutlinedTextField(nickname,{nickname=it.take(36)},label={Text("Apodo")},singleLine=true,
             enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("local_nickname"))
         Text("Usa un apodo de 2 a 36 caracteres, sin correo ni números de identificación.")

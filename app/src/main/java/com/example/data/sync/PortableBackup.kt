@@ -9,7 +9,7 @@ internal object PortableBackup {
     private const val prefix="KIANI-LOCAL1-"
     private const val header="KIANI-BACKUP1\n"
     private const val aad="kiani-portable-backup-v1"
-    private const val maxBytes=1_000_032
+    private const val maxBytes=2*KianiRoomSyncStore.maxBackupBytes+128
     fun createKey()=prefix+SyncCrypto.random()
     fun validKey(key:String)=key.trim().startsWith(prefix)&&SyncCrypto.validKey(key.trim().removePrefix(prefix))
     private fun secret(key:String):SecretKeySpec {
@@ -17,15 +17,15 @@ internal object PortableBackup {
         return SecretKeySpec(SyncCrypto.bytes(key.trim().removePrefix(prefix)),"AES")
     }
     fun seal(key:String,raw:String):ByteArray {
-        require(raw.toByteArray(Charsets.UTF_8).size in 1..480_000)
+        require(raw.toByteArray(Charsets.UTF_8).size in 1..KianiRoomSyncStore.maxBackupBytes)
         return (header+SyncCrypto.seal(secret(key),aad,raw)).toByteArray(Charsets.US_ASCII)
     }
     fun open(key:String,bytes:ByteArray):String {
         require(bytes.size in (header.length+56)..maxBytes)
         val text=bytes.toString(Charsets.US_ASCII)
         require(text.startsWith(header))
-        return SyncCrypto.open(secret(key),aad,text.removePrefix(header)).also {
-            require(it.toByteArray(Charsets.UTF_8).size in 1..480_000)
+        return SyncCrypto.open(secret(key),aad,text.removePrefix(header),maxBytes).also {
+            require(it.toByteArray(Charsets.UTF_8).size in 1..KianiRoomSyncStore.maxBackupBytes)
         }
     }
     fun readBounded(input:InputStream):ByteArray {

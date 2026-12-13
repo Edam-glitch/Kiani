@@ -290,7 +290,7 @@ class KianiRoomSyncTest {
             val tampered=bytes.copyOf();tampered[tampered.lastIndex]=if(tampered.last()==48.toByte())49 else 48
             assertTrue(runCatching{PortableBackup.open(key,tampered)}.isFailure)
             assertTrue(runCatching{PortableBackup.open(key,bytes.copyOf(20))}.isFailure)
-            assertTrue(runCatching{PortableBackup.readBounded(java.io.ByteArrayInputStream(ByteArray(1_000_033)))}.isFailure)
+            assertTrue(runCatching{PortableBackup.readBounded(java.io.ByteArrayInputStream(ByteArray(2 * KianiRoomSyncStore.maxBackupBytes + 129)))}.isFailure)
             assertNull(target.activeId())
             assertEquals(id,target.restorePortable(PortableBackup.open(key,PortableBackup.readBounded(java.io.ByteArrayInputStream(bytes)))))
             assertEquals(id,target.restorePortable(raw))
@@ -310,6 +310,76 @@ class KianiRoomSyncTest {
             assertEquals(other,otherStore.activeId())
             assertNull(third.records().get(id,"profile","student"))
         }finally{first.close();second.close();third.close();dir1.deleteRecursively();dir2.deleteRecursively()}
+    }
+
+    @Test fun automaticBackupRestoresRoomWalletAndFiveGamesWithoutExportingCredentials() = runBlocking {
+        val sourceDb = db()
+        val restoredDb = db()
+        val directory = java.nio.file.Files.createTempDirectory("kiani-auto-backup-test").toFile()
+        val sourceGames = ArcadeSaveBridge(java.io.File(directory, "source-games"))
+        val restoredGames = ArcadeSaveBridge(java.io.File(directory, "restored-games"))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val math = context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
+        val scoped = ScopedPracticeBackup(context)
+        try {
+            val repo = KianiEducationRepository(sourceDb)
+            val id = repo.register("Estudiante", "primaria")
+            repo.addTopics(id, "Matematicas")
+            repo.recordPractice(id, "first", "fractions", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+            repo.buyOffline(id, "fruta_lulo")
+            assertTrue(runCatching { repo.buyOffline(id, "skin_legendaria") }.isFailure)
+            math.edit().clear().putInt("$id:completed", 3).putInt("foreign:completed", 11).commit()
+            val source = KianiRoomSyncStore(sourceDb, vault, sourceGames, scoped)
+            source.saveWallet(id, JSONObject().put("balance", 999))
+            val privateToken = SyncCrypto.random()
+            source.saveBinding(id, SyncBinding(SyncCrypto.random(), SyncCrypto.random(), privateToken))
+            val games = ArcadeSaveBridge.games.associateWith { game -> JSONObject().put("game", game).toString() }
+            sourceGames.locked(id).use { sourceGames.materialize(id, games, emptyMap()) }
+
+            val automatic = KianiAutoBackup(directory, source)
+            automatic.prepare()
+            val file = java.io.File(directory, "backup/kiani-progress-v1.snapshot")
+            val captured = file.readText()
+            assertFalse(captured.contains(privateToken))
+            assertFalse(captured.contains("sync_meta"))
+            assertTrue(captured.contains("local_wallet"))
+            assertFalse(captured.contains("foreign:completed"))
+            val restored = KianiRoomSyncStore(restoredDb, vault, restoredGames, scoped)
+            math.edit().clear().commit()
+            val automaticRestore = KianiAutoBackup(directory, restored)
+
+            file.writeText(captured.replace("Estudiante", "Modificado"))
+            automaticRestore.restoreIfPresent()
+            assertTrue(KianiEducationRepository(restoredDb).registrationAvailable())
+            file.writeText(captured)
+            automaticRestore.restoreIfPresent()
+            assertEquals(id, restored.activeId())
+            val profile = KianiEducationRepository(restoredDb)
+            assertEquals("Estudiante", profile.dashboard(id).first.nickname)
+            assertEquals("primaria", profile.dashboard(id).first.grade)
+            assertEquals(1, profile.learning(id).second.size)
+            assertEquals(70L, profile.offlineWallet(id).balance)
+            assertEquals(1L, profile.offlineWallet(id).inventory.single().quantity)
+            assertEquals(games, restoredGames.read(id))
+            assertEquals(3, math.getInt("$id:completed", 0))
+            assertFalse(math.contains("foreign:completed"))
+            assertNull(restored.binding(id))
+            assertNull(restored.wallet(id))
+
+            profile.updateSettings(id, "Nuevo apodo", "primaria", 2, 3.0)
+            automaticRestore.restoreIfPresent()
+            assertEquals("Nuevo apodo", profile.dashboard(id).first.nickname)
+
+            val raw = requireNotNull(source.snapshotForBackup())
+            val fileKey = PortableBackup.createKey()
+            assertEquals(raw, PortableBackup.open(fileKey, PortableBackup.seal(fileKey, raw)))
+            assertEquals(raw, PortableRecoveryKey.open(PortableRecoveryKey.seal(raw)))
+        } finally {
+            math.edit().clear().commit()
+            sourceDb.close()
+            restoredDb.close()
+            directory.deleteRecursively()
+        }
     }
 
     @Test fun portableFileRestoresPendingDiagnosticAndLostPointerWithoutNewIdentity()=runBlocking {

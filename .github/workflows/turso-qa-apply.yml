@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apply:
-    if: github.ref == 'refs/heads/codex/kiani-interfaz-ia' && inputs.confirmation == 'kiani-qa'
+    # Suspended by the owner. Keep the historical workflow as a reference.
+    if: false && github.ref == 'refs/heads/codex/kiani-interfaz-ia' && inputs.confirmation == 'kiani-qa'
     environment: kiani-qa-turso
     runs-on: ubuntu-latest
     timeout-minutes: 5

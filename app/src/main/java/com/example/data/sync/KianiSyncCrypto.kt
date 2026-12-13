@@ -13,10 +13,17 @@ import javax.crypto.spec.SecretKeySpec
 
 internal object SyncCrypto {
     private val hexPattern = Regex("[0-9a-f]+")
-    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+    private const val digits = "0123456789abcdef"
+    fun hex(bytes: ByteArray): String = CharArray(bytes.size * 2).also { hex ->
+        bytes.forEachIndexed { index, byte ->
+            val value = byte.toInt() and 255
+            hex[index * 2] = digits[value ushr 4]
+            hex[index * 2 + 1] = digits[value and 15]
+        }
+    }.concatToString()
     fun bytes(s: String): ByteArray {
         require(s.isNotEmpty() && s.length % 2 == 0 && hexPattern.matches(s))
-        return s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        return ByteArray(s.length / 2) { i -> ((s[i * 2].digitToInt(16) shl 4) + s[i * 2 + 1].digitToInt(16)).toByte() }
     }
     fun random(): String = hex(ByteArray(32).also { SecureRandom().nextBytes(it) })
     fun digest(s: String): String = hex(MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)))
@@ -28,8 +35,8 @@ internal object SyncCrypto {
         require(cipher.iv.size == 12)
         return hex(cipher.iv + cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8)))
     }
-    fun open(key: SecretKey, aad: String, envelope: String): String {
-        require(envelope.length in 56..1_000_000)
+    fun open(key: SecretKey, aad: String, envelope: String, maxHex: Int = 1_000_000): String {
+        require(envelope.length in 56..maxHex)
         val b = bytes(envelope)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, b.copyOfRange(0, 12)))

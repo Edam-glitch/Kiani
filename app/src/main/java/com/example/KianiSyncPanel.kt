@@ -58,6 +58,7 @@ internal fun KianiSyncPanel(model:LocalMentiViewModel,hasProfile:Boolean,onClose
         TextButton(onClick=onClose,enabled=!busy){Text("Volver")}
         Text(if(recoveryOnly) "Recuperar mi cuenta Kiani" else if(model.portableEnabled) "Copia de seguridad" else "Cuenta y sincronización Kiani",style=MaterialTheme.typography.headlineMedium)
         if(model.portableEnabled) {
+            Text("En Android 9 o posterior, el respaldo cifrado del dispositivo puede recuperar una copia compatible al instalar Kiani.")
             PortableBackupControls(model,hasProfile&&!recoveryOnly,busy)
         }
         if(model.syncEnabled && model.portableEnabled) {
@@ -156,7 +157,7 @@ private fun PortableBackupControls(model:LocalMentiViewModel,canExport:Boolean,b
     },modifier=Modifier.fillMaxWidth().testTag("kiani_portable_restore")){Text("Recuperar cuenta")}
     feedback?.let{Text(it,modifier=Modifier.testTag("kiani_key_feedback"))}
     }
-    Text("Llave privada: no la compartas. Solo progreso local; no Koins ni Google.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Llave privada: no la compartas. Incluye tu progreso y Koins locales.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     TextButton(onClick={showFiles=!showFiles},enabled=consent&&!busy,
         modifier=Modifier.testTag("kiani_file_options")){Text(if(showFiles)"Ocultar opciones de archivo" else "Opciones de archivo")}
     if(showFiles)LegacyPortableBackupControls(model,canExport,busy)
@@ -184,7 +185,7 @@ private fun LegacyPortableBackupControls(model:LocalMentiViewModel,canExport:Boo
     }
     val enabled=!busy&&!picking
     Text("Copia cifrada sin Internet",style=MaterialTheme.typography.titleLarge)
-    Text("Recupera tu apodo, nivel, diagnóstico, progreso local, Mochi y partidas guardadas con un archivo Kiani y su clave. No recupera saldos, credenciales ni datos de Google; esos datos requieren su servicio autorizado.")
+    Text("Recupera tu apodo, nivel, diagnóstico, progreso local, Mochi y partidas guardadas con un archivo Kiani y su clave. Incluye tus Koins e inventario locales. Conserva el archivo y su clave por separado.")
     Text("Guarda la copia fuera del teléfono y su clave por separado. Sin ambos no se puede recuperar una cuenta perdida. No se reemplazan cuentas ni progresos distintos.")
     Row {
         Checkbox(checked=consent,onCheckedChange={consent=it; if(!it){generated=null;saved=false;restoreKey=""}},

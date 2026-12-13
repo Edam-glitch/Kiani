@@ -52,7 +52,7 @@ class KianiDatabaseTest {
         } finally {db.close()}
     }
 
-    @Test fun localPracticeIsIdempotentAndDoesNotMintCoins() = runBlocking {
+    @Test fun localPracticeCreditsTheDeviceOncePerTopic() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()
         try {
@@ -61,8 +61,10 @@ class KianiDatabaseTest {
             assertEquals(1, repo.addTopics(id, "Matematicas"))
             assertEquals(0, repo.addTopics(id, "Tema inexistente"))
             val outcome = repo.recordPractice(id, "attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
-            repo.recordPractice(id, "attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
-            assertEquals(0L, outcome.coinsEarned)
+            val duplicate = repo.recordPractice(id, "attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
+            assertEquals(75L, outcome.coinsEarned)
+            assertEquals(0L, duplicate.coinsEarned)
+            assertEquals(75L, repo.offlineWallet(id).balance)
             assertEquals(0L, repo.dashboard(id).first.eduCoins)
             val (topics, results) = KianiEducationRepository(db).learning(id)
             assertEquals(1L, topics.single().attemptsCount)
@@ -72,6 +74,8 @@ class KianiDatabaseTest {
             assertEquals(1, repo.learning(id).second.size)
             repo.addTopics(id, "Fracciones equivalentes")
             assertEquals(1L, repo.learning(id).first.single().attemptsCount)
+            assertEquals(0L, repo.recordPractice(id, "second-attempt", "fractions", EvaluationType.QUIZ_LECCION, 3, 3).coinsEarned)
+            assertEquals(75L, repo.offlineWallet(id).balance)
         } finally { db.close() }
     }
 

@@ -28,7 +28,8 @@ internal object PortableRecoveryKey {
     }
     fun seal(raw:String):String {
         val plain=raw.toByteArray(Charsets.UTF_8)
-        require(plain.size in 1..maxRaw)
+        if (plain.size > maxRaw) throw TooLarge()
+        require(plain.isNotEmpty())
         val compressed=ByteArrayOutputStream().also { out ->
             GZIPOutputStream(out).use{it.write(plain)}
         }.toByteArray()

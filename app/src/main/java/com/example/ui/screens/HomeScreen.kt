@@ -110,8 +110,10 @@ fun HomeScreen(
     val dueReviewTopics = remember(data.topics, today) {
         data.topics.filter { it.dueForReview() }
     }
-    val surpriseCandidate = remember(data.topics, surpriseDismissed) {
+    val specialMission = independentMode && data.inventory.any { it.catalogId == "ventaja_mision_especial" && it.quantity > 0 }
+    val surpriseCandidate = remember(data.topics, surpriseDismissed, specialMission) {
         if (surpriseDismissed) null else data.topics.firstOrNull { it.completedLessons > 0L }
+            ?: data.topics.firstOrNull().takeIf { specialMission }
     }
 
     LazyColumn(
@@ -297,7 +299,7 @@ fun HomeScreen(
                     onChoose = onGenerateTopics)
             }
         } else {
-            item { Text("Modo local · Puedes agregar Matemáticas, Lenguaje o Ciencias naturales. Los temas libres con IA y los Koins verificados requieren un servicio autorizado.") }
+            item { Text("Modo local · Puedes agregar Matemáticas, Lenguaje o Ciencias naturales. El progreso y las recompensas se guardan en tu perfil local.") }
         }
 
         // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)

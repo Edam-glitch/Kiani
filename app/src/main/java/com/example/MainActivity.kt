@@ -4,9 +4,7 @@ import android.os.Bundle
 import com.example.data.model.EducationLevels
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiEducationRepository
-import com.example.data.sync.KianiSyncCoordinator
 import com.example.data.sync.KianiRoomSyncStore
-import com.example.data.sync.HttpsSyncTransport
 import com.example.data.sync.KeystoreSyncVault
 import com.example.ui.viewmodel.LocalMentiViewModel
 import androidx.compose.foundation.rememberScrollState
@@ -188,11 +186,11 @@ class MainActivity : ComponentActivity() {
             val localModel: LocalMentiViewModel = viewModel(factory = viewModelFactory {
                 initializer {
                     val db=KianiDatabase.open(applicationContext)
-                    val store=KianiRoomSyncStore(db,KeystoreSyncVault(),com.example.data.sync.ArcadeSaveBridge(applicationContext))
-                    val sync=BuildConfig.KIANI_SYNC_URL.takeIf { it.isNotBlank() }?.let {
-                        KianiSyncCoordinator(store,HttpsSyncTransport(it))
-                    }
-                    MentiViewModel.independent(KianiEducationRepository(db),sync,store)
+                    val store = KianiRoomSyncStore(db, KeystoreSyncVault(),
+                        com.example.data.sync.ArcadeSaveBridge(applicationContext),
+                        com.example.data.sync.ScopedPracticeBackup(applicationContext))
+                    MentiViewModel.independent(KianiEducationRepository(db), portableStore = store,
+                        autoBackup = com.example.data.sync.KianiAutoBackup(filesDir, store))
                 }
             })
             val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()
