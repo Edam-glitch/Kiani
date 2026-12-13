@@ -20,3 +20,10 @@ La restauración valida los intentos P1 y confirma en una sola transacción de R
 ## Entrega técnica a Code 2
 
 Usar `KianiDatabase.open(context)` y crear `RoomProfileStore.forInstallation(database) { activeLease }`. Usar el ID del registro local como cuenta estable, `student` como identificador del perfil del titular y la clave de nivel que está en Room. Conservar una apertura `ProfileLease` por titular, perfil y nivel. Revocarla al salir o al cambiar cualquiera de esos tres valores. Consultar `destination` y conectar `ProfileHost` desde la capa de navegación. El resultado P1 no concede recompensas ni modifica el resultado clásico por sí solo.
+
+## Verificación local
+
+- `gradle :app:testDebugUnitTest` en `6c610b4051598ae82b56d1db6e1da28865fdc4d5` aprobó 237 pruebas en 59 clases, con cero fallos, errores u omisiones. La prueba de integración usó archivos Room con SQLite nativo bajo Robolectric en API 36 y material criptográfico ficticio.
+- Los cuatro casos de `EducationBackupIntegrationTest` aprobaron la restauración automática del archivo de intercambio y la restauración manual con una nueva clave local, la conservación de diagnóstico clásico y respuestas pendientes, la preservación de resultados de niveles anteriores, el aislamiento por titular y la reversión de la identidad y los registros ante datos inválidos o fallo de cifrado. Se reabrió la base restaurada para verificar que el intento continuó en la actividad esperada.
+- Firestore Emulator 1.19.8 aprobó 33 de 33 casos en el proyecto local `demo-kiani`. El código de reglas y pruebas conserva la revisión de la base. No se contactó con servicios de producción.
+- `git diff --check` pasó. No se generó una APK instalable. `compile_applet` no está disponible en el entorno. El proveedor Android Keystore real y el transporte de Auto Backup quedan pendientes de validación en un dispositivo físico.
