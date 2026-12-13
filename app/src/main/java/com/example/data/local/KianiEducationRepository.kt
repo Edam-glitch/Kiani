@@ -20,7 +20,7 @@ internal data class LocalWallet(val balance:Long=0,val inventory:List<InventoryI
 
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
-class KianiEducationRepository(private val database: KianiDatabase) {
+class KianiEducationRepository(internal val database: KianiDatabase) {
     private val dao = database.records()
     private val education = EducationalRecords(database)
     internal suspend fun protectPreviousProgress(account: String) = education.migrate(account)
@@ -174,6 +174,12 @@ class KianiEducationRepository(private val database: KianiDatabase) {
             .put("explanation", analysis.explanation).put("confidence", analysis.confidencePercent)
         saveDiagnostic(accountId, json.toString())
         putRecord(accountId, "diagnostic", "checkpoint", "[]")
+        ensureCompanion(accountId)
+    }
+
+    // Shared by both completions. Never replace an existing pet or create a classic analysis for P1.
+    internal suspend fun ensureCompanion(accountId: String) = database.withTransaction {
+        require(activeAccount() == accountId)
         if (dao.get(accountId, "pet", "mochi") == null) {
             putRecord(accountId, "pet", "mochi", encodePet(VirtualPet(id = "mochi", userId = accountId,
                 name = MochiPetEngine.pickInitialPetName())).toString())

@@ -324,7 +324,8 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Compartir tarjeta de aprendizaje")
+                        Text(if (data.hasEducationalProfile && profile.testCompleted)
+                            "Compartir tarjeta del diagnóstico anterior" else "Compartir tarjeta de aprendizaje")
                     }
 
                     OutlinedButton(
@@ -336,7 +337,12 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Psychology, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (independentMode && !profile.testCompleted) "Iniciar diagnóstico" else "Repetir test de aprendizaje")
+                        Text(when {
+                            data.hasPausedDiagnostic -> "Reanudar diagnóstico"
+                            data.hasEducationalProfile -> "Ver mi perfil educativo o repetir"
+                            independentMode && !profile.testCompleted -> "Iniciar diagnóstico"
+                            else -> "Repetir test de aprendizaje"
+                        })
                     }
 
                     Row(

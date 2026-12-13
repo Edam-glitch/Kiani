@@ -3,6 +3,9 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.KianiEducationRepository
+import com.example.ui.pedagogy.profile.ProfileNavigation
+import com.example.ui.pedagogy.profile.ProfileOwner
+import com.example.ui.pedagogy.profile.ProfileRoute
 import com.example.data.sync.*
 import com.example.data.resilience.EduCoinLedgerGuard
 import com.example.domain.pet.MochiStateTransition
@@ -21,7 +24,8 @@ import kotlinx.coroutines.launch
 /** Installation-scoped learning. Never constructs Firebase or a remote AI provider. */
 class LocalMentiViewModel internal constructor(private val repository: KianiEducationRepository,
     private val sync:KianiSyncCoordinator?=null, private val portableStore:KianiRoomSyncStore?=null,
-    private val autoBackup: KianiAutoBackup? = null) : ViewModel() {
+    private val autoBackup: KianiAutoBackup? = null
+) : ViewModel() {
     internal val portableEnabled get()=portableStore!=null
     val syncEnabled get()=sync!=null
     private val _syncConnected=MutableStateFlow(false)
@@ -57,6 +61,47 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     private var accountId: String? = null
     private val excluded = mutableListOf<String>()
 
+    // The installation factory always supplies the protected Room instance. The original
+    // repository-only constructor remains available for isolated classic clients.
+    internal val education = repository.database.takeIf { it.educationalVault != null }?.let { database ->
+        ProfileNavigation(viewModelScope, database) { owner, entry ->
+            check(owner == currentOwner())
+            if (entry.p1Completed && _dashboard.value?.pet == null) {
+                repository.ensureCompanion(owner.account)
+                refresh()
+                check(owner == currentOwner())
+            }
+        }
+    }
+
+    private fun currentOwner(): ProfileOwner? {
+        val profile = _dashboard.value?.profile ?: return null
+        if (profile.userId != accountId || !profile.onboardingCompleted) return null
+        return ProfileOwner(profile.userId, "student", profile.grade)
+    }
+
+    internal fun enterEducation(retry: Boolean = false) {
+        val owner = currentOwner() ?: return
+        val navigation = education ?: return
+        if (retry || !navigation.belongsTo(owner)) navigation.open(owner, enableNew = true)
+    }
+
+    internal fun closeEducation(screen: ProfileRoute.Diagnostic) {
+        val navigation = education ?: return
+        if (!navigation.leave(screen)) return
+        currentOwner()?.let { navigation.open(it, enableNew = true, afterExit = true) }
+    }
+
+    internal fun leaveLocal() {
+        education?.clear()
+        _retaking.value = false
+    }
+
+    override fun onCleared() {
+        education?.clear()
+        super.onCleared()
+    }
+
     init { viewModelScope.launch {
         try { openSavedAccount() }
         catch (e: CancellationException) { throw e }
@@ -83,7 +128,9 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         else if (sync == null) repository.offlineWallet(id) else com.example.data.local.LocalWallet()
         val transition=if(validWallet)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
+        require(profile.userId.isNotBlank() && profile.grade.isNotBlank())
         val (topics, evaluations) = repository.learning(id)
+        if (accountId != id) return null
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
         _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
             streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak,
@@ -140,6 +187,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         "Cuenta recuperada desde tu copia local. Pulsa Volver para continuar con tu progreso."
     }
     private suspend fun restorePortableProgress(store:KianiRoomSyncStore,raw:String) {
+        education?.clear()
         val recovered=store.restorePortable(raw)
         accountId=recovered
         _registrationAvailable.value=false
@@ -171,6 +219,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if(client.connected(id))client.synchronize(id) else client.enroll(id,kit,keyId)
     }
     internal fun recoverSync(old:RecoveryKit,next:RecoveryKit)=syncWork { client ->
+        education?.clear()
         val recovered=client.recover(old,next)
         if(accountId!=recovered){_dashboard.value=null;_syncConnected.value=false}
         accountId=recovered
@@ -210,11 +259,21 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     private suspend fun openSavedAccount() {
+        education?.clear()
         _registrationAvailable.value = false
         if (autoBackup != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             autoBackup.restoreIfPresent()
         }
-        accountId = repository.activeAccount()
+        val saved = repository.activeAccount()
+        if (accountId != saved) {
+            _dashboard.value = null
+            _diagnostic.value = DiagnosticUiState()
+            _retaking.value = false
+            excluded.clear()
+            _lesson.value = LessonSessionUiState()
+            _minigame.value = MinigameUiState()
+        }
+        accountId = saved
         accountId?.let { repository.protectPreviousProgress(it) }
         if(accountId==null) {
             _dashboard.value=null
@@ -245,6 +304,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     fun startDiagnostic() {
+        if (education != null && education.route.value != ProfileRoute.Classic) return
         val state = _diagnostic.value
         if (state.loading || state.analyzing || state.currentQuestion != null || state.completedAnalysis != null) return
         val id = accountId ?: return
@@ -256,6 +316,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
 
     fun openDiagnostic() {
         if (_busy.value || _diagnostic.value.loading || _diagnostic.value.analyzing) return
+        education?.let { navigation ->
+            if (navigation.route.value != ProfileRoute.Home) return
+            val owner = currentOwner() ?: return
+            navigation.open(owner, enableNew = true, retake = true)
+            return
+        }
         // Resume a paused test without discarding its durable checkpoint.
         if (_diagnostic.value.currentQuestion != null) { _retaking.value = true; return }
         if (_dashboard.value?.profile?.testCompleted == true) retake()
@@ -263,10 +329,15 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     fun closeDiagnostic() {
-        if (!_diagnostic.value.loading && !_diagnostic.value.analyzing) _retaking.value = false
+        if (_diagnostic.value.loading || _diagnostic.value.analyzing) return
+        _retaking.value = false
+        if (education?.route?.value == ProfileRoute.Classic) {
+            currentOwner()?.let { education.open(it, enableNew = true, afterExit = true) }
+        }
     }
 
     fun retake() {
+        if (education != null) return openDiagnostic()
         val id = accountId ?: return
         if (_busy.value || _diagnostic.value.loading || _diagnostic.value.analyzing) return
         if (_retaking.value) return
@@ -280,6 +351,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     fun submit(option: DiagnosticOption) {
+        if (education != null && education.route.value != ProfileRoute.Classic) return
         val state = _diagnostic.value
         if (state.loading || state.analyzing || state.completedAnalysis != null) return
         val question = state.currentQuestion ?: return
@@ -297,6 +369,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     fun retryDiagnostic() {
+        if (education != null && education.route.value != ProfileRoute.Classic) return
         val state = _diagnostic.value
         if (state.loading || state.analyzing) return
         val id = accountId ?: return
@@ -330,6 +403,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             refresh()
             _diagnostic.value = DiagnosticUiState(completedAnalysis = analysis, answers = answers)
             _retaking.value = false
+            enterEducation(retry = true)
         } else {
             val question = LocalDiagnosticQuestions.select(0, profile.grade, decision, answers, excluded)
                 ?: LocalDiagnosticQuestions.select(0, profile.grade, decision, answers, emptyList())
@@ -375,6 +449,11 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         _message.value=transition.feedbackMessage
     }
     fun settings(nick: String, grade: String, goal: Int, passing: Double) = work {
+        // Classic answer rows have no grade slot. Resume them at their original level.
+        if (education?.homeEntry?.legacyInProgress == true && grade != currentOwner()?.grade) {
+            _error.value = "Termina el diagnóstico pendiente antes de cambiar de nivel."
+            return@work
+        }
         repository.updateSettings(requireNotNull(accountId), nick, grade, goal, passing)
         refresh()
         _message.value = "Preferencias guardadas en este dispositivo."

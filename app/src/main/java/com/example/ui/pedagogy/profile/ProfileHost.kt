@@ -20,32 +20,41 @@ fun ProfileHost(
     onResult: (LearningProfileOutput) -> Unit = {}
 ) {
     key(lease, store) {
-        var session by remember { mutableStateOf<ProfileSession?>(null) }
+        var route by remember { mutableStateOf<ProfileRoute.Diagnostic?>(null) }
         DisposableEffect(Unit) {
-            val opened = ProfileSession(lease, store)
-            session = opened
-            onDispose { opened.detach() }
+            val opened = ProfileRoute.Diagnostic(ProfileSession(lease, store))
+            route = opened
+            onDispose { opened.release() }
         }
+        route?.let { ProfileHost(it, onExit, modifier, reduceMotion, reader, onResult) }
+    }
+}
+
+/** Retained host. The local ViewModel releases the route, even if Compose is absent. */
+@Composable
+fun ProfileHost(
+    route: ProfileRoute.Diagnostic,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = true,
+    reader: ActivityReader? = null,
+    onResult: (LearningProfileOutput) -> Unit = {}
+) {
+    key(route) {
         val notify by rememberUpdatedState(onResult)
         val leave by rememberUpdatedState(onExit)
-        session?.let { opened ->
-            val frame by opened.frames.collectAsState()
-            var exited by remember { mutableStateOf(false) }
-            fun exitOnce() {
-                if (!exited) {
-                    exited = true
-                    leave()
-                }
-            }
-            val rendered = frame
-            LaunchedEffect(rendered) {
-                when (rendered.page) {
-                    is ProfilePage.Result -> opened.confirmedOutput(rendered)?.let(notify)
-                    ProfilePage.Closed -> exitOnce()
-                    else -> Unit
-                }
-            }
-            ProfileExperience(opened, { exitOnce() }, modifier, reduceMotion, reader)
+        val frame by route.session.frames.collectAsState()
+        val rendered = frame
+        fun exitOnce() {
+            if (route.release()) leave()
         }
+        LaunchedEffect(rendered) {
+            when (rendered.page) {
+                is ProfilePage.Result -> route.result(rendered)?.let(notify)
+                ProfilePage.Closed -> exitOnce()
+                else -> Unit
+            }
+        }
+        ProfileExperience(route.session, { exitOnce() }, modifier, reduceMotion, reader)
     }
 }

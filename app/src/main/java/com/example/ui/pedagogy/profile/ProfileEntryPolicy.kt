@@ -1,6 +1,6 @@
 package com.example.ui.pedagogy.profile
 
-/** Local host proposal only. Resolve AFTER registration and an authenticated owner-scoped read. */
+/** Resolve after registration and an authenticated owner-scoped read. */
 enum class ProfileDestination { CLASSIC, P1_E1, HOME, HOLD }
 
 data class ProfileEntry(

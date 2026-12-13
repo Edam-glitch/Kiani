@@ -1,5 +1,6 @@
 package com.example.ui.pedagogy.profile
 
+import com.example.domain.pedagogy.profile.ChallengeBank
 import com.example.domain.pedagogy.profile.Dimension
 import com.example.domain.pedagogy.profile.Habit
 import com.example.domain.pedagogy.profile.Preference
@@ -88,7 +89,7 @@ internal fun present(prompt: Prompt, step: Int): ActivityCard {
 
 data class ReportSection(val title: String, val lines: List<String>)
 data class StudyIdea(val activity: String, val reason: String, val source: String)
-data class WorkedExample(val question: String, val explanation: String)
+data class WorkedExample(val question: String, val explanation: String, val solution: String)
 data class StudentReport(
     val summary: String,
     val sections: List<ReportSection>,
@@ -129,7 +130,11 @@ internal fun report(completed: ProfileCheckpoint, old: ProfileCheckpoint?): Stud
         sections += ReportSection(title, lines.ifEmpty { listOf(fallback) }.snapshot())
     }
     section("Lo que prefieres", p.preferences.keys.map { it.description }, "Puedes contarme tus preferencias cuando quieras.")
-    section("Conocimientos previos", p.priorKnowledge.keys.map { "Resolviste un ejemplo sobre $it." },
+    section("Conocimientos previos", p.demonstrated.map {
+        if (p.signals[it.skill] == Signal.MIXED)
+            "Resolviste uno de dos ejemplos sobre ${it.concept}. Podemos probar otro."
+        else "Resolviste un ejemplo sobre ${it.concept}."
+    },
         "Todavía podemos explorar qué conocimientos traes.")
     section("Comprensión y desempeño", p.signals.mapNotNull { (skill, signal) ->
         val line = when (signal) {
@@ -143,7 +148,7 @@ internal fun report(completed: ProfileCheckpoint, old: ProfileCheckpoint?): Stud
     }, "Aún no hay retos respondidos.")
     val reflection = setOf(Habit.NOTICE, Habit.CHECK, Habit.HELP, Habit.PERSIST)
     section("Hábitos de estudio", p.habits.keys.filterNot { it in reflection }.map { it.description },
-        "No elegiste hábitos en este recorrido.")
+        "Podemos explorar cómo organizas tu estudio y tu repaso.")
     section("Cómo revisas y pides apoyo", p.habits.keys.filter { it in reflection }.map { it.description },
         "Podemos explorar cómo reconoces una duda y qué haces después.")
     val gaps = p.unassessed.map { "Queda por explorar la habilidad de ${it.label}." } +
@@ -157,9 +162,11 @@ internal fun report(completed: ProfileCheckpoint, old: ProfileCheckpoint?): Stud
     val examples = (p.toPractice + p.demonstrated).map { observation ->
         val prefix = completed.copy(responses = completed.responses.take(observation.step))
         val question = present(requireNotNull(ProfileEngine.resume(prefix).next), observation.step)
-        WorkedExample(question.text, requireNotNull(observation.explanation))
+        WorkedExample(question.text, requireNotNull(observation.explanation), ChallengeBank.solution(observation))
     }
     val summary = when {
+        p.demonstrated.isNotEmpty() && p.demonstrated.all { p.signals[it.skill] == Signal.MIXED } ->
+            "En ${p.demonstrated.first().skill.label} resolviste uno de dos ejemplos. Podemos repasarlos juntos."
         p.demonstrated.isNotEmpty() -> "Resolviste un reto de ${p.demonstrated.first().skill.label}. ¡Probemos otro ejemplo cuando quieras!"
         p.toPractice.isNotEmpty() -> "Vamos paso a paso. Te acompañaré a practicar ${p.toPractice.first().skill.label}."
         p.preferences.isNotEmpty() -> "Gracias por contarme qué te interesa. Podemos explorar más cuando quieras."

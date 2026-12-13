@@ -232,4 +232,14 @@ class ProfileSessionTest {
         assertEquals(original, s.page)
         assertNull(store.read().draft)
     }
+
+    @Test fun emptyFinishedAttemptCannotReachResultOrBreakProjection() {
+        val session = open()
+        session.send(START)
+        repeat(11) { session.send(SKIP) }
+        val empty = requireNotNull(store.read().draft)
+        val restored = ProfileSession("primaria", MemoryProfileStore(SessionRecord(12, finished = empty)))
+        assertEquals(ProfilePage.Problem(Issue.INCOMPATIBLE), restored.page)
+        assertNull(restored.confirmedOutput(restored.frames.value))
+    }
 }

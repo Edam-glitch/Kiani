@@ -20,6 +20,9 @@ import com.example.data.preferences.AccessibilitySettings
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.viewmodel.LocalMentiViewModel
+import com.example.ui.pedagogy.profile.ProfileHost
+import com.example.ui.pedagogy.profile.ProfileOwner
+import com.example.ui.pedagogy.profile.ProfileRoute
 import kotlinx.coroutines.launch
 
 /** Initial routing depends exclusively on local data, never on a cached Google session. */
@@ -87,9 +90,48 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         }
         return
     }
-    // Registration and the existing initial diagnosis are prerequisites; a completed
-    // profile enters directly, even after recreation/recovery. No diagnostic algorithm change.
-    if (profile.entryStep(retaking) == ClassicEntry.DIAGNOSTIC) {
+    val navigation = model.education
+    val route = navigation?.route?.collectAsStateWithLifecycle()?.value
+    fun welcome() {
+        model.leaveLocal()
+        onBackToWelcome()
+    }
+    if (navigation != null) {
+        val owner = ProfileOwner(profile.userId, "student", profile.grade)
+        val bound = navigation.belongsTo(owner)
+        LaunchedEffect(model, owner, route == ProfileRoute.Idle) { model.enterEducation() }
+        when (val screen = if (bound) route else ProfileRoute.Checking) {
+            is ProfileRoute.Diagnostic -> {
+                ProfileHost(screen, onExit = { model.closeEducation(screen) },
+                    modifier = Modifier.testTag("kiani_diagnostic_entry"), reduceMotion = false)
+                return
+            }
+            ProfileRoute.Welcome -> {
+                LaunchedEffect(screen) { welcome() }
+                return
+            }
+            ProfileRoute.Hold -> {
+                Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+                    .padding(24.dp).testTag("profile_hold"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("No pudimos comprobar tu recorrido. Conservamos tus datos.")
+                    Button({ model.enterEducation(retry = true) }, Modifier.testTag("retry_profile")) {
+                        Text("Reintentar lectura")
+                    }
+                    TextButton({ welcome() }) { Text("Volver a bienvenida") }
+                }
+                return
+            }
+            ProfileRoute.Home, ProfileRoute.Classic -> Unit
+            else -> {
+                Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                    Text("Abriendo tu recorrido…")
+                }
+                return
+            }
+        }
+    }
+    if (route == ProfileRoute.Classic ||
+        (navigation == null && profile.entryStep(retaking) == ClassicEntry.DIAGNOSTIC)) {
         val canClose = !diagnostic.loading && !diagnostic.analyzing
         // Initial diagnosis has no return-to-welcome action. Android Back retains
         // its normal behavior; durable Room checkpoints resume on reopening.
@@ -106,7 +148,10 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         return
     }
     KianiMainShell(
-        data = data, pet = data.pet, lessonState = lesson, minigameState = game,
+        data = data.copy(
+            hasEducationalProfile = navigation?.homeEntry?.p1Completed == true,
+            hasPausedDiagnostic = navigation?.homeEntry?.let { it.p1InProgress || it.legacyInProgress } == true
+        ), pet = data.pet, lessonState = lesson, minigameState = game,
         accessibility = accessibility, generatingTopics = false, surpriseDismissed = false,
         snackbarHostState = snackbar,
         onGenerateTopics = model::addTopics,
@@ -125,7 +170,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSetHaptics = { scope.launch { prefs.setHapticsEnabled(it) } },
         onSetAccentTheme = { scope.launch { prefs.setAccentTheme(it) } },
         onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
-        onSignOut = onBackToWelcome, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
+        onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
         mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted,
         onOpenMochi3d = if (remember(context) { Mochi3dConnection.available(context) }) {
             { Mochi3dConnection.open(context, scope, model) }

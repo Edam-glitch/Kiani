@@ -69,4 +69,38 @@ class PresentationAuditTest {
         assertEquals(144, originalFour)
         assertArrayEquals(intArrayOf(6986, 6837, 6902, 6896), frequencies)
     }
+
+    @Test fun reviewShowsTheActualSolutionForAllFormsIncludingTheSecondContext() {
+        val grades = listOf("primaria", "secundaria", "decimo", "undecimo", "posgrado")
+        val reviewed = mutableSetOf<String>()
+        for ((level, grade) in grades.withIndex()) for (form in 0..2) for (focus in Skill.entries) {
+            var cp = ProfileCheckpoint(grade, form)
+            val answers = mutableListOf<String>()
+            while (true) {
+                val prompt = ProfileEngine.resume(cp).next ?: break
+                val step = cp.responses.size
+                val card = present(prompt, step)
+                val item = if (card.multiple) null else card.challenge()
+                val choices = if (item?.skill == focus) {
+                    assertEquals(level, item.difficulty)
+                    reviewed += item.prompt.id
+                    answers += card.options.single { it.id == item.key }.text
+                    listOf(if (step == 11) item.key else (item.key + 1) % 4)
+                } else emptyList()
+                cp = ProfileEngine.submit(cp, Response(step, prompt.id, choices))
+            }
+            val summary = report(cp, null)
+            assertEquals(2, summary.practice.size)
+            assertEquals(answers, summary.practice.map { it.solution })
+            assertTrue(summary.summary.contains("uno de dos"))
+            assertTrue(summary.sections[1].lines.single().contains("uno de dos"))
+            val profile = LearningProfileOutput.project(cp)
+            val brief = profile.forLesson(LessonSource.PRELOADED, focus)
+            assertEquals(Signal.MIXED, brief.signal)
+            assertEquals(listOf(false, true), brief.observations.map { it.resolved })
+            assertTrue(brief.practice.any { it.sources == brief.observations.map { it.activity }.toSet() })
+            assertEquals(6, profile.signals.values.count { it == Signal.UNSEEN })
+        }
+        assertEquals(105, reviewed.size)
+    }
 }

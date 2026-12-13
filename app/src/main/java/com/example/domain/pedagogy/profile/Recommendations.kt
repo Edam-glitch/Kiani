@@ -32,7 +32,7 @@ internal object Recommendations {
                 failed < tasks.size -> Suggestion(
                     setOf(METACOGNICION, METODO_SOCRATICO), steps,
                     "En $concept hubo resultados distintos.",
-                    "Compara los dos casos. ¿Qué dato cambió y qué pista te sirvió?"
+                    "Compara los dos casos. ¿Qué cambió? Explica cómo resolviste uno y prueba esa idea en el otro."
                 )
                 failed > 1 -> Suggestion(
                     setOf(VYGOTSKY_SOCIOCULTURAL, CARGA_COGNITIVA, APRENDIZAJE_DOMINIO), steps,
