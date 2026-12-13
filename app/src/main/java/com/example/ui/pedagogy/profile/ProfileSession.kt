@@ -163,9 +163,10 @@ class ProfileSession private constructor(
             val active = snapshot.draft?.let(::decode)
             if (previous != null) {
                 require(finished != null && previous.attempt < finished.attempt)
-                require(ProfileEngine.resume(previous).next == null)
+                require(previous.responses.any { it.selections.isNotEmpty() } && ProfileEngine.resume(previous).next == null)
             }
-            if (finished != null) require(ProfileEngine.resume(finished).next == null)
+            if (finished != null) require(finished.responses.any { it.selections.isNotEmpty() } &&
+                ProfileEngine.resume(finished).next == null)
             if (active != null) require(active.attempt == (finished?.attempt ?: -1) + 1)
             record = snapshot
             if (active == null) render() else pause(active)

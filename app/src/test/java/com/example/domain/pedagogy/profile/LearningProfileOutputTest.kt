@@ -72,6 +72,25 @@ class LearningProfileOutputTest {
         assertTrue(brief.observations.isEmpty() && brief.practice.isEmpty())
     }
 
+    @Test fun changedDeclarationsReferToTheSameVisibleActivitiesAsTheirRecommendations() {
+        val old = play("primaria")
+        val current = play("primaria", 1, 1)
+        val cp = current.copy(responses = current.responses.map {
+            if (it.step in listOf(3, 6, 9)) it.copy(selections = listOf(2)) else it
+        })
+        val before = old.copy(responses = old.responses.map {
+            if (it.step == 6) it.copy(selections = listOf(0)) else it
+        })
+        val profile = LearningProfileOutput.project(cp, before)
+        val changes = requireNotNull(profile.changes)
+        assertEquals(listOf(1, 7), changes.preferences.map { it.step })
+        assertEquals(listOf(4, 10), changes.habits.map { it.step })
+        for (change in changes.preferences + changes.habits) {
+            assertTrue(profile.practice.any { it.sources == setOf(change.step) })
+            assertFalse(profile.evidence.any { it.activity == change.step })
+        }
+    }
+
     @Test fun changesRequireOrderedCompleteSameGradeAndNoRawResponses() {
         val old = play("tecnico")
         val new = play("tecnico", 1, 3)

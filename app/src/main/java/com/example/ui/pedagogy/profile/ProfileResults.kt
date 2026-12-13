@@ -19,7 +19,7 @@ import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 internal fun ResultContent(report: StudentReport, reduced: Boolean, send: (ProfileEvent) -> Unit) {
     Title("Tu perfil educativo")
     Speech(Guide.CELEBRATE, report.summary, reduced)
-    Text("Este perfil refleja lo que hiciste hoy. Puede cambiar contigo.",
+    Text("Este perfil refleja tu último recorrido. Puede cambiar contigo.",
         style = MaterialTheme.typography.bodyLarge)
     Text("Abre una sección o explora las ideas de práctica más abajo.",
         style = MaterialTheme.typography.bodyMedium)
@@ -42,9 +42,12 @@ internal fun ResultContent(report: StudentReport, reduced: Boolean, send: (Profi
             var number by remember { mutableIntStateOf(0) }
             val example = report.practice[number]
             Text("El recorrido terminó. Este repaso no cambia tu perfil.")
-            Text(example.question, style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text(example.explanation, Modifier.testTag("explanation"))
+            Column(Modifier.testTag("explanation").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(example.question, style = MaterialTheme.typography.titleMedium)
+                Text("Respuesta correcta · ${example.solution}", fontWeight = FontWeight.Bold)
+                Text(example.explanation)
+            }
             if (report.practice.size > 1) {
                 Secondary("Ver otro ejemplo", "another") { number = (number + 1) % report.practice.size }
             }
@@ -76,12 +79,13 @@ private fun Ideas(ideas: List<StudyIdea>) {
             Text("Idea ${index + 1} de ${ideas.size}", style = MaterialTheme.typography.labelLarge)
             Text(idea.activity, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleMedium)
-            TextButton({ why = !why }, Modifier.heightIn(min = 48.dp).testTag("why"),
+            TextButton({ why = !why }, Modifier.heightIn(min = 48.dp).testTag("why")
+                .semantics { stateDescription = if (why) "Abierto" else "Cerrado" },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
                 Text(if (why) "Ocultar motivo" else "¿Por qué esta idea?")
             }
             if (why) {
-                Text(idea.reason, Modifier.testTag("reason"))
+                Text(idea.reason, Modifier.testTag("reason").semantics { liveRegion = LiveRegionMode.Polite })
                 Text(idea.source, style = MaterialTheme.typography.bodySmall)
             }
             if (ideas.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

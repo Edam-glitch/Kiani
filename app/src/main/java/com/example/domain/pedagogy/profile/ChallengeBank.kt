@@ -156,7 +156,7 @@ internal object ChallengeBank {
                 item(2, "Ningún taller gratuito exige pago inicial. Algunos talleres de arte son gratuitos. ¿Qué se sigue?",
                     "Algún taller de arte no exige pago inicial", "Todo taller de arte cobra", "Todo taller es de arte", "Ningún taller cobra",
                     "Los talleres de arte gratuitos cumplen la primera regla."),
-                item(3, "Cada informe aprobado tiene firma. Ningún borrador tiene firma. ¿Qué es imposible?",
+                item(3, "En este archivo solo hay informes. Cada informe aprobado tiene firma. Ningún borrador tiene firma. ¿Qué es imposible?",
                     "Un borrador aprobado", "Un informe firmado", "Un borrador sin firma", "Un informe sin aprobar",
                     "Un borrador aprobado necesitaría firma y a la vez no podría tenerla."),
                 item(0, "Todo libro prestado está registrado. Algunos libros nuevos están prestados. ¿Qué se deduce?",
@@ -286,7 +286,7 @@ internal object ChallengeBank {
                 item(3, "Una guía indica una cucharada de abono por cada 2 litros de agua. Para 5 litros, ¿cuántas cucharadas necesitas?",
                     "2,5", "2", "3", "10", "Cinco litros contienen dos grupos y medio de dos litros."),
                 item(1, "En una maqueta, un centímetro representa 6 metros. ¿Cuántos centímetros representan 15 metros?",
-                    "2,5", "3", "9", "90", "Se divide 15 entre 6.")
+                    "2,5", "3", "9", "90", "Cada centímetro representa 6 metros. En 15 metros caben dos grupos de 6 y medio grupo más.")
             ),
             Rung("costos fijos y variables",
                 item(1, "Alquilar una bici cuesta 3.000 pesos de base y 2.000 por hora completa. Con 12.000 pesos, ¿cuántas horas completas puedes pagar como máximo?",
@@ -301,7 +301,7 @@ internal object ChallengeBank {
                     "120", "150", "155", "160", "Del primer filtro salen 160. Tres cuartas partes de 160 son 120."),
                 item(3, "De 500 registros, el 60 % tiene respaldo. Del grupo con respaldo, el 90 % pasa la revisión. ¿Cuántos tienen respaldo y pasan?",
                     "270", "300", "450", "240", "Hay 300 con respaldo y nueve décimos de 300 son 270."),
-                item(0, "De 400 solicitudes, el 75 % cumple los requisitos y el 80 % de esas llega a entrevista. ¿Cuántas llegan?",
+                item(0, "De 400 solicitudes, el 75 % cumple los requisitos. Solo se entrevista al 80 % de las que cumplen. ¿Cuántas llegan a entrevista?",
                     "240", "300", "320", "220", "Cumplen 300 y de esas pasan cuatro quintas partes.")
             )
         ),
@@ -315,13 +315,13 @@ internal object ChallengeBank {
                     "Tres", "Dos", "Seis", "Nueve", "Se necesitan tres más para llegar a nueve.")
             ),
             Rung("planificación de horarios",
-                item(0, "La función empieza a las 4 de la tarde. El camino toma 20 minutos. ¿A qué hora debes salir como máximo para llegar al inicio?",
+                item(0, "La función empieza a las 4 de la tarde. El camino toma 20 minutos. ¿A qué hora debes salir a más tardar para llegar al inicio?",
                     "3 y 40 de la tarde", "3 y 50 de la tarde", "4 de la tarde", "4 y 20 de la tarde",
                     "Se cuentan 20 minutos hacia atrás desde las cuatro."),
-                item(3, "El bus sale a las 9 de la mañana. Caminas 15 minutos y necesitas 5 más para subir. ¿A qué hora debes empezar a caminar como máximo?",
+                item(3, "El bus sale a las 9 de la mañana. Caminas 15 minutos y necesitas 5 más para subir. ¿A qué hora debes empezar a caminar a más tardar?",
                     "8 y 40 de la mañana", "8 y 45 de la mañana", "8 y 55 de la mañana", "9 de la mañana",
                     "El recorrido y la subida suman 20 minutos."),
-                item(2, "La clase empieza a las 8 de la mañana. Tardas 25 minutos en llegar. ¿A qué hora debes salir como máximo para llegar a tiempo?",
+                item(2, "La clase empieza a las 8 de la mañana. Tardas 25 minutos en llegar. ¿A qué hora debes salir a más tardar para llegar a tiempo?",
                     "7 y 35 de la mañana", "7 y 45 de la mañana", "8 de la mañana", "8 y 25 de la mañana",
                     "Se restan 25 minutos a las ocho.")
             ),
@@ -368,6 +368,14 @@ internal object ChallengeBank {
             listOf("2 3 3 4 38", "1 4 6 8 31", "7 2 20 4 6")
         )
     )
+
+    /** Post-assessment only. Look up the canonical answer even for a rotated verification. */
+    fun solution(observation: Observation): String {
+        require(observation.correct != null)
+        val item = get(observation.skill, observation.difficulty, observation.itemId.substringAfterLast('-').toInt())
+        require(item.prompt.id == observation.itemId)
+        return item.prompt.options[item.key]
+    }
 
     fun get(skill: Skill, difficulty: Int, form: Int): Challenge {
         require(difficulty in 0..4 && form in 0..2)
