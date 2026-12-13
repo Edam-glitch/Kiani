@@ -73,10 +73,11 @@ import com.example.ui.components.triggerOptionalHaptic
 fun ProfileRevealAndHatchScreen(
     profile: StudentProfile,
     hapticsEnabled: Boolean,
+    profileAlreadyShown: Boolean = false,
     onHatchComplete: (petName: String) -> Unit
 ) {
     val context = LocalContext.current
-    var showHatchCeremony by rememberSaveable { mutableStateOf(false) }
+    var showHatchCeremony by rememberSaveable(profileAlreadyShown) { mutableStateOf(profileAlreadyShown) }
 
     Box(
         modifier = Modifier

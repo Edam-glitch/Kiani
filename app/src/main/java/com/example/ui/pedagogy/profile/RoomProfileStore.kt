@@ -101,15 +101,19 @@ class RoomProfileStore(
 
     /** Call before mounting. Enabling new P1 attempts never reinterprets the classic marker. */
     suspend fun destination(lease: ProfileLease, enableNew: Boolean = false,
-                            retake: Boolean = false): ProfileDestination = try {
+                            retake: Boolean = false): ProfileDestination =
+        entry(lease, enableNew, retake).destination()
+
+    /** One authenticated transaction for both routing and the status shown in Settings. */
+    internal suspend fun entry(lease: ProfileLease, enableNew: Boolean, retake: Boolean): ProfileEntry = try {
         transaction(lease) { student ->
             val (pending, completed) = legacy(lease.owner, student)
             val image = load(lease.owner)
             ProfileEntry(pending, completed, image.draft != null, image.current != null,
-                retakeRequested = retake, newP1Enabled = enableNew).destination()
+                retakeRequested = retake, newP1Enabled = enableNew)
         }
     } catch (_: IOException) {
-        ProfileDestination.HOLD
+        ProfileEntry(false, false, false, false, compatibleRead = false)
     }
 
     override suspend fun read(lease: ProfileLease): ProfileSnapshot = transaction(lease) { student ->

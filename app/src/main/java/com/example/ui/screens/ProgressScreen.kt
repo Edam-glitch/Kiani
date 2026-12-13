@@ -156,6 +156,11 @@ fun ProgressScreen(
         item {
             MentiCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (data.hasEducationalProfile) {
+                        Text("Tu perfil educativo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Consulta tus resultados y recomendaciones en Perfil. Puedes repetir el recorrido cuando quieras.")
+                        return@Column
+                    }
                     val primary = LearningApproach.fromKey(profile.primaryApproach)
                     Text("Perfil adaptativo en evolución", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(

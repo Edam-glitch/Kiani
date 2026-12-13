@@ -23,6 +23,7 @@ data class JustifiedPractice(
 )
 
 data class EvidenceChange(val skill: Skill, val earlierResolved: Boolean, val nowResolved: Boolean)
+/** ReportChange.step here is the visible activity number, like SkillEvidence.activity. */
 data class LearningChanges(
     val comparable: List<EvidenceChange>,
     val preferences: List<ReportChange<Preference>>,
@@ -83,7 +84,8 @@ class LearningProfileOutput private constructor(
                 val diff = ProfileEngine.compare(it, current)
                 LearningChanges(diff.tasks.map { pair ->
                     EvidenceChange(pair.skill, pair.earlier.correct == true, pair.later.correct == true)
-                }, diff.preferences, diff.habits)
+                }, diff.preferences.map { change -> change.copy(step = change.step + 1) },
+                    diff.habits.map { change -> change.copy(step = change.step + 1) })
             }
             val reflection = setOf(Habit.CHECK, Habit.NOTICE, Habit.HELP, Habit.PERSIST)
             val observations = profile.observations.mapNotNull { observation ->

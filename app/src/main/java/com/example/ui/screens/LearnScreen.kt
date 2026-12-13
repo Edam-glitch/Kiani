@@ -124,7 +124,8 @@ fun LearnScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Clases adaptadas a tu enfoque ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
+                        text = if (data.hasEducationalProfile) "Elige un tema y practica a tu ritmo."
+                            else "Clases adaptadas a tu enfoque ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

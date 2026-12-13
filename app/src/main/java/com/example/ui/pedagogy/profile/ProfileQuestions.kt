@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.NarrationControl
 import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 
 @Composable
@@ -63,6 +64,7 @@ internal fun QuestionContent(
             if (card.tiles.isNotEmpty()) Tiles(card.tiles)
             Text(card.instruction, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             if (reader != null) ReadButton(reader, card)
+            else NarrationControl(card.spokenText)
         }
     }
     Column(if (card.multiple) Modifier else Modifier.selectableGroup(),

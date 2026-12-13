@@ -1,0 +1,315 @@
+package com.example.ui.pedagogy.profile
+
+import android.os.Looper
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.ViewModelStore
+import com.example.KianiAccessContent
+import com.example.resolveKianiAccessRoute
+import com.example.data.local.KianiEducationRepository
+import com.example.data.model.DiagnosticAnswerRecord
+import com.example.data.preferences.AccessibilityPreferences
+import com.example.data.preferences.AccessibilitySettings
+import com.example.data.sync.KianiAutoBackup
+import com.example.data.sync.KianiRoomSyncStore
+import com.example.domain.pedagogy.profile.LegacyDiagnostic
+import com.example.ui.theme.MentiTheme
+import com.example.ui.viewmodel.LocalMentiViewModel
+import com.example.ui.viewmodel.MentiViewModel
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+
+/** Production access composable and local factory. Only the installation key and transport are fixtures. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h640dp-port-mdpi")
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class IntegratedProfileTest {
+    @get:Rule val ui = createComposeRule()
+    private var mounted by mutableStateOf<LocalMentiViewModel?>(null)
+    private lateinit var owner: ViewModelStore
+    private lateinit var back: OnBackPressedDispatcher
+    private val model get() = requireNotNull(mounted)
+    private val navigation get() = requireNotNull(model.education)
+
+    private fun host(fx: ProfileRoomFixture) {
+        val prefs = AccessibilityPreferences(fx.context)
+        ui.setContent {
+            val active = mounted ?: return@setContent
+            key(active) {
+                val dispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+                SideEffect { back = dispatcher }
+                val dashboard by active.dashboard.collectAsState()
+                val busy by active.busy.collectAsState()
+                var request by remember { mutableStateOf("auto") }
+                val route = resolveKianiAccessRoute(request, dashboard?.profile != null, busy)
+                LaunchedEffect(route) { if (request == "auto" && route != "loading") request = route }
+                val settings = AccessibilitySettings()
+                MentiTheme(accessibility = settings) {
+                    KianiAccessContent(active, settings, prefs, route, onRoute = { request = it })
+                }
+            }
+        }
+    }
+
+    private fun mount(fx: ProfileRoomFixture, transport: File? = null) {
+        val db = fx.db.protectEducationWith(fx.vault)
+        val store = KianiRoomSyncStore(db, fx.vault)
+        ui.runOnIdle {
+            owner = ViewModelStore()
+            mounted = MentiViewModel.independent(db, portableStore = store,
+                autoBackup = transport?.let { KianiAutoBackup(it, store) }).also { owner.put("local", it) }
+        }
+    }
+
+    private fun unmount() {
+        ui.runOnIdle { mounted = null; owner.clear() }
+        ui.waitForIdle()
+    }
+
+    private fun await(condition: () -> Boolean) {
+        ui.waitUntil(20000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
+    }
+
+    private fun find(tag: String): SemanticsNodeInteraction {
+        await { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1 }
+        return ui.onNodeWithTag(tag)
+    }
+
+    private fun click(tag: String) = find(tag).performScrollTo().performClick()
+
+    private fun begin(): String {
+        click("begin_local")
+        find("local_nickname").performScrollTo().performTextReplacement("Luz Ágil")
+        click("local_grade")
+        find("local_grade_primaria").performClick()
+        click("local_register")
+        click("start")
+        find("narration_control").assertHasClickAction()
+        ui.onNodeWithContentDescription("Pausar el recorrido").assertHasClickAction()
+        ui.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+        val profile = requireNotNull(model.dashboard.value?.profile)
+        assertEquals("primaria", profile.grade)
+        return profile.userId
+    }
+
+    private fun answer(step: Int) {
+        await { ui.onAllNodesWithText("Actividad ${step + 1}", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+        val card = ui.runOnIdle { (navigation.route.value as ProfileRoute.Diagnostic).session.question.activity }
+        assertEquals(step, card.step)
+        val choice = if (card.multiple) 0 else card.challenge().key
+        click("option-${card.options.indexOfFirst { it.id == choice }}")
+        click("submit")
+    }
+
+    private fun finish() {
+        find("finish")
+        ui.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+        click("finish")
+        find("section-0").assertExists()
+        ui.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+        click("exit")
+        find("nav_tab_home").assertIsDisplayed()
+    }
+
+    private fun openProfile() {
+        find("nav_tab_profile").performClick()
+        find("profile_scroll").performScrollToNode(hasTestTag("profile_retake_test_button"))
+        val entry = requireNotNull(navigation.homeEntry)
+        val action = find("profile_retake_test_button")
+        if (entry.p1InProgress) action.assertTextContains("Reanudar diagnóstico")
+        else if (entry.p1Completed) action.assertTextContains("Ver mi perfil educativo o repetir")
+        if (!entry.legacyCompleted) find("profile_share_card_button").assertIsNotEnabled()
+        action.performClick()
+    }
+
+    private fun read(fx: ProfileRoomFixture, id: String): ProfileSnapshot = runBlocking {
+        val lease = ProfileLease(ProfileOwner(id, "student", "primaria"))
+        RoomProfileStore.forInstallation(fx.db) { lease }.read(lease)
+    }
+
+    @Test fun registerFinishVisitHomeAndResumeVoluntaryRetake() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            val first = requireNotNull(read(fx, id).current)
+            assertFalse(requireNotNull(model.dashboard.value?.profile).testCompleted)
+            assertNotNull(model.dashboard.value?.pet)
+            assertNull(runBlocking { fx.db.records().get(id, "diagnostic", "analysis") })
+            find("nav_tab_pet").performClick()
+            find("mystery_egg_tap_target")
+            ui.onNodeWithTag("receive_mystery_egg_button").assertDoesNotExist()
+            openProfile()
+            click("repeat")
+            answer(0)
+            find("saved-steps").assertTextEquals("1 actividad guardada")
+            ui.runOnIdle { back.onBackPressed() }
+            click("exit")
+            find("nav_tab_home").assertIsDisplayed()
+            val paused = read(fx, id)
+            assertTrue(paused.revision > first.binding.revision)
+            assertEquals(first.checkpoint, paused.current?.checkpoint)
+            assertNotNull(paused.draft)
+            openProfile()
+            click("resume")
+            for (step in 1..10) answer(step)
+            finish()
+            val next = read(fx, id)
+            assertEquals(first.checkpoint, next.previous?.checkpoint)
+            assertEquals(ProfileSlot.PREVIOUS, next.previous?.binding?.slot)
+            assertEquals(first.binding.attempt + 1, next.current?.binding?.attempt)
+            assertNotNull(next.current)
+            assertNull(next.draft)
+            unmount()
+        }
+    }
+
+    @Test fun firstExitCannotSkipDiagnosisAndRestoredDraftSurvivesKeyChangeAndReopen() {
+        val dir = Files.createTempDirectory("kiani-integrated").toFile()
+        try {
+            ProfileRoomFixture().use { fx ->
+                host(fx)
+                mount(fx)
+                val id = begin()
+                answer(0)
+                find("saved-steps")
+                click("pause")
+                click("exit")
+                click("begin_local")
+                click("resume")
+                answer(1)
+                find("saved-steps").assertTextEquals("2 actividades guardadas")
+                unmount()
+                assertTrue(runBlocking { KianiAutoBackup(dir, KianiRoomSyncStore(fx.db, fx.vault)).prepare() })
+                ProfileRoomFixture(31).use { target ->
+                    mount(target, dir)
+                    click("resume")
+                    assertEquals(id, model.dashboard.value?.profile?.userId)
+                    for (step in 2..10) answer(step)
+                    finish()
+                    unmount()
+                    target.reopen()
+                    mount(target)
+                    find("nav_tab_home").assertIsDisplayed()
+                    ui.onNodeWithTag("start").assertDoesNotExist()
+                    assertNotNull(read(target, id).current)
+                    unmount()
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun incompatibleProfileCannotBeOverwrittenByRetryOrRegistration() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            answer(0)
+            find("saved-steps")
+            unmount()
+            val altered = runBlocking {
+                val dao = fx.db.records()
+                val row = dao.snapshot(id).single { it.category == RoomProfileStore.CATEGORY }
+                assertEquals(1, dao.update(id, row.category, row.recordId, "invalid", row.revision))
+                requireNotNull(dao.get(id, row.category, row.recordId))
+            }
+            fx.reopen()
+            mount(fx)
+            click("retry_profile")
+            find("profile_hold")
+            ui.onNodeWithTag("local_register").assertDoesNotExist()
+            ui.onNodeWithTag("start").assertDoesNotExist()
+            ui.onNodeWithTag("nav_tab_home").assertDoesNotExist()
+            assertEquals(altered, runBlocking { fx.db.records().get(id, altered.category, altered.recordId) })
+            unmount()
+        }
+    }
+
+    @Test fun switchingGradeIsolatesResultsAndKeepsTheSamePet() {
+        ProfileRoomFixture().use { fx ->
+            val id = runBlocking {
+                val id = KianiEducationRepository(fx.db).register("Estudiante", "primaria")
+                val lease = ProfileLease(ProfileOwner(id, "student", "primaria"))
+                val session = ProfileSession(lease, RoomProfileStore(fx.db, fx.protection) { lease })
+                    .settled().act(ProfileEvent.Command.START)
+                repeat(11) { session.answer(); session.settled() }
+                session.act(ProfileEvent.Command.FINISH).detach()
+                id
+            }
+            host(fx)
+            mount(fx)
+            find("nav_tab_home")
+            val first = read(fx, id)
+            val pet = requireNotNull(model.dashboard.value?.pet)
+            ui.runOnIdle { model.settings("Estudiante", "secundaria", 2, 3.0) }
+            find("start")
+            assertEquals("secundaria", (navigation.route.value as ProfileRoute.Diagnostic).session.grade)
+            ui.onNodeWithTag("section-0").assertDoesNotExist()
+            ui.runOnIdle { model.settings("Estudiante", "primaria", 2, 3.0) }
+            find("nav_tab_home")
+            assertEquals(first, read(fx, id))
+            assertEquals(pet, model.dashboard.value?.pet)
+            unmount()
+        }
+    }
+
+    @Test fun pendingClassicAnswersTakePriorityAndNewAttemptNeverDeletesClassicResult() {
+        ProfileRoomFixture().use { fx ->
+            val repo = KianiEducationRepository(fx.db)
+            val id = runBlocking {
+                val id = repo.register("Estudiante", "primaria")
+                val q = (LegacyDiagnostic.resume("primaria", emptyList()) as LegacyDiagnostic.State.Continue).question
+                val o = q.options.first()
+                repo.saveAnswers(id, listOf(DiagnosticAnswerRecord(0, q.categoryLabel, q.questionText,
+                    o.text, o.approachTag, o.correctForMiniTask)))
+                id
+            }
+            host(fx)
+            mount(fx)
+            await { model.diagnostic.value.currentQuestion != null }
+            assertEquals(ProfileRoute.Classic, navigation.route.value)
+            assertEquals(1, model.diagnostic.value.answers.size)
+            repeat(15) {
+                if (model.dashboard.value?.profile?.testCompleted == true) return@repeat
+                val size = model.diagnostic.value.answers.size
+                ui.runOnIdle { model.submit(requireNotNull(model.diagnostic.value.currentQuestion).options.first()) }
+                await {
+                    val state = model.diagnostic.value
+                    model.dashboard.value?.profile?.testCompleted == true ||
+                        (state.answers.size > size && !state.loading && !state.analyzing)
+                }
+            }
+            find("nav_tab_home")
+            val before = runBlocking { requireNotNull(fx.db.records().get(id, "diagnostic", "analysis")) }
+            openProfile()
+            click("start")
+            repeat(11) { answer(it) }
+            finish()
+            assertEquals(before, runBlocking { fx.db.records().get(id, "diagnostic", "analysis") })
+            assertTrue(requireNotNull(model.dashboard.value?.profile).testCompleted)
+            assertNotNull(read(fx, id).current)
+            unmount()
+        }
+    }
+}

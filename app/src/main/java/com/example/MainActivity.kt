@@ -3,7 +3,6 @@ package com.example
 import android.os.Bundle
 import com.example.data.model.EducationLevels
 import com.example.data.local.KianiDatabase
-import com.example.data.local.KianiEducationRepository
 import com.example.data.sync.KianiRoomSyncStore
 import com.example.data.sync.KeystoreSyncVault
 import com.example.ui.viewmodel.LocalMentiViewModel
@@ -189,7 +188,7 @@ class MainActivity : ComponentActivity() {
                     val store = KianiRoomSyncStore(db, KeystoreSyncVault(),
                         com.example.data.sync.ArcadeSaveBridge(applicationContext),
                         com.example.data.sync.ScopedPracticeBackup(applicationContext))
-                    MentiViewModel.independent(KianiEducationRepository(db), portableStore = store,
+                    MentiViewModel.independent(db, portableStore = store,
                         autoBackup = com.example.data.sync.KianiAutoBackup(filesDir, store))
                 }
             })
@@ -712,6 +711,7 @@ internal fun KianiMainShell(
                                     ProfileRevealAndHatchScreen(
                                         profile = profile,
                                         hapticsEnabled = accessibility.hapticsEnabled,
+                                        profileAlreadyShown = data.hasEducationalProfile,
                                         onHatchComplete = onHatchMochi
                                     )
                                 } else {

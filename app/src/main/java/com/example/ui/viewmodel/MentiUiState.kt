@@ -66,5 +66,8 @@ data class DashboardData(
     val transactions: List<CoinTransaction> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
     val partialSyncWarnings: List<String> = emptyList(),
-    val stagnationTopicId: String? = null
+    val stagnationTopicId: String? = null,
+    // Local display only. Neither field changes the classic testCompleted marker.
+    val hasEducationalProfile: Boolean = false,
+    val hasPausedDiagnostic: Boolean = false
 )

@@ -11,6 +11,10 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.domain.pedagogy.profile.*
 import com.example.ui.theme.MentiTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -37,6 +41,15 @@ class ProfileHostTest {
         waitFor(tag)
         ui.onNodeWithTag(tag).performScrollTo().performClick()
     }
+    private fun waitForRoute(navigation: ProfileNavigation, expected: ProfileRoute) {
+        // Polling StateFlow alone leaves Room's continuation on Robolectric's paused main looper.
+        ui.waitUntil(10000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            navigation.route.value != ProfileRoute.Checking
+        }
+        assertEquals(expected, navigation.route.value)
+    }
+
     private fun activity(n: Int) {
         ui.waitUntil(10000) {
             ui.onAllNodesWithText("Actividad $n", useUnmergedTree = true).fetchSemanticsNodes().size == 1
@@ -218,6 +231,98 @@ class ProfileHostTest {
             assertFalse(guide.canAnimate(false, false, false))
             assertEquals(guide in setOf(Guide.WELCOME, Guide.REST, Guide.CELEBRATE),
                 guide.canAnimate(false, false, true))
+        }
+    }
+
+    @Test fun retainedRouteSurvivesRemountAndRejectsExitsFromThePreviousAccount() {
+        ProfileRoomFixture().use { fixture ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            val navigation = ProfileNavigation(scope, fixture.db, fixture.protection)
+            var mounted by mutableStateOf(true)
+            var exits = 0
+            var results = 0
+            val lease = runBlocking { fixture.useOwner(exampleOwner) }
+            ui.setContent {
+                val route by navigation.route.collectAsState()
+                val screen = route as? ProfileRoute.Diagnostic
+                if (mounted && screen != null) MentiTheme {
+                    ProfileHost(screen, onExit = {
+                        if (navigation.leave(screen)) exits++
+                    }, onResult = { results++ })
+                }
+            }
+            try {
+                ui.runOnIdle { navigation.open(exampleOwner) }
+                waitForRoute(navigation, ProfileRoute.Classic)
+                ui.runOnIdle { navigation.open(exampleOwner, enableNew = true) }
+                click("start")
+                click("option-1")
+                val first = navigation.route.value as ProfileRoute.Diagnostic
+                ui.runOnIdle { mounted = false }
+                ui.onNodeWithTag("option-1").assertDoesNotExist()
+                assertEquals(1L, runBlocking { fixture.store().read(lease).revision })
+                ui.runOnIdle { mounted = true }
+                waitFor("option-1")
+                ui.onNodeWithTag("option-1").assertIsOn()
+                click("submit")
+                repeat(10) { click("skip") }
+                click("finish")
+                waitFor("section-0")
+                ui.waitUntil(10000) { results == 1 }
+                ui.runOnIdle { mounted = false }
+                ui.onNodeWithTag("section-0").assertDoesNotExist()
+                ui.runOnIdle { mounted = true }
+                waitFor("section-0")
+                ui.runOnIdle { assertEquals(1, results) }
+                click("exit")
+                ui.runOnIdle {
+                    assertEquals(ProfileRoute.Idle, navigation.route.value)
+                    assertEquals(1, exits)
+                    navigation.open(exampleOwner, enableNew = true)
+                }
+                waitForRoute(navigation, ProfileRoute.Home)
+                ui.runOnIdle { navigation.open(exampleOwner, enableNew = true, retake = true) }
+                waitFor("repeat")
+                click("repeat")
+                click("option-0")
+                val old = navigation.route.value as ProfileRoute.Diagnostic
+                ui.runOnIdle { navigation.clear() }
+                runBlocking { fixture.useOwner(otherOwner) }
+                ui.runOnIdle { navigation.open(otherOwner, enableNew = true) }
+                waitFor("start")
+                ui.runOnIdle {
+                    assertFalse(navigation.leave(first))
+                    assertFalse(navigation.leave(old))
+                    assertEquals(ProfilePage.Closed, old.session.page)
+                    assertEquals(1, exits)
+                    assertEquals(2, results)
+                }
+                click("start")
+                activity(1)
+                ui.onNodeWithTag("option-0").assertIsOff()
+            } finally {
+                ui.runOnIdle { navigation.clear(); scope.cancel() }
+            }
+        }
+    }
+
+    @Test fun pendingLookupCannotReopenAnInactiveAccount() {
+        ProfileRoomFixture().use { fixture ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            val navigation = ProfileNavigation(scope, fixture.db, fixture.protection)
+            runBlocking { fixture.useOwner(exampleOwner) }
+            try {
+                ui.runOnIdle {
+                    navigation.open(exampleOwner, enableNew = true)
+                    navigation.open(otherOwner, enableNew = true)
+                }
+                waitForRoute(navigation, ProfileRoute.Hold)
+                ui.runOnIdle { navigation.open(exampleOwner, enableNew = true); navigation.clear() }
+                ui.waitForIdle()
+                assertEquals(ProfileRoute.Idle, navigation.route.value)
+            } finally {
+                ui.runOnIdle { navigation.clear(); scope.cancel() }
+            }
         }
     }
 }
