@@ -46,7 +46,7 @@ class KaleVerifiedPracticeTest {
 
     @Test fun newestVerifiedResultAdaptsNextPracticeWithoutUsingSpeedOrRewards() {
         val owner = "google-owner"
-        fun evidence(correct: Long, total: Long, user: String = owner, topic: String = "verified_percentage") =
+        fun evidence(correct: Long, total: Long, user: String = owner, topic: String = "verified_percent") =
             KaleVerifiedEvidenceSnapshot(user, topic, correct, total)
         fun decide(items: List<KaleVerifiedEvidenceSnapshot>) =
             KaleVerifiedPractice.recommendationFromVerifiedEvidence(

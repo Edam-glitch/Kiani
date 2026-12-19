@@ -18,7 +18,7 @@ class VerifiedPracticeEvidenceTest {
         assertEquals(first.documentId, retry.documentId)
         assertEquals(first.fields(profile.userId, profile, null), retry.fields(profile.userId, profile, null))
         val fields = first.fields(profile.userId, profile, null)
-        assertEquals("verified_percentage", fields["topicId"])
+        assertEquals("verified_percent", fields["topicId"])
         assertEquals(2.5, fields["grade"])
         assertEquals(false, fields["passed"])
         assertFalse(fields.keys.any { it.contains("coin", ignoreCase = true) || it.contains("reward", ignoreCase = true) })
