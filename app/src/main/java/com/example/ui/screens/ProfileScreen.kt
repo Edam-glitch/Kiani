@@ -69,9 +69,7 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null,
-    independentMode: Boolean = false,
-    onManageSync: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -94,32 +92,15 @@ fun ProfileScreen(
     ) {
         item {
             Text(
-                text = if (independentMode) "Perfil y ajustes" else "Perfil y accesibilidad",
+                text = "Perfil y ajustes",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = if (independentMode) "Personaliza tu experiencia." else "Personaliza tu tipografía, contraste visual y metas de estudio.",
+                text = "Personaliza tu tipografía, contraste visual y metas de estudio.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        // The main backup action belongs at the top of settings, not at the end.
-        if (independentMode && onManageSync != null) {
-            item {
-                Button(
-                    onClick = onManageSync,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("manage_kiani_sync"),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
-                ) {
-                    Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Copia de seguridad", modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                }
-            }
         }
 
         if (onOpenProgress != null) {
@@ -315,7 +296,7 @@ fun ProfileScreen(
             MentiCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        enabled = !independentMode || profile.testCompleted,
+                        enabled = profile.testCompleted,
                         onClick = { shareLearningProfileCard(context, profile) },
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
@@ -340,7 +321,7 @@ fun ProfileScreen(
                         Text(when {
                             data.hasPausedDiagnostic -> "Reanudar diagnóstico"
                             data.hasEducationalProfile -> "Ver mi perfil educativo o repetir"
-                            independentMode && !profile.testCompleted -> "Iniciar diagnóstico"
+                            !profile.testCompleted -> "Iniciar diagnóstico"
                             else -> "Repetir test de aprendizaje"
                         })
                     }
@@ -352,15 +333,12 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                         Text(
-                            text = if (independentMode) "Tu perfil se guarda aquí. Android puede restaurar una copia compatible si activaste su respaldo." else "Protección de datos para menores: tus datos educativos son privados y solo se vinculan a tu cuenta de Google.",
+                            text = "Tu perfil educativo está vinculado a tu cuenta de Google. Vuelve a iniciar sesión con la misma cuenta para recuperarlo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    if(!independentMode && onManageSync!=null) OutlinedButton(onClick=onManageSync,modifier=Modifier.fillMaxWidth().testTag("manage_kiani_sync")) {
-                        Text("Volver a mi cuenta Kiani")
-                    }
                     OutlinedButton(
                         onClick = onSignOut,
                         shape = RoundedCornerShape(16.dp),
@@ -370,7 +348,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (independentMode) "Volver a bienvenida" else "Cerrar sesión")
+                        Text("Cerrar sesión")
                     }
                 }
             }

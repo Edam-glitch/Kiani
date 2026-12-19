@@ -1,6 +1,8 @@
 package com.example.mochi
 
 import android.os.Bundle
+import com.example.closeActivityWithoutInternet
+import com.example.hasValidatedInternet
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
@@ -9,6 +11,7 @@ import org.godotengine.godot.GodotActivity
 
 /** Isolated engine host following the existing Kiani arcade activity pattern. */
 class MochiActivity : GodotActivity() {
+    private var networkGuard: AutoCloseable? = null
     private var owner: ResultReceiver? = null
     @Volatile internal var snapshot: String = ""
 
@@ -24,7 +27,8 @@ class MochiActivity : GodotActivity() {
         owner = Connection.receiverFrom(intent.extras, Connection.OWNER)
         snapshot = intent.getStringExtra(Connection.SNAPSHOT).orEmpty()
         super.onCreate(savedInstanceState)
-        if (owner == null || !Connection.available(this)) {
+        networkGuard = closeActivityWithoutInternet(this)
+        if (!hasValidatedInternet(this) || owner == null || !Connection.available(this)) {
             finish()
             return
         }
@@ -39,6 +43,8 @@ class MochiActivity : GodotActivity() {
     }
 
     override fun onDestroy() {
+        networkGuard?.close()
+        networkGuard = null
         owner?.send(Connection.CLOSED, null)
         owner = null
         super.onDestroy()

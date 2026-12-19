@@ -16,11 +16,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
+import com.example.hasValidatedInternet
 import java.security.MessageDigest
-import com.example.data.local.KianiDatabase
-import com.example.data.local.KianiEducationRepository
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 
 internal enum class Arcade3DGame(val id: String, val title: String) {
     OBBY("obby", "Mochi Obby"), CITY("city", "Ciudad Kiani"),
@@ -31,6 +28,7 @@ internal enum class Arcade3DGame(val id: String, val title: String) {
 internal enum class ArcadeLaunchResult(val feedback: String?) {
     OPENED(null),
     BUSY(null),
+    OFFLINE("Necesitas Internet para abrir esta aventura."),
     SIGN_IN("Vuelve a iniciar sesión con Google para abrir esta aventura."),
     MISSING_PACK("Esta aventura no está instalada en esta versión."),
     LOW_MEMORY("El dispositivo tiene poca memoria disponible. Cierra otras aplicaciones e inténtalo de nuevo."),
@@ -58,16 +56,9 @@ internal object Arcade3DLauncher {
 
     @Synchronized
     fun launch(context: Context, game: Arcade3DGame, profileId: String): ArcadeLaunchResult {
+        if (!hasValidatedInternet(context)) return ArcadeLaunchResult.OFFLINE
         val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
         if (uid == null || uid != profileId) return ArcadeLaunchResult.SIGN_IN
-        return launchVerified(context, game, uid)
-    }
-
-    suspend fun launchLocal(context: Context, game: Arcade3DGame, profileId: String): ArcadeLaunchResult {
-        val uid = try { KianiEducationRepository(KianiDatabase.open(context)).activeAccount() }
-        catch (e: CancellationException) { throw e }
-        catch (_: Exception) { return ArcadeLaunchResult.FAILED }
-        if (uid == null || uid != profileId) return ArcadeLaunchResult.FAILED
         return launchVerified(context, game, uid)
     }
 
@@ -92,18 +83,14 @@ internal object Arcade3DLauncher {
 }
 
 @Composable
-internal fun Arcade3DSection(profileId: String, independentMode: Boolean = false) {
+internal fun Arcade3DSection(profileId: String) {
     val context = LocalContext.current
     val availableGames = remember(context) {
         Arcade3DGame.entries.filter { Arcade3DLauncher.packaged(context, it) }.toSet()
     }
     var feedback by remember(profileId) { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     Arcade3DMenu(availableGames, feedback) { game ->
-        scope.launch {
-            feedback = (if (independentMode) Arcade3DLauncher.launchLocal(context, game, profileId)
-                else Arcade3DLauncher.launch(context, game, profileId)).feedback
-        }
+        feedback = Arcade3DLauncher.launch(context, game, profileId).feedback
     }
 }
 

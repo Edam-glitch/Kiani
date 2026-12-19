@@ -35,7 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
-import com.example.jetsnack.ui.components.JetsnackButton
+import com.example.ui.components.KianiPrimaryButton
 import com.example.jetsnack.ui.components.JetsnackCard
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
@@ -216,7 +216,7 @@ fun OnboardingScreen(
                     }
                 }
             }
-            JetsnackButton(
+            KianiPrimaryButton(
                 onClick = {
                     triggerOptionalHaptic(context, hapticsEnabled, 25L)
                     if (step < totalSteps - 1) {

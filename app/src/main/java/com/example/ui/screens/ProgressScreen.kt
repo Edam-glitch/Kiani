@@ -52,8 +52,7 @@ import java.util.Locale
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProgressScreen(
-    data: DashboardData,
-    independentMode: Boolean = false
+    data: DashboardData
 ) {
     val profile = data.profile ?: return
     val averageGrade = remember(data.evaluations) {
@@ -82,7 +81,7 @@ fun ProgressScreen(
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = if (independentMode) "Resultados de práctica en este dispositivo (0.0 – 5.0). Las recompensas se guardan con tu perfil." else "Evolución real de tu perfil, calificaciones (0.0 – 5.0), racha e historial de EduCoins.",
+                text = "Evolución real de tu perfil, calificaciones (0.0 – 5.0), racha e historial de EduCoins.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

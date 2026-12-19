@@ -32,7 +32,7 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.AssistChip
-import com.example.jetsnack.ui.components.JetsnackButton as Button
+import com.example.ui.components.KianiPrimaryButton as Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,8 +84,7 @@ fun HomeScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
-    onRetrySync: () -> Unit = {},
-    independentMode: Boolean = false
+    onRetrySync: () -> Unit = {}
 ) {
     val profile = data.profile ?: return
     val focusManager = LocalFocusManager.current
@@ -110,7 +109,7 @@ fun HomeScreen(
     val dueReviewTopics = remember(data.topics, today) {
         data.topics.filter { it.dueForReview() }
     }
-    val specialMission = independentMode && data.inventory.any { it.catalogId == "ventaja_mision_especial" && it.quantity > 0 }
+    val specialMission = false
     val surpriseCandidate = remember(data.topics, surpriseDismissed, specialMission) {
         if (surpriseDismissed) null else data.topics.firstOrNull { it.completedLessons > 0L }
             ?: data.topics.firstOrNull().takeIf { specialMission }
@@ -292,14 +291,10 @@ fun HomeScreen(
             }
         }
 
-        if (!independentMode) {
-            item {
-                TopicDiscoveryCard(userId = profile.userId, age = profile.age,
-                    existingTitles = data.topics.map { it.title }, generating = generatingTopics,
-                    onChoose = onGenerateTopics)
-            }
-        } else {
-            item { Text("Modo local · Puedes agregar Matemáticas, Lenguaje o Ciencias naturales. El progreso y las recompensas se guardan en tu perfil local.") }
+        item {
+            TopicDiscoveryCard(userId = profile.userId, age = profile.age,
+                existingTitles = data.topics.map { it.title }, generating = generatingTopics,
+                onChoose = onGenerateTopics)
         }
 
         // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)

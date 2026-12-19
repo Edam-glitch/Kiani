@@ -1,11 +1,14 @@
 package com.example.arcade
 
 import android.os.Bundle
+import com.example.closeActivityWithoutInternet
+import com.example.hasValidatedInternet
 import com.example.data.sync.ArcadeSaveBridge
 import org.godotengine.godot.GodotActivity
 
 /** A single game per isolated engine process. No wallet or academic write interface. */
 class ArcadeActivity : GodotActivity() {
+    private var networkGuard: AutoCloseable? = null
     private var pack = ""
     private var scope = ""
     private var valid = false
@@ -17,7 +20,7 @@ class ArcadeActivity : GodotActivity() {
         scope = intent.getStringExtra("save_scope")
             ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }.orEmpty()
         if (id in setOf("obby", "city", "farm", "tycoon", "heist")) pack = "arcade/$id.pck"
-        valid = pack.isNotEmpty() && scope.isNotEmpty() &&
+        valid = hasValidatedInternet(this) && pack.isNotEmpty() && scope.isNotEmpty() &&
             runCatching { assets.open(pack).use { it.read() >= 0 } }.getOrDefault(false)
         if(valid) {
             try {
@@ -27,6 +30,7 @@ class ArcadeActivity : GodotActivity() {
             }catch(_:Exception){valid=false}
         }
         super.onCreate(savedInstanceState)
+        networkGuard = closeActivityWithoutInternet(this)
         if (!valid) finish()
     }
 
@@ -37,6 +41,8 @@ class ArcadeActivity : GodotActivity() {
         else mutableListOf("--main-pack", "res://arcade/invalid.pck")
 
     override fun onDestroy() {
+        networkGuard?.close()
+        networkGuard = null
         try{super.onDestroy()}finally{saveLock?.close();saveLock=null}
     }
 }

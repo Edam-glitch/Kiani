@@ -23,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Shield
-import com.example.jetsnack.ui.components.JetsnackButton
+import com.example.ui.components.KianiPrimaryButton
 import com.example.jetsnack.ui.components.JetsnackCard
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Checkbox
@@ -55,16 +55,11 @@ import com.example.firebase.onGoogleSignInClicked
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit,
-    onBeginLocal: (() -> Unit)? = null,
-    googleAvailable: Boolean = true,
-    onRecoverKiani: (() -> Unit)? = null,
-    onLegacyAccess: (() -> Unit)? = null,
-    onBackToKiani: (() -> Unit)? = null
+    onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context, googleAvailable) { if (googleAvailable) CredentialManager.create(context) else null }
+    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var declaredAdult by remember { mutableStateOf(false) }
     var guardianDeclared by remember { mutableStateOf(false) }
@@ -134,7 +129,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = if (onBeginLocal != null) "Tu espacio de aprendizaje, con identidad propia de Kiani." else stringResource(R.string.auth_subtitle),
+                text = stringResource(R.string.auth_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -170,24 +165,6 @@ fun AuthScreen(
                 }
             }
 
-            if (onBeginLocal != null) {
-                androidx.compose.material3.Button(onClick = onBeginLocal, enabled = !isLoading,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).testTag("begin_local")) {
-                    Text("COMENZAR", modifier = Modifier.fillMaxWidth().testTag("begin_local_label"),
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Elige tu apodo y nivel, completa el diagnóstico y entra a tu espacio. No necesitas correo, contraseña ni Google.",
-                    modifier = Modifier.fillMaxWidth().testTag("begin_local_explanation"),
-                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.bodyMedium)
-                onRecoverKiani?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("recover_kiani")) { Text("Recuperar mi cuenta Kiani") } }
-                onLegacyAccess?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading, modifier = Modifier.testTag("legacy_access")) { Text("Consultar mi cuenta anterior") } }
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-            if (googleAvailable) {
-            onBackToKiani?.let { androidx.compose.material3.TextButton(onClick = it, enabled = !isLoading) { Text("Volver a Kiani") } }
             Text("Antes de continuar: Google comparte una credencial de identidad con Firebase para autenticar tu cuenta. Esto no verifica tu edad ni autoriza tu perfil educativo.")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = declaredAdult, onCheckedChange = { declaredAdult = it; guardianDeclared = false; informedConsent = false }, enabled = !isLoading)
@@ -204,14 +181,14 @@ fun AuthScreen(
                 Text("Autorizo el intercambio de identidad con Google y Firebase para iniciar sesión. Esta aceptación no autoriza publicidad ni el envío de datos educativos a servicios de IA.")
             }
             if (!declaredAdult) Text("Si eres menor de 18 años, entrega este celular a tu representante legal. La declaración no verifica por sí sola el parentesco.")
-            JetsnackButton(
+            KianiPrimaryButton(
                 onClick = {
-                    if (isLoading) return@JetsnackButton
+                    if (isLoading) return@KianiPrimaryButton
                     errorMessage = null
                     isLoading = true
                     onGoogleSignInClicked(
                         context = context,
-                        credentialManager = requireNotNull(credentialManager),
+                        credentialManager = credentialManager,
                         onAuthSuccess = {
                             isLoading = false
                             onAuthSuccess()
@@ -262,7 +239,6 @@ fun AuthScreen(
                 }
             }
 
-            }
             Spacer(modifier = Modifier.height(18.dp))
 
             JetsnackCard(
@@ -284,7 +260,7 @@ fun AuthScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = if (onBeginLocal != null) "Tus datos permanecen en Room. La copia cifrada y la recuperación son opcionales y requieren autorización aplicable." else stringResource(R.string.auth_privacy_note),
+                        text = stringResource(R.string.auth_privacy_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -1,6 +1,7 @@
 package com.example.integration
 
 import android.content.Context
+import com.example.hasValidatedInternet
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -10,7 +11,6 @@ import android.os.ResultReceiver
 import com.example.domain.pet.Mochi3dRenderProjection
 import com.example.domain.pet.Mochi3dRenderState
 import com.example.ui.viewmodel.MentiViewModel
-import com.example.ui.viewmodel.LocalMentiViewModel
 import com.example.ui.viewmodel.DashboardData
 import com.example.domain.pet.MochiAnimationState
 import kotlinx.coroutines.flow.Flow
@@ -53,14 +53,10 @@ object Mochi3dConnection {
             owner.mochiCareFeedback, { owner.careForPet(it) }, owner::onMochiAnimationCompleted)
     }
 
-    fun open(context: Context, scope: CoroutineScope, owner: LocalMentiViewModel) {
-        openRenderer(context, scope, { owner.dashboard.value }, owner.dashboard, owner.mochiAnimationState,
-            owner.mochiCareFeedback, { owner.care(it, null) }, owner::onMochiAnimationCompleted)
-    }
-
     private fun openRenderer(context: Context, scope: CoroutineScope, currentData: () -> DashboardData?,
         dashboard: Flow<DashboardData?>, animationState: StateFlow<MochiAnimationState>,
         feedback: StateFlow<MochiCareFeedback?>, care: (String) -> Unit, clipComplete: (Long) -> Unit) {
+        if (!hasValidatedInternet(context)) return
         val data = currentData() ?: return
         val pet = data.pet ?: return
         val initial = Mochi3dRenderProjection.project(pet, data.inventory, animationState.value)

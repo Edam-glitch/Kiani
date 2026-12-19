@@ -1,11 +1,6 @@
 package com.example
 
 import android.os.Bundle
-import com.example.data.model.EducationLevels
-import com.example.data.local.KianiDatabase
-import com.example.data.sync.KianiRoomSyncStore
-import com.example.data.sync.KeystoreSyncVault
-import com.example.ui.viewmodel.LocalMentiViewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.CancellationException
@@ -126,10 +121,6 @@ import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.Source
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val ROUTE_HOME = "home"
@@ -182,36 +173,12 @@ class MainActivity : ComponentActivity() {
             val accessibility by a11yPrefs.settingsFlow.collectAsStateWithLifecycle(
                 initialValue = AccessibilitySettings()
             )
-            val localModel: LocalMentiViewModel = viewModel(factory = viewModelFactory {
-                initializer {
-                    val db=KianiDatabase.open(applicationContext)
-                    val store = KianiRoomSyncStore(db, KeystoreSyncVault(),
-                        com.example.data.sync.ArcadeSaveBridge(applicationContext),
-                        com.example.data.sync.ScopedPracticeBackup(applicationContext))
-                    MentiViewModel.independent(db, portableStore = store,
-                        autoBackup = com.example.data.sync.KianiAutoBackup(filesDir, store))
-                }
-            })
-            val localDashboard by localModel.dashboard.collectAsStateWithLifecycle()
-            val localBusy by localModel.busy.collectAsStateWithLifecycle()
-            var accessRoute by rememberSaveable { mutableStateOf("auto") }
+            val internet by rememberValidatedInternet()
             val firebaseConfigured = remember {
                 FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
             }
-            val route = resolveKianiAccessRoute(accessRoute, localDashboard?.profile != null, localBusy)
-            LaunchedEffect(accessRoute, route) {
-                if (accessRoute == "auto" && route != "loading") accessRoute = route
-            }
-            // A cached Google session never chooses the route. Only explicit historical access
-            // below may construct the Firebase-authenticated interface.
-            if (route != "legacy" || !firebaseConfigured) {
-                MentiTheme(accessibility = accessibility) {
-                    KianiAccessContent(localModel, accessibility, a11yPrefs, route,
-                        onRoute = { accessRoute = it },
-                        onLegacyAccess = if (firebaseConfigured) ({ accessRoute = "legacy" }) else null)
-                }
-                return@setContent
-            }
+            MentiTheme(accessibility = accessibility) {
+                KianiOnlineGate(internet, firebaseConfigured) {
             val currentUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(
                 initialValue = Firebase.auth.currentUser
             )
@@ -222,8 +189,6 @@ class MainActivity : ComponentActivity() {
             val consentPending by consentExchangeInProgress.collectAsStateWithLifecycle()
             val user = currentUser
             val accountOwner = accountModels.forAccount(user?.uid)
-            val returnToKiani: () -> Unit = { accountModels.forAccount(null); accessRoute = "welcome" }
-            androidx.activity.compose.BackHandler(onBack = returnToKiani)
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
@@ -250,13 +215,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MentiTheme(accessibility = accessibility) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (user == null || consentPending) {
-                        AuthScreen(onAuthSuccess = {}, onBackToKiani = returnToKiani)
+                        AuthScreen(onAuthSuccess = {})
                     } else if (!verified) {
                         val scope = rememberCoroutineScope()
                         val context = LocalContext.current
@@ -268,7 +232,6 @@ class MainActivity : ComponentActivity() {
                                 if (failure != null && failure != ProfileSyncFailure.AUTH) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
-                                TextButton(onClick = returnToKiani) { Text("Volver a Kiani") }
                                 TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
                             }
                         }
@@ -278,11 +241,11 @@ class MainActivity : ComponentActivity() {
                                 currentUserId = user.uid,
                                 accountOwner = accountOwner,
                                 accessibility = accessibility,
-                                a11yPrefs = a11yPrefs,
-                                onReturnToKiani = returnToKiani
+                                a11yPrefs = a11yPrefs
                             )
                         }
                     }
+                }
                 }
             }
         }
@@ -294,8 +257,7 @@ private fun AuthenticatedMentiApp(
     currentUserId: String,
     accountOwner: ViewModelStoreOwner,
     accessibility: AccessibilitySettings,
-    a11yPrefs: AccessibilityPreferences,
-    onReturnToKiani: () -> Unit
+    a11yPrefs: AccessibilityPreferences
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -338,27 +300,6 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
-    var editingRegistration by rememberSaveable { mutableStateOf(false) }
-    var enrollmentGrade by remember(currentUserId) { mutableStateOf<String?>(null) }
-    var enrollmentChecked by remember(currentUserId) { mutableStateOf(false) }
-    var enrollmentAttempt by remember(currentUserId) { mutableStateOf(0) }
-    LaunchedEffect(currentUserId, enrollmentAttempt) {
-        enrollmentChecked = false
-        enrollmentGrade = null
-        try {
-            val receipt = withTimeoutOrNull(15_000) {
-                FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id)).collection("basicEnrollments").document(currentUserId).get(Source.SERVER).await()
-            }
-            if (receipt != null) {
-                enrollmentGrade = receipt.getString("grade")
-                enrollmentChecked = true
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            enrollmentChecked = false
-        }
-    }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -376,9 +317,26 @@ private fun AuthenticatedMentiApp(
     }
 
     val sync = dashboardSync
-    if (sync is SyncState.Error && sync.failure == ProfileSyncFailure.AUTH) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Button(onClick = changeAccount) { Text("Volver a iniciar sesión") }
+    if (sync !is SyncState.Ready) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            when (sync) {
+                is SyncState.Loading -> {
+                    CircularProgressIndicator()
+                    Text("Cargando tu perfil…", Modifier.padding(top = 16.dp))
+                }
+                is SyncState.Error -> {
+                    Text(sync.failure.message, textAlign = TextAlign.Center)
+                    if (sync.failure != ProfileSyncFailure.AUTH) {
+                        Button(onClick = { viewModel.retrySync() }) { Text("Reintentar") }
+                    }
+                    TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                }
+                else -> Unit
+            }
         }
         return
     }
@@ -387,11 +345,9 @@ private fun AuthenticatedMentiApp(
             val profile = data.profile
             val pet = data.pet
 
-            // Restore the original registration form for new accounts.
-            if (sync is SyncState.Ready && shouldShowRegistration(profile, editingRegistration)) {
+            // A new online account must finish registration before entering Kiani.
+            if (shouldShowRegistration(profile)) {
                 Column(Modifier.fillMaxSize()) {
-                    TextButton(onClick = { editingRegistration = false }) { Text("Volver a Inicio") }
-                    TextButton(onClick = onReturnToKiani) { Text("Volver a Kiani") }
                     Box(Modifier.weight(1f)) {
                 OnboardingScreen(
                     hapticsEnabled = accessibility.hapticsEnabled,
@@ -416,7 +372,6 @@ private fun AuthenticatedMentiApp(
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
-                            TextButton(onClick = onReturnToKiani) { Text("Volver a Kiani") }
                         }
                         Box(Modifier.weight(1f)) {
                             LearningTestScreen(
@@ -483,17 +438,9 @@ private fun AuthenticatedMentiApp(
                     retakingTest = true
                     viewModel.startOrResumeDiagnosticTest(forceRestart = true)
                 },
-                onRetrySync = { viewModel.retrySync(); enrollmentAttempt++ },
+                onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,
-                onSignOut = changeAccount,
-                onManageSync = onReturnToKiani,
-                onConfigureRegistration = { editingRegistration = true },
-                enrollmentGrade = enrollmentGrade,
-                basicSyncMessage = when (sync) {
-                    is SyncState.Loading -> "Sincronizando perfil…"
-                    is SyncState.Error -> sync.failure.message
-                    is SyncState.Ready -> if (profile != null) null else enrollmentGrade?.let { "Matrícula sincronizada · ${EducationLevels.label(it)}" } ?: if (enrollmentChecked) null else "No se ha confirmado la matrícula. Reintenta la sincronización."
-                }
+                onSignOut = changeAccount
             )
     }
 }
@@ -501,8 +448,8 @@ private fun AuthenticatedMentiApp(
 internal fun classicDashboard(sync: SyncState<DashboardData>): DashboardData =
     (sync as? SyncState.Ready)?.data ?: DashboardData()
 
-internal fun shouldShowRegistration(profile: StudentProfile?, requested: Boolean): Boolean =
-    requested && profile?.onboardingCompleted != true
+internal fun shouldShowRegistration(profile: StudentProfile?): Boolean =
+    profile?.onboardingCompleted != true
 
 internal enum class ClassicEntry { REGISTRATION, DIAGNOSTIC, HOME }
 
@@ -559,9 +506,7 @@ internal fun KianiMainShell(
     onMochiClipComplete: (Long) -> Unit = {},
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
-    enrollmentGrade: String? = null,
-    independentMode: Boolean = false,
-    onManageSync: (() -> Unit)? = null
+    enrollmentGrade: String? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -677,8 +622,7 @@ internal fun KianiMainShell(
                                     onStartMinigame = onStartMinigame,
                                     onDismissEvolution = onDismissEvolution,
                                     onPostponeSurprise = onPostponeSurprise,
-                                    onRetrySync = onRetrySync,
-                                    independentMode = independentMode
+                                    onRetrySync = onRetrySync
                                 )
                             }
 
@@ -723,7 +667,6 @@ internal fun KianiMainShell(
                                         onLaunchMinigame = onStartMinigame,
                                         onBack = { navigateToTab(petReturnRoute) },
                                         onOpenMochi3d = onOpenMochi3d,
-                                        independentMode = independentMode,
                                         mochiCareFeedback = mochiCareFeedback,
                                         onMochiClipComplete = onMochiClipComplete
                                     )
@@ -733,7 +676,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_PROGRESS) {
                                 if (profile == null) BasicClassicPanel("Progreso", "La sincronización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
-                                else ProgressScreen(data = data, independentMode = independentMode)
+                                else ProgressScreen(data = data)
                             }
 
                             composable(ROUTE_PROFILE) {
@@ -751,9 +694,7 @@ internal fun KianiMainShell(
                                     onSaveProfileSettings = onSaveProfileSettings,
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
                                     onRetakeTest = onRetakeTest,
-                                    onSignOut = onSignOut,
-                                    independentMode = independentMode,
-                                    onManageSync = onManageSync
+                                    onSignOut = onSignOut
                                 )
                             }
                         }

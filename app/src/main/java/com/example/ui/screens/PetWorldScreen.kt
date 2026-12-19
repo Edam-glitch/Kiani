@@ -150,8 +150,7 @@ fun PetWorldScreen(
     onBack: () -> Unit,
     onOpenMochi3d: (() -> Unit)? = null,
     mochiCareFeedback: MochiCareFeedback? = null,
-    onMochiClipComplete: (Long) -> Unit = {},
-    independentMode: Boolean = false
+    onMochiClipComplete: (Long) -> Unit = {}
 ) {
     BackHandler { onBack() }
     val profile = data.profile ?: return
@@ -294,14 +293,6 @@ fun PetWorldScreen(
                         ParqueRoomSection(pet=pet,
                             hasToy=data.inventory.any { it.catalogId=="juguete_basico"&&it.quantity>0L },
                             onPlay={requestActivity("play_park")},onAffection={onCareAction("hug",null)})
-                        if(independentMode) {
-                            data.inventory.firstOrNull { it.catalogId=="juguete_basico"&&it.quantity>0L }?.let { toy ->
-                                OutlinedButton(onClick={onCareAction("play_toy",toy)}) {Text("Jugar con ${toy.name}")}
-                            }
-                            data.inventory.filter { it.category=="regalo"&&it.quantity>0L }.forEach { gift ->
-                                OutlinedButton(onClick={onCareAction("give_gift",gift)}) {Text("Entregar ${gift.name} (x${gift.quantity})")}
-                            }
-                        }
                     }
                     PetRoom.TIENDA -> TiendaRoomSection(
                         pet = pet,
@@ -317,7 +308,7 @@ fun PetWorldScreen(
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
                         )
-                        Arcade3DSection(profileId = profile.userId, independentMode = independentMode)
+                        Arcade3DSection(profileId = profile.userId)
                         SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

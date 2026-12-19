@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 
-/** Production access composable and local factory. Only the installation key and transport are fixtures. */
+/** Historical educational-profile storage regression via a test-only access fixture. Not a production mode. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h640dp-port-mdpi")
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

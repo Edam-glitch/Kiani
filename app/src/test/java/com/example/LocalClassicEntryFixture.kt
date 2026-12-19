@@ -10,14 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
-import com.example.integration.Mochi3dConnection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.EducationLevels
 import com.example.data.security.RegistrationPolicy
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.viewmodel.LocalMentiViewModel
 import com.example.ui.pedagogy.profile.ProfileHost
@@ -25,7 +23,7 @@ import com.example.ui.pedagogy.profile.ProfileOwner
 import com.example.ui.pedagogy.profile.ProfileRoute
 import kotlinx.coroutines.launch
 
-/** Initial routing depends exclusively on local data, never on a cached Google session. */
+/** Historical test fixture; never packaged in the online-only production APK. */
 internal fun resolveKianiAccessRoute(requested: String, hasProfile: Boolean, loading: Boolean): String =
     if (requested != "auto") requested else if (hasProfile) "local" else if (loading) "loading" else "welcome"
 
@@ -41,10 +39,9 @@ internal fun KianiAccessContent(model: LocalMentiViewModel, accessibility: Acces
         "recovery" -> KianiSyncPanel(model, dashboard?.profile != null,
             onClose = { onRoute(if (dashboard?.profile != null) "local" else "welcome") },
             recoveryOnly = true, onLegacyAccess = onLegacyAccess)
-        else -> AuthScreen(onAuthSuccess = {}, onBeginLocal = {
-            onRoute("local")
-        }, googleAvailable = false, onRecoverKiani = { onRoute("recovery") },
-            onLegacyAccess = onLegacyAccess)
+        else -> Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+            Button(onClick = { onRoute("local") }, modifier = Modifier.testTag("begin_local")) { Text("COMENZAR") }
+        }
     }
 }
 
@@ -171,11 +168,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSetAccentTheme = { scope.launch { prefs.setAccentTheme(it) } },
         onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
         onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
-        mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted,
-        onOpenMochi3d = if (remember(context) { Mochi3dConnection.available(context) }) {
-            { Mochi3dConnection.open(context, scope, model) }
-        } else null,
-        independentMode = true, onManageSync = {showSync=true}
+        mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted
     )
 }
 
