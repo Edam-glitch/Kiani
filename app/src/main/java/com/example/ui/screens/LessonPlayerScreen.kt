@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +69,11 @@ import com.example.data.repository.AssessmentOutcome
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
+import com.example.ui.components.LearningRichText
+import com.example.ui.components.NarrationControl
+import com.example.ui.components.ObjectiveAnswerRules
+import com.example.ui.components.MochiAudio
+import androidx.compose.runtime.LaunchedEffect
 import com.example.ui.components.PetAvatarView
 import com.example.ui.components.triggerOptionalHaptic
 import com.example.ui.theme.MentiAmber
@@ -119,8 +128,9 @@ fun LessonPlayerScreen(
                     state.showingIntro -> 0.08f
                     else -> ((state.currentActivityIndex + 1).toFloat() / total.toFloat()).coerceIn(0.1f, 1f)
                 }
+                val animatedProgress by animateFloatAsState(progress, tween(450), label = "lesson progress")
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { animatedProgress },
                     modifier = Modifier
                         .weight(1f)
                         .height(10.dp)
@@ -154,13 +164,13 @@ fun LessonPlayerScreen(
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "Personalizando tu clase con Gemini IA...",
+                            text = "Preparando tu próxima aventura",
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Adaptando ejemplos colombianos y actividades a tu estilo de aprendizaje.",
+                            text = "Elegimos ejemplos y actividades según lo que ya comprendes.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -213,6 +223,7 @@ fun LessonPlayerScreen(
                     if (activity != null) {
                         LessonActivityView(
                             activity = activity,
+                            pet = pet,
                             stepNumber = state.currentActivityIndex + 1,
                             totalSteps = state.lesson.activities.size,
                             state = state,
@@ -254,11 +265,22 @@ private fun LessonMicroIntroView(
             )
         }
 
-        Text(
-            text = lesson.microIntroTitle,
-            style = MaterialTheme.typography.displaySmall
-        )
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("DESCUBRE ALGO NUEVO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(lesson.microIntroTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Comprende · Practica · Recuerda", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                PetAvatarView(pet = pet, size = 90.dp)
+            }
+        }
 
+        NarrationControl(
+            text = listOf(lesson.microIntroTitle, lesson.microIntroBody, lesson.colombianExample)
+                .filter { it.isNotBlank() }.joinToString("\n\n"),
+            label = "Escuchar clase"
+        )
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -267,10 +289,7 @@ private fun LessonMicroIntroView(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = lesson.microIntroBody,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                LearningRichText(content = lesson.microIntroBody, style = MaterialTheme.typography.bodyLarge)
             }
         }
 
@@ -295,10 +314,7 @@ private fun LessonMicroIntroView(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Text(
-                        text = lesson.colombianExample,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    LearningRichText(content = lesson.colombianExample, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -345,6 +361,7 @@ private fun LessonMicroIntroView(
 @Composable
 private fun LessonActivityView(
     activity: LessonActivity,
+    pet: VirtualPet?,
     stepNumber: Int,
     totalSteps: Int,
     state: LessonSessionUiState,
@@ -420,6 +437,21 @@ private fun LessonActivityView(
             }
         }
 
+        // Read only the visible prompt and choices; never the answer key or hidden feedback.
+        val speech = buildList {
+            add(activity.prompt)
+            if (activity.contextCard.isNotBlank()) add(activity.contextCard)
+            when (activity.kind) {
+                ActivityKind.MATCH_PAIRS -> {
+                    add("Conceptos: " + activity.matchPairs.joinToString(". ") { it.left })
+                    add("Opciones: " + shuffledRights.joinToString(". "))
+                }
+                ActivityKind.TRUE_FALSE -> add(activity.options.ifEmpty { listOf("Verdadero", "Falso") }.joinToString(". "))
+                else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
+            }
+        }.joinToString("\n\n")
+        NarrationControl(text = speech, label = "Escuchar reto")
+
         // Render interactive control according to ActivityKind
         when (activity.kind) {
             ActivityKind.MULTIPLE_CHOICE,
@@ -429,17 +461,19 @@ private fun LessonActivityView(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     opts.forEachIndexed { idx, opt ->
                         val isSelected = selectedChoice == opt
-                        val isRightOpt = opt.equals(activity.correctAnswer, ignoreCase = true)
+                        val isRightOpt = ObjectiveAnswerRules.matchesText(opt, activity.correctAnswer)
                         val bg = when {
                             checked && isRightOpt -> Color(0xFFD1FAE5)
                             checked && isSelected && !isRightOpt -> MaterialTheme.colorScheme.errorContainer
                             isSelected -> MaterialTheme.colorScheme.primaryContainer
                             else -> MaterialTheme.colorScheme.surface
                         }
+                        val animatedBg by animateColorAsState(bg, tween(220), label = "answer color")
                         Surface(
                             onClick = { if (!checked) selectedChoice = opt },
+                            enabled = !checked,
                             shape = RoundedCornerShape(18.dp),
-                            color = bg,
+                            color = animatedBg,
                             border = BorderStroke(
                                 width = if (isSelected || (checked && isRightOpt)) 2.dp else 1.dp,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
@@ -448,11 +482,17 @@ private fun LessonActivityView(
                                 .fillMaxWidth()
                                 .testTag("activity_option_$idx")
                         ) {
-                            Text(
-                                text = opt,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)
-                            )
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                                    Text(if (checked && isRightOpt) "✓" else ('A' + idx).toString(), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold)
+                                }
+                                Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                                    color = when {
+                                        checked && isRightOpt -> Color(0xFF065F46)
+                                        checked && isSelected -> MaterialTheme.colorScheme.onErrorContainer
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    })
+                            }
                         }
                     }
                 }
@@ -540,61 +580,75 @@ private fun LessonActivityView(
             }
 
             ActivityKind.MATCH_PAIRS -> {
-                Text(
-                    text = "1) Selecciona un concepto de arriba y 2) toca su pareja abajo:",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    activity.matchPairs.forEach { pair ->
-                        val linked = matchedPairs[pair.left]
-                        val selected = selectedLeftPair == pair.left
-                        Surface(
-                            onClick = { if (!checked) selectedLeftPair = pair.left },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.5.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(pair.left, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                if (linked != null) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                        Text(
-                                            text = "→ $linked",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
+                Text("Une cada concepto con su pareja.", style = MaterialTheme.typography.titleMedium)
+                Text("Toca una tarjeta de la izquierda y después una de la derecha. Puedes cambiar cualquier unión antes de comprobar.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Conceptos", style = MaterialTheme.typography.labelMedium)
+                    Text("${matchedPairs.size} de ${activity.matchPairs.size} unidos", style = MaterialTheme.typography.labelMedium)
+                }
+                LinearProgressIndicator(progress = { if (activity.matchPairs.isEmpty()) 0f else matchedPairs.size.toFloat()/activity.matchPairs.size },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        activity.matchPairs.forEachIndexed { index, pair ->
+                            val selected = selectedLeftPair == pair.left
+                            val linked = matchedPairs[pair.left]
+                            val verified = checked && linked != null && ObjectiveAnswerRules.matchesText(linked, pair.right)
+                            val fill = when {
+                                verified -> Color(0xFFD1FAE5)
+                                checked && linked != null -> MaterialTheme.colorScheme.errorContainer
+                                selected -> MaterialTheme.colorScheme.primaryContainer
+                                linked != null -> MaterialTheme.colorScheme.secondaryContainer
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                            Surface(onClick = { selectedLeftPair = pair.left }, enabled = !checked,
+                                shape = RoundedCornerShape(16.dp), color = fill,
+                                border = BorderStroke(if(selected) 2.dp else 1.dp, if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth().testTag("match_left_$index")) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(pair.left, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                        color = if (verified) Color(0xFF065F46) else if (checked && linked != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
+                                    if (linked != null) Text("${if (verified) "✓" else if (checked) "×" else "↔"} ${index+1}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (verified) Color(0xFF065F46) else if (checked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        shuffledRights.forEachIndexed { index, rightText ->
+                            val linkedLeft = matchedPairs.entries.firstOrNull { it.value == rightText }?.key
+                            val linkNumber = activity.matchPairs.indexOfFirst { it.left == linkedLeft } + 1
+                            val linkedCorrect = checked && activity.matchPairs.any { it.left == linkedLeft && ObjectiveAnswerRules.matchesText(rightText, it.right) }
+                            val fill = when {
+                                linkedCorrect -> Color(0xFFD1FAE5)
+                                checked && linkedLeft != null -> MaterialTheme.colorScheme.errorContainer
+                                linkedLeft != null -> MaterialTheme.colorScheme.secondaryContainer
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                            Surface(onClick = {
+                                selectedLeftPair?.let { left ->
+                                    val next = ObjectiveAnswerRules.link(matchedPairs.toMap(), left, rightText)
+                                    matchedPairs.clear()
+                                    matchedPairs.putAll(next)
+                                    selectedLeftPair = null
+                                }
+                            }, enabled = !checked && selectedLeftPair != null,
+                                shape = RoundedCornerShape(16.dp), color = fill,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth().testTag("match_right_$index")) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(rightText, style = MaterialTheme.typography.bodyMedium,
+                                        color = if (linkedCorrect) Color(0xFF065F46) else if (checked && linkedLeft != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
+                                    if (linkNumber > 0) Text("${if (linkedCorrect) "✓" else if (checked) "×" else "↔"} $linkNumber", style = MaterialTheme.typography.labelMedium,
+                                        color = if (linkedCorrect) Color(0xFF065F46) else if (checked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer)
                                 }
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    shuffledRights.forEach { rightText ->
-                        OutlinedButton(
-                            onClick = {
-                                if (!checked && selectedLeftPair != null) {
-                                    matchedPairs[selectedLeftPair!!] = rightText
-                                    selectedLeftPair = null
-                                }
-                            },
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(rightText)
-                        }
-                    }
-                }
+                if (matchedPairs.isNotEmpty() && !checked) TextButton(onClick = { matchedPairs.clear(); selectedLeftPair = null }) { Text("Deshacer uniones") }
             }
 
             ActivityKind.OPEN_ENDED -> {
@@ -675,7 +729,13 @@ private fun LessonActivityView(
 
         // Immediate Feedback Card
         val openGrade = state.latestOpenGrade
-        if (checked || openGrade != null) {
+        val feedbackContext = LocalContext.current
+        val feedbackVisible = checked || openGrade != null
+        val feedbackPositive = openGrade?.understood ?: isCorrect
+        LaunchedEffect(activity.id, stepNumber, feedbackVisible, feedbackPositive) {
+            if (feedbackVisible && feedbackPositive) MochiAudio.play(feedbackContext, "correct")
+        }
+        AnimatedVisibility(visible = feedbackVisible) {
             val positive = openGrade?.understood ?: isCorrect
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -683,6 +743,19 @@ private fun LessonActivityView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (pet != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.runtime.key(activity.id, stepNumber, positive) {
+                                PetAvatarView(pet = pet, size = 82.dp,
+                                    previewEmoteId = if (positive) "v2_emote_22" else "v2_emote_01")
+                            }
+                            Text(if (positive) "¡Lo lograste!" else "Vamos a probar de nuevo.",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
                     Text(
                         text = if (openGrade != null) {
                             "Evaluación IA: ${String.format(Locale.US, "%.1f", openGrade.scoreOutOfFive)} / 5.0"
@@ -695,8 +768,8 @@ private fun LessonActivityView(
                         fontWeight = FontWeight.Bold,
                         color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
                     )
-                    Text(
-                        text = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
+                    LearningRichText(
+                        content = openGrade?.feedback ?: activity.explanation.ifBlank { "Respuesta esperada: ${activity.correctAnswer}" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (positive) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -733,7 +806,7 @@ private fun LessonActivityView(
             ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE -> selectedChoice.isNotBlank()
             ActivityKind.FILL_BLANK -> textAnswer.trim().isNotBlank()
             ActivityKind.ORDER_STEPS -> orderedSteps.size == activity.options.size && orderedSteps.isNotEmpty()
-            ActivityKind.MATCH_PAIRS -> matchedPairs.size == activity.matchPairs.size && activity.matchPairs.isNotEmpty()
+            ActivityKind.MATCH_PAIRS -> ObjectiveAnswerRules.completeMatches(matchedPairs.toMap(), activity.matchPairs.map { it.left to it.right })
             ActivityKind.OPEN_ENDED -> textAnswer.trim().length >= 6
         }
 
@@ -745,17 +818,16 @@ private fun LessonActivityView(
                     } else {
                         val right = when (activity.kind) {
                             ActivityKind.MULTIPLE_CHOICE, ActivityKind.CASE_SCENARIO, ActivityKind.TRUE_FALSE ->
-                                selectedChoice.trim().equals(activity.correctAnswer.trim(), ignoreCase = true)
+                                ObjectiveAnswerRules.matchesText(selectedChoice, activity.correctAnswer)
                             ActivityKind.FILL_BLANK ->
-                                textAnswer.trim().lowercase().contains(activity.correctAnswer.trim().lowercase()) ||
-                                    activity.correctAnswer.trim().lowercase().contains(textAnswer.trim().lowercase())
+                                ObjectiveAnswerRules.matchesText(textAnswer, activity.correctAnswer)
                             ActivityKind.ORDER_STEPS -> {
                                 val expected = activity.correctAnswer.split("|").map { it.trim() }
                                 orderedSteps.toList().map { it.trim() } == expected
                             }
                             ActivityKind.MATCH_PAIRS ->
                                 activity.matchPairs.all { pair ->
-                                    matchedPairs[pair.left]?.trim().equals(pair.right.trim(), ignoreCase = true)
+                                    ObjectiveAnswerRules.matchesText(matchedPairs[pair.left].orEmpty(), pair.right)
                                 }
                             ActivityKind.OPEN_ENDED -> false
                         }
@@ -820,7 +892,7 @@ private fun LessonOutcomeView(
         PetAvatarView(pet = pet, size = 120.dp)
 
         Text(
-            text = if (outcome.passed) "¡Excelente progreso!" else "¡Buen esfuerzo de práctica!",
+            text = if (outcome.passed) "¡Una meta más juntos!" else "Cada intento cuenta",
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center
         )
@@ -850,7 +922,7 @@ private fun LessonOutcomeView(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.MonetizationOn, contentDescription = null, tint = MentiAmber)
                         Text("+${outcome.coinsEarned}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("EduCoins", style = MaterialTheme.typography.labelSmall)
+                        Text("Koins", style = MaterialTheme.typography.labelSmall)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)

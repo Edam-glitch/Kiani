@@ -176,7 +176,7 @@ data class StudentProfile(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     val gradeLabel: String
-        get() = if (grade == "undecimo") "Undécimo (11.°)" else "Décimo (10.°)"
+        get() = EducationLevels.label(grade)
 
     val xpInCurrentLevel: Long
         get() = xp % 200L
