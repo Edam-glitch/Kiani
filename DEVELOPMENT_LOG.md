@@ -894,3 +894,5 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 2026-12-19 · Integración maestra. tools/arcade/prepare-audio.py y tools/dev/test_tycoon_audio.py protegen rutas parecidas y WAV existentes. Pruebas locales con FFmpeg 3/3. Evidencias y revisión de respaldo en docs/KIANI-MASTER-AUTOMATION-PROGRESS.md.
 
 2026-12-19 · Integración maestra. KalePracticeEvaluator.kt conecta el resultado objetivo de la práctica verificada con avance, recuperación activa o refuerzo por dominio. VerifiedMathPractice.kt ofrece repetición real sin puntuar borradores, tiempo ni velocidad. KalePracticeEvaluatorTest.kt cubre resultados y entradas inválidas. Sin proveedor, dependencia, reglas, secretos, APK ni cambios de producción. CI de la rama maestra pendiente.
+
+2026-12-19 · CI 50539444013, código eec860d4c5f135a3cbdb0f7ca2c945ad18976242: 272/272 JVM/Robolectric, 72 suites, 0 fallos/errores/omitidas; 6/6 OpenMAIC, 34/34 Firestore y dos recorridos de registro/Auth + Firestore aislados aprobados. El evaluador adaptativo compila y sus pruebas pasan. Paso 8 iniciado, aún sin persistencia conectada, retorno a KALE, prueba física ni APK.
