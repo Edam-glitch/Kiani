@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { compileLesson } from './compile.mjs';
+import { validateScene } from '@openmaic/dsl';
+
+const source = () => JSON.parse(readFileSync(new URL('./fractions.scene.json', import.meta.url), 'utf8'));
+
+test('actual upstream validation and native Kotlin compilation of the reviewed lesson', () => {
+  const original = source();
+  assert.deepEqual(validateScene(original.scene), { valid: true });
+  const kotlin = compileLesson(original);
+  assert.match(kotlin, /OfflineLearningLibrary\.Question/);
+  assert.match(kotlin, /listOf\("1\/4", "2\/4", "3\/4", "2\/3"\), 1,/);
+  assert.equal(compileLesson(original), kotlin);
+});
+test('bridge rejects actions, third-party points and open answers even when structurally valid', () => {
+  for (const mutate of [
+    d => { d.scene.actions = []; },
+    d => { d.scene.content.questions[0].points = 1000; },
+    d => { d.scene.content.questions[0].type = 'short_answer'; },
+    d => { d.scene.content.questions[0].answer = ['A', 'B']; }
+  ]) {
+    const d = source();
+    mutate(d);
+    assert.throws(() => compileLesson(d));
+  }
+});
+test('bridge rejects untrusted text, unknown and duplicate choices, and unreviewed IDs', () => {
+  for (const mutate of [
+    d => { d.scene.content.questions[0].question = '<script>bad</script>'; },
+    d => { d.example = 'Consulta https://example.test'; },
+    d => { d.scene.content.questions[0].answer = ['Z']; },
+    d => { d.scene.content.questions[0].options[1].value = 'A'; },
+    d => { d.card.id = 'other'; d.scene.stageId = 'other'; }
+  ]) {
+    const d = source();
+    mutate(d);
+    assert.throws(() => compileLesson(d));
+  }
+});

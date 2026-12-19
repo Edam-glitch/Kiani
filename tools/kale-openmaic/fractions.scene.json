@@ -1,0 +1,99 @@
+{
+  "card": {
+    "id": "fractions",
+    "area": "Matemáticas",
+    "title": "Fracciones equivalentes",
+    "summary": "Descubre cómo distintas fracciones representan la misma cantidad."
+  },
+  "intro": "Una fracción representa partes iguales de un todo. Si multiplicas el numerador y el denominador por el mismo número distinto de cero, obtienes una fracción equivalente. Cambia la manera de escribirla, no su valor.",
+  "example": "Una arepa dividida en dos partes iguales: comer una mitad equivale a comer dos de cuatro partes iguales de esa misma arepa.",
+  "scene": {
+    "id": "fractions-quiz",
+    "stageId": "fractions",
+    "title": "Fracciones equivalentes",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "¿Cuál representa la misma cantidad que 1/2?",
+          "options": [
+            {
+              "label": "1/4",
+              "value": "A"
+            },
+            {
+              "label": "2/4",
+              "value": "B"
+            },
+            {
+              "label": "3/4",
+              "value": "C"
+            },
+            {
+              "label": "2/3",
+              "value": "D"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "2/4 equivale a 1/2 porque ambos números se obtienen multiplicando por 2."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "Si multiplicas el numerador y el denominador de 2/3 por 3, ¿qué obtienes?",
+          "options": [
+            {
+              "label": "2/9",
+              "value": "A"
+            },
+            {
+              "label": "5/6",
+              "value": "B"
+            },
+            {
+              "label": "6/3",
+              "value": "C"
+            },
+            {
+              "label": "6/9",
+              "value": "D"
+            }
+          ],
+          "answer": [
+            "D"
+          ],
+          "analysis": "2 × 3 = 6 y 3 × 3 = 9. La cantidad representada se conserva."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "¿Por qué 3/6 y 1/2 son equivalentes?",
+          "options": [
+            {
+              "label": "Tienen los mismos números",
+              "value": "A"
+            },
+            {
+              "label": "Sus denominadores son iguales",
+              "value": "B"
+            },
+            {
+              "label": "Ambas representan la mitad del todo",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "Tres de seis partes iguales forman exactamente la mitad."
+        }
+      ]
+    }
+  }
+}

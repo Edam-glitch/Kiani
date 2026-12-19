@@ -14,7 +14,7 @@ internal object OfflineLearningLibrary {
         init { require(questions.size in 2..5 && intro.isNotBlank() && example.isNotBlank()) }
     }
     val cards = listOf(
-        Card("fractions", "Matemáticas", "Fracciones equivalentes", "Descubre cómo distintas fracciones representan la misma cantidad."),
+        OpenMaicVerifiedFractions.card,
         Card("main-idea", "Lenguaje", "La idea principal", "Identifica qué quiere comunicar un texto, más allá de sus detalles."),
         Card("ecosystem", "Ciencias naturales", "Energía en un ecosistema", "Comprende cómo pasa la energía de los productores a los consumidores.")
     )
@@ -22,17 +22,7 @@ internal object OfflineLearningLibrary {
     fun open(id: String): Lesson? {
         val card = cards.firstOrNull { it.id == id } ?: return null
         return when (id) {
-            "fractions" -> Lesson(card,
-                "Una fracción representa partes iguales de un todo. Si multiplicas el numerador y el denominador por el mismo número distinto de cero, obtienes una fracción equivalente. Cambia la manera de escribirla, no su valor.",
-                "Una arepa dividida en dos partes iguales: comer una mitad equivale a comer dos de cuatro partes iguales de esa misma arepa.",
-                listOf(
-                    Question("¿Cuál representa la misma cantidad que 1/2?", listOf("1/4","2/4","3/4","2/3"),1,
-                        "2/4 equivale a 1/2 porque ambos números se obtienen multiplicando por 2."),
-                    Question("Si multiplicas el numerador y el denominador de 2/3 por 3, ¿qué obtienes?", listOf("2/9","5/6","6/3","6/9"),3,
-                        "2 × 3 = 6 y 3 × 3 = 9. La cantidad representada se conserva."),
-                    Question("¿Por qué 3/6 y 1/2 son equivalentes?", listOf("Tienen los mismos números","Sus denominadores son iguales","Ambas representan la mitad del todo"),2,
-                        "Tres de seis partes iguales forman exactamente la mitad.")
-                ))
+            "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> Lesson(card,
                 "La idea principal expresa lo más importante que comunica un texto. Los detalles pueden explicar, justificar o ilustrar esa idea. Una forma de identificarla es preguntarte qué mensaje resume mejor todo el texto.",
                 "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes. El mensaje principal es la colaboración para mejorar el entorno.",

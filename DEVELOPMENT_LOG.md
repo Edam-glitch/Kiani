@@ -864,3 +864,6 @@ Evidencias:
 
 ## 2026-12-19 — quince enfoques KALE y evidencia de CI
 - `3f945876` CI 50474464657: 251/251, 64 suites, 0 fallos/errores/omitidas. Añadidos `KaleMethod.kt`, `KaleMethodTest.kt`, `KaleMethodUiTest.kt`; cambios en `VerifiedMathPractice.kt` y checkpoint. Reutilización nativa, recursos restringidos a disponibilidad real. CI del segundo cambio pendiente. Evaluación preliminar OpenMAIC en documento de rama; no instalado ni probado como proveedor.
+
+## 2026-12-19 — OpenMAIC DSL selectivo, integración nativa verificada en autoría
+- f141ad55 CI 50475043819: 256/256, 66 suites, 0 fallos/errores/omitidas. Instalado @openmaic/dsl 0.14.0 (MIT) en entorno de autoría, fijado por integridad. Añadida carpeta tools/kale-openmaic con escena propia de Fracciones equivalentes y compiler/test/lockfile/licencia/documentación; nuevo Kotlin generado y prueba OpenMaicFractionLessonUiTest; OfflineLearningLibrary delega a la clase generada. Node: 3/3 y reproducción aprobada. Workflow aislado ampliado con validación Node; CI Android pendiente. Sin servidores, IA remota, cambios de producción, APK ni dependencias de ejecución Android.
