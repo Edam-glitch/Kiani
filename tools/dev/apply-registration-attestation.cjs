@@ -85,9 +85,20 @@ function createRegistrationProcessor({auth, db, projectId, databaseId, issuerPub
   };
 }
 
+// The CLI is still confined to the two existing QA/demo project IDs. Accept
+// the named database declared by the Android project, not an arbitrary target.
+function configuredDatabaseId() {
+  const configs = require("../../firebase.json").firestore;
+  invariant(Array.isArray(configs), "invalid_qa_target");
+  const named = configs.filter(entry => typeof entry.database === "string" && entry.database !== "(default)");
+  invariant(named.length === 1 && /^[a-z][a-z0-9-]{3,62}$/.test(named[0].database), "invalid_qa_target");
+  return named[0].database;
+}
+
 async function main() {
   const [projectId, databaseId, keyPath] = process.argv.slice(2);
-  invariant(process.argv.length === 5 && keyPath && databaseId === "(default)", "invalid_qa_target");
+  invariant(process.argv.length === 5 && keyPath &&
+    (databaseId === "(default)" || databaseId === configuredDatabaseId()), "invalid_qa_target");
   const emulated = process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST;
   const remote = !process.env.FIRESTORE_EMULATOR_HOST && !process.env.FIREBASE_AUTH_EMULATOR_HOST;
   invariant((emulated && projectId === "demo-kiani-registration") ||
@@ -97,7 +108,7 @@ async function main() {
   const {getAuth} = require("firebase-admin/auth");
   const {getFirestore} = require("firebase-admin/firestore");
   const app = initializeApp({projectId});
-  const db = getFirestore(app);
+  const db = databaseId === "(default)" ? getFirestore(app) : getFirestore(app, databaseId);
   try {
     const apply = createRegistrationProcessor({auth: getAuth(app), db, projectId, databaseId,
       issuerPublicKey: readFileSync(keyPath)});
@@ -114,7 +125,7 @@ async function main() {
   }
 }
 
-module.exports = {createRegistrationProcessor};
+module.exports = {createRegistrationProcessor, configuredDatabaseId};
 
 if (require.main === module) {
   main().catch(error => {

@@ -54,3 +54,35 @@ jobs:
         run: |
           printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > firebase.emulator-ci.json
           npx --no-install firebase emulators:exec --config firebase.emulator-ci.json --only firestore --project demo-kiani "node --test firestore.test.js"
+  registration-named-emulator:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/chatgpt/kiani-v1-online'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase-admin@13.6.1 firebase-tools@14.17.0
+      - name: Verify signed registration, consent and recovery in the named demo database
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const named = require('./firebase.json').firestore;
+          if (!Array.isArray(named) || named.length !== 1) throw Error('Expected one configured app database');
+          fs.writeFileSync('firebase.registration-ci.json', JSON.stringify({
+            firestore: [{database: '(default)', rules: 'firestore.rules'}, ...named],
+            emulators: {
+              firestore: {host: '127.0.0.1', port: 8085},
+              auth: {host: '127.0.0.1', port: 9099},
+              ui: {enabled: false}
+            }
+          }));
+          NODE
+          KIANI_TEST_NAMED_DATABASE=1 npx --no-install firebase emulators:exec --config firebase.registration-ci.json --only auth,firestore --project demo-kiani-registration "node --test tools/dev/registration-emulator.test.cjs"

@@ -3,17 +3,17 @@
 const assert = require("node:assert/strict");
 const {spawnSync} = require("node:child_process");
 const {generateKeyPairSync, sign} = require("node:crypto");
-const {mkdtempSync, rmSync, writeFileSync} = require("node:fs");
+const {mkdtempSync, rmSync, writeFileSync, readFileSync} = require("node:fs");
 const {tmpdir} = require("node:os");
 const {join} = require("node:path");
 const {test} = require("node:test");
 const {initializeApp, deleteApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
 const {getFirestore} = require("firebase-admin/firestore");
-const {createRegistrationProcessor} = require("./apply-registration-attestation.cjs");
+const {createRegistrationProcessor, configuredDatabaseId} = require("./apply-registration-attestation.cjs");
 
 const projectId = "demo-kiani-registration";
-const databaseId = "(default)";
+const databaseId = process.env.KIANI_TEST_NAMED_DATABASE === "1" ? configuredDatabaseId() : "(default)";
 const purpose = "kiani-registration/v1";
 const claim = "kiani_minor_registration_authorized";
 
@@ -21,8 +21,17 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
   const app = initializeApp({projectId});
   const auth = getAuth(app);
-  const db = getFirestore(app);
-  t.after(async () => { await db.terminate(); await deleteApp(app); });
+  const db = databaseId === "(default)" ? getFirestore(app) : getFirestore(app, databaseId);
+  const otherDb = databaseId === "(default)" ? null : getFirestore(app);
+  t.after(async () => {
+    await db.terminate();
+    if (otherDb) await otherDb.terminate();
+    await deleteApp(app);
+  });
+  if (otherDb) {
+    const xml = readFileSync(join(__dirname, "../../app/src/main/res/values/firebase_applet_config.xml"), "utf8");
+    assert.equal(xml.match(/name="firestore_database_id"[^>]*>([^<]+)</)?.[1], databaseId);
+  }
 
   const key = generateKeyPairSync("ed25519");
   const issuerPublicKey = key.publicKey.export({type: "spki", format: "pem"});
@@ -31,8 +40,8 @@ test("signed institutional evidence enables Google registration without per-acco
   t.after(() => rmSync(fixtureDir, {recursive: true, force: true}));
   const keyPath = join(fixtureDir, "issuer-public.pem");
   writeFileSync(keyPath, issuerPublicKey);
-  const runProcessor = (envelope, target = projectId) => spawnSync(process.execPath,
-    [require.resolve("./apply-registration-attestation.cjs"), target, databaseId, keyPath],
+  const runProcessor = (envelope, target = projectId, targetDatabase = databaseId) => spawnSync(process.execPath,
+    [require.resolve("./apply-registration-attestation.cjs"), target, targetDatabase, keyPath],
     {input: envelope, encoding: "utf8", timeout: 45_000});
   const base = (googleSubject, sequence = 1) => ({purpose, projectId, databaseId, googleSubject,
     issuedAt: Date.now(), sequence});
@@ -58,6 +67,24 @@ test("signed institutional evidence enables Google registration without per-acco
   const startedAt = new Date(Date.now() - 2_000);
   const userDoc = (uid) => `users/${uid}`;
   const approvalDoc = (uid) => `registrationAuthorizations/${uid}`;
+  const consentDoc = (uid) => `electronicConsents/${uid}`;
+  // Same fields and server timestamp as Google's authenticated Android receipt.
+  // Use the real emulator REST commit endpoint, not an Admin bypass.
+  const writeConsent = async (identity, role, revoke = false) => {
+    const database = `projects/${projectId}/databases/${databaseId}`;
+    const name = `${database}/documents/${consentDoc(identity.localId)}`;
+    const fields = revoke ? {revoked: {booleanValue: true}} : {
+      role: {stringValue: role}, version: {stringValue: "consent-v1"}, revoked: {booleanValue: false},
+    };
+    return fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/${database}/documents:commit`, {
+      method: "POST", headers: {authorization: `Bearer ${identity.idToken}`, "content-type": "application/json"},
+      body: JSON.stringify({writes: [{
+        update: {name, fields}, ...(revoke && {updateMask: {fieldPaths: ["revoked"]}}),
+        updateTransforms: [{fieldPath: revoke ? "revokedAt" : "acceptedAt", setToServerValue: "REQUEST_TIME"}],
+        currentDocument: {exists: revoke},
+      }]}),
+    });
+  };
   const firestore = async (identity, path, fields) => {
     const root = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/${databaseId}/documents`;
     const body = fields && {fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => {
@@ -85,6 +112,19 @@ test("signed institutional evidence enables Google registration without per-acco
 
   // Fresh federated identities can resolve their account state without provisioning or an age grant.
   assert.equal((await auth.verifyIdToken(adult.idToken)).firebase.sign_in_provider, "google.com");
+  assert.equal((await firestore(adult, consentDoc(adult.localId))).status, 404);
+  const receipt = await writeConsent(adult, "adult_self");
+  assert.equal(receipt.status, 200, await receipt.text());
+  const guardianReceipt = await writeConsent(minor, "guardian_declared");
+  assert.equal(guardianReceipt.status, 200, await guardianReceipt.text());
+  const ownReceipt = await firestore(adult, consentDoc(adult.localId));
+  assert.equal(ownReceipt.status, 200);
+  const consentFields = (await ownReceipt.json()).fields;
+  assert.equal(consentFields.version.stringValue, "consent-v1");
+  assert.equal(consentFields.revoked.booleanValue, false);
+  assert.ok(consentFields.acceptedAt.timestampValue);
+  assert.equal((await firestore(minor, consentDoc(adult.localId))).status, 403);
+  if (otherDb) assert.equal((await otherDb.doc(consentDoc(adult.localId)).get()).exists, false);
   assert.equal((await firestore(adult, userDoc(adult.localId))).status, 404);
   assert.equal((await firestore(adult, userDoc(minor.localId))).status, 403);
   assert.equal((await db.doc(approvalDoc(adult.localId)).get()).exists, false);
@@ -107,9 +147,13 @@ test("signed institutional evidence enables Google registration without per-acco
   const wrongTarget = runProcessor(adultEvidence, "wrong-project");
   assert.equal(wrongTarget.status, 1);
   assert.equal(wrongTarget.stderr.trim(), "invalid_qa_target");
+  const wrongDatabase = runProcessor(adultEvidence, projectId, "unapproved");
+  assert.equal(wrongDatabase.status, 1);
+  assert.equal(wrongDatabase.stderr.trim(), "invalid_qa_target");
   const executed = runProcessor(adultEvidence);
   assert.equal(executed.status, 0, executed.stderr);
   assert.equal(executed.stdout.trim(), "applied");
+  if (otherDb) assert.equal((await otherDb.doc(approvalDoc(adult.localId)).get()).exists, false);
   assert.equal(await apply(adultEvidence), "already_applied");
   await assert.rejects(apply(signed({...adultGrant, expiresAt: adultGrant.expiresAt + 1})), /conflicting_attestation/);
   assert.equal((await save(adult, 22)).status, 200);
@@ -143,4 +187,11 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal((await saveProgress(updatedMinor, "withdrawn_consent")).status, 403);
   assert.equal((await saveTutorMessage(updatedMinor)).status, 403);
   assert.equal((await firestore(updatedMinor, userDoc(minor.localId))).status, 200);
+  const revoked = await writeConsent(adult, "adult_self", true);
+  assert.equal(revoked.status, 200, await revoked.text());
+  const readRevoked = await firestore(adult, consentDoc(adult.localId));
+  assert.equal(readRevoked.status, 200);
+  assert.equal((await readRevoked.json()).fields.revoked.booleanValue, true);
+  assert.equal((await saveProgress(adult, "receipt_revoked")).status, 403);
+  assert.equal((await firestore(adult, userDoc(adult.localId))).status, 200);
 });
