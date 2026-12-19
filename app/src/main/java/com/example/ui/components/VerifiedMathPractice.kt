@@ -59,6 +59,7 @@ import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.VerifiedMathTutor
 import java.text.DateFormat
+import java.util.UUID
 import java.util.Date
 import java.util.TimeZone
 
@@ -72,7 +73,8 @@ internal fun VerifiedMathPractice(
     onExit: () -> Unit,
     course: PracticeCourse = PracticeCourse.PERCENTAGE,
     onOpenManga: (() -> Unit)? = null,
-    recommendationNotice: String? = null
+    recommendationNotice: String? = null,
+    onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     BackHandler(onBack = onExit)
     val context = LocalContext.current
@@ -104,6 +106,9 @@ internal fun VerifiedMathPractice(
     var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var answer by rememberSaveable(scope) { mutableStateOf("") }
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
+    var attemptId by rememberSaveable(scope) { mutableStateOf("") }
+    var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
+    var evidenceRetry by rememberSaveable(scope) { mutableIntStateOf(0) }
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val strategy = PedagogicalStrategy.fromKey(strategyKey)
@@ -218,6 +223,8 @@ internal fun VerifiedMathPractice(
                 }
                 Button(onClick = {
                     sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..today }
+                    if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()
+                    evidenceStatus = "idle"
                     stage = 1
                 }, modifier = Modifier.fillMaxWidth().testTag("verified_math_start")) {
                     Text("Empezar práctica")
@@ -291,8 +298,25 @@ internal fun VerifiedMathPractice(
             else -> {
                 val score = score(firstCorrect, secondCorrect)
                 val decision = KalePracticeEvaluator.decide(score, 2, method)
+                LaunchedEffect(stage, attemptId, evidenceRetry, onRecordEvidence) {
+                    val recorder = onRecordEvidence
+                    if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
+                        evidenceStatus = "saving"
+                        evidenceStatus = if (recorder(course, method, score, 2, attemptId).isSuccess) "saved" else "error"
+                    }
+                }
                 Text("$score de 2 respuestas correctas", style = MaterialTheme.typography.titleLarge)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
+                when (evidenceStatus) {
+                    "saving" -> Text("Guardando tu resultado…")
+                    "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
+                    "error" -> {
+                        Text("No pudimos guardar el resultado. La práctica sigue en este dispositivo.")
+                        TextButton(onClick = { evidenceRetry++ }, modifier = Modifier.testTag("kale_evidence_retry")) {
+                            Text("Reintentar guardado")
+                        }
+                    }
+                }
                 Text("Siguiente método sugerido: ${decision.recommendedMethod.label}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
@@ -305,6 +329,9 @@ internal fun VerifiedMathPractice(
                     Button(onClick = {
                         methodKey = decision.recommendedMethod.key
                         strategyKey = decision.recommendedMethod.strategy.key
+                        attemptId = ""
+                        evidenceStatus = "idle"
+                        evidenceRetry = 0
                         stage = 0
                         firstCorrect = false
                         secondCorrect = false
