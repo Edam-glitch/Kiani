@@ -96,6 +96,7 @@ internal fun VerifiedMathPractice(
     // Scratch text is never persisted, logged, graded or sent anywhere.
     var draft by remember(scope, method.key) { mutableStateOf("") }
     var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
+    var paused by rememberSaveable(scope) { mutableStateOf(false) }
     var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var answer by rememberSaveable(scope) { mutableStateOf("") }
@@ -105,9 +106,10 @@ internal fun VerifiedMathPractice(
     val strategy = PedagogicalStrategy.fromKey(strategyKey)
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
+    val teacherCue = kaleTeacherCue(stage, result, paused)
     val exercise = if (stage == 1) course.first(sessionReviewLevel) else course.next(firstCorrect)
     val practice = stage in 1..2
-    val canCheck = practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
+    val canCheck = !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
 
@@ -122,7 +124,7 @@ internal fun VerifiedMathPractice(
     }
 
     fun advancePractice() {
-        if (stage !in 1..2 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
+        if (paused || stage !in 1..2 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
         if (stage == 2) {
             completed = (completed + 1).coerceAtMost(100_000)
             best = maxOf(best, score(firstCorrect, secondCorrect))
@@ -148,11 +150,21 @@ internal fun VerifiedMathPractice(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
-            PetAvatarView(pet = pet, size = 48.dp)
+            KaleTeacherAvatar(pet = pet, cue = teacherCue, revision = stage)
+            if (!paused && stage <= 2) {
+                TextButton(onClick = { focus.clearFocus(); paused = true },
+                    modifier = Modifier.testTag("kale_teacher_pause")) { Text("Pausa") }
+            }
         }
         Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        when {
+        Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (paused) {
+            Button(onClick = { paused = false }, modifier = Modifier.fillMaxWidth().testTag("kale_teacher_resume")) {
+                Text("Continuar práctica")
+            }
+        } else when {
             stage == 0 -> {
                 Text("Práctica local · ${course.subject}")
                 if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 2")

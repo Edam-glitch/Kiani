@@ -867,3 +867,6 @@ Evidencias:
 
 ## 2026-12-19 — OpenMAIC DSL selectivo, integración nativa verificada en autoría
 - f141ad55 CI 50475043819: 256/256, 66 suites, 0 fallos/errores/omitidas. Instalado @openmaic/dsl 0.14.0 (MIT) en entorno de autoría, fijado por integridad. Añadida carpeta tools/kale-openmaic con escena propia de Fracciones equivalentes y compiler/test/lockfile/licencia/documentación; nuevo Kotlin generado y prueba OpenMaicFractionLessonUiTest; OfflineLearningLibrary delega a la clase generada. Node: 3/3 y reproducción aprobada. Workflow aislado ampliado con validación Node; CI Android pendiente. Sin servidores, IA remota, cambios de producción, APK ni dependencias de ejecución Android.
+
+## 2026-12-19 — Profesor Mochi y pausa voluntaria
+- 13d95b64 CI 50475645191: 257/257 Android, 67 suites, 0 fallos/errores/omitidas; Node 3/3 y generación reproducible. Añadidos KaleTeacherCue.kt, KaleTeacherCueTest.kt y KaleTeacherPauseUiTest.kt, modificación puntual de VerifiedMathPractice: reutilizar clips de Guide, pausa/reanudación en pantalla, sin tocar lógica de mascota ni economía. CI pendiente. Ver docs/KIANI-steps-4-7-progress.md.
