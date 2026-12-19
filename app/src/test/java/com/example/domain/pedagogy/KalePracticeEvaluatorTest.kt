@@ -2,6 +2,7 @@ package com.example.domain.pedagogy
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KalePracticeEvaluatorTest {
@@ -10,6 +11,7 @@ class KalePracticeEvaluatorTest {
         assertEquals(KaleNextAction.ADVANCE, result.action)
         assertEquals(KaleMethod.ESPACIADA, result.recommendedMethod)
         assertFalse(result.message.isBlank())
+        assertTrue(result.message.contains("avanzar"))
     }
 
     @Test fun partialEvidenceRecommendsRetrievalWithoutUsingSpeed() {
