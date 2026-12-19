@@ -1,0 +1,104 @@
+package com.example
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.example.ui.components.AdaptiveBankReader
+import com.example.ui.components.DiagnosticBankArchive
+import com.example.ui.components.bankFormatLabels
+import com.example.ui.theme.MentiTheme
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class AdaptiveBankReaderTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    private fun activity(format: String, body: JSONObject, dimension: String = "comprension"): JSONObject =
+        JSONObject("""
+          {
+            "id":"KIANI-DIAG-TEST-001","version":"1.0.0",
+            "instrucciones":"Explora a tu ritmo.",
+            "pregunta":{"enunciado":"Pregunta de prueba","contexto_pregunta":"Contexto"},
+            "opciones":[{"id":"A","texto":"Primera opción"},{"id":"B","texto":"Segunda opción"},{"id":"C","texto":"Tercera opción"}],
+            "respuesta_correcta":"B","explicacion":"NO MOSTRAR ANTES"
+          }
+        """.trimIndent())
+            .put("formato", format)
+            .put("dimension_evaluada", dimension)
+            .put("tipo_evaluacion", if (dimension == "retencion_diferida") "diferida" else "inmediata")
+            .put("contenido_educativo", JSONObject().put("titulo", "Actividad de prueba").put("cuerpo_contenido", body))
+
+    @Test fun eightFormatsAvailableAndModifiedZipRejected() {
+        assertEquals(8, bankFormatLabels.size)
+        assertThrows(IllegalArgumentException::class.java) { DiagnosticBankArchive.read(byteArrayOf(1,2,3)) }
+    }
+
+    @Test fun deferredActivityIsBlockedBeforeAuthorization() {
+        val item = activity("lectura_inmersiva", JSONObject(), "retencion_diferida")
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }) } }
+        composeRule.onNodeWithText("Este repaso aún no está habilitado.").assertIsDisplayed()
+        composeRule.onNodeWithText("Pregunta de prueba").assertDoesNotExist()
+    }
+
+    @Test fun authorizedDeferredDoesNotExposeStudyContent() {
+        val item = activity("lectura_inmersiva", JSONObject().put("organizador_previo","PISTA PRIVADA"), "retencion_diferida")
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }, authorizedDeferred = true) } }
+        composeRule.onNodeWithText("Pregunta de prueba").assertIsDisplayed()
+        composeRule.onNodeWithText("PISTA PRIVADA").assertDoesNotExist()
+        composeRule.onNodeWithText("NO MOSTRAR ANTES").assertDoesNotExist()
+    }
+
+    @Test fun preferenceSubmitsStableIdentityAndDoesNotLabelCorrectness() {
+        val item = activity("juegos_educativos", JSONObject(), "preferencias_personales")
+        val answers = mutableListOf<Triple<String,String,String>>()
+        composeRule.setContent {
+            MentiTheme { AdaptiveBankReader(item, "test", { id, version, option -> answers.add(Triple(id,version,option)); true }) }
+        }
+        composeRule.onNodeWithText("No hay una respuesta correcta o incorrecta.").assertIsDisplayed()
+        composeRule.onNodeWithTag("bank_option_B").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bank_submit").performClick()
+        composeRule.onNodeWithTag("bank_submit").assertIsNotEnabled()
+        composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
+    }
+
+    @Test fun discreteSimulationChangesActualOutput() {
+        val item = activity("simulacion", JSONObject("""
+            {"supuestos_modelo":"Modelo de prueba","actividad_exploracion":"Cambia la masa.",
+             "estado_inicial":"M2","controles":[{"id":"masa","etiqueta":"Masa","unidad":"kg","valores":[2,4]}],
+             "estados":[{"id":"M2","entradas":{"masa":2},"salidas":{"aceleracion":12}},
+                         {"id":"M4","entradas":{"masa":4},"salidas":{"aceleracion":6}}]}
+        """.trimIndent()))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }) } }
+        composeRule.onNodeWithText("12").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("4").performScrollTo().performClick()
+        composeRule.onNodeWithText("6").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun orderedGameRequiresExactPracticeBeforeQuestion() {
+        val item = activity("juegos_educativos", JSONObject("""
+          {"contexto_juego":"Ordena las cartas.","rondas_practica":[
+            {"id":"R1","modo":"order","consigna":"Orden correcto","cartas":[{"id":"x","texto":"Uno"},{"id":"y","texto":"Dos"}],
+             "solucion_ids":["x","y"],"retroalimentacion":"Inténtalo de nuevo."}]}
+        """.trimIndent()))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }) } }
+        composeRule.onNodeWithTag("bank_open_question").assertIsNotEnabled()
+        composeRule.onNodeWithText("Uno").performScrollTo().performClick()
+        composeRule.onNodeWithText("Dos").performScrollTo().performClick()
+        composeRule.onNodeWithText("Comprobar práctica").performScrollTo().performClick()
+        composeRule.onNodeWithText("¡Práctica terminada!").assertIsDisplayed()
+        composeRule.onNodeWithTag("bank_open_question").performClick()
+        composeRule.onNodeWithText("Pregunta de prueba").assertIsDisplayed()
+    }
+}

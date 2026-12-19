@@ -1,0 +1,132 @@
+{
+  "version": 3,
+  "productionEnabled": false,
+  "collections": [
+    {
+      "id": "espacial",
+      "name": "Exploración espacial",
+      "itemIds": [
+        "v2_skin_10",
+        "v2_ropa_13",
+        "v2_accesorio_18",
+        "v2_vehiculo_07",
+        "v2_mueble_23",
+        "v2_emote_26"
+      ],
+      "totalPriceMinor": 498000
+    },
+    {
+      "id": "anime",
+      "name": "Aventura anime",
+      "itemIds": [
+        "v2_ropa_07",
+        "v2_ropa_29",
+        "v2_cabello_09",
+        "v2_accesorio_13",
+        "v2_skin_08"
+      ],
+      "totalPriceMinor": 130000
+    },
+    {
+      "id": "escolar",
+      "name": "Vida estudiantil",
+      "itemIds": [
+        "v2_ropa_04",
+        "v2_ropa_05",
+        "v2_accesorio_23",
+        "v2_mueble_04",
+        "v2_mueble_32",
+        "v2_mueble_33"
+      ],
+      "totalPriceMinor": 31000
+    },
+    {
+      "id": "deporte",
+      "name": "Mochi deportivo",
+      "itemIds": [
+        "v2_ropa_11",
+        "v2_ropa_12",
+        "v2_body_2",
+        "v2_vehiculo_01",
+        "v2_mueble_30",
+        "v2_accesorio_16"
+      ],
+      "totalPriceMinor": 33500
+    },
+    {
+      "id": "fantasia",
+      "name": "Reino encantado",
+      "itemIds": [
+        "v2_ropa_28",
+        "v2_accesorio_25",
+        "v2_accesorio_37",
+        "v2_skin_04",
+        "v2_cabello_23"
+      ],
+      "totalPriceMinor": 118000
+    },
+    {
+      "id": "hogar",
+      "name": "Hogar acogedor",
+      "itemIds": [
+        "v2_ropa_02",
+        "v2_mueble_02",
+        "v2_mueble_08",
+        "v2_mueble_09",
+        "v2_mueble_14",
+        "v2_mueble_17"
+      ],
+      "totalPriceMinor": 28000
+    },
+    {
+      "id": "musica",
+      "name": "Festival musical",
+      "itemIds": [
+        "v2_mueble_18",
+        "v2_mueble_19",
+        "v2_mueble_20",
+        "v2_emote_27",
+        "v2_emote_28",
+        "v2_emote_29"
+      ],
+      "totalPriceMinor": 82000
+    },
+    {
+      "id": "robot",
+      "name": "Futuro robótico",
+      "itemIds": [
+        "v2_ropa_20",
+        "v2_emote_06",
+        "v2_vehiculo_08",
+        "v2_mueble_35",
+        "v2_voz_09"
+      ],
+      "totalPriceMinor": 455000
+    },
+    {
+      "id": "lunar",
+      "name": "Reino lunar",
+      "itemIds": [
+        "v2_skin_15",
+        "v2_ropa_23",
+        "v2_cabello_24",
+        "v2_accesorio_38",
+        "v2_vehiculo_15",
+        "v2_mueble_38"
+      ],
+      "totalPriceMinor": 815000
+    },
+    {
+      "id": "explorador",
+      "name": "Exploradores",
+      "itemIds": [
+        "v2_ropa_08",
+        "v2_ropa_19",
+        "v2_accesorio_06",
+        "v2_vehiculo_12",
+        "v2_mueble_37"
+      ],
+      "totalPriceMinor": 115000
+    }
+  ]
+}
