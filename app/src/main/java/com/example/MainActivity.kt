@@ -83,6 +83,7 @@ import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMethod
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
@@ -600,6 +601,9 @@ private fun AuthenticatedMentiApp(
                         access.store.recommendedMethod(access.lease, course)?.key
                     }
                 },
+                onRecordVerifiedPractice = { course, method, correct, total, attemptId ->
+                    viewModel.recordVerifiedPractice(course, method, correct, total, attemptId)
+                },
                 onSignOut = changeAccount
             )
     }
@@ -668,7 +672,8 @@ internal fun KianiMainShell(
     basicSyncMessage: String? = null,
     enrollmentGrade: String? = null,
     onOpenBackup: (() -> Unit)? = null,
-    connectedRecommendation: (suspend (String) -> String?)? = null
+    connectedRecommendation: (suspend (String) -> String?)? = null,
+    onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -798,7 +803,8 @@ internal fun KianiMainShell(
                                     onDeleteTopic = onDeleteTopic,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
-                                    connectedRecommendation = connectedRecommendation
+                                    connectedRecommendation = connectedRecommendation,
+                                    onRecordVerifiedPractice = onRecordVerifiedPractice
                                 )
                             }
 
