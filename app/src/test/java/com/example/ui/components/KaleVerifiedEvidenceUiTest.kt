@@ -1,0 +1,64 @@
+package com.example.ui.components
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.example.data.preferences.AccessibilitySettings
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.ui.theme.MentiTheme
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h640dp")
+class KaleVerifiedEvidenceUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun completedPracticeRetriesTheSameEvidenceAndShowsSavedState() {
+        val calls = AtomicInteger()
+        var firstAttempt = ""
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(
+                    profileId = "verified-evidence-ui",
+                    recommendedStrategy = PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    pet = null,
+                    onExit = {},
+                    onRecordEvidence = { _, _, correct, total, attemptId ->
+                        assertEquals(2, correct)
+                        assertEquals(2, total)
+                        UUID.fromString(attemptId)
+                        if (firstAttempt.isBlank()) firstAttempt = attemptId
+                        assertEquals(firstAttempt, attemptId)
+                        if (calls.incrementAndGet() == 1) Result.failure(IllegalStateException("network"))
+                        else Result.success(Unit)
+                    }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("15")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("102")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+
+        compose.waitUntil(5_000) { calls.get() == 1 }
+        compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed().performClick()
+        compose.waitUntil(5_000) { calls.get() == 2 }
+        compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+        assertTrue(firstAttempt.isNotBlank())
+    }
+}
