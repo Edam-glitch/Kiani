@@ -59,6 +59,7 @@ import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
+import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleVerifiedPractice
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -97,25 +98,55 @@ internal fun LearnScreen(
         // The P1 projection is read afresh, scoped by the current account and grade.
         // Only the method key arrives here; raw evidence never enters the UI.
         val needsCheck = profile.testCompleted && data.hasEducationalProfile && connectedRecommendation != null
+        val verifiedEvidence = remember(data.evaluations, profile.userId) {
+            data.evaluations.map {
+                KaleVerifiedEvidenceSnapshot(
+                    userId = it.userId,
+                    topicId = it.topicId,
+                    correct = it.correctCount,
+                    total = it.totalCount
+                )
+            }
+        }
+        val profileFallback = if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
+            else KaleVerifiedPractice.recommendation(course, profile)
+        val initialDecision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
+            course, profile.userId, verifiedEvidence, profileFallback
+        )
         var checking by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(needsCheck) }
-        var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck) {
-            mutableStateOf(if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
-                else KaleVerifiedPractice.recommendation(course, profile))
+        var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
+            mutableStateOf(initialDecision.strategy)
         }
-        var recommendationNotice by remember(profile.userId, profile.grade, course.id, needsCheck) {
-            mutableStateOf<String?>(null)
+        var recommendationNotice by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
+            mutableStateOf(
+                if (initialDecision.usedVerifiedEvidence)
+                    "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+                else null
+            )
         }
-        LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck) {
+        LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             if (needsCheck) {
                 try {
                     val key = connectedRecommendation?.invoke(course.id)
-                    recommendation = PedagogicalStrategy.entries.firstOrNull { it.key == key }
+                    val base = PedagogicalStrategy.entries.firstOrNull { it.key == key }
                         ?: PedagogicalStrategy.CONSTRUCTIVISMO
+                    val decision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
+                        course, profile.userId, verifiedEvidence, base
+                    )
+                    recommendation = decision.strategy
+                    recommendationNotice = if (decision.usedVerifiedEvidence)
+                        "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+                    else null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    recommendation = PedagogicalStrategy.CONSTRUCTIVISMO
-                    recommendationNotice = "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
+                    val decision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
+                        course, profile.userId, verifiedEvidence, PedagogicalStrategy.CONSTRUCTIVISMO
+                    )
+                    recommendation = decision.strategy
+                    recommendationNotice = if (decision.usedVerifiedEvidence)
+                        "No se pudo consultar tu perfil; Mochi usó tu resultado verificado anterior. Puedes cambiar el método."
+                    else "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
                 } finally {
                     checking = false
                 }

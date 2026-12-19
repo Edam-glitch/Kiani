@@ -12,6 +12,18 @@ import java.util.Locale
  * KALE's verified-content entry. It reuses the existing native catalog and
  * teacher; nothing is generated, sent to a provider or counted as a grade.
  */
+internal data class KaleVerifiedEvidenceSnapshot(
+    val userId: String,
+    val topicId: String,
+    val correct: Long,
+    val total: Long
+)
+
+internal data class KaleVerifiedRecommendation(
+    val strategy: PedagogicalStrategy,
+    val usedVerifiedEvidence: Boolean
+)
+
 internal object KaleVerifiedPractice {
     private fun normalized(value: String): String =
         Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
@@ -60,6 +72,31 @@ internal object KaleVerifiedPractice {
         }?.value
         return knownStrategy(subject) ?: knownStrategy(alternateSubject)
             ?: knownStrategy(profile.primaryApproach) ?: PedagogicalStrategy.CONSTRUCTIVISMO
+    }
+
+    /**
+     * Applies the newest immutable result of this reviewed course to the next practice.
+     * The caller supplies records in newest-first order. Invalid, foreign or ordinary
+     * lesson evaluations are ignored, and response time is deliberately absent.
+     */
+    fun recommendationFromVerifiedEvidence(
+        course: PracticeCourse,
+        ownerId: String,
+        evaluations: List<KaleVerifiedEvidenceSnapshot>,
+        fallback: PedagogicalStrategy
+    ): KaleVerifiedRecommendation {
+        val latest = evaluations.firstOrNull {
+            it.userId == ownerId &&
+                it.topicId == "verified_${course.id}" &&
+                it.total in 1L..20L &&
+                it.correct in 0L..it.total
+        } ?: return KaleVerifiedRecommendation(fallback, false)
+        val strategy = when {
+            latest.correct == latest.total -> PedagogicalStrategy.REPETICION_ESPACIADA
+            latest.correct * 2 >= latest.total -> PedagogicalStrategy.RECUPERACION_ACTIVA
+            else -> PedagogicalStrategy.APRENDIZAJE_DOMINIO
+        }
+        return KaleVerifiedRecommendation(strategy, true)
     }
 
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {

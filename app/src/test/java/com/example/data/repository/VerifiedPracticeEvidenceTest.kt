@@ -18,9 +18,24 @@ class VerifiedPracticeEvidenceTest {
         assertEquals(first.documentId, retry.documentId)
         assertEquals(first.fields(profile.userId, profile, null), retry.fields(profile.userId, profile, null))
         val fields = first.fields(profile.userId, profile, null)
+        assertEquals("verified_percentage", fields["topicId"])
         assertEquals(2.5, fields["grade"])
         assertEquals(false, fields["passed"])
         assertFalse(fields.keys.any { it.contains("coin", ignoreCase = true) || it.contains("reward", ignoreCase = true) })
+    }
+
+    @Test fun matchingOrdinaryTopicStillUsesSeparateVerifiedScope() {
+        val evidence = VerifiedPracticeEvidence(PracticeCourse.READING, KaleMethod.RECUPERACION, 1, 2,
+            "12345678-1234-4234-8234-123456789abc")
+        val topic = com.example.data.model.LearningTopic(
+            id = "ordinary-reading-topic",
+            userId = profile.userId,
+            title = "Comprensión lectora",
+            subject = "Lengua castellana"
+        )
+        val fields = evidence.fields(profile.userId, profile, topic)
+        assertEquals("verified_reading", fields["topicId"])
+        assertEquals("Comprensión lectora", fields["topicTitle"])
     }
 
     @Test fun perfectVerifiedPracticePassesWithoutInventingWeakConcepts() {

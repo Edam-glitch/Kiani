@@ -35,7 +35,9 @@ internal data class VerifiedPracticeEvidence(
 
     fun fields(uid: String, profile: StudentProfile, topic: LearningTopic?): Map<String, Any> {
         require(uid.isNotBlank() && profile.userId == uid)
-        val topicId = topic?.id?.takeIf { it.isNotBlank() } ?: "verified_${course.id}"
+        // Keep reviewed-practice evidence separate from ordinary topic evaluations so
+        // KALE can identify it without trusting titles or mutating topic progress.
+        val topicId = "verified_${course.id}"
         val title = (topic?.title ?: course.title).take(115).ifBlank { course.title }
         val subject = (topic?.subject ?: course.subject).take(58).ifBlank { course.subject }
         return mapOf(

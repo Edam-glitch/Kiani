@@ -44,6 +44,23 @@ class KaleVerifiedPracticeTest {
             brief.copy(signal = Signal.REPEATED_DIFFICULTY, observations = listOf(evidence, evidence.copy(activity = 4)))))
     }
 
+    @Test fun newestVerifiedResultAdaptsNextPracticeWithoutUsingSpeedOrRewards() {
+        val owner = "google-owner"
+        fun evidence(correct: Long, total: Long, user: String = owner, topic: String = "verified_percentage") =
+            KaleVerifiedEvidenceSnapshot(user, topic, correct, total)
+        fun decide(items: List<KaleVerifiedEvidenceSnapshot>) =
+            KaleVerifiedPractice.recommendationFromVerifiedEvidence(
+                PracticeCourse.PERCENTAGE, owner, items, PedagogicalStrategy.CONSTRUCTIVISMO
+            )
+
+        assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA, decide(listOf(evidence(2, 2))).strategy)
+        assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA, decide(listOf(evidence(1, 2))).strategy)
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, decide(listOf(evidence(0, 2))).strategy)
+        assertEquals(PedagogicalStrategy.CONSTRUCTIVISMO, decide(listOf(evidence(2, 2, user = "other"))).strategy)
+        assertEquals(PedagogicalStrategy.CONSTRUCTIVISMO, decide(listOf(evidence(2, 2, topic = "ordinary-topic"))).strategy)
+        assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA, decide(listOf(evidence(1, 2), evidence(2, 2))).strategy)
+    }
+
     @Test fun repeatedDifficultyNeedsTwoDifferentValidActivities() {
         val first = SkillEvidence(Skill.MATH, "fracciones", 1, false, 1)
         val brief = LessonBrief(LessonSource.PRELOADED, Skill.MATH, emptySet(), emptySet(),
