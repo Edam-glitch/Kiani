@@ -50,4 +50,30 @@ class ConnectedProfileStoreTest {
             }
         }
     }
+
+    @Test fun manualArchiveIsBoundToGoogleAccountAndLevelAndRestoresOnlyEmptyScope() = runBlocking {
+        ProfileRoomFixture().use { fixture ->
+            withTimeout(30000) {
+                val owner = ConnectedProfileStore.owner("qa_archive_alice", "secundaria")
+                val lease = ProfileLease(owner)
+                val snapshot = ProfileSnapshot.from(owner, SessionRecord(1,
+                    CheckpointCodec.encode(ProfileCheckpoint(owner.grade))))
+                val raw = ConnectedProfileArchive.encode(snapshot)
+                val key = com.example.data.sync.PortableRecoveryKey.seal(raw)
+                val restoredRaw = com.example.data.sync.PortableRecoveryKey.open(key)
+                assertEquals(snapshot, ConnectedProfileArchive.decode(owner, restoredRaw))
+                assertTrue(runCatching { ConnectedProfileArchive.decode(
+                    ConnectedProfileStore.owner("qa_archive_bob", owner.grade), restoredRaw) }.isFailure)
+                assertTrue(runCatching { ConnectedProfileArchive.decode(
+                    ConnectedProfileStore.owner("qa_archive_alice", "primaria"), restoredRaw) }.isFailure)
+                val store = ConnectedProfileStore(fixture.db, fixture.protection, { lease }, { true }, { true })
+                assertEquals(RestoreDecision.RESTORED, store.restore(lease, snapshot))
+                assertEquals(RestoreDecision.UNCHANGED, store.restore(lease, snapshot))
+                val otherRevision = ProfileSnapshot.from(owner, SessionRecord(2, snapshot.draft!!.checkpoint))
+                assertEquals(RestoreDecision.CONFLICT, store.restore(lease, otherRevision))
+                assertEquals(snapshot, store.read(lease))
+            }
+        }
+    }
+
 }

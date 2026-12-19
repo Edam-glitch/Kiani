@@ -23,8 +23,8 @@ import com.example.data.preferences.DiagnosticRestoreResult
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.sync.PortableBackup
 import com.example.data.sync.PortableRecoveryKey
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
+import com.example.ui.pedagogy.profile.ConnectedProfileArchive
+import com.example.ui.pedagogy.profile.RestoreDecision
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,9 +49,37 @@ internal fun ConnectedDiagnosticBackupScreen(
     var exportKey by remember { mutableStateOf("") }
     var exportBytes by remember { mutableStateOf<ByteArray?>(null) }
     var fileReady by remember { mutableStateOf(false) }
+    var p1Available by remember { mutableStateOf<Boolean?>(null) }
+    var legacyAvailable by remember { mutableStateOf(false) }
+    var preferLegacy by remember { mutableStateOf(false) }
+    val access = remember(userId, grade, context) { ConnectedProfileAccess(context, userId, grade) }
+    DisposableEffect(access) { onDispose { access.close() } }
+    LaunchedEffect(access) {
+        try {
+            check(access.consentActive())
+            legacyAvailable = store.loadDiagnosticCheckpoint(userId, grade) != null
+            p1Available = access.store.read(access.lease).revision > 0
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { status = "No pudimos comprobar el perfil guardado. Reabre esta pantalla para reintentar." }
+    }
 
-    fun authorized() = hasValidatedInternet(context) && Firebase.auth.currentUser?.uid == userId
+    fun authorized() = access.sessionActive()
     fun requireSession() = check(authorized())
+    suspend fun p1Payload(): String? = access.store.read(access.lease).takeIf { it.revision > 0 }
+        ?.let(ConnectedProfileArchive::encode)
+    suspend fun restorePayload(raw: String): DiagnosticRestoreResult {
+        check(access.consentActive())
+        if (!ConnectedProfileArchive.isProfile(raw)) return store.restorePayload(userId, grade, raw)
+        val owner = runCatching { ConnectedProfileArchive.owner(raw) }.getOrNull() ?: return DiagnosticRestoreResult.INVALID
+        if (owner != access.lease.owner) return DiagnosticRestoreResult.WRONG_ACCOUNT
+        val incoming = runCatching { ConnectedProfileArchive.decode(owner, raw) }.getOrNull()
+            ?: return DiagnosticRestoreResult.INVALID
+        return when (access.store.restore(access.lease, incoming)) {
+            RestoreDecision.RESTORED -> DiagnosticRestoreResult.RESTORED
+            RestoreDecision.UNCHANGED -> DiagnosticRestoreResult.UNCHANGED
+            RestoreDecision.CONFLICT -> DiagnosticRestoreResult.CONFLICT
+        }
+    }
     fun copySensitive(value: String) {
         requireSession()
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -63,9 +91,9 @@ internal fun ConnectedDiagnosticBackupScreen(
     }
     fun resultMessage(result: DiagnosticRestoreResult) {
         status = when (result) {
-            DiagnosticRestoreResult.RESTORED -> "Borrador recuperado."
-            DiagnosticRestoreResult.UNCHANGED -> "Este borrador ya está guardado."
-            DiagnosticRestoreResult.CONFLICT -> "Ya existe un borrador diferente. No se ha reemplazado ninguno."
+            DiagnosticRestoreResult.RESTORED -> "Copia recuperada."
+            DiagnosticRestoreResult.UNCHANGED -> "Esta copia ya está guardada."
+            DiagnosticRestoreResult.CONFLICT -> "Ya existe un perfil o borrador diferente. No se ha reemplazado ninguno."
             DiagnosticRestoreResult.WRONG_ACCOUNT -> "La copia pertenece a otra cuenta o nivel educativo."
             DiagnosticRestoreResult.INVALID -> "No se pudo abrir la copia. Comprueba la llave y el archivo."
         }
@@ -123,8 +151,8 @@ internal fun ConnectedDiagnosticBackupScreen(
                     checkNotNull(context.contentResolver.openInputStream(uri)).use(PortableBackup::readBounded)
                 }
                 requireSession()
-                val result = store.restoreFile(userId, grade, input, bytes)
-                bytes.fill(0)
+                val raw = try { runCatching { PortableBackup.open(input, bytes) }.getOrNull() } finally { bytes.fill(0) }
+                val result = if (raw == null) DiagnosticRestoreResult.INVALID else restorePayload(raw)
                 requireSession()
                 resultMessage(result)
             } catch (e: CancellationException) {
@@ -145,22 +173,30 @@ internal fun ConnectedDiagnosticBackupScreen(
             Text("Copia de seguridad", style = MaterialTheme.typography.headlineMedium)
             Text("Tu cuenta de Google recupera los datos sincronizados con Kiani.")
             Text("Android puede respaldar el borrador en dispositivos y servicios compatibles con copias cifradas. Android decide cuándo realizar esa copia.")
-            Text("Copia manual del diagnóstico pendiente", style = MaterialTheme.typography.titleLarge)
-            Text("Usa la misma cuenta de Google y nivel educativo. Esta llave no reemplaza el inicio de sesión ni contiene todos los datos de tu cuenta.")
-            Text("La llave completa permite leer el borrador. Guárdala en privado; no la compartas.")
+            Text("Copia manual del perfil y diagnóstico", style = MaterialTheme.typography.titleLarge)
+            Text("Usa la misma cuenta de Google y nivel educativo. Esta llave protege tu perfil educativo y sus borradores; no reemplaza el inicio de sesión ni contiene todas las demás áreas de tu cuenta.")
+            Text("La llave completa permite leer la copia. Guárdala en privado; no la compartas.")
             Row {
                 Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !busy)
                 Text("Autorizo crear o recuperar una copia de mi diagnóstico. Si soy menor, debe autorizarlo mi representante.")
             }
+            if (p1Available == true && legacyAvailable) {
+                Row {
+                    Checkbox(checked = preferLegacy, onCheckedChange = { preferLegacy = it }, enabled = !busy)
+                    Text("Respaldar el borrador anterior en lugar del perfil educativo actual")
+                }
+            }
             Button(
-                enabled = consent && !busy,
+                enabled = consent && !busy && (legacyAvailable || p1Available == true),
                 onClick = {
                     busy = true
                     scope.launch {
                         try {
                             requireSession()
-                            val value = store.exportKey(userId, grade)
-                            if (value == null) status = "No tienes un diagnóstico pendiente para respaldar."
+                            check(access.consentActive())
+                            val value = if (p1Available == true && !preferLegacy) p1Payload()?.let(PortableRecoveryKey::seal)
+                                else store.exportKey(userId, grade)
+                            if (value == null) status = "No tienes un perfil o borrador guardado para respaldar."
                             else {
                                 copySensitive(value)
                                 status = "Llave copiada. Guárdala fuera de Kiani, en un lugar privado."
@@ -173,7 +209,7 @@ internal fun ConnectedDiagnosticBackupScreen(
                 modifier = Modifier.fillMaxWidth().testTag("connected_backup_copy_key")
             ) { Text("Copiar llave de recuperación") }
             OutlinedButton(
-                enabled = consent && !busy,
+                enabled = consent && !busy && (legacyAvailable || p1Available == true),
                 onClick = {
                     busy = true
                     fileReady = false
@@ -182,9 +218,11 @@ internal fun ConnectedDiagnosticBackupScreen(
                         try {
                             requireSession()
                             val key = PortableBackup.createKey()
-                            val bytes = store.exportFile(userId, grade, key)
+                            check(access.consentActive())
+                            val bytes = if (p1Available == true && !preferLegacy) p1Payload()?.let { PortableBackup.seal(key, it) }
+                                else store.exportFile(userId, grade, key)
                             if (bytes == null) {
-                                status = "No tienes un diagnóstico pendiente para respaldar."
+                                status = "No tienes un perfil o borrador guardado para respaldar."
                                 busy = false
                             } else {
                                 requireSession()
@@ -226,7 +264,8 @@ internal fun ConnectedDiagnosticBackupScreen(
                     scope.launch {
                         try {
                             requireSession()
-                            val result = store.restoreKey(userId, grade, input)
+                            val raw = runCatching { PortableRecoveryKey.open(input) }.getOrNull()
+                            val result = if (raw == null) DiagnosticRestoreResult.INVALID else restorePayload(raw)
                             requireSession()
                             resultMessage(result)
                         } catch (e: CancellationException) { throw e }

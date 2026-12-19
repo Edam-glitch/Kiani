@@ -9,21 +9,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.local.KianiDatabase
 import com.example.data.model.StudentProfile
 import com.example.data.preferences.AccessibilitySettings
-import com.example.firebase.hasActiveElectronicConsent
-import com.example.firebase.hasGoogleIdentity
-import com.example.firebase.hasVerifiedGoogleSession
 import com.example.ui.pedagogy.profile.*
 import com.example.ui.viewmodel.MentiViewModel
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
 
 /** Reuses the existing P1 activities, results and revision-aware session in the Google route. */
 @Composable
@@ -38,31 +29,13 @@ internal fun ConnectedProfileScreen(
 ) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val lease = remember(profile.userId, profile.grade) {
-        ProfileLease(ConnectedProfileStore.owner(profile.userId, profile.grade))
+    val access = remember(profile.userId, profile.grade, context) {
+        ConnectedProfileAccess(context, profile.userId, profile.grade)
     }
-    val active = remember(lease) { AtomicReference<ProfileLease?>(lease) }
-    val store = remember(lease, context) {
-        ConnectedProfileStore.open(
-            KianiDatabase.open(context),
-            activeLease = { active.get() },
-            sessionActive = {
-                val user = Firebase.auth.currentUser
-                hasValidatedInternet(context) && user != null && user.uid == profile.userId && user.hasGoogleIdentity()
-            },
-            consentActive = {
-                val user = Firebase.auth.currentUser
-                if (user == null || user.uid != profile.userId) false
-                else withTimeoutOrNull(15_000) {
-                    user.hasVerifiedGoogleSession() && user.hasActiveElectronicConsent()
-                } ?: throw IOException("No se pudo verificar la autorización")
-            }
-        )
-    }
-    val route = remember(lease, store) { ProfileRoute.Diagnostic(ProfileSession(lease, store)) }
+    val route = remember(access) { ProfileRoute.Diagnostic(ProfileSession(access.lease, access.store)) }
     DisposableEffect(route) {
         onDispose {
-            active.set(null)
+            access.close()
             route.release()
         }
     }

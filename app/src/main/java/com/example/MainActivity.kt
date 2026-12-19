@@ -381,7 +381,7 @@ private fun AuthenticatedMentiApp(
                         showBackup = false
                         p1Open = true
                         diagnosticLookup++
-                        viewModel.resumeRestoredDiagnostic()
+                        viewModel.resetDiagnosticForRoute()
                     }
                 )
                 return

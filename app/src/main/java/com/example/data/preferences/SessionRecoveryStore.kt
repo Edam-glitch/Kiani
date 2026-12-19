@@ -104,7 +104,7 @@ class SessionRecoveryStore(context: Context) {
     suspend fun loadDiagnosticCheckpoint(userId: String, grade: String = ""): DiagnosticRecoverySnapshot? {
         val scoped = key(userId, grade)
         val before = context.sessionRecoveryDataStore.data.first()
-        before[scoped]?.let { return decode(it, userId, grade) }
+        before[scoped]?.let { return decode(it, userId, grade) ?: throw java.io.IOException("Diagnostic checkpoint is invalid") }
         // A pre-v2 checkpoint belongs to exactly one UID; move it once into that
         // account's current grade, without overwriting an existing scoped draft.
         if (before[legacyKey]?.let { decode(it, userId, grade, legacy = true) } == null) return null
@@ -148,7 +148,7 @@ class SessionRecoveryStore(context: Context) {
         return restorePayload(userId, grade, raw)
     }
 
-    private suspend fun restorePayload(userId: String, grade: String, raw: String): DiagnosticRestoreResult {
+    internal suspend fun restorePayload(userId: String, grade: String, raw: String): DiagnosticRestoreResult {
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return DiagnosticRestoreResult.INVALID
         if (obj.optString("format") != format) return DiagnosticRestoreResult.INVALID
         if (obj.optString("userId") != userId || obj.optString("grade") != grade) return DiagnosticRestoreResult.WRONG_ACCOUNT
