@@ -24,3 +24,9 @@ Antes de editar, consultar HEAD y CI reales. Base da96f567f81b1504eb589e22c7526a
 
 ## Continuidad
 Verificar resultados del CI maestro, corregir fallos reales y probar continuidad de lección tras cierre, identidad y restauración. En paralelo avanzar tareas independientes. Registrar fecha, SHA de código, enlaces de CI, pruebas, licencias, bloqueos y evidencias sin datos sensibles. No certificar lo pendiente.
+
+## 19/12/2026 · Segunda tanda
+- Integración de código ac7cc7ccc3f78bc4ca984eac2387e3b0d708ff10. [CI 50531998771](https://github.com/Edam-glitch/Kiani/actions/runs/50531998771) confirmó 34 pruebas de reglas y dos recorridos de registro. Consultar resultado JVM y DSL al finalizar.
+- Pasos 3 a 5. Rechazar evidencia de actividad ambigua, repetida o con índice no positivo antes de recomendar un método en KALE. No modificar el perfil ni sus respuestas. Se añade prueba de regresión. Pendiente resultado de CI para esta revisión.
+- Paso 11. Frente a la base maestra, la rama preparacion/arcade-moderno-deepseek fcc4ab9a713064da92d808debd24e7b1191e1ab3 solo aporta tres scripts de empaquetado, no cinco juegos nuevos. Incorporada la corrección de UID de audio Tycoon. Se conserva el tratamiento moderno de texturas portátiles de la rama online. No se sustituye por una configuración de compresión distinta sin pruebas de dispositivo.
+- python3 -B tools/dev/test_tycoon_audio.py falló antes y pasó después (1 caso, dos pasadas del conversor). Godot 4.8 headless importó una escena mínima de prueba con tono sintético de 440 Hz y cargó AudioStreamWAV con duración positiva. Es una comprobación de recurso, no jugabilidad. Sin nuevas bibliotecas de aplicación. Verificar los cinco paquetes en Android y revisar los límites del respaldo del perfil conectado.

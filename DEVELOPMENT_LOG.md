@@ -888,3 +888,5 @@ Evidencias:
 
 ## 2026-12-19 · Integración maestra
 Se preserva la ruta conectada con el profesor y la recomendación de la rama online. Se incorpora la parte de OpenMAIC pendiente de la rama pedagógica. Archivos y resultados en docs/KIANI-MASTER-AUTOMATION-PROGRESS.md y docs/KIANI-steps-4-7-progress.md. Cambios en OfflineLearningLibrary.kt, OpenMaicVerifiedFractions.kt, OpenMaicFractionLessonUiTest.kt, tools/kale-openmaic y .github/workflows/kiani-master-tests.yml. Tres controles locales aprobados. CI de integración pendiente.
+
+2026-12-19 · Rama maestra. KaleVerifiedPractice.kt y KaleVerifiedPracticeTest.kt comprueban referencias únicas de actividad antes de recomendar. tools/arcade/prepare-audio.py y tools/dev/test_tycoon_audio.py corrigen y verifican referencias de audio convertidas de Tycoon. Prueba local 1/1 y carga mínima Godot correctas. Estado CI en docs/KIANI-MASTER-AUTOMATION-PROGRESS.md.

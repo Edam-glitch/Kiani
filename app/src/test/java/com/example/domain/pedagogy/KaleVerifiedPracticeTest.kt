@@ -43,4 +43,17 @@ class KaleVerifiedPracticeTest {
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, KaleVerifiedPractice.recommendation(PracticeCourse.PERCENTAGE,
             brief.copy(signal = Signal.REPEATED_DIFFICULTY, observations = listOf(evidence, evidence.copy(activity = 4)))))
     }
+
+    @Test fun repeatedDifficultyNeedsTwoDifferentValidActivities() {
+        val first = SkillEvidence(Skill.MATH, "fracciones", 1, false, 1)
+        val brief = LessonBrief(LessonSource.PRELOADED, Skill.MATH, emptySet(), emptySet(),
+            listOf(first, first.copy(activity = 3)), Signal.REPEATED_DIFFICULTY, emptyList())
+        fun suggest(second: SkillEvidence) = KaleVerifiedPractice.recommendation(
+            PracticeCourse.PERCENTAGE, brief.copy(observations = listOf(first, second)))
+        assertNull(suggest(first))
+        assertNull(suggest(first.copy(resolved = true)))
+        assertNull(suggest(first.copy(activity = 0)))
+        assertNull(suggest(first.copy(skill = Skill.READING, activity = 2)))
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, suggest(first.copy(activity = 3)))
+    }
 }

@@ -74,9 +74,12 @@ internal object KaleVerifiedPractice {
         if (brief.focus != focus) return null
         val scoped = brief.observations.filter { it.skill == focus }
         if (brief.signal == Signal.UNSEEN || scoped.isEmpty()) return null
+        // P1 exports one-based activity numbers. Do not count a replay twice
+        // or use ambiguous evidence to pick a learning route.
+        val activities = scoped.map { it.activity }.toSet()
+        if (activities.any { it < 1 } || activities.size != scoped.size) return null
         if (brief.signal == Signal.REPEATED_DIFFICULTY && scoped.count { !it.resolved } >= 2)
             return PedagogicalStrategy.APRENDIZAJE_DOMINIO
-        val activities = scoped.map { it.activity }.toSet()
         // Only methods traceable to the current skill's observations survive.
         return brief.practice.filter { it.sources.isNotEmpty() && activities.containsAll(it.sources) }
             .flatMap { it.methods }.distinct().sortedBy { it.ordinal }.firstOrNull()
