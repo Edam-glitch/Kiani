@@ -688,6 +688,54 @@ class MentiFirestoreRepository private constructor(
 
     // --- ACADEMIC EVALUATIONS, SPACED REPETITION, ADAPTIVE PROFILE & ECONOMY LEDGER ---
 
+    /**
+     * Persists reviewed native-practice evidence once. It deliberately does not update topics,
+     * streaks, XP, inventory or Koins; those require a separately verified reward authority.
+     */
+    internal suspend fun recordVerifiedPracticeEvidence(
+        profile: StudentProfile,
+        topic: LearningTopic?,
+        evidence: VerifiedPracticeEvidence
+    ): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val path = "users/$uid/evaluations/${evidence.documentId}"
+        return try {
+            val fields = evidence.fields(uid, profile, topic)
+            val ref = db.collection("users").document(uid)
+                .collection("evaluations").document(evidence.documentId)
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+                if (!existing.exists()) {
+                    tx.set(ref, fields + ("createdAt" to FieldValue.serverTimestamp()))
+                } else {
+                    // A retry is successful only for the same immutable evidence.
+                    require(existing.getString("userId") == fields["userId"])
+                    require(existing.getString("topicId") == fields["topicId"])
+                    require(existing.getString("topicTitle") == fields["topicTitle"])
+                    require(existing.getString("subject") == fields["subject"])
+                    require(existing.getString("evaluationType") == fields["evaluationType"])
+                    require(existing.getString("approachUsed") == fields["approachUsed"])
+                    require(existing.getString("strategyUsed") == fields["strategyUsed"])
+                    require(existing.getDouble("grade") == fields["grade"])
+                    require(existing.getBoolean("passed") == fields["passed"])
+                    require(existing.getLong("correctCount") == fields["correctCount"])
+                    require(existing.getLong("totalCount") == fields["totalCount"])
+                    require(existing.getLong("hintsUsed") == fields["hintsUsed"])
+                    require(existing.getBoolean("miniTestReevaluation") == fields["miniTestReevaluation"])
+                    require(existing.getString("aiFeedback") == fields["aiFeedback"])
+                    @Suppress("UNCHECKED_CAST")
+                    require((existing.get("weakConcepts") as? List<String>).orEmpty() == fields["weakConcepts"])
+                }
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun recordAssessmentOutcome(
         profile: StudentProfile,
         pet: VirtualPet?,
