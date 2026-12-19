@@ -1,0 +1,91 @@
+name: Kiani master - compilar y probar
+on:
+  push:
+    branches: [chatgpt/kiani-master-integration]
+    paths-ignore: ['docs/**', 'DEVELOPMENT_LOG.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/chatgpt/kiani-master-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar y reproducir contenido OpenMAIC selectivo
+        working-directory: tools/kale-openmaic
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test compile.test.mjs fractions.test.mjs
+          node compile.mjs --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+      - name: Compilar y ejecutar pruebas
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Resumen de pruebas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          files=list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          assert files, 'No JUnit results'
+          print('Suites:', len(files))
+          for key in ('tests','failures','errors','skipped'):
+              print(key, sum(int(ET.parse(f).getroot().get(key,0)) for f in files))
+          PY
+  firestore-revocation:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/chatgpt/kiani-master-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.17.0
+      - name: Verify revocation and registration in local emulator
+        run: |
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > firebase.emulator-ci.json
+          npx --no-install firebase emulators:exec --config firebase.emulator-ci.json --only firestore --project demo-kiani "node --test firestore.test.js"
+  registration-named-emulator:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/chatgpt/kiani-master-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase-admin@13.6.1 firebase-tools@14.17.0
+      - name: Verify signed registration, consent and recovery in isolated demo databases
+        run: |
+          # The pinned emulator cannot load the array form of firebase.json.
+          # Load the unmodified rules via its single-config interface. The
+          # test still targets the named database and requires cross-UID denials.
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}' > firebase.registration-ci.json
+          npx --no-install firebase emulators:exec --config firebase.registration-ci.json --only auth,firestore --project demo-kiani-registration "node --test tools/dev/registration-emulator.test.cjs"
+          KIANI_TEST_NAMED_DATABASE=1 npx --no-install firebase emulators:exec --config firebase.registration-ci.json --only auth,firestore --project demo-kiani-registration "node --test tools/dev/registration-emulator.test.cjs"

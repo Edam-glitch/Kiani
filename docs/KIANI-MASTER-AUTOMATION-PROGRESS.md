@@ -1,0 +1,26 @@
+# Kiani · Integración maestra
+19 de diciembre de 2026 · chatgpt/kiani-master-integration · ejecución inicial
+Antes de editar, consultar HEAD y CI reales. Base da96f567f81b1504eb589e22c7526a1b4fa4c4b0. Incorporación selectiva de 5e27335b73221f36d4e72a6a435db3fe251a4ca8. Ancestro compartido e70e960df3fcb64239b7d043cc4e55000b09f9d7. No reemplazar el flujo Google, la proyección P1 ni las mejoras del reproductor con versiones anteriores. La aplicación requiere Internet y cuenta Google. No reactivar rutas de invitado o local. Últimas seis instrucciones del propietario prevalecen sobre decisiones anteriores.
+
+## Evidencia previa comprobada directamente
+- 15 commits desde 8d314398da86eb9258ff46d6553a8053d9b7a513. [CI online](https://github.com/Edam-glitch/Kiani/actions/runs/50505065371) 266 JVM + 34 Firestore + 2 ejecuciones de registro con bases distintas = 302. Reglas y Auth en emuladores.
+- 4 commits de la rama pedagógica desde el ancestro común. [CI intermedia](https://github.com/Edam-glitch/Kiani/actions/runs/50475645191) 257 Android y 3 OpenMAIC. [CI final](https://github.com/Edam-glitch/Kiani/actions/runs/50476206833) 259 y 3. No sumar suites solapadas. Historial en KIANI-steps-4-7-progress.md y KIANI-V1-ONLINE.md.
+- Local en esta entrega, node --test tools/kale-openmaic/fractions.test.mjs, 3 aprobadas sin omisiones. Integración Android nueva aún por comprobar en CI. No se infiere validación física.
+
+## Estado y trabajo pendiente
+1. Mantener regresiones corregidas y auditar componentes históricos sin perder datos.
+2. Entrada online y Google probada en emulador. Pendiente emisor autorizado y OAuth físico.
+2.5. Recuperación P1 y manual previa. Comprobar cobertura real de ajustes, inventario, monedas, partidas y progreso por titular. Pendiente transporte físico.
+3. Flujo P1 integrado en base. Verificar continuidad, sesión y cambio de nivel en combinación.
+4. Se integra en el lector nativo la lección de fracciones generada por @openmaic/dsl 0.14.0, solo en autoría, MIT, lock y atribución en tools/kale-openmaic. Sin proveedor generativo acreditado. Mantener contenido revisado, evaluar alternativas gratuitas compatibles con menores.
+5. Elección de métodos en la base. Pendiente demostrar conductas diferenciadas de los quince enfoques.
+6. Recomendación desde P1 existente. Falta ampliar adaptación y comprobar ajustes manuales.
+7. Conservar cuatro cursos, pausa y profesor. Comprobar voz, gestos y 3D en dispositivo.
+8. Pendiente integrar evaluación por competencias y retorno a KALE.
+9. Auditar recursos y modalidades antes de ampliar. Sin nuevas dependencias Android.
+10. Localizar fuentes autorizadas y conectar material de vida por nivel.
+11. Comparar arcade fcc4ab9a con esta rama sin perder guardados. Validar cada juego en Android.
+12. QA privado confirmado. [Preflight](https://github.com/Edam-glitch/Kiani-QA/actions/runs/47259667325) falló al comprobar credenciales. Sin nueva APK verificada. No sustituir firma ni exponer secretos.
+
+## Continuidad
+Verificar resultados del CI maestro, corregir fallos reales y probar continuidad de lección tras cierre, identidad y restauración. En paralelo avanzar tareas independientes. Registrar fecha, SHA de código, enlaces de CI, pruebas, licencias, bloqueos y evidencias sin datos sensibles. No certificar lo pendiente.
