@@ -31,5 +31,40 @@ class TycoonAudioTest(unittest.TestCase):
                 self.assertEqual((track.getnchannels(),track.getframerate()),(1,22050))
                 self.assertGreater(track.getnframes(),0)
 
+    def test_only_exact_sound_references_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for game in ("platformer", "city-builder", "farm", "tycoon"):
+                root = pathlib.Path(directory) / game
+                (root / "sounds").mkdir(parents=True)
+                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'lavfi',
+                                '-i', 'sine=duration=0.1', '-c:a', 'libvorbis',
+                                str(root / 'sounds/click.ogg')], check=True)
+                unrelated = ['res://other/doubleclick.ogg', 'res://other/click.ogg',
+                             'res://sounds/click.ogg.import', 'doubleclick.ogg']
+                paths = ['res://sounds/click.ogg', 'sounds/click.ogg', 'click.ogg']
+                (root / 'check.gd').write_text(repr(paths + unrelated))
+            tool = pathlib.Path(__file__).resolve().parents[1] / "arcade" / "prepare-audio.py"
+            subprocess.run([sys.executable, str(tool), directory], check=True)
+            for root in pathlib.Path(directory).iterdir():
+                with self.subTest(game=root.name):
+                    self.assertEqual((root / 'check.gd').read_text(),
+                                     repr([s[:-4] + '.wav' for s in paths] + unrelated))
+
+    def test_preexisting_wave_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sounds = pathlib.Path(directory) / 'farm' / 'sounds'
+            sounds.mkdir(parents=True)
+            source = sounds / 'click.ogg'
+            target = sounds / 'click.wav'
+            subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'lavfi',
+                            '-i', 'sine=duration=0.1', '-c:a', 'libvorbis', str(source)], check=True)
+            original = source.read_bytes()
+            target.write_bytes(b'previous asset')
+            tool = pathlib.Path(__file__).resolve().parents[1] / "arcade" / "prepare-audio.py"
+            result = subprocess.run([sys.executable, str(tool), directory], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(target.read_bytes(), b'previous asset')
+            self.assertEqual(source.read_bytes(), original)
+
 if __name__ == '__main__':
     unittest.main()
