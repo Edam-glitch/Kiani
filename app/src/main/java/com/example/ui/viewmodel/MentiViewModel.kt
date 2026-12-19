@@ -353,7 +353,9 @@ class MentiViewModel(
         if (profile == null || !profile.onboardingCompleted || profile.userId != currentUserId || profile.grade != grade) {
             return Result.failure(IllegalStateException("La cuenta o el nivel educativo cambió."))
         }
-        return repository.saveLearningTestResultsAndCreateEgg(output.toConnectedAnalysis(), profile)
+        return withTimeoutOrNull(25_000) {
+            repository.saveLearningTestResultsAndCreateEgg(output.toConnectedAnalysis(), profile)
+        } ?: Result.failure(IllegalStateException("No se confirmó la sincronización. Reintenta sin perder el diagnóstico."))
     }
 
     fun resumeRestoredDiagnostic() {

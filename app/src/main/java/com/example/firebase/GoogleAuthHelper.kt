@@ -20,6 +20,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
+import com.example.R
 import com.example.data.security.RegistrationPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "Auth"
 private val consentExchange = MutableStateFlow(false)
@@ -51,11 +53,17 @@ internal fun FirebaseUser.hasGoogleIdentity() =
 internal suspend fun FirebaseUser.hasVerifiedGoogleSession() =
     hasGoogleIdentity() && getIdToken(false).await().signInProvider == RegistrationPolicy.GOOGLE_PROVIDER
 
-internal suspend fun FirebaseUser.hasActiveElectronicConsent(): Boolean {
-    val receipt = FirebaseFirestore.getInstance().collection("electronicConsents").document(uid).get(Source.SERVER).await()
-    return receipt.exists() && receipt.getBoolean("revoked") == false &&
-        receipt.getString("version") == "consent-v1" &&
-        receipt.getString("role") in setOf("adult_self", "guardian_declared")
+// Consent and student registration must use the SAME named database. A default
+// database receipt is not proof of consent in the configured registration database.
+private fun Context.electronicConsents() = FirebaseFirestore.getInstance(
+    applicationContext.getString(R.string.firestore_database_id)
+).collection("electronicConsents")
+
+internal suspend fun FirebaseUser.hasActiveElectronicConsent(context: Context): Boolean {
+    val receipt = context.electronicConsents().document(uid).get(Source.SERVER).await()
+    return RegistrationPolicy.activeConsentReceipt(
+        receipt.exists(), receipt.getBoolean("revoked"), receipt.getString("version"), receipt.getString("role")
+    )
 }
 
 internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
@@ -107,15 +115,22 @@ fun onGoogleSignInClicked(
                 val auth = Firebase.auth
                 val signedIn = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user
                 if (signedIn?.hasGoogleIdentity() == true) {
-                    val role = if (guardianDeclared) "guardian_declared" else "adult_self"
-                    val consent = FirebaseFirestore.getInstance().collection("electronicConsents").document(signedIn.uid)
+                    val role = if (guardianDeclared) RegistrationPolicy.GUARDIAN_CONSENT_ROLE else RegistrationPolicy.ADULT_CONSENT_ROLE
+                    val consent = context.electronicConsents().document(signedIn.uid)
                     try {
-                        val current = consent.get(Source.SERVER).await()
-                        if (!current.exists()) {
-                            consent.set(mapOf("role" to role, "version" to "consent-v1", "acceptedAt" to FieldValue.serverTimestamp(), "revoked" to false)).await()
-                        } else if (current.getBoolean("revoked") != false || current.getString("role") != role) {
-                            throw IllegalStateException("Consent unavailable")
+                        val accepted = withTimeoutOrNull(15_000) {
+                            val current = consent.get(Source.SERVER).await()
+                            if (!current.exists()) {
+                                consent.set(mapOf("role" to role, "version" to RegistrationPolicy.CONSENT_VERSION,
+                                    "acceptedAt" to FieldValue.serverTimestamp(), "revoked" to false)).await()
+                            } else if (!RegistrationPolicy.activeConsentReceipt(true, current.getBoolean("revoked"),
+                                    current.getString("version"), current.getString("role")) ||
+                                current.getString("role") != role) {
+                                throw IllegalStateException("Consent unavailable")
+                            }
+                            true
                         }
+                        check(accepted == true) { "Consent validation timed out" }
                     } catch (e: Exception) {
                         auth.signOut()
                         if (e is CancellationException) throw e

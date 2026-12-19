@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
             var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
             var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
+            var consentUnavailable by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
             LaunchedEffect(user?.uid, verificationAttempt, consentPending) {
                 if (user == null || consentPending) return@LaunchedEffect
                 try {
@@ -202,9 +203,13 @@ class MainActivity : ComponentActivity() {
                     }
                     if (Firebase.auth.currentUser?.uid == user.uid) {
                         if (!isGoogle) Firebase.auth.signOut() else {
-                            val consent = withTimeoutOrNull(15_000) { user.hasActiveElectronicConsent() }
+                            val consent = withTimeoutOrNull(15_000) { user.hasActiveElectronicConsent(applicationContext) }
                             if (Firebase.auth.currentUser?.uid == user.uid) {
-                                if (consent == true) verified = true else verificationError = ProfileSyncFailure.NETWORK
+                                when (consent) {
+                                    true -> verified = true
+                                    false -> consentUnavailable = true
+                                    null -> verificationError = ProfileSyncFailure.NETWORK
+                                }
                             }
                         }
                     }
@@ -228,11 +233,17 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 val failure = verificationError
-                                Text(failure?.message ?: "Verificando sesión…", textAlign = TextAlign.Center)
-                                if (failure != null && failure != ProfileSyncFailure.AUTH) {
+                                Text(
+                                    if (consentUnavailable) "No encontramos una autorización vigente en Kiani. Vuelve a iniciar sesión para comprobarla."
+                                    else failure?.message ?: "Verificando sesión…",
+                                    textAlign = TextAlign.Center
+                                )
+                                if (consentUnavailable || (failure != null && failure != ProfileSyncFailure.AUTH)) {
                                     TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
                                 }
-                                TextButton(onClick = { signOutUser(credentials, scope) }) { Text("Cambiar cuenta") }
+                                TextButton(onClick = { signOutUser(credentials, scope) }) {
+                                    Text(if (consentUnavailable) "Volver a iniciar sesión" else "Cambiar cuenta")
+                                }
                             }
                         }
                     } else {

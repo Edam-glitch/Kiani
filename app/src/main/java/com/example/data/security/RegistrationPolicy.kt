@@ -7,6 +7,13 @@ internal object RegistrationPolicy {
     const val NICKNAME_LIMIT = 36
     const val PRIVATE_GENDER = "prefiero_no_responder"
     const val GOOGLE_PROVIDER = "google.com"
+    const val CONSENT_VERSION = "consent-v1"
+    const val ADULT_CONSENT_ROLE = "adult_self"
+    const val GUARDIAN_CONSENT_ROLE = "guardian_declared"
+
+    fun activeConsentReceipt(exists: Boolean, revoked: Boolean?, version: String?, role: String?): Boolean =
+        exists && revoked == false && version == CONSENT_VERSION &&
+            (role == ADULT_CONSENT_ROLE || role == GUARDIAN_CONSENT_ROLE)
     const val MINOR_REGISTRATION_CLAIM = "kiani_minor_registration_authorized"
     const val ADULT_AI_QA_CLAIM = "kiani_adult_ai_qa"
 

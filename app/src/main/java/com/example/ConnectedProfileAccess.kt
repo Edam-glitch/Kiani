@@ -33,7 +33,7 @@ internal class ConnectedProfileAccess(context: Context, private val uid: String,
         val user = Firebase.auth.currentUser
         if (!sessionActive() || user == null || user.uid != uid) return false
         val verified = withTimeoutOrNull(15_000) {
-            user.hasVerifiedGoogleSession() && user.hasActiveElectronicConsent()
+            user.hasVerifiedGoogleSession() && user.hasActiveElectronicConsent(app)
         } ?: throw IOException("No se pudo verificar la autorización")
         return verified && sessionActive()
     }
