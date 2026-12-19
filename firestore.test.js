@@ -1105,3 +1105,33 @@ test("Expired or removed eligibility blocks completed-profile and pet writes", a
   await authorizeRegistration(ALICE_UID, "minor");
   await assertSucceeds(profile.update({nickname: "Valeria", updatedAt: serverTimestamp()}));
 });
+
+
+test("Diagnostic completion and companion creation commit atomically and retries preserve the pet", async () => {
+  const db = googleAccount(ALICE_UID);
+  const profile = db.doc(`users/${ALICE_UID}`);
+  const pet = profile.collection("pets").doc("companion");
+  await assertSucceeds(profile.set(validProfilePayload(ALICE_UID)));
+  async function complete(food) {
+    return db.runTransaction(async tx => {
+      const student = await tx.get(profile);
+      const companion = await tx.get(pet);
+      assert.equal(student.data().onboardingCompleted, true);
+      tx.update(profile, {testCompleted: true, updatedAt: serverTimestamp()});
+      if (!companion.exists) {
+        tx.set(pet, {...validPetPayload(ALICE_UID), name: "Kiani", hatched: false,
+          stage: "huevo", petXp: 0, food, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+      }
+    });
+  }
+  await assertFails(complete(101));
+  assert.equal((await profile.get()).data().testCompleted, false);
+  assert.equal((await pet.get()).exists, false);
+  await assertSucceeds(complete(85));
+  assert.equal((await profile.get()).data().testCompleted, true);
+  assert.equal((await pet.get()).data().name, "Kiani");
+  await assertSucceeds(pet.update({name: "Mi Mochi", hatched: true, stage: "bebe", updatedAt: serverTimestamp()}));
+  await assertSucceeds(complete(101));
+  assert.equal((await pet.get()).data().name, "Mi Mochi");
+  assert.equal((await pet.get()).data().hatched, true);
+});

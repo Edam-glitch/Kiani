@@ -392,8 +392,10 @@ class MentiFirestoreRepository private constructor(
             val safeExplanation = analysis.explanation.take(1400)
             val safeConfidence = analysis.confidencePercent.coerceIn(50L, 98L)
 
-            db.collection("users").document(uid).update(
-                mapOf(
+            val profileRef = db.collection("users").document(uid)
+            val petRef = profileRef.collection("pets").document("companion")
+            val initialMochiName = MochiPetEngine.pickInitialPetName()
+            val diagnosticUpdate = mapOf(
                     "testCompleted" to true,
                     "primaryApproach" to safePrimary,
                     "secondaryApproaches" to safeSecondary,
@@ -405,25 +407,20 @@ class MentiFirestoreRepository private constructor(
                     "evolutionNotice" to "",
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-            ).await()
 
-            // Award welcome badge "primer_paso" if not yet unlocked
-            val currentBadges = existingProfile?.unlockedBadges ?: emptyList()
-            if ("primer_paso" !in currentBadges) {
-                db.collection("users").document(uid).update(
-                    mapOf(
-                        "unlockedBadges" to (currentBadges + "primer_paso").distinct().take(50),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }
-
-            // Create mysterious mochi pet egg with random initial name ("Yuls" or "Kiani") if not yet created
-            val petRef = db.collection("users").document(uid).collection("pets").document("companion")
-            val petSnap = petRef.get().await()
-            if (!petSnap.exists()) {
-                val initialMochiName = MochiPetEngine.pickInitialPetName()
-                petRef.set(
+            // Both writes succeed together, or neither does. Firestore reads precede all
+            // writes, and retries preserve any already-created companion.
+            db.runTransaction { transaction ->
+                check(requireUserId() == uid)
+                val liveProfile = transaction.get(profileRef)
+                val petSnap = transaction.get(petRef)
+                check(liveProfile.getBoolean("onboardingCompleted") == true &&
+                    liveProfile.getString("userId") == uid) { "El registro no está completo." }
+                if (existingProfile != null) check(liveProfile.getString("grade") == existingProfile.grade) {
+                    "El nivel educativo cambió. Vuelve a abrir el diagnóstico."
+                }
+                transaction.update(profileRef, diagnosticUpdate)
+                if (!petSnap.exists()) transaction.set(petRef,
                     mapOf(
                         "userId" to uid,
                         "name" to initialMochiName,
@@ -457,7 +454,33 @@ class MentiFirestoreRepository private constructor(
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
+                check(requireUserId() == uid)
+                Unit
+            }.await()
+            check(requireUserId() == uid)
+
+            // Rules intentionally separate gamification changes from diagnostic changes.
+            // Read badges live rather than overwriting another device's awards with a stale list.
+            // A badge failure cannot undo an already-confirmed diagnostic and pet.
+            try {
+                db.runTransaction { transaction ->
+                    check(requireUserId() == uid)
+                    val live = transaction.get(profileRef)
+                    val badges = live.toObject(StudentProfile::class.java)?.unlockedBadges.orEmpty()
+                    if ("primer_paso" !in badges && badges.size < 50) {
+                        transaction.update(profileRef, mapOf(
+                            "unlockedBadges" to (badges + "primer_paso"),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ))
+                    }
+                    check(requireUserId() == uid)
+                    Unit
+                }.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("MentiFirestoreRepository", "Welcome badge could not be updated after diagnostic")
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
