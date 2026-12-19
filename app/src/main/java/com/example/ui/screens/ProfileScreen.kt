@@ -69,7 +69,8 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenProgress: (() -> Unit)? = null
+    onOpenProgress: (() -> Unit)? = null,
+    onOpenBackup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
@@ -107,6 +108,14 @@ fun ProfileScreen(
             item {
                 OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth().testTag("profile_open_progress")) {
                     Text("Ver mi progreso académico")
+                }
+            }
+        }
+
+        if (onOpenBackup != null) {
+            item {
+                OutlinedButton(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth().testTag("profile_backup_button")) {
+                    Text("Copia de seguridad y recuperación")
                 }
             }
         }

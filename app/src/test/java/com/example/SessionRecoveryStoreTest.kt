@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import com.example.data.preferences.DiagnosticRestoreResult
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +26,7 @@ class SessionRecoveryStoreTest {
     fun setUp() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         store = SessionRecoveryStore(context)
-        store.clearDiagnosticCheckpoint()
+        store.clearDiagnosticCheckpoint("alice_uid_10")
     }
 
     @Test
@@ -101,7 +102,41 @@ class SessionRecoveryStoreTest {
         assertEquals("¡Genial! Estamos descubriendo cómo aprende tu cerebro.", restored.latestInsight)
 
         // Clear removes snapshot
-        store.clearDiagnosticCheckpoint()
+        store.clearDiagnosticCheckpoint("alice_uid_10")
         assertNull(store.loadDiagnosticCheckpoint("alice_uid_10"))
+    }
+
+    @Test
+    fun `different accounts and levels retain their own drafts and scoped clear`() = runBlocking {
+        val answer = DiagnosticAnswerRecord(0, "Reto", "Pregunta", "Opción", "visual", true)
+        store.saveDiagnosticCheckpoint("alice_uid_10", listOf(answer), "A", "primaria")
+        store.saveDiagnosticCheckpoint("alice_uid_10", listOf(answer), "B", "secundaria")
+        store.saveDiagnosticCheckpoint("bob_uid_11", listOf(answer), "C", "primaria")
+        assertEquals("A", store.loadDiagnosticCheckpoint("alice_uid_10", "primaria")?.latestInsight)
+        assertEquals("B", store.loadDiagnosticCheckpoint("alice_uid_10", "secundaria")?.latestInsight)
+        assertEquals("C", store.loadDiagnosticCheckpoint("bob_uid_11", "primaria")?.latestInsight)
+        store.clearDiagnosticCheckpoint("alice_uid_10", "primaria")
+        assertNull(store.loadDiagnosticCheckpoint("alice_uid_10", "primaria"))
+        assertEquals("B", store.loadDiagnosticCheckpoint("alice_uid_10", "secundaria")?.latestInsight)
+        assertEquals("C", store.loadDiagnosticCheckpoint("bob_uid_11", "primaria")?.latestInsight)
+    }
+
+    @Test
+    fun `encrypted recovery refuses another owner and preserves existing draft`() = runBlocking {
+        val answer = DiagnosticAnswerRecord(0, "Reto", "Pregunta", "Opción", "visual", true)
+        store.saveDiagnosticCheckpoint("owner_backup", listOf(answer), "Original", "primaria")
+        val key = requireNotNull(store.exportKey("owner_backup", "primaria"))
+        val fileKey = com.example.data.sync.PortableBackup.createKey()
+        val archive = requireNotNull(store.exportFile("owner_backup", "primaria", fileKey))
+        assertEquals(DiagnosticRestoreResult.WRONG_ACCOUNT, store.restoreKey("other_backup", "primaria", key))
+        assertEquals(DiagnosticRestoreResult.WRONG_ACCOUNT, store.restoreKey("owner_backup", "secundaria", key))
+        assertEquals(DiagnosticRestoreResult.UNCHANGED, store.restoreKey("owner_backup", "primaria", key))
+        store.saveDiagnosticCheckpoint("owner_backup", listOf(answer), "Más reciente", "primaria")
+        assertEquals(DiagnosticRestoreResult.CONFLICT, store.restoreKey("owner_backup", "primaria", key))
+        assertEquals("Más reciente", store.loadDiagnosticCheckpoint("owner_backup", "primaria")?.latestInsight)
+        store.clearDiagnosticCheckpoint("owner_backup", "primaria")
+        assertEquals(DiagnosticRestoreResult.INVALID, store.restoreFile("owner_backup", "primaria", com.example.data.sync.PortableBackup.createKey(), archive))
+        assertEquals(DiagnosticRestoreResult.RESTORED, store.restoreFile("owner_backup", "primaria", fileKey, archive))
+        assertEquals("Original", store.loadDiagnosticCheckpoint("owner_backup", "primaria")?.latestInsight)
     }
 }

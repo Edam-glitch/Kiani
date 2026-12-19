@@ -341,18 +341,33 @@ class MentiViewModel(
 
     private val rejectedDiagnosticQuestions = mutableListOf<String>()
 
+    fun resumeRestoredDiagnostic() {
+        val current = _diagnosticState.value
+        if (current.loading || current.analyzing) return
+        _diagnosticState.value = DiagnosticUiState()
+        startOrResumeDiagnosticTest()
+    }
+
     fun startOrResumeDiagnosticTest(forceRestart: Boolean = false) {
         val current = _diagnosticState.value
-        if (!forceRestart && (current.loading || current.currentQuestion != null)) return
+        if (current.loading || current.analyzing || (!forceRestart && current.currentQuestion != null)) return
         val profile = currentData()?.profile ?: return
         rejectedDiagnosticQuestions.clear()
+        _diagnosticState.update { it.copy(loading = true, active = true, error = null) }
 
         viewModelScope.launch {
-            val restored = if (!forceRestart) {
-                sessionRecoveryStore?.loadDiagnosticCheckpoint(currentUserId)
-            } else {
-                sessionRecoveryStore?.clearDiagnosticCheckpoint()
-                null
+            val restored = try {
+                if (!forceRestart) {
+                    sessionRecoveryStore?.loadDiagnosticCheckpoint(currentUserId, profile.grade)
+                } else {
+                    sessionRecoveryStore?.clearDiagnosticCheckpoint(currentUserId, profile.grade)
+                    null
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _diagnosticState.value = DiagnosticUiState(error = "No pudimos recuperar el diagnóstico. Vuelve a intentarlo.")
+                return@launch
             }
 
             val seedAnswers = restored?.answers.orEmpty()
@@ -393,6 +408,11 @@ class MentiViewModel(
                     )
                 }
                 try {
+                    // Save the accepted answers before another network request. A failed
+                    // save leaves a retriable state rather than silently losing a draft.
+                    if (answers.isNotEmpty()) sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                        currentUserId, answers, _diagnosticState.value.latestInsight, grade
+                    )
                     val question = aiRepository.generateNextDiagnosticQuestion(
                         nickname = nickname,
                         age = age,
@@ -408,15 +428,6 @@ class MentiViewModel(
                             latestInsight = question.liveInsightBanner,
                             adaptiveConfidencePercent = stepDecision.confidencePercent
                         )
-                    }
-                    if (answers.isNotEmpty()) {
-                        runCatching {
-                            sessionRecoveryStore?.saveDiagnosticCheckpoint(
-                                userId = currentUserId,
-                                answers = answers,
-                                latestInsight = question.liveInsightBanner
-                            )
-                        }
                     }
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "Diagnostic question timed out", e)
@@ -492,15 +503,6 @@ class MentiViewModel(
         if (decision.shouldFinalize) {
             finalizeDiagnostic(profile.nickname, profile.age, profile.grade, updatedAnswers)
         } else {
-            viewModelScope.launch {
-                runCatching {
-                    sessionRecoveryStore?.saveDiagnosticCheckpoint(
-                        userId = currentUserId,
-                        answers = updatedAnswers,
-                        latestInsight = state.latestInsight
-                    )
-                }
-            }
             loadNextDiagnosticQuestion(
                 nickname = profile.nickname,
                 age = profile.age,
@@ -528,6 +530,9 @@ class MentiViewModel(
                     )
                 }
                 try {
+                    sessionRecoveryStore?.saveDiagnosticCheckpoint(
+                        currentUserId, answers, _diagnosticState.value.latestInsight, grade
+                    )
                     val analysis = aiRepository.analyzeLearningProfile(nickname, age, grade, answers)
                     val saveRes = repository.saveLearningTestResultsAndCreateEgg(analysis, currentData()?.profile)
                     if (saveRes.isFailure) {
@@ -538,7 +543,13 @@ class MentiViewModel(
                             )
                         }
                     } else {
-                        runCatching { sessionRecoveryStore?.clearDiagnosticCheckpoint() }
+                        try {
+                            sessionRecoveryStore?.clearDiagnosticCheckpoint(currentUserId, grade)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Unable to remove completed diagnostic checkpoint")
+                        }
                         _diagnosticState.update {
                             it.copy(
                                 analyzing = false,

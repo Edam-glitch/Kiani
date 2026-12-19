@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="file" path="backup/kiani-progress-v1.snapshot" requireFlags="clientSideEncryption" />
+    <include domain="file" path="datastore/kiani_session_recovery.preferences_pb" requireFlags="clientSideEncryption" />
     <include domain="file" path="datastore/menti_a11y_prefs.preferences_pb" />
     <include domain="sharedpref" path="mochi_audio.xml" />
 </full-backup-content>

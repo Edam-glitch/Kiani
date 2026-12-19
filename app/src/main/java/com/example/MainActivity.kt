@@ -300,6 +300,8 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
+    var showBackup by rememberSaveable { mutableStateOf(false) }
+    val recoveryStore = remember(context) { SessionRecoveryStore(context.applicationContext) }
     if (signingOut) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Cerrando sesión…")
@@ -364,6 +366,21 @@ private fun AuthenticatedMentiApp(
                 return
             }
 
+            if (showBackup && profile != null) {
+                ConnectedDiagnosticBackupScreen(
+                    userId = currentUserId,
+                    grade = profile.grade,
+                    store = recoveryStore,
+                    onClose = { showBackup = false },
+                    onRestored = {
+                        retakingTest = profile.testCompleted
+                        showBackup = false
+                        viewModel.resumeRestoredDiagnostic()
+                    }
+                )
+                return
+            }
+
             // 2. Viral Adaptive Learning Test Gate (initial or retake)
             if (profile != null && profile.entryStep(retakingTest) == ClassicEntry.DIAGNOSTIC) {
                 if (retakingTest && diagnosticState.completedAnalysis != null) {
@@ -372,12 +389,14 @@ private fun AuthenticatedMentiApp(
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                            TextButton(enabled = !diagnosticState.loading && !diagnosticState.analyzing,
+                                onClick = { showBackup = true }) { Text("Copia de seguridad") }
                         }
                         Box(Modifier.weight(1f)) {
                             LearningTestScreen(
                                 state = diagnosticState,
                                 hapticsEnabled = accessibility.hapticsEnabled,
-                                onStart = { viewModel.startOrResumeDiagnosticTest(forceRestart = retakingTest) },
+                                onStart = { viewModel.startOrResumeDiagnosticTest() },
                                 onSelectOption = { viewModel.submitDiagnosticAnswer(it) },
                                 onRetry = { viewModel.retryDiagnosticStep() }
                             )
@@ -436,10 +455,11 @@ private fun AuthenticatedMentiApp(
                 },
                 onRetakeTest = {
                     retakingTest = true
-                    viewModel.startOrResumeDiagnosticTest(forceRestart = true)
+                    viewModel.resumeRestoredDiagnostic()
                 },
                 onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,
+                onOpenBackup = { showBackup = true },
                 onSignOut = changeAccount
             )
     }
@@ -506,7 +526,8 @@ internal fun KianiMainShell(
     onMochiClipComplete: (Long) -> Unit = {},
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
-    enrollmentGrade: String? = null
+    enrollmentGrade: String? = null,
+    onOpenBackup: (() -> Unit)? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -693,6 +714,7 @@ internal fun KianiMainShell(
                                     onSetAccentTheme = onSetAccentTheme,
                                     onSaveProfileSettings = onSaveProfileSettings,
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
+                                    onOpenBackup = onOpenBackup,
                                     onRetakeTest = onRetakeTest,
                                     onSignOut = onSignOut
                                 )

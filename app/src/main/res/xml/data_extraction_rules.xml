@@ -2,11 +2,13 @@
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="backup/kiani-progress-v1.snapshot" />
+        <include domain="file" path="datastore/kiani_session_recovery.preferences_pb" />
         <include domain="file" path="datastore/menti_a11y_prefs.preferences_pb" />
         <include domain="sharedpref" path="mochi_audio.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="backup/kiani-progress-v1.snapshot" />
+        <include domain="file" path="datastore/kiani_session_recovery.preferences_pb" />
         <include domain="file" path="datastore/menti_a11y_prefs.preferences_pb" />
         <include domain="sharedpref" path="mochi_audio.xml" />
     </device-transfer>
