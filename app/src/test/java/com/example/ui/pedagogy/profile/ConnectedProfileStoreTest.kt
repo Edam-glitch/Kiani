@@ -107,12 +107,25 @@ class ConnectedProfileStoreTest {
                         "${evaluated.count { it.resolved }} de ${evaluated.size} retos con respuesta evaluable"))
                     assertTrue(projected.approachScores.values.all { it in 0L..100L })
                     session.act(REPEAT)
-                    repeat(12) { session.answer(it != 0); session.settled() }
+                    var turns = 0
+                    // The optional verification turn is adaptive, not always present.
+                    // Drive the session until its actual finish; reject an early or endless route.
+                    while (session.page is ProfilePage.Question) {
+                        assertTrue("Retake exceeded maximum activity count", turns < ProfileEngine.MAX_STEPS)
+                        session.answer(turns != 1)
+                        session.settled()
+                        turns++
+                    }
+                    assertTrue("Retake finished too early", turns in 11..ProfileEngine.MAX_STEPS)
+                    assertEquals(ProfilePage.Finish(true, true), session.page)
                     session.act(FINISH)
                     val secondResult = requireNotNull(session.confirmedOutput(session.frames.value))
                     assertNotNull(secondResult.changes)
                     val image = source.read(lease)
                     assertEquals(firstCheckpoint, image.previous!!.checkpoint)
+                    val retake = CheckpointCodec.decode(image.current!!.checkpoint)
+                    assertEquals(turns, retake.responses.size)
+                    assertNull(ProfileEngine.resume(retake).next)
                     assertNull(image.draft)
                     session.detach()
                     val archive = ConnectedProfileArchive.encode(image)

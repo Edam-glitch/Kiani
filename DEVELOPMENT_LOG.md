@@ -869,3 +869,5 @@ Evidencias:
 - Revisión siguiente: ConnectedProfileStore.kt, ConnectedDiagnosticBackupScreen.kt, MainActivity.kt, ConnectedProfileAutoBackupTest.kt y ConnectedProfileStoreTest.kt: exportación de variantes cifradas preservadas, aislamiento, recuperación de errores sin borrar datos, recorrido real P1 y repetición respaldados. CI pendiente. No se modifican reglas, producción ni ramas externas.
 
 - CI 50475907383, 1da5d73e6089c098095efcb935c70cf5eca0cfb2: 252/253, 1 fallo en nueva prueba del recorrido P1; 34/34 Firestore. Se corrige discrepancia entre actividad y reto evaluable en ConnectedProfileStoreTest.kt y ConnectedProfileProjection.kt: 11 respuestas totales, evidencia exacta de las observaciones evaluables y texto de resumen preciso. CI pendiente.
+
+- CI 50476450150, daeb0fef28fd55328718a2e55914af9e8e8fc03d: 252/253, 1 fallo ClassCastException en helper del nuevo recorrido (se asumió una actividad 12 fija); 34/34 Firestore. ConnectedProfileStoreTest.kt: recorrido adaptativo hasta fin real, 11–12 pasos, checkpoint y recuperación íntegros. CI nuevo pendiente.
