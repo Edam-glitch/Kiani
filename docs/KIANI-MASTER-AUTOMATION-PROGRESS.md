@@ -59,3 +59,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - [CI 50547755370](https://github.com/Edam-glitch/Kiani/actions/runs/50547755370), reintento del trabajo unitario tras fallo transitorio de resolución Foojay: **276/276 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; 34/34 Firestore; dos recorridos de registro/Auth + Firestore aprobados**. No sumar revisiones anteriores.
 - Correcciones durante la tanda: visibilidad Kotlin de contratos internos y una prueba UI que reiniciaba el efecto por la identidad de la lambda. No se desactivaron pruebas.
 - Paso 8 avanza a evidencia conectada compilada y probada automáticamente. Pendiente usar la nueva evaluación para elegir la próxima clase y actualizar el perfil adaptativo sin duplicar recompensas, además de respuestas abiertas y validación física. Sin APK nueva.
+
+
+## 19/12/2026 · Retorno de la evaluación a la siguiente práctica
+- Código [0e055ed2](https://github.com/Edam-glitch/Kiani/commit/0e055ed2cf338ea5e58990cd06c4f890ddc73f6e). La evidencia inmutable de cada curso revisado queda en un alcance separado `verified_<curso>`; no se confunde con una evaluación ordinaria ni actualiza el tema, Koins o recompensas.
+- LearnScreen toma únicamente el resultado válido más reciente de la cuenta activa. 2/2 selecciona repetición espaciada; al menos la mitad selecciona recuperación activa; menos de la mitad selecciona aprendizaje por dominio. Ignora registros ajenos, alcances ordinarios, conteos inválidos y nunca usa velocidad.
+- [CI 50552102120](https://github.com/Edam-glitch/Kiani/actions/runs/50552102120): **278/278 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- La primera ejecución 50551509466 detectó dos expectativas de prueba que usaban `percentage` en lugar del ID real `percent`. Se corrigieron las pruebas sin debilitar la lógica; la segunda ejecución quedó verde.
+- Paso 8 ya conecta evaluación objetiva → evidencia remota → método de la próxima práctica. Sigue abierto: respuestas abiertas verificables sin proveedor restringido, actualización acumulativa del perfil y validación Android física. Sin APK nueva.

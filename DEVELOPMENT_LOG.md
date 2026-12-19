@@ -898,3 +898,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 2026-12-19 · CI 50539444013, código eec860d4c5f135a3cbdb0f7ca2c945ad18976242: 272/272 JVM/Robolectric, 72 suites, 0 fallos/errores/omitidas; 6/6 OpenMAIC, 34/34 Firestore y dos recorridos de registro/Auth + Firestore aislados aprobados. El evaluador adaptativo compila y sus pruebas pasan. Paso 8 iniciado, aún sin persistencia conectada, retorno a KALE, prueba física ni APK.
 
 2026-12-19 · Mochi Evaluador, evidencia conectada. VerifiedPracticeEvidence crea registros inmutables, acotados e idempotentes por intento; MentiFirestoreRepository los persiste bajo la cuenta Google sin tocar Koins/XP/racha/inventario; MentiViewModel, LearnScreen, MainActivity y VerifiedMathPractice conectan el resultado y muestran reintento. Pruebas nuevas de payload/propietario y recorrido Compose. CI 50547755370 (código fe95a90477b27b0c8016a3c58c5a7647af7f73f2) aprobó 276/276 JVM/Robolectric en 74 suites, 6/6 OpenMAIC, 34/34 Firestore y dos recorridos de registro. El primer intento corrigió visibilidad Kotlin; el siguiente reveló una prueba UI con efecto reiniciado; el tercero tuvo resolución Foojay transitoria y su reintento quedó verde. Sin pruebas debilitadas, reglas, secretos, producción, premios, APK ni validación física.
+
+
+## Integración maestra — Retorno adaptativo de Mochi Evaluador (2026-12-19)
+- Rama: `chatgpt/kiani-master-integration`. Código: `0e055ed2cf338ea5e58990cd06c4f890ddc73f6e`.
+- Modificados: `VerifiedPracticeEvidence.kt`, `KaleVerifiedPractice.kt`, `LearnScreen.kt`, `VerifiedPracticeEvidenceTest.kt`, `KaleVerifiedPracticeTest.kt`.
+- Resultado: la evaluación verificada se aísla mediante `verified_<course.id>` y adapta la próxima práctica del mismo titular; no usa tiempo ni campos de premio.
+- CI 50552102120: 278/278 JVM/Robolectric en 74 suites, 6/6 OpenMAIC, Firestore y dos recorridos de registro/Auth aprobados. La ejecución previa 50551509466 falló solo por dos expectativas con un ID de curso incorrecto y guió la corrección.
+- Pendiente: respuestas abiertas verificables, evolución acumulativa del perfil, prueba física Android y APK privada firmada.
