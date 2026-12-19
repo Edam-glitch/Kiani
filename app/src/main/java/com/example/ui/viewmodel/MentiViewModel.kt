@@ -24,6 +24,8 @@ import com.example.domain.pedagogy.ContinuousReevaluationEngine
 import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.profile.LearningProfileOutput
+import com.example.domain.pedagogy.profile.toConnectedAnalysis
 import com.example.domain.pet.MochiAnimationController
 import com.example.domain.pet.MochiAnimationEvent
 import com.example.domain.pet.MochiAnimationState
@@ -340,6 +342,19 @@ class MentiViewModel(
     // --- DYNAMIC ADAPTIVE DIAGNOSTIC TEST (NO RIGID 6-QUESTION LIMIT) ---
 
     private val rejectedDiagnosticQuestions = mutableListOf<String>()
+
+    fun resetDiagnosticForRoute() {
+        if (!_diagnosticState.value.loading && !_diagnosticState.value.analyzing)
+            _diagnosticState.value = DiagnosticUiState()
+    }
+
+    suspend fun completeConnectedProfile(output: LearningProfileOutput, grade: String): Result<Unit> {
+        val profile = currentData()?.profile
+        if (profile == null || !profile.onboardingCompleted || profile.userId != currentUserId || profile.grade != grade) {
+            return Result.failure(IllegalStateException("La cuenta o el nivel educativo cambió."))
+        }
+        return repository.saveLearningTestResultsAndCreateEgg(output.toConnectedAnalysis(), profile)
+    }
 
     fun resumeRestoredDiagnostic() {
         val current = _diagnosticState.value

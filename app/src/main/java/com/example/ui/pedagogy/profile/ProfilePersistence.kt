@@ -102,3 +102,31 @@ interface AsyncProfileStore {
     suspend fun read(lease: ProfileLease): ProfileSnapshot
     suspend fun commit(lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot): ProfileSnapshot
 }
+
+
+internal fun validateProfileTransition(before: ProfileSnapshot, next: ProfileSnapshot) {
+    val prior = before.draft
+    val draft = next.draft
+    val unchanged = before.current?.checkpoint == next.current?.checkpoint &&
+        before.previous?.checkpoint == next.previous?.checkpoint
+    when {
+        prior == null -> {
+            require(unchanged && draft != null)
+            require(CheckpointCodec.decode(draft.checkpoint).responses.isEmpty())
+        }
+        draft != null -> {
+            require(unchanged)
+            val existing = CheckpointCodec.decode(prior.checkpoint).responses
+            val proposed = CheckpointCodec.decode(draft.checkpoint).responses
+            require(proposed.size == existing.size + 1 && proposed.dropLast(1) == existing)
+        }
+        !unchanged -> {
+            require(prior.binding.stage == StoredStage.AWAITING_CONFIRMATION)
+            require(next.current?.checkpoint == prior.checkpoint)
+            require(next.previous?.checkpoint == before.current?.checkpoint)
+        }
+        // A voluntary discard removes only the draft.
+        else -> Unit
+    }
+}
+

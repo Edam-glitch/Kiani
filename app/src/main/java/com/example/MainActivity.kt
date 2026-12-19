@@ -300,6 +300,8 @@ private fun AuthenticatedMentiApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
     var retakingTest by rememberSaveable { mutableStateOf(false) }
+    var p1Open by rememberSaveable { mutableStateOf(true) }
+    var diagnosticLookup by remember { mutableStateOf(0) }
     var showBackup by rememberSaveable { mutableStateOf(false) }
     val recoveryStore = remember(context) { SessionRecoveryStore(context.applicationContext) }
     if (signingOut) {
@@ -343,7 +345,9 @@ private fun AuthenticatedMentiApp(
         return
     }
     run {
-            val data = classicDashboard(sync)
+            val originalData = classicDashboard(sync)
+            val data = originalData.copy(hasEducationalProfile =
+                originalData.profile?.profileExplanation?.startsWith("Perfil educativo P1:") == true)
             val profile = data.profile
             val pet = data.pet
 
@@ -375,14 +379,60 @@ private fun AuthenticatedMentiApp(
                     onRestored = {
                         retakingTest = profile.testCompleted
                         showBackup = false
+                        p1Open = true
+                        diagnosticLookup++
                         viewModel.resumeRestoredDiagnostic()
                     }
                 )
                 return
             }
 
-            // 2. Viral Adaptive Learning Test Gate (initial or retake)
+            // A classic draft retains its existing meaning. New diagnostics use P1,
+            // through the same authorized Google registration flow.
             if (profile != null && profile.entryStep(retakingTest) == ClassicEntry.DIAGNOSTIC) {
+                var legacyDraft by remember(profile.userId, profile.grade, diagnosticLookup) { mutableStateOf<Boolean?>(null) }
+                var lookupError by remember(profile.userId, profile.grade, diagnosticLookup) { mutableStateOf(false) }
+                LaunchedEffect(profile.userId, profile.grade, diagnosticLookup) {
+                    try {
+                        legacyDraft = recoveryStore.loadDiagnosticCheckpoint(currentUserId, profile.grade) != null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        lookupError = true
+                    }
+                }
+                if (legacyDraft == null) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (lookupError) {
+                            Text("No pudimos recuperar el diagnóstico existente.")
+                            Button(onClick = { diagnosticLookup++ }) { Text("Reintentar") }
+                        } else CircularProgressIndicator()
+                        TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                    }
+                    return
+                }
+                if (legacyDraft == false) {
+                    if (p1Open) {
+                        ConnectedProfileScreen(profile, viewModel, accessibility,
+                            onExit = {
+                                if (profile.testCompleted) retakingTest = false
+                                else p1Open = false
+                            },
+                            onBackup = { showBackup = true },
+                            onSaved = { retakingTest = false },
+                            onChangeAccount = changeAccount)
+                    } else {
+                        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+                            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Completa tu diagnóstico educativo para continuar.")
+                            Button(onClick = { p1Open = true }) { Text("Abrir diagnóstico") }
+                            TextButton(onClick = { showBackup = true }) { Text("Copia de seguridad") }
+                            TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                        }
+                    }
+                    return
+                }
                 if (retakingTest && diagnosticState.completedAnalysis != null) {
                     retakingTest = false
                 } else {
@@ -454,8 +504,10 @@ private fun AuthenticatedMentiApp(
                     viewModel.updateSettings(nick, grade, goal, pass)
                 },
                 onRetakeTest = {
+                    viewModel.resetDiagnosticForRoute()
+                    diagnosticLookup++
+                    p1Open = true
                     retakingTest = true
-                    viewModel.resumeRestoredDiagnostic()
                 },
                 onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,

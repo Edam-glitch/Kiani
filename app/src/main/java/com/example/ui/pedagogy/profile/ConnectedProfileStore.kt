@@ -1,0 +1,129 @@
+package com.example.ui.pedagogy.profile
+
+import android.database.sqlite.SQLiteException
+import android.util.Base64
+import androidx.room.withTransaction
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiRecord
+import com.example.data.model.EducationLevels
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.io.IOException
+
+/**
+ * Encrypted cache for a verified Google account. The legacy installation identity is neither
+ * created nor consulted. A lease is valid only while the authenticated online host owns it.
+ */
+internal class ConnectedProfileStore(
+    private val database: KianiDatabase,
+    private val protection: SnapshotProtection,
+    private val activeLease: () -> ProfileLease?,
+    private val sessionActive: () -> Boolean,
+    private val consentActive: suspend () -> Boolean
+) : AsyncProfileStore {
+    private val records = database.records()
+
+    private suspend fun verify(lease: ProfileLease) {
+        currentCoroutineContext().ensureActive()
+        if (activeLease() !== lease || !sessionActive()) throw ProfileAccessException(AccessFailure.INACTIVE)
+        require(lease.owner.account.startsWith("google:") && lease.owner.profile == "student")
+        EducationLevels.requireValid(lease.owner.grade)
+    }
+
+    private suspend fun <T> transaction(lease: ProfileLease, block: suspend () -> T): T =
+        try {
+            verify(lease)
+            // The server consent check precedes the Room transaction. Local session/connection
+            // and lease are rechecked inside the rollback boundary, including after each write.
+            if (!consentActive()) throw ProfileAccessException(AccessFailure.INACTIVE)
+            database.withTransaction {
+                verify(lease)
+                val value = block()
+                verify(lease)
+                value
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ProfileAccessException) {
+            throw e
+        } catch (e: IllegalArgumentException) {
+            throw ProfileAccessException(AccessFailure.INTEGRITY)
+        } catch (e: javax.crypto.AEADBadTagException) {
+            throw ProfileAccessException(AccessFailure.INTEGRITY)
+        } catch (e: java.security.GeneralSecurityException) {
+            throw ProfileAccessException(AccessFailure.LOCKED)
+        } catch (e: java.security.ProviderException) {
+            throw ProfileAccessException(AccessFailure.LOCKED)
+        } catch (e: SQLiteException) {
+            throw IOException("Room unavailable", e)
+        } catch (e: Exception) {
+            throw IOException("Connected profile unavailable", e)
+        }
+
+    private suspend fun load(owner: ProfileOwner): ProfileSnapshot {
+        val row = records.get(owner.account, CATEGORY, owner.grade)
+            ?: return ProfileSnapshot.from(owner, SessionRecord())
+        require(row.revision > 0 && row.payload.length in 1..32768)
+        val bytes = Base64.decode(row.payload, Base64.NO_WRAP)
+        require(Base64.encodeToString(bytes, Base64.NO_WRAP) == row.payload)
+        val result = protection.open(owner, row.revision, bytes)
+        require(result.revision == row.revision)
+        result.checked(owner)
+        return result
+    }
+
+    override suspend fun read(lease: ProfileLease): ProfileSnapshot = transaction(lease) {
+        load(lease.owner)
+    }
+
+    override suspend fun commit(lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot): ProfileSnapshot =
+        transaction(lease) {
+            val owner = lease.owner
+            val before = load(owner)
+            if (before.revision != expectedRevision) return@transaction before
+            require(next.revision == expectedRevision + 1)
+            next.checked(owner)
+            validateProfileTransition(before, next)
+            write(owner, before, next)
+        }
+
+    private suspend fun write(owner: ProfileOwner, before: ProfileSnapshot, next: ProfileSnapshot): ProfileSnapshot {
+        val encoded = Base64.encodeToString(protection.seal(next), Base64.NO_WRAP)
+        require(encoded.length in 1..32768)
+        if (before.revision == 0L) records.insert(KianiRecord(owner.account, CATEGORY, owner.grade, encoded, next.revision))
+        else if (records.update(owner.account, CATEGORY, owner.grade, encoded, before.revision) != 1)
+            throw IOException("Revision changed")
+        return load(owner).also { require(it == next) }
+    }
+
+    /** Import only into an empty scope; existing work is never silently replaced. */
+    suspend fun restore(lease: ProfileLease, incoming: ProfileSnapshot): RestoreDecision = transaction(lease) {
+        val owner = lease.owner
+        incoming.checked(owner)
+        require(incoming.revision > 0)
+        val before = load(owner)
+        when {
+            before == incoming -> RestoreDecision.UNCHANGED
+            before.revision != 0L -> RestoreDecision.CONFLICT
+            else -> {
+                write(owner, before, incoming)
+                RestoreDecision.RESTORED
+            }
+        }
+    }
+
+    companion object {
+        const val CATEGORY = "connected_learning_profile_p1"
+
+        fun owner(uid: String, grade: String): ProfileOwner {
+            require(uid.isNotBlank() && uid.length <= 128 && uid.none { it.isISOControl() })
+            return ProfileOwner("google:" + uid, "student", EducationLevels.requireValid(grade))
+        }
+
+        fun open(database: KianiDatabase, activeLease: () -> ProfileLease?, sessionActive: () -> Boolean,
+                 consentActive: suspend () -> Boolean): ConnectedProfileStore =
+            ConnectedProfileStore(database, VaultProfileProtection(requireNotNull(database.educationalVault),
+                VaultProfileProtection.Purpose.LOCAL), activeLease, sessionActive, consentActive)
+    }
+}

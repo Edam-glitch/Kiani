@@ -130,37 +130,12 @@ class RoomProfileStore(
         if (before.revision != expectedRevision) return@transaction before
         require(next.revision == expectedRevision + 1)
         next.checked(owner)
-        validateTransition(before, next)
+        validateProfileTransition(before, next)
         write(owner, before, next)
     }
 
     // Compare content rather than bindings because all slots acquire the new revision.
     // Import has a separate path and can only initialize a completely empty scope.
-    private fun validateTransition(before: ProfileSnapshot, next: ProfileSnapshot) {
-        val prior = before.draft
-        val draft = next.draft
-        val unchanged = before.current?.checkpoint == next.current?.checkpoint &&
-            before.previous?.checkpoint == next.previous?.checkpoint
-        when {
-            prior == null -> {
-                require(unchanged && draft != null)
-                require(CheckpointCodec.decode(draft.checkpoint).responses.isEmpty())
-            }
-            draft != null -> {
-                require(unchanged)
-                val existing = CheckpointCodec.decode(prior.checkpoint).responses
-                val proposed = CheckpointCodec.decode(draft.checkpoint).responses
-                require(proposed.size == existing.size + 1 && proposed.dropLast(1) == existing)
-            }
-            !unchanged -> {
-                require(prior.binding.stage == StoredStage.AWAITING_CONFIRMATION)
-                require(next.current?.checkpoint == prior.checkpoint)
-                require(next.previous?.checkpoint == before.current?.checkpoint)
-            }
-            // A voluntary discard removes only the draft.
-            else -> Unit
-        }
-    }
 
     private suspend fun write(owner: ProfileOwner, before: ProfileSnapshot, next: ProfileSnapshot): ProfileSnapshot {
         val encoded = Base64.encodeToString(protection.seal(next), Base64.NO_WRAP)

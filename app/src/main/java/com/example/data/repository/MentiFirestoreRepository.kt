@@ -390,7 +390,7 @@ class MentiFirestoreRepository private constructor(
             val safeStrengths = analysis.strengths.map { it.take(160) }.take(6)
             val safeStrategies = analysis.strategies.map { it.take(160) }.take(6)
             val safeExplanation = analysis.explanation.take(1400)
-            val safeConfidence = analysis.confidencePercent.coerceIn(50L, 98L)
+            val safeConfidence = analysis.confidencePercent.coerceIn(0L, 100L)
 
             val profileRef = db.collection("users").document(uid)
             val petRef = profileRef.collection("pets").document("companion")
