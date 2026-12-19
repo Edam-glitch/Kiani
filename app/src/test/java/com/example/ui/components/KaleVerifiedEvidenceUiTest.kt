@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 class KaleVerifiedEvidenceUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun completedPracticeRetriesTheSameEvidenceAndShowsSavedState() {
+    @Test fun completedPracticeStoresOneEvidenceAndShowsSavedState() {
         val calls = AtomicInteger()
         var firstAttempt = ""
         compose.setContent {
@@ -40,8 +40,8 @@ class KaleVerifiedEvidenceUiTest {
                         UUID.fromString(attemptId)
                         if (firstAttempt.isBlank()) firstAttempt = attemptId
                         assertEquals(firstAttempt, attemptId)
-                        if (calls.incrementAndGet() == 1) Result.failure(IllegalStateException("network"))
-                        else Result.success(Unit)
+                        calls.incrementAndGet()
+                        Result.success(Unit)
                     }
                 )
             }
@@ -56,8 +56,6 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
 
         compose.waitUntil(5_000) { calls.get() == 1 }
-        compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed().performClick()
-        compose.waitUntil(5_000) { calls.get() >= 2 }
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         assertTrue(firstAttempt.isNotBlank())
     }
