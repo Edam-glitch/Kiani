@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,13 +54,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.EvaluationType
-import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
+import com.example.domain.pedagogy.KaleVerifiedPractice
 import com.example.domain.pedagogy.PedagogicalStrategy
+import kotlinx.coroutines.CancellationException
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.viewmodel.DashboardData
 
@@ -70,14 +73,15 @@ fun LearnScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
-    onGoHomeToAddTopics: () -> Unit
+    onGoHomeToAddTopics: () -> Unit,
+    connectedRecommendation: (suspend (String) -> String?)? = null
 ) {
     val profile = data.profile ?: return
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
-    var libraryOpen by rememberSaveable { mutableStateOf(false) }
-    var selectedCourse by rememberSaveable { mutableStateOf<String?>(null) }
-    var mangaOpen by rememberSaveable { mutableStateOf(false) }
+    var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
+    var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     if (mangaOpen || libraryOpen) {
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },
@@ -88,18 +92,54 @@ fun LearnScreen(
     }
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
     if (course != null) {
-        val stateKey = course.progressScope(profile.userId)
+        // The P1 projection is read afresh, scoped by the current account and grade.
+        // Only the method key arrives here; raw evidence never enters the UI.
+        val needsCheck = profile.testCompleted && data.hasEducationalProfile && connectedRecommendation != null
+        var checking by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(needsCheck) }
+        var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck) {
+            mutableStateOf(if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
+                else KaleVerifiedPractice.recommendation(course, profile))
+        }
+        var recommendationNotice by remember(profile.userId, profile.grade, course.id, needsCheck) {
+            mutableStateOf<String?>(null)
+        }
+        LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck) {
+            if (needsCheck) {
+                try {
+                    val key = connectedRecommendation?.invoke(course.id)
+                    recommendation = PedagogicalStrategy.entries.firstOrNull { it.key == key }
+                        ?: PedagogicalStrategy.CONSTRUCTIVISMO
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    recommendation = PedagogicalStrategy.CONSTRUCTIVISMO
+                    recommendationNotice = "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
+                } finally {
+                    checking = false
+                }
+            }
+        }
+        if (checking) {
+            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Preparando tu práctica con Mochi…")
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                OutlinedButton(onClick = { selectedCourse = null }) { Text("Volver") }
+            }
+            return
+        }
+        val stateKey = course.progressScope(profile.userId) + ":" + profile.grade
         practiceState.SaveableStateProvider(stateKey) {
             VerifiedMathPractice(
                 profile.userId,
-                PedagogicalStrategy.fromKey(profile.subjectStrategyMap[course.subject] ?: profile.primaryApproach),
+                recommendation,
                 pet = data.pet,
                 onExit = {
                     practiceState.removeState(stateKey)
                     selectedCourse = null
                 },
                 course = course,
-                onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null
+                onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
+                recommendationNotice = recommendationNotice
             )
         }
         return
@@ -124,8 +164,7 @@ fun LearnScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = if (data.hasEducationalProfile) "Elige un tema y practica a tu ritmo."
-                            else "Clases adaptadas a tu enfoque ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
+                        text = "Elige un tema y practica a tu ritmo. Puedes cambiar el método.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -161,12 +200,12 @@ fun LearnScreen(
             OutlinedButton(
                 onClick = { libraryOpen = true },
                 modifier = Modifier.fillMaxWidth().testTag("learn_open_practice_library")
-            ) { Text("Manga y práctica local") }
+            ) { Text("Manga y biblioteca de práctica") }
         }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Práctica local con Mochi", style = MaterialTheme.typography.titleMedium)
+                Text("Práctica con Mochi", style = MaterialTheme.typography.titleMedium)
                 PracticeCourse.entries.forEach { course ->
                     OutlinedButton(
                         onClick = { selectedCourse = course.id },
@@ -270,12 +309,16 @@ fun LearnScreen(
             }
         } else {
             items(data.topics, key = { it.id }) { topic ->
+                val verifiedCourse = KaleVerifiedPractice.courseForTopic(topic.title, topic.subject)
                 TopicPathCard(
                     topic = topic,
                     passingGrade = profile.passingGrade,
                     onStartLesson = onStartLesson,
                     onStartMinigame = onStartMinigame,
-                    onDelete = { onDeleteTopic(topic.id) }
+                    onDelete = { onDeleteTopic(topic.id) },
+                    onOpenVerifiedPractice = verifiedCourse?.let { matched ->
+                        { selectedCourse = matched.id }
+                    }
                 )
             }
         }
@@ -291,7 +334,8 @@ private fun TopicPathCard(
     passingGrade: Double,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onOpenVerifiedPractice: (() -> Unit)? = null
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -337,6 +381,18 @@ private fun TopicPathCard(
                 Text(
                     text = topic.summary,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (onOpenVerifiedPractice != null) {
+                OutlinedButton(
+                    onClick = onOpenVerifiedPractice,
+                    modifier = Modifier.fillMaxWidth().testTag("topic_verified_practice_${topic.id}")
+                ) { Text("Practicar con Mochi · contenido verificado") }
+                Text(
+                    "Práctica sin generación IA ni calificación oficial.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -1,5 +1,7 @@
 package com.example.ui.pedagogy.profile
 
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.profile.CheckpointCodec
 import com.example.domain.pedagogy.profile.ProfileCheckpoint
 import com.example.domain.pedagogy.profile.ProfileEngine
@@ -141,6 +143,56 @@ class ConnectedProfileStoreTest {
                     assertEquals(image, destination.read(lease))
                     recovered.detach()
                 }
+            }
+        }
+    }
+
+    @Test fun teacherConsumesOnlyConfirmedCurrentEvidenceOfTheAuthorizedAccountAndGrade() = runBlocking {
+        ProfileRoomFixture().use { fixture ->
+            withTimeout(30_000) {
+                val lease = ProfileLease(ConnectedProfileStore.owner("qa_teacher", "secundaria"))
+                var active = lease
+                var online = true
+                var consent = true
+                val store = ConnectedProfileStore(fixture.db, fixture.protection, { active }, { online }, { consent })
+                assertNull(store.recommendedMethod(lease, PracticeCourse.PERCENTAGE))
+                val session = ProfileSession(lease, store).settled().act(START)
+                var step = 0
+                while (session.page is ProfilePage.Question) {
+                    assertTrue(step < ProfileEngine.MAX_STEPS)
+                    // The first mathematics challenge and its optional verification both fail.
+                    session.answer(step != 2 && step != 11)
+                    session.settled()
+                    step++
+                }
+                assertEquals(12, step)
+                assertEquals(ProfilePage.Finish(true, false), session.page)
+                assertNull(store.recommendedMethod(lease, PracticeCourse.PERCENTAGE))
+                session.act(FINISH)
+                assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    store.recommendedMethod(lease, PracticeCourse.PERCENTAGE))
+                assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    store.recommendedMethod(lease, PracticeCourse.EQUATIONS))
+                session.act(REPEAT)
+                session.answer()
+                session.settled()
+                assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    store.recommendedMethod(lease, PracticeCourse.PERCENTAGE))
+                session.detach()
+                online = false
+                assertEquals(AccessFailure.INACTIVE, (runCatching {
+                    store.recommendedMethod(lease, PracticeCourse.PERCENTAGE)
+                }.exceptionOrNull() as? ProfileAccessException)?.failure)
+                online = true
+                consent = false
+                assertEquals(AccessFailure.INACTIVE, (runCatching {
+                    store.recommendedMethod(lease, PracticeCourse.PERCENTAGE)
+                }.exceptionOrNull() as? ProfileAccessException)?.failure)
+                consent = true
+                active = ProfileLease(ConnectedProfileStore.owner("qa_teacher", "primaria"))
+                assertNull(store.recommendedMethod(active, PracticeCourse.PERCENTAGE))
+                active = ProfileLease(ConnectedProfileStore.owner("qa_teacher_other", "secundaria"))
+                assertNull(store.recommendedMethod(active, PracticeCourse.PERCENTAGE))
             }
         }
     }

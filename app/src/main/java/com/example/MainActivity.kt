@@ -82,6 +82,7 @@ import com.example.data.model.LearningTopic
 import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
 import com.example.data.model.VirtualPet
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
@@ -592,6 +593,13 @@ private fun AuthenticatedMentiApp(
                 onRetrySync = { viewModel.retrySync() },
                 onHatchMochi = viewModel::hatchCompanionEgg,
                 onOpenBackup = { showBackup = true },
+                connectedRecommendation = { courseId ->
+                    val course = PracticeCourse.entries.firstOrNull { it.id == courseId }
+                    if (profile == null || course == null || !profile.testCompleted || profile.userId != currentUserId) null
+                    else ConnectedProfileAccess(context, currentUserId, profile.grade).use { access ->
+                        access.store.recommendedMethod(access.lease, course)?.key
+                    }
+                },
                 onSignOut = changeAccount
             )
     }
@@ -659,7 +667,8 @@ internal fun KianiMainShell(
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
     enrollmentGrade: String? = null,
-    onOpenBackup: (() -> Unit)? = null
+    onOpenBackup: (() -> Unit)? = null,
+    connectedRecommendation: (suspend (String) -> String?)? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }
     val navController = rememberNavController()
@@ -788,7 +797,8 @@ internal fun KianiMainShell(
                                     onStartMinigame = onStartMinigame,
                                     onDeleteTopic = onDeleteTopic,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
-                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) }
+                                    onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
+                                    connectedRecommendation = connectedRecommendation
                                 )
                             }
 

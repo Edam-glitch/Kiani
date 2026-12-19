@@ -6,6 +6,12 @@ import androidx.room.withTransaction
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiRecord
 import com.example.data.model.EducationLevels
+import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.profile.CheckpointCodec
+import com.example.domain.pedagogy.profile.LearningProfileOutput
+import com.example.domain.pedagogy.profile.LessonSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -76,6 +82,18 @@ internal class ConnectedProfileStore(
     override suspend fun read(lease: ProfileLease): ProfileSnapshot = transaction(lease) {
         load(lease.owner)
     }
+
+    /**
+     * Read only the confirmed result of the authorized Google UID and grade.
+     * The teacher receives one pedagogical method, never raw answers or the prior attempt.
+     */
+    suspend fun recommendedMethod(lease: ProfileLease, course: PracticeCourse): PedagogicalStrategy? =
+        transaction(lease) {
+            val current = load(lease.owner).current ?: return@transaction null
+            val output = LearningProfileOutput.project(CheckpointCodec.decode(current.checkpoint))
+            val brief = output.forLesson(LessonSource.PRELOADED, KaleVerifiedPractice.focusForCourse(course))
+            KaleVerifiedPractice.recommendation(course, brief)
+        }
 
     override suspend fun commit(lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot): ProfileSnapshot =
         transaction(lease) {
