@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.LinearEquationExercise
+import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
@@ -85,6 +87,14 @@ internal fun VerifiedMathPractice(
     var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
     var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
     var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
+    val hasManga = onOpenManga != null
+    var methodKey by rememberSaveable(scope) {
+        mutableStateOf(KaleMethod.fromStrategy(recommendedStrategy, course, hasManga).key)
+    }
+    val method = KaleMethod.entries.firstOrNull { it.key == methodKey && it.available(course, hasManga) }
+        ?: KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
+    // Scratch text is never persisted, logged, graded or sent anywhere.
+    var draft by remember(scope, method.key) { mutableStateOf("") }
     var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
     var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
@@ -148,29 +158,47 @@ internal fun VerifiedMathPractice(
                 if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 2")
                 if (onOpenManga != null) TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
                 Box {
-                    TextButton(onClick = { menuOpen = true }) { Text(strategy.displayName) }
+                    TextButton(onClick = { menuOpen = true },
+                        modifier = Modifier.testTag("kale_method_picker")) { Text(method.label) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        PedagogicalStrategy.entries.forEach { choice ->
-                            DropdownMenuItem(text = { Text(choice.displayName) }, onClick = {
-                                strategyKey = choice.key
-                                showExample = false
-                                menuOpen = false
-                            })
+                        KaleMethod.entries.forEach { choice ->
+                            val available = choice.available(course, hasManga)
+                            DropdownMenuItem(
+                                text = { Text(if (available) choice.label else "${choice.label} · recurso pendiente") },
+                                enabled = available,
+                                onClick = {
+                                    methodKey = choice.key
+                                    strategyKey = choice.strategy.key
+                                    showExample = false
+                                    menuOpen = false
+                                }
+                            )
                         }
                     }
                 }
                 Text(course.objective, style = MaterialTheme.typography.titleMedium)
-                Text(opening.instruction)
-                if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
-                if (!opening.recallFirst || showExample) {
-                    Text(course.rule)
-                    Text(course.exampleExplanation)
-                    NarrationControl(
-                        text = "${course.rule} ${course.exampleExplanation}",
-                        label = "Escuchar explicación"
+                Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
+                if (method.draft) {
+                    OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
+                        label = { Text("Borrador opcional") },
+                        supportingText = { Text("No se guarda ni se califica. No incluyas información personal.") },
+                        modifier = Modifier.fillMaxWidth().testTag("kale_method_draft")
                     )
+                }
+                if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
+                if ((!method.recallFirst && !opening.recallFirst) || showExample) {
+                    val includeExample = !method.splitExample || showExample
+                    val narration = if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule
+                    if (method == KaleMethod.AUDITIVO)
+                        NarrationControl(text = narration, label = "Escuchar antes de leer")
+                    Text(course.rule)
+                    if (includeExample) Text(course.exampleExplanation)
+                    else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
+                    if (method != KaleMethod.AUDITIVO)
+                        NarrationControl(text = narration, label = "Escuchar explicación")
                 } else {
-                    TextButton(onClick = { showExample = true }) { Text("Ver regla y ejemplo") }
+                    TextButton(onClick = { showExample = true },
+                        modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
                 }
                 Button(onClick = {
                     sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..today }
@@ -181,6 +209,9 @@ internal fun VerifiedMathPractice(
             }
             practice -> {
                 Text("Reto $stage de 2", style = MaterialTheme.typography.labelLarge)
+                if (method == KaleMethod.GAMIFICACION) {
+                    LinearProgressIndicator(progress = { (stage - 1) / 2f }, modifier = Modifier.fillMaxWidth())
+                }
                 if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
                 NarrationControl(text = exercise.prompt, label = "Escuchar reto")

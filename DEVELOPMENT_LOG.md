@@ -861,3 +861,6 @@ Evidencias:
 
 ## 2026-12-19 — KALE verificado y acceso desde tema, rama chatgpt/kiani-v1-steps-4-7
 - Añadidos `KaleVerifiedPractice.kt`, `KaleVerifiedPracticeTest.kt`, `KaleTopicPracticeUiTest.kt`, workflow aislado y `docs/KIANI-steps-4-7-progress.md`; modificado `LearnScreen.kt` únicamente para la ruta pedagógica. Preservado el resto del proyecto. CI pendiente. Ver checkpoint específico para límites y próximas tareas.
+
+## 2026-12-19 — quince enfoques KALE y evidencia de CI
+- `3f945876` CI 50474464657: 251/251, 64 suites, 0 fallos/errores/omitidas. Añadidos `KaleMethod.kt`, `KaleMethodTest.kt`, `KaleMethodUiTest.kt`; cambios en `VerifiedMathPractice.kt` y checkpoint. Reutilización nativa, recursos restringidos a disponibilidad real. CI del segundo cambio pendiente. Evaluación preliminar OpenMAIC en documento de rama; no instalado ni probado como proveedor.

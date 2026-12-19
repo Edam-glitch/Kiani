@@ -1,0 +1,51 @@
+package com.example.ui.components
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.example.data.preferences.AccessibilitySettings
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.ui.theme.MentiTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h640dp")
+class KaleMethodUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun recallHidesExplanationUntilLearnerRequestsIt() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings(fontScale = 1.35f)) {
+                VerifiedMathPractice("kale-recall", PedagogicalStrategy.RECUPERACION_ACTIVA, null, {})
+            }
+        }
+        compose.onNodeWithText(PracticeCourse.PERCENTAGE.rule).assertDoesNotExist()
+        compose.onNodeWithTag("kale_reveal_example").performScrollTo().performClick()
+        compose.onNodeWithText(PracticeCourse.PERCENTAGE.rule).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun learnerCanChangeModeAndUseAnOptionalUngradedDraft() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("kale-draft", PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    PracticeCourse.READING)
+            }
+        }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Lectura y escritura").performClick()
+        compose.onNodeWithTag("kale_method_draft").performScrollTo().performTextInput("Busco la pista en el texto.")
+        compose.onNodeWithText("Busco la pista en el texto.").assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_choice_0").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_method_draft").assertDoesNotExist()
+    }
+}
