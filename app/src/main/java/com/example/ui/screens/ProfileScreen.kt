@@ -92,7 +92,7 @@ fun ProfileScreen(
     ) {
         item {
             Text(
-                text = "Perfil y ajustes",
+                text = "Perfil y accesibilidad",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold
             )

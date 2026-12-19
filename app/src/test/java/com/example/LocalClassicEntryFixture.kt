@@ -39,7 +39,7 @@ internal fun KianiAccessContent(model: LocalMentiViewModel, accessibility: Acces
         "recovery" -> KianiSyncPanel(model, dashboard?.profile != null,
             onClose = { onRoute(if (dashboard?.profile != null) "local" else "welcome") },
             recoveryOnly = true, onLegacyAccess = onLegacyAccess)
-        else -> Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+        else -> Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Button(onClick = { onRoute("local") }, modifier = Modifier.testTag("begin_local")) { Text("COMENZAR") }
         }
     }

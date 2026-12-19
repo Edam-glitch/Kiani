@@ -7,3 +7,6 @@ Requisito del propietario: no ofrecer acceso independiente, invitado ni uso sin 
 
 ## Validación pendiente
 Pruebas unitarias y de interfaz; comprobar con conexión real y cuenta autorizada; comprobar los cinco juegos y Mochi con paquete 3D instalado. No se publica ni fusiona esta rama. El registro y recuperación por Google dependen del servicio Firebase real configurado.
+
+## Checkpoint 19 de diciembre — regresiones
+CI 50452622081, revisión 8d314398: compilación Kotlin correcta; 240/244 pruebas aprobadas. Los errores reproducidos apuntan a dos regresiones introducidas en la transición a una edición conectada: la etiqueta del encabezado de Perfil cambió (test de navegación línea 241), y la bienvenida histórica movida a fixture perdió el contenedor desplazable requerido por los recorridos de diagnóstico (IntegratedProfileTest línea 95). Se reincorpora la etiqueta conocida y el contenedor desplazable en el fixture; no se modifican ni deshabilitan las aserciones. CI de esta revisión pendiente. La ruta de producción permanece exclusivamente online. Siguiente: validar pruebas, recuperar respaldo en cuenta conectada y conectar motor de perfil P1 al flujo autenticado.
