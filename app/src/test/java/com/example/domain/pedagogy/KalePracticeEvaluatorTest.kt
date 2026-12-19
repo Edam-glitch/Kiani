@@ -1,0 +1,32 @@
+package com.example.domain.pedagogy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+
+class KalePracticeEvaluatorTest {
+    @Test fun perfectEvidenceAdvancesWithAReviewRoute() {
+        val result = KalePracticeEvaluator.decide(2, 2, KaleMethod.EXPERIENCIAL)
+        assertEquals(KaleNextAction.ADVANCE, result.action)
+        assertEquals(KaleMethod.ESPACIADA, result.recommendedMethod)
+        assertFalse(result.message.isBlank())
+    }
+
+    @Test fun partialEvidenceRecommendsRetrievalWithoutUsingSpeed() {
+        val result = KalePracticeEvaluator.decide(1, 2, KaleMethod.AUDITIVO)
+        assertEquals(KaleNextAction.PRACTICE, result.action)
+        assertEquals(KaleMethod.RECUPERACION, result.recommendedMethod)
+    }
+
+    @Test fun noCorrectEvidenceReinforcesAndKeepsMasteryChoice() {
+        val result = KalePracticeEvaluator.decide(0, 2, KaleMethod.DOMINIO)
+        assertEquals(KaleNextAction.REINFORCE, result.action)
+        assertEquals(KaleMethod.DOMINIO, result.recommendedMethod)
+    }
+
+    @Test fun impossibleCountsAreRejected() {
+        listOf(-1 to 2, 3 to 2, 0 to 0).forEach { (correct, total) ->
+            assert(runCatching { KalePracticeEvaluator.decide(correct, total, KaleMethod.DOMINIO) }.isFailure)
+        }
+    }
+}
