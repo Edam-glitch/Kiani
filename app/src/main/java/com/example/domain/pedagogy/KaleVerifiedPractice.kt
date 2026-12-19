@@ -1,0 +1,85 @@
+package com.example.domain.pedagogy
+
+import com.example.data.model.LearningApproach
+import com.example.data.model.StudentProfile
+import com.example.domain.pedagogy.profile.LessonBrief
+import com.example.domain.pedagogy.profile.Signal
+import com.example.domain.pedagogy.profile.Skill
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * KALE's verified-content entry. It reuses the existing native catalog and
+ * teacher; nothing is generated, sent to a provider or counted as a grade.
+ */
+internal object KaleVerifiedPractice {
+    private fun normalized(value: String): String =
+        Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").replace(Regex("\\s+"), " ")
+
+    private val titles = mapOf(
+        PracticeCourse.PERCENTAGE to setOf("porcentaje", "porcentajes", "porcentajes y descuentos"),
+        PracticeCourse.EQUATIONS to setOf("ecuaciones lineales", "ecuaciones de primer grado"),
+        PracticeCourse.READING to setOf("comprension lectora", "inferencias de lectura"),
+        PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico")
+    )
+    private val subjects = mapOf(
+        PracticeCourse.PERCENTAGE to setOf("matematicas", "matematica", "aritmetica"),
+        PracticeCourse.EQUATIONS to setOf("matematicas", "matematica", "algebra"),
+        PracticeCourse.READING to setOf("lengua castellana", "espanol", "castellano", "lenguaje"),
+        PracticeCourse.WATER to setOf("ciencias naturales", "ciencias", "biologia")
+    )
+
+    /** Strict whitelist: no arbitrary topics masquerading as verified lessons. */
+    fun courseForTopic(title: String, subject: String): PracticeCourse? {
+        val name = normalized(title)
+        val area = normalized(subject)
+        return PracticeCourse.entries.firstOrNull {
+            name in titles.getValue(it) && area in subjects.getValue(it)
+        }
+    }
+
+    private fun knownStrategy(raw: String?): PedagogicalStrategy? {
+        val key = raw?.trim() ?: return null
+        return PedagogicalStrategy.entries.firstOrNull { it.key.equals(key, true) }
+            ?: LearningApproach.entries.firstOrNull { it.key.equals(key, true) }
+                ?.let { PedagogicalStrategy.fromKey(it.key) }
+    }
+
+    /**
+     * Uses the existing synchronized profile projection only after test completion.
+     * A chosen format is an invitation to try a method, never an ability label.
+     */
+    fun recommendation(course: PracticeCourse, profile: StudentProfile): PedagogicalStrategy {
+        if (!profile.testCompleted) return PedagogicalStrategy.CONSTRUCTIVISMO
+        val subject = profile.subjectStrategyMap.entries.firstOrNull {
+            normalized(it.key) == normalized(course.subject)
+        }?.value
+        val alternateSubject = profile.subjectStrategyMap.entries.firstOrNull {
+            normalized(it.key) in subjects.getValue(course)
+        }?.value
+        return knownStrategy(subject) ?: knownStrategy(alternateSubject)
+            ?: knownStrategy(profile.primaryApproach) ?: PedagogicalStrategy.CONSTRUCTIVISMO
+    }
+
+    /**
+     * Adapter for a freshly authorized P1 LessonBrief (not yet supplied by the
+     * connected lesson host). Never retain the projection or transfer it.
+     */
+    fun recommendation(course: PracticeCourse, brief: LessonBrief): PedagogicalStrategy? {
+        val focus = when (course) {
+            PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
+            PracticeCourse.READING -> Skill.READING
+            PracticeCourse.WATER -> Skill.APPLICATION
+        }
+        if (brief.focus != focus) return null
+        val scoped = brief.observations.filter { it.skill == focus }
+        if (brief.signal == Signal.UNSEEN || scoped.isEmpty()) return null
+        if (brief.signal == Signal.REPEATED_DIFFICULTY && scoped.count { !it.resolved } >= 2)
+            return PedagogicalStrategy.APRENDIZAJE_DOMINIO
+        val activities = scoped.map { it.activity }.toSet()
+        // Only methods traceable to the current skill's observations survive.
+        return brief.practice.filter { it.sources.isNotEmpty() && activities.containsAll(it.sources) }
+            .flatMap { it.methods }.distinct().sortedBy { it.ordinal }.firstOrNull()
+    }
+}

@@ -52,13 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.EvaluationType
-import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
-import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.KaleVerifiedPractice
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.viewmodel.DashboardData
 
@@ -76,7 +75,7 @@ fun LearnScreen(
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
     var libraryOpen by rememberSaveable { mutableStateOf(false) }
-    var selectedCourse by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedCourse by rememberSaveable(profile.userId) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable { mutableStateOf(false) }
     if (mangaOpen || libraryOpen) {
         DiagnosticBankLab(
@@ -92,7 +91,7 @@ fun LearnScreen(
         practiceState.SaveableStateProvider(stateKey) {
             VerifiedMathPractice(
                 profile.userId,
-                PedagogicalStrategy.fromKey(profile.subjectStrategyMap[course.subject] ?: profile.primaryApproach),
+                KaleVerifiedPractice.recommendation(course, profile),
                 pet = data.pet,
                 onExit = {
                     practiceState.removeState(stateKey)
@@ -124,8 +123,7 @@ fun LearnScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = if (data.hasEducationalProfile) "Elige un tema y practica a tu ritmo."
-                            else "Clases adaptadas a tu enfoque ${LearningApproach.fromKey(profile.primaryApproach).shortTitle}",
+                        text = "Elige un tema y practica a tu ritmo. Puedes cambiar el método.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -270,12 +268,16 @@ fun LearnScreen(
             }
         } else {
             items(data.topics, key = { it.id }) { topic ->
+                val verifiedCourse = KaleVerifiedPractice.courseForTopic(topic.title, topic.subject)
                 TopicPathCard(
                     topic = topic,
                     passingGrade = profile.passingGrade,
                     onStartLesson = onStartLesson,
                     onStartMinigame = onStartMinigame,
-                    onDelete = { onDeleteTopic(topic.id) }
+                    onDelete = { onDeleteTopic(topic.id) },
+                    onOpenVerifiedPractice = verifiedCourse?.let { matched ->
+                        { selectedCourse = matched.id }
+                    }
                 )
             }
         }
@@ -291,7 +293,8 @@ private fun TopicPathCard(
     passingGrade: Double,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onOpenVerifiedPractice: (() -> Unit)? = null
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -337,6 +340,18 @@ private fun TopicPathCard(
                 Text(
                     text = topic.summary,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (onOpenVerifiedPractice != null) {
+                OutlinedButton(
+                    onClick = onOpenVerifiedPractice,
+                    modifier = Modifier.fillMaxWidth().testTag("topic_verified_practice_${topic.id}")
+                ) { Text("Practicar con Mochi · contenido verificado") }
+                Text(
+                    "Práctica sin generación IA ni calificación oficial.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

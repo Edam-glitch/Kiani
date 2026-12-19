@@ -1,0 +1,43 @@
+name: Kiani pasos 4–7 - pruebas aisladas
+on:
+  push:
+    branches: [chatgpt/kiani-v1-steps-4-7]
+    paths:
+      - 'app/src/**'
+      - '.github/workflows/kiani-v1-steps-4-7-tests.yml'
+      - 'app/build.gradle.kts'
+      - 'settings.gradle.kts'
+permissions:
+  contents: read
+concurrency:
+  group: kiani-v1-steps-4-7-tests
+  cancel-in-progress: false
+jobs:
+  unit-tests:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/chatgpt/kiani-v1-steps-4-7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+      - name: Compilar y ejecutar pruebas
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Resumen de pruebas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          files=list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          print('Suites:', len(files))
+          for key in ('tests','failures','errors','skipped'):
+              print(key, sum(int(ET.parse(f).getroot().get(key,0)) for f in files))
+          PY
