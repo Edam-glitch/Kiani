@@ -2,6 +2,8 @@ package com.example.ui.pedagogy.profile
 
 import com.example.domain.pedagogy.profile.CheckpointCodec
 import com.example.domain.pedagogy.profile.ProfileCheckpoint
+import com.example.domain.pedagogy.profile.ProfileEngine
+import com.example.domain.pedagogy.profile.SkillEvidence
 import com.example.domain.pedagogy.profile.toConnectedAnalysis
 import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 import kotlinx.coroutines.runBlocking
@@ -89,12 +91,21 @@ class ConnectedProfileStoreTest {
                     session.act(FINISH)
                     val confirmed = requireNotNull(session.confirmedOutput(session.frames.value))
                     val projected = confirmed.toConnectedAnalysis()
-                    assertEquals(11, confirmed.evidence.size)
+                    val firstCheckpoint = source.read(lease).current!!.checkpoint
+                    val checkpoint = CheckpointCodec.decode(firstCheckpoint)
+                    assertEquals(11, checkpoint.responses.size)
+                    // The 11 activities include preferences/habits, not just knowledge tasks.
+                    // Compare exactly with evaluated tasks; never turn preferences into scores.
+                    val evaluated = ProfileEngine.resume(checkpoint).profile.observations.mapNotNull { item ->
+                        item.correct?.let { SkillEvidence(item.skill, item.concept, item.difficulty, it, item.step + 1) }
+                    }
+                    assertTrue("The actual journey provides evaluated skill evidence", evaluated.isNotEmpty())
+                    assertEquals(evaluated, confirmed.evidence)
                     assertEquals(0L, projected.confidencePercent)
                     assertTrue(projected.explanation.contains("no un tipo fijo"))
-                    assertTrue(projected.explanation.contains("de 11 retos respondidos"))
+                    assertTrue(projected.explanation.contains(
+                        "${evaluated.count { it.resolved }} de ${evaluated.size} retos con respuesta evaluable"))
                     assertTrue(projected.approachScores.values.all { it in 0L..100L })
-                    val firstCheckpoint = source.read(lease).current!!.checkpoint
                     session.act(REPEAT)
                     repeat(12) { session.answer(it != 0); session.settled() }
                     session.act(FINISH)

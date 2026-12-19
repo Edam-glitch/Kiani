@@ -867,3 +867,5 @@ Evidencias:
 
 - CI 50475467670, aa9d881bb26f4442a9332816f0d237d85eed5faf: 252/252 pruebas JVM/Robolectric, 64 suites, 0 fallos/errores/omitidas, BUILD SUCCESSFUL, 34/34 emulador.
 - Revisión siguiente: ConnectedProfileStore.kt, ConnectedDiagnosticBackupScreen.kt, MainActivity.kt, ConnectedProfileAutoBackupTest.kt y ConnectedProfileStoreTest.kt: exportación de variantes cifradas preservadas, aislamiento, recuperación de errores sin borrar datos, recorrido real P1 y repetición respaldados. CI pendiente. No se modifican reglas, producción ni ramas externas.
+
+- CI 50475907383, 1da5d73e6089c098095efcb935c70cf5eca0cfb2: 252/253, 1 fallo en nueva prueba del recorrido P1; 34/34 Firestore. Se corrige discrepancia entre actividad y reto evaluable en ConnectedProfileStoreTest.kt y ConnectedProfileProjection.kt: 11 respuestas totales, evidencia exacta de las observaciones evaluables y texto de resumen preciso. CI pendiente.

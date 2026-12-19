@@ -21,7 +21,8 @@ internal fun LearningProfileOutput.toConnectedAnalysis(): LearningProfileAnalysi
     val summary = buildString {
         append("Perfil educativo P1: observaciones de las actividades realizadas. ")
         append("Las estrategias son opciones para probar, no un tipo fijo de aprendizaje. ")
-        append("Se resolvieron ${demonstrated.size} de ${evidence.size} retos respondidos. ")
+        if (evidence.isEmpty()) append("Aún no hay retos con respuesta evaluable. ")
+        else append("Se resolvieron ${demonstrated.size} de ${evidence.size} retos con respuesta evaluable. ")
         append("No es un diagnóstico psicológico ni una medición de inteligencia o confianza.")
     }
     return LearningProfileAnalysis(primary.key, ordered.drop(1).take(4).map { it.key.key },
