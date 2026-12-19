@@ -60,6 +60,7 @@ import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
 import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PedagogicalStrategy
 import kotlinx.coroutines.CancellationException
 import com.example.domain.pedagogy.PracticeCourse
@@ -74,7 +75,8 @@ fun LearnScreen(
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
-    connectedRecommendation: (suspend (String) -> String?)? = null
+    connectedRecommendation: (suspend (String) -> String?)? = null,
+    onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
     val listState = rememberLazyListState()
@@ -139,7 +141,8 @@ fun LearnScreen(
                 },
                 course = course,
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
-                recommendationNotice = recommendationNotice
+                recommendationNotice = recommendationNotice,
+                onRecordEvidence = onRecordVerifiedPractice
             )
         }
         return
