@@ -18,12 +18,16 @@ import com.example.data.model.VirtualPet
 import com.example.data.preferences.SessionRecoveryStore
 import com.example.data.repository.LearningAiProvider
 import com.example.data.repository.MentiFirestoreRepository
+import com.example.data.repository.VerifiedPracticeEvidence
 import com.example.data.resilience.RequestDeduplicator
 import com.example.domain.pedagogy.AdaptivePedagogyEngine
 import com.example.domain.pedagogy.ContinuousReevaluationEngine
 import com.example.domain.pedagogy.DiagnosticStepDecision
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.profile.LearningProfileOutput
 import com.example.domain.pedagogy.profile.toConnectedAnalysis
 import com.example.domain.pet.MochiAnimationController
@@ -670,6 +674,30 @@ class MentiViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Stores the objective result of the reviewed native practice. No reward is granted here.
+     * The repository uses [attemptId] as an immutable retry key.
+     */
+    suspend fun recordVerifiedPractice(
+        course: PracticeCourse,
+        method: KaleMethod,
+        correct: Int,
+        total: Int,
+        attemptId: String
+    ): Result<Unit> {
+        val data = currentData() ?: return Result.failure(IllegalStateException("Perfil no disponible"))
+        val profile = data.profile?.takeIf {
+            it.userId == currentUserId && it.onboardingCompleted && it.testCompleted
+        } ?: return Result.failure(IllegalStateException("Perfil no autorizado"))
+        val evidence = runCatching {
+            VerifiedPracticeEvidence(course, method, correct, total, attemptId)
+        }.getOrElse { return Result.failure(it) }
+        val topic = data.topics.firstOrNull {
+            KaleVerifiedPractice.courseForTopic(it.title, it.subject) == course
+        }
+        return repository.recordVerifiedPracticeEvidence(profile, topic, evidence)
     }
 
     // --- ADAPTIVE INTERACTIVE LESSON, CONTINUOUS RE-EVALUATION & MINI-TEST PLAYER ---
