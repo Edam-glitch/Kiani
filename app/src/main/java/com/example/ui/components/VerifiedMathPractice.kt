@@ -51,6 +51,8 @@ import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.LinearEquationExercise
 import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.KaleNextAction
+import com.example.domain.pedagogy.KalePracticeEvaluator
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
@@ -288,12 +290,30 @@ internal fun VerifiedMathPractice(
             }
             else -> {
                 val score = score(firstCorrect, secondCorrect)
+                val decision = KalePracticeEvaluator.decide(score, 2, method)
                 Text("$score de 2 respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
+                Text("Siguiente método sugerido: ${decision.recommendedMethod.label}",
+                    style = MaterialTheme.typography.bodyMedium)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
                 Text(course.rule)
                 if (dueDay > today) {
                     val date = DateFormat.getDateInstance().apply { timeZone = TimeZone.getTimeZone("UTC") }
                     Text("Próximo repaso sugerido: ${date.format(Date(dueDay * DAY_MS))}")
+                }
+                if (decision.action != KaleNextAction.ADVANCE) {
+                    Button(onClick = {
+                        methodKey = decision.recommendedMethod.key
+                        strategyKey = decision.recommendedMethod.strategy.key
+                        stage = 0
+                        firstCorrect = false
+                        secondCorrect = false
+                        answer = ""
+                        resultName = null
+                        showExample = false
+                    }, modifier = Modifier.fillMaxWidth().testTag("kale_adaptive_retry")) {
+                        Text("Practicar de nuevo")
+                    }
                 }
                 Button(onClick = onExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Terminar") }
             }
