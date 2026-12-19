@@ -680,7 +680,7 @@ class MentiViewModel(
      * Stores the objective result of the reviewed native practice. No reward is granted here.
      * The repository uses [attemptId] as an immutable retry key.
      */
-    suspend fun recordVerifiedPractice(
+    internal suspend fun recordVerifiedPractice(
         course: PracticeCourse,
         method: KaleMethod,
         correct: Int,
