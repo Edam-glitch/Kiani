@@ -45,3 +45,9 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Se añadió una decisión adaptativa determinista al cierre de las prácticas verificadas de los cuatro cursos. Usa únicamente respuestas correctas: 2/2 permite avanzar con repaso espaciado; 1/2 propone recuperación activa; 0/2 refuerza por dominio. Nunca usa tiempo, velocidad de lectura ni borradores.
 - El estudiante conserva el control: puede terminar o repetir con el método sugerido. La repetición vuelve a retos reales y no inventa una calificación, Koins ni evidencia remota.
 - Pruebas unitarias cubren los tres resultados y conteos inválidos. Pendiente CI de esta revisión, persistir la evidencia conectada y enlazarla con la siguiente clase/KALE. Esto inicia el paso 8; no lo certifica.
+
+## Verificación CI del evaluador · 19/12/2026
+- Código [eec860d4](https://github.com/Edam-glitch/Kiani/commit/eec860d4c5f135a3cbdb0f7ca2c945ad18976242); [CI 50539444013](https://github.com/Edam-glitch/Kiani/actions/runs/50539444013) aprobada.
+- 272/272 JVM y Robolectric en 72 suites, 0 fallos, 0 errores, 0 omitidas; compilación Kotlin correcta. 6/6 controles OpenMAIC y contenido reproducible. 34/34 reglas Firestore. Dos recorridos aislados de registro/Auth + Firestore (base predeterminada y nombrada) concluyeron correctamente. No sumar revisiones anteriores.
+- Paso 8 queda **iniciado y probado automáticamente**, no completo: el resultado adapta la repetición dentro de la práctica. Falta persistencia conectada, retorno a KALE/siguiente clase, respuestas abiertas y validación Android física. Sin APK nueva.
+- Próxima tarea ejecutable: registrar una evidencia mínima de la práctica verificada en el perfil conectado sin duplicar recompensas ni aceptar el cliente como autoridad de Koins; usarla para elegir refuerzo o siguiente clase con pruebas de reintento.
