@@ -298,7 +298,7 @@ internal fun VerifiedMathPractice(
             else -> {
                 val score = score(firstCorrect, secondCorrect)
                 val decision = KalePracticeEvaluator.decide(score, 2, method)
-                LaunchedEffect(stage, attemptId, evidenceRetry, onRecordEvidence) {
+                LaunchedEffect(stage, attemptId, evidenceRetry) {
                     val recorder = onRecordEvidence
                     if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
