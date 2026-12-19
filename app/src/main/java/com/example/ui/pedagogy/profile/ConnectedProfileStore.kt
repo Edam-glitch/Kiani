@@ -113,6 +113,27 @@ internal class ConnectedProfileStore(
         }
     }
 
+    /** A system restore is adopted only after the same account opens a verified online lease. */
+    suspend fun restorePending(lease: ProfileLease): AutomaticProfileRestore = transaction(lease) {
+        val owner = lease.owner
+        val pending = ConnectedProfileBackupRecords(database, protection)
+        val choices = pending.pendingFor(owner)
+        if (choices.isEmpty()) return@transaction AutomaticProfileRestore.NONE
+        val before = load(owner)
+        if (before.revision != 0L) {
+            // A previous import may have succeeded before Android was interrupted. Remove only
+            // byte-identical copies; keep conflicting work encrypted for later recovery.
+            choices.filter { it.second == before }.forEach { pending.delete(it.first) }
+            return@transaction if (choices.all { it.second == before })
+                AutomaticProfileRestore.UNCHANGED else AutomaticProfileRestore.CONFLICT
+        }
+        val distinct = choices.map { it.second }.distinct()
+        if (distinct.size != 1) return@transaction AutomaticProfileRestore.CONFLICT
+        write(owner, before, distinct.single())
+        choices.forEach { pending.delete(it.first) }
+        AutomaticProfileRestore.RESTORED
+    }
+
     companion object {
         const val CATEGORY = "connected_learning_profile_p1"
 
@@ -127,3 +148,5 @@ internal class ConnectedProfileStore(
                 VaultProfileProtection.Purpose.LOCAL), activeLease, sessionActive, consentActive)
     }
 }
+
+internal enum class AutomaticProfileRestore { NONE, RESTORED, UNCHANGED, CONFLICT }

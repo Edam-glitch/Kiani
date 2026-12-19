@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.AtomicFile
 import com.example.data.local.KianiDatabase
+import com.example.ui.pedagogy.profile.ConnectedProfileBackupRecords
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -24,8 +25,10 @@ class KianiBackupAgent : BackupAgent() {
             super.onFullBackup(data)
             return
         }
-        val store = KianiRoomSyncStore(KianiDatabase.open(this), KeystoreSyncVault(), ArcadeSaveBridge(this), ScopedPracticeBackup(this))
+        val database = KianiDatabase.open(this)
+        val store = KianiRoomSyncStore(database, KeystoreSyncVault(), ArcadeSaveBridge(this), ScopedPracticeBackup(this))
         val backup = KianiAutoBackup(filesDir, store)
+        val connected = ConnectedProfileAutoBackup(filesDir, ConnectedProfileBackupRecords.open(database))
         val staged = try {
             runBlocking(Dispatchers.IO) { backup.prepare() }
         } catch (_: Exception) {
@@ -33,9 +36,24 @@ class KianiBackupAgent : BackupAgent() {
             throw IOException("Kiani backup could not take a consistent snapshot")
         }
         try {
-            super.onFullBackup(data)
+            runBlocking { connected.withStaging { super.onFullBackup(data) } }
         } finally {
             if (staged) backup.clearStaging()
+        }
+    }
+
+    override fun onRestoreFinished() {
+        super.onRestoreFinished()
+        if (Build.VERSION.SDK_INT < 28) return
+        // On a new device the old Keystore does not exist. Re-encrypt pending snapshots using
+        // this device's vault and do not adopt them until the same Google account authorizes.
+        try {
+            val database = KianiDatabase.open(this)
+            runBlocking(Dispatchers.IO) {
+                ConnectedProfileAutoBackup(filesDir, ConnectedProfileBackupRecords.open(database)).importStaged()
+            }
+        } catch (_: Exception) {
+            // Keep the transport file unchanged for a later retry; never erase a failed import.
         }
     }
 }

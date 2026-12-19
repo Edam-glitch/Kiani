@@ -2,6 +2,10 @@ package com.example
 
 import android.content.Context
 import com.example.data.local.KianiDatabase
+import com.example.data.sync.ConnectedProfileAutoBackup
+import com.example.ui.pedagogy.profile.ConnectedProfileBackupRecords
+import com.example.ui.pedagogy.profile.AutomaticProfileRestore
+import android.os.Build
 import com.example.firebase.hasGoogleIdentity
 import com.example.firebase.hasVerifiedGoogleSession
 import com.example.firebase.hasActiveElectronicConsent
@@ -40,5 +44,13 @@ internal class ConnectedProfileAccess(context: Context, private val uid: String,
         sessionActive = ::sessionActive,
         consentActive = ::consentActive
     )
+    suspend fun restoreAutomatic(): AutomaticProfileRestore {
+        check(consentActive()) { "La sesión dejó de estar autorizada" }
+        if (Build.VERSION.SDK_INT >= 28) {
+            ConnectedProfileAutoBackup(app.filesDir, ConnectedProfileBackupRecords.open(KianiDatabase.open(app))).importStaged()
+        }
+        return store.restorePending(lease)
+    }
+
     override fun close() { active.set(null) }
 }

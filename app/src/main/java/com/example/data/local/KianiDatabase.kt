@@ -36,6 +36,9 @@ interface KianiRecordDao {
 
     @Query("SELECT * FROM kiani_records WHERE accountId = :accountId ORDER BY category, recordId")
     suspend fun snapshot(accountId: String): List<KianiRecord>
+
+    @Query("SELECT * FROM kiani_records WHERE category = :category ORDER BY accountId, recordId")
+    suspend fun recordsOfCategory(category: String): List<KianiRecord>
 }
 
 @Database(entities = [KianiRecord::class], version = 1, exportSchema = false)

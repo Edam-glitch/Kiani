@@ -370,6 +370,52 @@ private fun AuthenticatedMentiApp(
                 return
             }
 
+            // Android restores logical P1 records before application startup. Adopt only
+            // the matching grade/UID after verifying Google and current server consent.
+            if (profile != null) {
+                var autoRetry by remember(profile.userId, profile.grade) { mutableStateOf(0) }
+                var restored by remember(profile.userId, profile.grade, autoRetry) {
+                    mutableStateOf<com.example.ui.pedagogy.profile.AutomaticProfileRestore?>(null)
+                }
+                var autoError by remember(profile.userId, profile.grade, autoRetry) { mutableStateOf(false) }
+                var conflictAcknowledged by remember(profile.userId, profile.grade, autoRetry) { mutableStateOf(false) }
+                LaunchedEffect(profile.userId, profile.grade, autoRetry) {
+                    try {
+                        ConnectedProfileAccess(context, currentUserId, profile.grade).use { access ->
+                            restored = access.restoreAutomatic()
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        autoError = true
+                    }
+                }
+                if (!showBackup && (restored == null ||
+                    (restored == com.example.ui.pedagogy.profile.AutomaticProfileRestore.CONFLICT && !conflictAcknowledged))) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        when {
+                            autoError -> {
+                                Text("No pudimos comprobar tu copia automática. Tus datos no se han borrado.")
+                                Button(onClick = { autoRetry++ }) { Text("Reintentar") }
+                                TextButton(onClick = { showBackup = true }) { Text("Recuperación manual") }
+                            }
+                            restored == com.example.ui.pedagogy.profile.AutomaticProfileRestore.CONFLICT -> {
+                                Text("Encontramos una copia automática diferente. Se conservó sin sustituir tu progreso.")
+                                Button(onClick = { conflictAcknowledged = true }) { Text("Continuar sin reemplazar") }
+                                TextButton(onClick = { showBackup = true }) { Text("Copia manual") }
+                            }
+                            else -> {
+                                CircularProgressIndicator()
+                                Text("Comprobando tu copia de seguridad…", Modifier.padding(top = 16.dp))
+                            }
+                        }
+                        TextButton(onClick = changeAccount) { Text("Cambiar cuenta") }
+                    }
+                    return
+                }
+            }
+
             if (showBackup && profile != null) {
                 ConnectedDiagnosticBackupScreen(
                     userId = currentUserId,

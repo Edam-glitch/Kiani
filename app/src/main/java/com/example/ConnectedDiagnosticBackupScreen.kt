@@ -172,7 +172,7 @@ internal fun ConnectedDiagnosticBackupScreen(
             TextButton(enabled = !busy, onClick = onClose) { Text("Volver") }
             Text("Copia de seguridad", style = MaterialTheme.typography.headlineMedium)
             Text("Tu cuenta de Google recupera los datos sincronizados con Kiani.")
-            Text("Android puede respaldar el borrador en dispositivos y servicios compatibles con copias cifradas. Android decide cuándo realizar esa copia.")
+            Text("Android puede respaldar el perfil educativo y sus borradores en dispositivos y servicios compatibles con copias cifradas. Android decide cuándo realizar esa copia.")
             Text("Copia manual del perfil y diagnóstico", style = MaterialTheme.typography.titleLarge)
             Text("Usa la misma cuenta de Google y nivel educativo. Esta llave protege tu perfil educativo y sus borradores; no reemplaza el inicio de sesión ni contiene todas las demás áreas de tu cuenta.")
             Text("La llave completa permite leer la copia. Guárdala en privado; no la compartas.")
