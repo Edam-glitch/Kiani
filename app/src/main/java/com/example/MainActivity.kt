@@ -381,6 +381,7 @@ private fun AuthenticatedMentiApp(
                 return
             }
 
+            var autoErrorBypass by remember(profile?.userId, profile?.grade) { mutableStateOf(false) }
             // Android restores logical P1 records before application startup. Adopt only
             // the matching grade/UID after verifying Google and current server consent.
             if (profile != null) {
@@ -389,6 +390,7 @@ private fun AuthenticatedMentiApp(
                     mutableStateOf<com.example.ui.pedagogy.profile.AutomaticProfileRestore?>(null)
                 }
                 var autoError by remember(profile.userId, profile.grade, autoRetry) { mutableStateOf(false) }
+                var verifyingBackupExit by remember(profile.userId, profile.grade, autoRetry) { mutableStateOf(false) }
                 var conflictAcknowledged by remember(profile.userId, profile.grade, autoRetry) { mutableStateOf(false) }
                 LaunchedEffect(profile.userId, profile.grade, autoRetry) {
                     try {
@@ -401,15 +403,33 @@ private fun AuthenticatedMentiApp(
                         autoError = true
                     }
                 }
-                if (!showBackup && (restored == null ||
+                if (!showBackup && !autoErrorBypass && (restored == null ||
                     (restored == com.example.ui.pedagogy.profile.AutomaticProfileRestore.CONFLICT && !conflictAcknowledged))) {
                     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
                         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         when {
                             autoError -> {
                                 Text("No pudimos comprobar tu copia automática. Tus datos no se han borrado.")
-                                Button(onClick = { autoRetry++ }) { Text("Reintentar") }
-                                TextButton(onClick = { showBackup = true }) { Text("Recuperación manual") }
+                                Button(enabled = !verifyingBackupExit, onClick = { autoRetry++ }) { Text("Reintentar") }
+                                TextButton(enabled = !verifyingBackupExit, onClick = { showBackup = true }) { Text("Recuperación manual") }
+                                if (profile.testCompleted) {
+                                    TextButton(enabled = !verifyingBackupExit, onClick = {
+                                        verifyingBackupExit = true
+                                        scope.launch {
+                                            try {
+                                                ConnectedProfileAccess(context, currentUserId, profile.grade).use { access ->
+                                                    if (access.consentActive()) autoErrorBypass = true
+                                                }
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (_: Exception) {
+                                                // Still fail closed on authorization errors.
+                                            } finally {
+                                                verifyingBackupExit = false
+                                            }
+                                        }
+                                    }) { Text("Continuar con mi perfil sincronizado") }
+                                }
                             }
                             restored == com.example.ui.pedagogy.profile.AutomaticProfileRestore.CONFLICT -> {
                                 Text("Encontramos una copia automática diferente. Se conservó sin sustituir tu progreso.")
@@ -434,6 +454,9 @@ private fun AuthenticatedMentiApp(
                     store = recoveryStore,
                     onClose = { showBackup = false },
                     onRestored = {
+                        // An explicitly selected, successfully restored manual copy is safe
+                        // to open. Preserve any damaged automatic staging file for recovery.
+                        autoErrorBypass = true
                         retakingTest = profile.testCompleted
                         showBackup = false
                         p1Open = true

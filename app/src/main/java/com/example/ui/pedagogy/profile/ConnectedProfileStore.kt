@@ -134,6 +134,20 @@ internal class ConnectedProfileStore(
         AutomaticProfileRestore.RESTORED
     }
 
+    /** List only conflict copies from the verified account and level, without exporting data. */
+    suspend fun pendingArchives(lease: ProfileLease): List<PendingConnectedArchive> = transaction(lease) {
+        ConnectedProfileBackupRecords(database, protection).pendingFor(lease.owner)
+            .map { (row, image) -> PendingConnectedArchive(row.recordId, image.revision,
+                image.current != null, image.draft != null) }
+            .sortedWith(compareByDescending<PendingConnectedArchive> { it.revision }.thenBy { it.id })
+    }
+
+    /** Export a preserved variant by its stable identifier. It cannot replace the live profile. */
+    suspend fun readPendingArchive(lease: ProfileLease, id: String): ProfileSnapshot? = transaction(lease) {
+        ConnectedProfileBackupRecords(database, protection).pendingFor(lease.owner)
+            .firstOrNull { it.first.recordId == id }?.second
+    }
+
     companion object {
         const val CATEGORY = "connected_learning_profile_p1"
 
@@ -150,3 +164,5 @@ internal class ConnectedProfileStore(
 }
 
 internal enum class AutomaticProfileRestore { NONE, RESTORED, UNCHANGED, CONFLICT }
+
+internal data class PendingConnectedArchive(val id: String, val revision: Long, val hasResult: Boolean, val hasDraft: Boolean)

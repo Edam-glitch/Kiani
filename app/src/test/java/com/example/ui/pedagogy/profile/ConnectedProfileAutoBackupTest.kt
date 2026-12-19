@@ -94,6 +94,17 @@ class ConnectedProfileAutoBackupTest {
                 assertEquals(current, store.read(lease))
                 assertEquals(setOf(current, incoming), records.snapshotsForTransport().toSet())
                 assertEquals(1, fixture.db.records().recordsOfCategory(ConnectedProfileBackupRecords.PENDING).size)
+                val summary = store.pendingArchives(lease).single()
+                assertEquals(incoming.revision, summary.revision)
+                assertTrue(summary.hasDraft)
+                assertFalse(summary.hasResult)
+                assertEquals(incoming, store.readPendingArchive(lease, summary.id))
+                val foreign = ProfileLease(ConnectedProfileStore.owner("qa_auto_foreign", lease.owner.grade))
+                val foreignStore = ConnectedProfileStore(fixture.db, fixture.protection, { foreign }, { true }, { true })
+                assertTrue(foreignStore.pendingArchives(foreign).isEmpty())
+                assertNull(foreignStore.readPendingArchive(foreign, summary.id))
+                assertEquals(current, store.read(lease))
+                assertEquals(setOf(current, incoming), records.snapshotsForTransport().toSet())
             }
         }
     }

@@ -25,6 +25,7 @@ import com.example.data.sync.PortableBackup
 import com.example.data.sync.PortableRecoveryKey
 import com.example.ui.pedagogy.profile.ConnectedProfileArchive
 import com.example.ui.pedagogy.profile.RestoreDecision
+import com.example.ui.pedagogy.profile.PendingConnectedArchive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,6 +53,8 @@ internal fun ConnectedDiagnosticBackupScreen(
     var p1Available by remember { mutableStateOf<Boolean?>(null) }
     var legacyAvailable by remember { mutableStateOf(false) }
     var preferLegacy by remember { mutableStateOf(false) }
+    var pendingArchives by remember { mutableStateOf<List<PendingConnectedArchive>>(emptyList()) }
+    var pendingSelected by remember { mutableStateOf<String?>(null) }
     val access = remember(userId, grade, context) { ConnectedProfileAccess(context, userId, grade) }
     DisposableEffect(access) { onDispose { access.close() } }
     LaunchedEffect(access) {
@@ -59,14 +62,21 @@ internal fun ConnectedDiagnosticBackupScreen(
             check(access.consentActive())
             legacyAvailable = store.loadDiagnosticCheckpoint(userId, grade) != null
             p1Available = access.store.read(access.lease).revision > 0
+            pendingArchives = access.store.pendingArchives(access.lease)
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { status = "No pudimos comprobar el perfil guardado. Reabre esta pantalla para reintentar." }
     }
 
     fun authorized() = access.sessionActive()
     fun requireSession() = check(authorized())
-    suspend fun p1Payload(): String? = access.store.read(access.lease).takeIf { it.revision > 0 }
-        ?.let(ConnectedProfileArchive::encode)
+    suspend fun p1Payload(): String? {
+        val selected = pendingSelected
+        val image = if (selected != null) access.store.readPendingArchive(access.lease, selected)
+            else access.store.read(access.lease).takeIf { it.revision > 0 }
+        return image?.let(ConnectedProfileArchive::encode)
+    }
+    fun exportP1() = pendingSelected != null || (p1Available == true && !preferLegacy)
+    val availableForExport = pendingSelected != null || legacyAvailable || p1Available == true
     suspend fun restorePayload(raw: String): DiagnosticRestoreResult {
         check(access.consentActive())
         if (!ConnectedProfileArchive.isProfile(raw)) return store.restorePayload(userId, grade, raw)
@@ -180,21 +190,40 @@ internal fun ConnectedDiagnosticBackupScreen(
                 Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !busy)
                 Text("Autorizo crear o recuperar una copia de mi diagnóstico. Si soy menor, debe autorizarlo mi representante.")
             }
-            if (p1Available == true && legacyAvailable) {
+            if (pendingArchives.isNotEmpty()) {
+                Text("Copias automáticas conservadas", style = MaterialTheme.typography.titleMedium)
+                Text("Puedes guardar una copia diferente sin cambiar tu progreso actual.")
+                Row {
+                    RadioButton(selected = pendingSelected == null, onClick = { pendingSelected = null }, enabled = !busy)
+                    Text("Perfil o borrador actual")
+                }
+                pendingArchives.forEachIndexed { index, archive ->
+                    Row {
+                        RadioButton(selected = pendingSelected == archive.id,
+                            onClick = { pendingSelected = archive.id }, enabled = !busy)
+                        Column {
+                            Text("Copia conservada ${index + 1}")
+                            Text(listOfNotNull(if (archive.hasResult) "Resultado confirmado" else null,
+                                if (archive.hasDraft) "Borrador" else null).joinToString(" · "))
+                        }
+                    }
+                }
+            }
+            if (pendingSelected == null && p1Available == true && legacyAvailable) {
                 Row {
                     Checkbox(checked = preferLegacy, onCheckedChange = { preferLegacy = it }, enabled = !busy)
                     Text("Respaldar el borrador anterior en lugar del perfil educativo actual")
                 }
             }
             Button(
-                enabled = consent && !busy && (legacyAvailable || p1Available == true),
+                enabled = consent && !busy && availableForExport,
                 onClick = {
                     busy = true
                     scope.launch {
                         try {
                             requireSession()
                             check(access.consentActive())
-                            val value = if (p1Available == true && !preferLegacy) p1Payload()?.let(PortableRecoveryKey::seal)
+                            val value = if (exportP1()) p1Payload()?.let(PortableRecoveryKey::seal)
                                 else store.exportKey(userId, grade)
                             if (value == null) status = "No tienes un perfil o borrador guardado para respaldar."
                             else {
@@ -209,7 +238,7 @@ internal fun ConnectedDiagnosticBackupScreen(
                 modifier = Modifier.fillMaxWidth().testTag("connected_backup_copy_key")
             ) { Text("Copiar llave de recuperación") }
             OutlinedButton(
-                enabled = consent && !busy && (legacyAvailable || p1Available == true),
+                enabled = consent && !busy && availableForExport,
                 onClick = {
                     busy = true
                     fileReady = false
@@ -219,7 +248,7 @@ internal fun ConnectedDiagnosticBackupScreen(
                             requireSession()
                             val key = PortableBackup.createKey()
                             check(access.consentActive())
-                            val bytes = if (p1Available == true && !preferLegacy) p1Payload()?.let { PortableBackup.seal(key, it) }
+                            val bytes = if (exportP1()) p1Payload()?.let { PortableBackup.seal(key, it) }
                                 else store.exportFile(userId, grade, key)
                             if (bytes == null) {
                                 status = "No tienes un perfil o borrador guardado para respaldar."

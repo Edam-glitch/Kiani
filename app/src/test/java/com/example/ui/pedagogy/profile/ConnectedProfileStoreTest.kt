@@ -2,6 +2,8 @@ package com.example.ui.pedagogy.profile
 
 import com.example.domain.pedagogy.profile.CheckpointCodec
 import com.example.domain.pedagogy.profile.ProfileCheckpoint
+import com.example.domain.pedagogy.profile.toConnectedAnalysis
+import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
@@ -72,6 +74,49 @@ class ConnectedProfileStoreTest {
                 val otherRevision = ProfileSnapshot.from(owner, SessionRecord(2, snapshot.draft!!.checkpoint))
                 assertEquals(RestoreDecision.CONFLICT, store.restore(lease, otherRevision))
                 assertEquals(snapshot, store.read(lease))
+            }
+        }
+    }
+
+    @Test fun completedP1AndRetakeProjectRealEvidenceAndSurviveEncryptedRecovery() = runBlocking {
+        ProfileRoomFixture(17).use { first ->
+            ProfileRoomFixture(31).use { second ->
+                withTimeout(30_000) {
+                    val lease = ProfileLease(ConnectedProfileStore.owner("qa_connected_full", "secundaria"))
+                    val source = ConnectedProfileStore(first.db, first.protection, { lease }, { true }, { true })
+                    val session = ProfileSession(lease, source).settled().act(START)
+                    repeat(11) { session.answer(); session.settled() }
+                    session.act(FINISH)
+                    val confirmed = requireNotNull(session.confirmedOutput(session.frames.value))
+                    val projected = confirmed.toConnectedAnalysis()
+                    assertEquals(11, confirmed.evidence.size)
+                    assertEquals(0L, projected.confidencePercent)
+                    assertTrue(projected.explanation.contains("no un tipo fijo"))
+                    assertTrue(projected.explanation.contains("de 11 retos respondidos"))
+                    assertTrue(projected.approachScores.values.all { it in 0L..100L })
+                    val firstCheckpoint = source.read(lease).current!!.checkpoint
+                    session.act(REPEAT)
+                    repeat(12) { session.answer(it != 0); session.settled() }
+                    session.act(FINISH)
+                    val secondResult = requireNotNull(session.confirmedOutput(session.frames.value))
+                    assertNotNull(secondResult.changes)
+                    val image = source.read(lease)
+                    assertEquals(firstCheckpoint, image.previous!!.checkpoint)
+                    assertNull(image.draft)
+                    session.detach()
+                    val archive = ConnectedProfileArchive.encode(image)
+                    val key = com.example.data.sync.PortableRecoveryKey.seal(archive)
+                    val decoded = ConnectedProfileArchive.decode(lease.owner,
+                        com.example.data.sync.PortableRecoveryKey.open(key))
+                    val destination = ConnectedProfileStore(second.db, second.protection, { lease }, { true }, { true })
+                    assertEquals(RestoreDecision.RESTORED, destination.restore(lease, decoded))
+                    val recovered = ProfileSession(lease, destination).settled()
+                    val restoredResult = requireNotNull(recovered.confirmedOutput(recovered.frames.value))
+                    assertEquals(secondResult.toConnectedAnalysis(), restoredResult.toConnectedAnalysis())
+                    assertNotNull(restoredResult.changes)
+                    assertEquals(image, destination.read(lease))
+                    recovered.detach()
+                }
             }
         }
     }
