@@ -68,7 +68,7 @@ import com.example.ui.viewmodel.DashboardData
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LearnScreen(
+internal fun LearnScreen(
     data: DashboardData,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
