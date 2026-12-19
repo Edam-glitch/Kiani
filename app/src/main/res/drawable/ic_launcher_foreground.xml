@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/img_app_icon_menti"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#337A509E" android:pathData="M32,77 Q54,71 76,77 Q78,82 54,84 Q30,82 32,77Z"/>
+    <path android:fillColor="#E8C8CD" android:pathData="M24,60 Q16,57 19,65 Q22,72 31,69 M78,60 Q88,53 89,61 Q89,69 79,70"/>
+    <path android:fillColor="#FFF3E4" android:strokeColor="#59416F" android:strokeWidth="1.5" android:pathData="M24,57 C24,39 36,29 54,29 C72,29 84,41 84,58 C84,73 72,79 54,79 C36,79 24,73 24,57Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M34,43 Q39,35 50,35 Q55,35 54,39 Q43,39 38,45 Q33,48 34,43Z"/>
+    <path android:fillColor="#F3A5B7" android:pathData="M31,59 C31,54 43,54 43,59 C43,64 31,64 31,59Z M65,59 C65,54 77,54 77,59 C77,64 65,64 65,59Z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#493551" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M37,52 Q42,44 47,52 M61,52 Q66,44 71,52"/>
+    <path android:fillColor="#8F476A" android:pathData="M47,58 Q54,61 61,58 Q60,69 54,69 Q48,69 47,58Z"/>
+    <path android:fillColor="#F7A6BF" android:pathData="M50,65 Q54,62 58,65 Q56,69 54,69 Q52,69 50,65Z"/>
+    <path android:fillColor="#FFD886" android:pathData="M78,28 L80,34 L86,36 L80,38 L78,44 L76,38 L70,36 L76,34Z"/>
+</vector>

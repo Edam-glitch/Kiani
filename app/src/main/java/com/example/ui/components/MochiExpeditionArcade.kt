@@ -1,0 +1,83 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun MochiExpeditionArcade() {
+    var stage by remember { mutableIntStateOf(0) }
+    val map = MochiExpeditionRules.maps[stage]
+    var run by remember(stage) { mutableStateOf(MochiExpeditionRules.Run()) }
+    var review by remember(stage) { mutableStateOf(false) }
+    var answer by remember(stage) { mutableIntStateOf(-1) }
+    val won = MochiExpeditionRules.won(map, run)
+    Text("Exploración ${stage + 1} de 3", style = MaterialTheme.typography.titleMedium)
+    Text("Vidas de partida: " + "♥ ".repeat(run.lives) + "♡ ".repeat(3-run.lives), modifier = Modifier.testTag("expedition_lives"))
+    LinearProgressIndicator(progress = { run.collected.size / map.stars.size.toFloat() }, modifier = Modifier.fillMaxWidth())
+    Text("Recoge tres estrellas y llega al portal. Toca una casilla vecina; las rocas con espinas cuestan un corazón.")
+    for (row in (0 until 25).chunked(5)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            row.forEach { index ->
+                val here = run.position == index
+                val hazard = index in map.hazards
+                val star = index in map.stars && index !in run.collected
+                val exit = index == MochiExpeditionRules.EXIT
+                val nearby = MochiExpeditionRules.adjacent(run.position, index)
+                val label = when { here -> "Mochi"; hazard -> "Obstáculo"; star -> "Estrella"; exit -> "Portal"; else -> "Camino" }
+                Surface(onClick = { run = MochiExpeditionRules.step(map, run, index) },
+                    enabled = nearby && run.lives > 0 && !won,
+                    shape = RoundedCornerShape(9.dp),
+                    color = when {
+                        here -> MaterialTheme.colorScheme.primaryContainer
+                        hazard -> MaterialTheme.colorScheme.errorContainer
+                        star -> MaterialTheme.colorScheme.tertiaryContainer
+                        exit -> MaterialTheme.colorScheme.secondaryContainer
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    border = if (nearby) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                    modifier = Modifier.weight(1f).height(46.dp).testTag("expedition_tile_$index")
+                        .semantics { contentDescription = "$label, fila ${index/5+1}, columna ${index%5+1}" }) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(when { here -> "🐾"; hazard -> "✹"; star -> "★"; exit -> "◎"; else -> "·" },
+                            style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+        }
+    }
+    when {
+        won -> {
+            Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
+            if(stage < 2) Button(onClick = { stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
+            else OutlinedButton(onClick = { stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
+        }
+        run.lives == 0 -> {
+            Text("Pausa de exploración", style = MaterialTheme.typography.titleLarge)
+            Text("Puedes recuperar tus corazones con un reto de aprendizaje o comenzar de nuevo gratis.")
+            if(!review) Button(onClick = { review = true }, modifier = Modifier.fillMaxWidth()) { Text("Aprender y recuperar vidas") }
+            else {
+                val q = requireNotNull(OfflineLearningLibrary.open("ecosystem")).questions[stage]
+                Text(q.prompt, style = MaterialTheme.typography.titleMedium)
+                q.choices.forEachIndexed { i, choice ->
+                    OutlinedButton(onClick = { answer = i }, modifier = Modifier.fillMaxWidth()) { Text(choice) }
+                }
+                if(answer >= 0) {
+                    Text(q.explanation)
+                    if(answer == q.correctIndex) Button(onClick = {
+                        run = MochiExpeditionRules.restore(run); review = false; answer = -1
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Recuperar 3 vidas") }
+                }
+            }
+            OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Reiniciar gratis") }
+        }
+    }
+}

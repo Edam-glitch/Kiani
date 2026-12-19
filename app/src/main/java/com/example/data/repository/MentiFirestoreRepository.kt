@@ -17,6 +17,7 @@ import com.example.data.model.PetStage
 import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
+import com.example.data.model.EducationLevels
 import com.example.data.model.StudentProfile
 import com.example.data.model.TutorMessage
 import com.example.data.model.VirtualPet
@@ -258,15 +259,18 @@ class MentiFirestoreRepository(
         val path = "users/$uid"
         return try {
             val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
-            val safeAge = age.coerceIn(10, 25).toLong()
+            require(age in EducationLevels.MIN_AGE..EducationLevels.MAX_AGE) { "Edad fuera del rango admitido." }
+            val safeAge = age.toLong()
             val safeGender = if (gender in listOf("femenino", "masculino", "no_binario", "prefiero_no_responder")) {
                 gender
             } else "prefiero_no_responder"
-            val safeGrade = if (grade == "undecimo") "undecimo" else "decimo"
+            val safeGrade = EducationLevels.requireValid(grade)
             val docRef = db.collection("users").document(uid)
-            val snap = docRef.get().await()
+            db.runTransaction { transaction ->
+            val snap = transaction.get(docRef)
             if (snap.exists()) {
-                docRef.update(
+                if (snap.getBoolean("onboardingCompleted") == true) return@runTransaction Unit
+                transaction.update(docRef,
                     mapOf(
                         "nickname" to cleanNick,
                         "age" to safeAge,
@@ -275,11 +279,11 @@ class MentiFirestoreRepository(
                         "onboardingCompleted" to true,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
             } else {
                 val today = todayDateString()
                 val initialScores = LearningApproach.entries.associate { it.key to 50L }
-                docRef.set(
+                transaction.set(docRef,
                     mapOf(
                         "userId" to uid,
                         "nickname" to cleanNick,
@@ -319,8 +323,10 @@ class MentiFirestoreRepository(
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
             }
+            Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -518,8 +524,8 @@ class MentiFirestoreRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val path = "users/$uid"
         return try {
-            val cleanNick = nickname.trim().take(40).ifBlank { "Estudiante" }
-            val safeGrade = if (grade == "undecimo") "undecimo" else "decimo"
+            val cleanNick = PrivacySanitizer.sanitizeNickname(nickname)
+            val safeGrade = EducationLevels.requireValid(grade)
             val safeGoal = dailyGoalLessons.coerceIn(1, 20).toLong()
             val safePassing = passingGrade.coerceIn(1.0, 5.0)
             db.collection("users").document(uid).update(
