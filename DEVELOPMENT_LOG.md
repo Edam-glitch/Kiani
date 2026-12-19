@@ -880,3 +880,5 @@ Evidencias:
 - CI 50503907227, b84e60d58920b62e9710f193e60eb51c03b09238: Firestore verde; job nuevo falla por carga de reglas omitida por CLI (array no soportado), 200 en vez de 403. Se corrige exclusivamente configuración temporal del emulador; se conserva la prueba nombrada y todas las aserciones. CI pendiente.
 
 - CI 50503451532, 77336ff0080cd1b0420ff6ee7b68c2084c956e44: **266/266 JVM/Robolectric, 70 suites, 0 fallos/errores/omitidas, BUILD SUCCESSFUL y 34/34 Firestore**. Incluye método recomendado P1 y práctica nativa de Mochi en esta rama; no certifica generación IA completa ni APK.
+
+- CI 50504186550, 485370151ae4f4e68e3bc8f09f0f3b0320c7e1ac: **1/1 Auth + Firestore Emulator nombrado, exit 0; 34/34 Firestore**. JVM en curso. Se amplía el mismo test a dos emuladores limpios consecutivos para (default) y base nombrada, con recuperación de perfil/progreso y revocación persistente tras nueva sesión. CI pendiente. No es validación OAuth física ni prueba contra servicios remotos.

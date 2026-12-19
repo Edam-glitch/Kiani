@@ -159,9 +159,20 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal((await save(adult, 22)).status, 200);
   assert.equal((await saveProgress(adult, "after_registration")).status, 200);
   assert.equal((await saveTutorMessage(adult)).status, 403);
-  const adultRecovered = await firestore(await googleSignIn("adult-kiani-test"), userDoc(adult.localId));
+  const adultRelogin = await googleSignIn("adult-kiani-test");
+  assert.equal(adultRelogin.localId, adult.localId);
+  const adultRecovered = await firestore(adultRelogin, userDoc(adult.localId));
   assert.equal(adultRecovered.status, 200);
-  assert.equal((await adultRecovered.json()).fields.grade.stringValue, "universitario");
+  const recoveredFields = (await adultRecovered.json()).fields;
+  assert.equal(recoveredFields.grade.stringValue, "universitario");
+  assert.equal(recoveredFields.nickname.stringValue, "Luz Ágil");
+  assert.equal(Number(recoveredFields.age.integerValue), 22);
+  assert.equal(recoveredFields.onboardingCompleted.booleanValue, true);
+  const progressPath = `${userDoc(adult.localId)}/topics/after_registration`;
+  const recoveredTopic = await firestore(adultRelogin, progressPath);
+  assert.equal(recoveredTopic.status, 200);
+  assert.equal((await recoveredTopic.json()).fields.title.stringValue, "Álgebra");
+  assert.equal((await firestore(minor, progressPath)).status, 403);
   assert.equal((await firestore(minor, userDoc(adult.localId))).status, 403);
   assert.equal((await firestore(adult, approvalDoc(adult.localId))).status, 403);
   assert.equal((await save(minor, 18)).status, 403);
@@ -194,4 +205,13 @@ test("signed institutional evidence enables Google registration without per-acco
   assert.equal((await readRevoked.json()).fields.revoked.booleanValue, true);
   assert.equal((await saveProgress(adult, "receipt_revoked")).status, 403);
   assert.equal((await firestore(adult, userDoc(adult.localId))).status, 200);
+  const afterRevocation = await googleSignIn("adult-kiani-test");
+  assert.equal(afterRevocation.localId, adult.localId);
+  const revokedAfterRelogin = await firestore(afterRevocation, consentDoc(adult.localId));
+  assert.equal(revokedAfterRelogin.status, 200);
+  assert.equal((await revokedAfterRelogin.json()).fields.revoked.booleanValue, true);
+  assert.equal((await saveProgress(afterRevocation, "receipt_revoked_relogin")).status, 403);
+  // Withdrawal suspends writes instead of silently erasing existing work.
+  assert.equal((await firestore(afterRevocation, progressPath)).status, 200);
+  assert.equal((await firestore(updatedMinor, progressPath)).status, 403);
 });
