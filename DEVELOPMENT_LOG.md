@@ -995,3 +995,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50629068705 verde: 289/289 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth. CI arcade redundante 50629068652 verde.
 - APK privada bloqueada: `Edam-glitch/Kiani-QA` sigue privado, pero preflight 47259667325 no encontró `DEBUG_KEYSTORE_B64` ni `GOOGLE_SERVICES_JSON_B64`. No se sustituyó la firma ni se fabricaron credenciales.
 - Pendiente ejecutable sin credenciales: continuar cursos, perfil, multimedia y pruebas. Pendiente del propietario para paso 12: restaurar esos dos secretos con la firma QA cuya huella esperada ya está fijada.
+
+
+## Integración maestra — Ahorro con una meta (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `2275d65be72242af5a45798909d04b55dcaf14a7`.
+- Modificados: `VerifiedPracticeCatalog.kt`, `KaleVerifiedPractice.kt`, `KaleMethod.kt` y sus tres pruebas de dominio; añadido `docs/content-sources/savings.md`.
+- Resultado: décimo curso revisado con seis ejercicios, ruta estricta por título/materia, respuesta abierta local y proyecto ficticio. Calcula meta, aporte, plazo y avance desde saldo disponible; no solicita datos financieros, recomienda productos ni promete rendimientos.
+- CI 50647553814: el primer intento fue bloqueado antes de compilar por la resolución transitoria del complemento Foojay. El reintento de trabajos fallidos quedó verde con 290/290 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: avance verificable del paso 10, no finalización. Pendiente ejecutable sin credenciales: política de presentación accesible y reversible para la práctica KALE. APK privada sigue bloqueada por los dos secretos previamente registrados.
