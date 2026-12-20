@@ -35,8 +35,8 @@ class KaleVerifiedEvidenceUiTest {
                     pet = null,
                     onExit = {},
                     onRecordEvidence = { _, _, correct, total, attemptId ->
-                        assertEquals(2, correct)
-                        assertEquals(2, total)
+                        assertEquals(3, correct)
+                        assertEquals(3, total)
                         UUID.fromString(attemptId)
                         if (firstAttempt.isBlank()) firstAttempt = attemptId
                         assertEquals(firstAttempt, attemptId)
@@ -52,6 +52,10 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("102")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
 

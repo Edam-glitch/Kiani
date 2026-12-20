@@ -54,6 +54,7 @@ import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
 import com.example.domain.pedagogy.KalePracticeEvaluator
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.PedagogicalStrategy
@@ -104,6 +105,7 @@ internal fun VerifiedMathPractice(
     var paused by rememberSaveable(scope) { mutableStateOf(false) }
     var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
+    var openCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var answer by rememberSaveable(scope) { mutableStateOf("") }
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
@@ -115,8 +117,12 @@ internal fun VerifiedMathPractice(
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
     val teacherCue = kaleTeacherCue(stage, result, paused)
-    val exercise = if (stage == 1) course.first(sessionReviewLevel) else course.next(firstCorrect)
-    val practice = stage in 1..2
+    val exercise = when (stage) {
+        1 -> course.first(sessionReviewLevel)
+        2 -> course.next(firstCorrect)
+        else -> course.openResponse()
+    }
+    val practice = stage in 1..3
     val canCheck = !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
@@ -127,18 +133,21 @@ internal fun VerifiedMathPractice(
         resultName = checked.name
         if (checked == MathAnswer.INVALID) return
         focus.clearFocus()
-        if (stage == 1) firstCorrect = checked == MathAnswer.CORRECT
-        else secondCorrect = checked == MathAnswer.CORRECT
+        when (stage) {
+            1 -> firstCorrect = checked == MathAnswer.CORRECT
+            2 -> secondCorrect = checked == MathAnswer.CORRECT
+            3 -> openCorrect = checked == MathAnswer.CORRECT
+        }
     }
 
     fun advancePractice() {
-        if (paused || stage !in 1..2 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
-        if (stage == 2) {
+        if (paused || stage !in 1..3 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
+        if (stage == 3) {
             completed = (completed + 1).coerceAtMost(100_000)
-            best = maxOf(best, score(firstCorrect, secondCorrect))
+            best = maxOf(best, score(firstCorrect, secondCorrect, openCorrect))
             val edit = preferences.edit().putInt(completedKey, completed).putInt(bestKey, best)
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
-            val review = VerifiedMathTutor.nextReview(previous, today, firstCorrect && secondCorrect)
+            val review = VerifiedMathTutor.nextReview(previous, today, firstCorrect && secondCorrect && openCorrect)
             if (review != null) {
                 dueDay = review.dueDay
                 reviewLevel = review.level
@@ -159,7 +168,7 @@ internal fun VerifiedMathPractice(
             horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
             KaleTeacherAvatar(pet = pet, cue = teacherCue, revision = stage)
-            if (!paused && stage <= 2) {
+            if (!paused && stage <= 3) {
                 TextButton(onClick = { focus.clearFocus(); paused = true },
                     modifier = Modifier.testTag("kale_teacher_pause")) { Text("Pausa") }
             }
@@ -176,7 +185,7 @@ internal fun VerifiedMathPractice(
         } else when {
             stage == 0 -> {
                 Text("Práctica local · ${course.subject}")
-                if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 2")
+                if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 3")
                 if (onOpenManga != null) TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
                 Box {
                     TextButton(onClick = { menuOpen = true },
@@ -231,9 +240,9 @@ internal fun VerifiedMathPractice(
                 }
             }
             practice -> {
-                Text("Reto $stage de 2", style = MaterialTheme.typography.labelLarge)
+                Text("Reto $stage de 3", style = MaterialTheme.typography.labelLarge)
                 if (method == KaleMethod.GAMIFICACION) {
-                    LinearProgressIndicator(progress = { (stage - 1) / 2f }, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { (stage - 1) / 3f }, modifier = Modifier.fillMaxWidth())
                 }
                 if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
@@ -256,6 +265,18 @@ internal fun VerifiedMathPractice(
                             }
                         }
                     }
+                } else if (exercise is ReviewedOpenResponse) {
+                    OutlinedTextField(value = answer, onValueChange = {
+                        answer = it.take(240)
+                        if (result == MathAnswer.INVALID) resultName = null
+                    }, label = { Text("Explica con tus palabras") },
+                        supportingText = { Text("No incluyas nombres, correos ni teléfonos. Solo se guarda el resultado.") },
+                        readOnly = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT,
+                        isError = result == MathAnswer.INVALID,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { checkAnswer() }),
+                        modifier = Modifier.fillMaxWidth().testTag("verified_open_answer")
+                    )
                 } else OutlinedTextField(value = answer, onValueChange = {
                     answer = it.take(12)
                     if (result == MathAnswer.INVALID) resultName = null
@@ -275,7 +296,9 @@ internal fun VerifiedMathPractice(
                     }) { Text(if (answer.startsWith('-')) "Quitar el signo menos" else "Poner el signo menos") }
                 }
                 if (result == MathAnswer.INVALID) {
-                    Text("Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
+                    Text(if (exercise is ReviewedOpenResponse)
+                            "Escribe una explicación breve sin información personal."
+                        else "Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
@@ -296,16 +319,16 @@ internal fun VerifiedMathPractice(
                 }
             }
             else -> {
-                val score = score(firstCorrect, secondCorrect)
-                val decision = KalePracticeEvaluator.decide(score, 2, method)
+                val score = score(firstCorrect, secondCorrect, openCorrect)
+                val decision = KalePracticeEvaluator.decide(score, 3, method)
                 LaunchedEffect(stage, attemptId, evidenceRetry) {
                     val recorder = onRecordEvidence
                     if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
-                        evidenceStatus = if (recorder(course, method, score, 2, attemptId).isSuccess) "saved" else "error"
+                        evidenceStatus = if (recorder(course, method, score, 3, attemptId).isSuccess) "saved" else "error"
                     }
                 }
-                Text("$score de 2 respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                Text("$score de 3 respuestas correctas", style = MaterialTheme.typography.titleLarge)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 when (evidenceStatus) {
                     "saving" -> Text("Guardando tu resultado…")
@@ -335,6 +358,7 @@ internal fun VerifiedMathPractice(
                         stage = 0
                         firstCorrect = false
                         secondCorrect = false
+                        openCorrect = false
                         answer = ""
                         resultName = null
                         showExample = false
@@ -348,4 +372,4 @@ internal fun VerifiedMathPractice(
     }
 }
 
-private fun score(first: Boolean, second: Boolean) = listOf(first, second).count { it }
+private fun score(first: Boolean, second: Boolean, open: Boolean) = listOf(first, second, open).count { it }

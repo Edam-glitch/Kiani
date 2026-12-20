@@ -25,6 +25,21 @@ class VerifiedPracticeCatalogTest {
         }
     }
 
+    @Test fun checksReviewedOpenExplanationsLocallyAndRejectsPersonalData() {
+        val correct = mapOf(
+            PracticeCourse.PERCENTAGE to "El 25 por ciento de 80 es 20 y al restarlo quedan 60.",
+            PracticeCourse.EQUATIONS to "La misma operación en ambos lados conserva la igualdad.",
+            PracticeCourse.READING to "Una inferencia usa una pista del texto; una suposición queda sin respaldo.",
+            PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas."
+        )
+        correct.forEach { (course, answer) ->
+            assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))
+            assertEquals(MathAnswer.INCORRECT, course.openResponse().evaluate("Es una explicación válida pero no contiene las ideas requeridas."))
+            assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi correo es alumno@example.com"))
+            assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi teléfono es 300 123 4567"))
+        }
+    }
+
     @Test fun keepsTheExistingPercentageReviewKeysAndIsolatesNewCourses() {
         assertEquals("learner", PracticeCourse.PERCENTAGE.progressScope("learner"))
         assertNotEquals(PracticeCourse.READING.progressScope("learner"), PracticeCourse.WATER.progressScope("learner"))

@@ -1,6 +1,8 @@
 package com.example.domain.pedagogy
 
 import java.math.BigDecimal
+import java.text.Normalizer
+import java.util.Locale
 
 internal interface CheckedPracticeExercise {
     val prompt: String
@@ -33,6 +35,38 @@ internal data class LinearEquationExercise(
     override val explanation = "$isolate en ambos lados. Queda ${coefficient}x = $difference. Divide ambos lados entre $coefficient y obtienes x = $solution."
 
     override fun evaluate(answer: String) = checkNumericAnswer(answer, BigDecimal.valueOf(solution.toLong()))
+}
+
+/**
+ * A small, reviewed rubric for an open explanation. It stays on-device and
+ * checks explicit key ideas only; it never claims semantic or psychological analysis.
+ */
+internal class ReviewedOpenResponse(
+    override val prompt: String,
+    override val explanation: String,
+    private val requiredConcepts: List<Set<String>>
+) : CheckedPracticeExercise {
+    init {
+        require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
+    }
+
+    private fun normalized(value: String): String =
+        Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("[^a-z0-9%]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    override fun evaluate(answer: String): MathAnswer {
+        val clean = normalized(answer)
+        val hasSensitivePattern = Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}").containsMatchIn(answer.lowercase()) ||
+            Regex("(?:\\d[ -]?){7,}").containsMatchIn(answer)
+        if (answer.trim().length !in 6..240 || hasSensitivePattern) return MathAnswer.INVALID
+        return if (requiredConcepts.all { alternatives ->
+                alternatives.any { normalized(it) in clean }
+            }
+        ) MathAnswer.CORRECT else MathAnswer.INCORRECT
+    }
 }
 
 internal data class PracticeOption(val id: String, val text: String)
@@ -92,6 +126,29 @@ internal enum class PracticeCourse(
         }
         READING -> reading[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+    }
+
+    fun openResponse(): ReviewedOpenResponse = when (this) {
+        PERCENTAGE -> ReviewedOpenResponse(
+            "Explica con tus palabras por qué un descuento del 25 % sobre 80 deja un precio final de 60.",
+            "El 25 % de 80 es 20. Al restar 20 de 80, el precio final es 60.",
+            listOf(setOf("25"), setOf("20"), setOf("60"))
+        )
+        EQUATIONS -> ReviewedOpenResponse(
+            "Explica por qué debes hacer la misma operación en ambos lados de una ecuación.",
+            "Hacer la misma operación en ambos lados conserva la igualdad o el equilibrio.",
+            listOf(setOf("misma", "ambos lados", "dos lados"), setOf("igualdad", "equilibrio"))
+        )
+        READING -> ReviewedOpenResponse(
+            "Explica qué diferencia una inferencia respaldada de una suposición.",
+            "Una inferencia usa pistas o evidencia del texto; una suposición agrega algo sin respaldo.",
+            listOf(setOf("pista", "evidencia", "texto"), setOf("sin respaldo", "suposicion", "inventa"))
+        )
+        WATER -> ReviewedOpenResponse(
+            "Explica qué ocurre cuando el vapor del aire forma gotas en una superficie fría.",
+            "El vapor se enfría y cambia a agua líquida: ese proceso es condensación.",
+            listOf(setOf("vapor"), setOf("liquido", "gota", "agua"), setOf("fria", "enfria", "condensacion"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {

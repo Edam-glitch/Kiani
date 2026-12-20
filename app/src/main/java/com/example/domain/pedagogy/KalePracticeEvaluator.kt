@@ -1,7 +1,7 @@
 package com.example.domain.pedagogy
 
 /**
- * Deterministic adaptive decision for the verified two-challenge practice.
+ * Deterministic adaptive decision for the reviewed practice.
  * It uses only correctness; time, reading speed and optional drafts never lower the result.
  */
 internal enum class KaleNextAction { ADVANCE, PRACTICE, REINFORCE }
@@ -19,7 +19,7 @@ internal object KalePracticeEvaluator {
             correct == total -> KaleEvaluationDecision(
                 KaleNextAction.ADVANCE,
                 KaleMethod.ESPACIADA,
-                "Comprendiste los dos retos. Puedes avanzar y volver después con un repaso breve."
+                "Comprendiste los $total retos. Puedes avanzar y volver después con un repaso breve."
             )
             correct * 2 >= total -> KaleEvaluationDecision(
                 KaleNextAction.PRACTICE,
