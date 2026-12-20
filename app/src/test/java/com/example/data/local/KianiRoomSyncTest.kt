@@ -18,6 +18,7 @@ import com.example.data.model.InventoryItem
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.components.MochiAudio
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.WaterJourneyComic
