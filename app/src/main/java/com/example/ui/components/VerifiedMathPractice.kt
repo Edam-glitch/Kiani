@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.LinearEquationExercise
+import com.example.domain.pedagogy.KaleMediaMode
+import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
 import com.example.domain.pedagogy.KalePracticeEvaluator
@@ -99,6 +101,9 @@ internal fun VerifiedMathPractice(
     }
     val method = KaleMethod.entries.firstOrNull { it.key == methodKey && it.available(course, hasManga) }
         ?: KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
+    val mediaPlan = remember(course, method, hasManga) {
+        KaleMediaPlanner.plan(course, method, hasManga)
+    }
     // Scratch text is never persisted, logged, graded or sent anywhere.
     var draft by remember(scope, method.key) { mutableStateOf("") }
     var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
@@ -186,7 +191,9 @@ internal fun VerifiedMathPractice(
             stage == 0 -> {
                 Text("Práctica local · ${course.subject}")
                 if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 3")
-                if (onOpenManga != null) TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
+                if (onOpenManga != null && KaleMediaMode.MANGA in mediaPlan.available) {
+                    TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
+                }
                 Box {
                     TextButton(onClick = { menuOpen = true },
                         modifier = Modifier.testTag("kale_method_picker")) { Text(method.label) }
@@ -207,6 +214,12 @@ internal fun VerifiedMathPractice(
                     }
                 }
                 Text(course.objective, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Formato recomendado: ${mediaPlan.primary.label}",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.testTag("kale_media_recommendation")
+                )
+                Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
                 if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },

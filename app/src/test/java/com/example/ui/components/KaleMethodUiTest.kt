@@ -42,6 +42,8 @@ class KaleMethodUiTest {
         }
         compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
         compose.onNodeWithText("Lectura y escritura").performClick()
+        compose.onNodeWithTag("kale_media_recommendation").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Formato recomendado: Texto y lectura").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_method_draft").performScrollTo().performTextInput("Busco la pista en el texto.")
         compose.onNodeWithText("Busco la pista en el texto.").assertIsDisplayed()
         compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
