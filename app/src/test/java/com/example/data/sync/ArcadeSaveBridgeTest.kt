@@ -6,7 +6,12 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class ArcadeSaveBridgeTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
@@ -70,7 +75,7 @@ class ArcadeSaveBridgeTest {
             // Expected.
         }
         try {
-            ArcadeSaveBridge.validRecord("obby", "not-json")
+            ArcadeSaveBridge.validRecord("obby", "{broken")
             fail("Malformed JSON must be rejected")
         } catch (_: Exception) {
             // Expected.
