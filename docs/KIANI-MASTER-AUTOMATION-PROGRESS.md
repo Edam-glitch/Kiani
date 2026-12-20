@@ -123,3 +123,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Las fuentes y los límites quedaron registrados en `docs/content-sources/first-aid.md`: Ministerio de Salud de Colombia, OMS y Cruz Roja. El curso evita fijar un número de emergencias porque depende de la ubicación, y su entrada sigue restringida a títulos y materias aprobados.
 - [CI 50599786969](https://github.com/Edam-glitch/Kiani/actions/runs/50599786969): **285/285 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Paso 10 ya dispone de presupuesto, seguridad digital, ciudadanía y respuesta segura a emergencias. Siguen pendientes ahorro ampliado, resolución de problemas y otras habilidades cotidianas; sin validación Android física ni APK privada nueva.
+
+
+## 20/12/2026 · Partidas arcade aisladas y recuperables
+- Código [0c4ebc7e](https://github.com/Edam-glitch/Kiani/commit/0c4ebc7e69b1e169697febed01bdc917f7a584c7). El paso 11 añade pruebas directas del puente de guardado usado por Mochi Obby, Ciudad Kiani, Granja Mochi, Mochi Tycoon y Mochi Heist.
+- Se comprobó que los cinco identificadores admitidos se guardan separados por titular, que un estudiante no puede leer las partidas de otro, que una divergencia no sobrescribe progreso y que una actualización esperada conserva una copia anterior.
+- También se probaron el rechazo de juegos o JSON inválidos y el bloqueo de dos escritores simultáneos para el mismo perfil. Las partidas continúan incluidas en el respaldo manual cifrado existente; no se habilitó una segunda ruta de guardado.
+- La primera ejecución 50611204908 falló porque las pruebas nuevas usaban componentes Android fuera de Robolectric; se corrigió el entorno sin retirar comprobaciones. [CI 50611805389](https://github.com/Edam-glitch/Kiani/actions/runs/50611805389): **288/288 JVM/Robolectric, 76 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Esto fortalece el guardado del paso 11, pero no demuestra todavía jugabilidad ni rendimiento de los cinco juegos en un teléfono. Siguen pendientes empaquetado de recursos Godot, validación Android física y APK privada firmada.

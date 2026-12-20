@@ -962,3 +962,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: octavo curso revisado centrado en seguridad de escena, activación de ayuda y límites de formación. No enseña procedimientos médicos ni sustituye capacitación certificada.
 - CI 50599786969: 285/285 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
 - Pendiente: ampliar habilidades para la vida, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Aislamiento de partidas arcade (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `0c4ebc7e69b1e169697febed01bdc917f7a584c7`.
+- Añadido: `ArcadeSaveBridgeTest.kt` con tres casos para los cinco juegos, aislamiento por titular, conflicto sin sobrescritura, copia anterior, validación JSON y exclusión mutua de escritores.
+- Resultado: el puente de guardado y su participación en el respaldo manual cifrado quedan cubiertos automáticamente; no se modificaron juegos, recompensas, producción ni datos.
+- CI 50611204908 detectó que el primer test no tenía entorno Android; se añadió Robolectric sin debilitarlo. CI 50611805389 quedó verde con 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: avance verificable del paso 11, no finalización. Pendientes jugabilidad y rendimiento físicos, recursos Godot empaquetados, actualización/retención de datos y APK privada firmada.
