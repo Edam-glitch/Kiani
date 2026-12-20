@@ -47,7 +47,10 @@ class VerifiedMathPracticeUiTest {
             .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("2 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Resultado tradicional: 67% (2 de 3) · En progreso")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_next_class").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun scienceChoicesSaveProgressOnlyInTheCurrentProfileAndCourse() {
@@ -72,7 +75,10 @@ class VerifiedMathPracticeUiTest {
             .performTextInput("El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("3 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Resultado tradicional: 100% (3 de 3) · Dominio comprobado")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_adaptive_evaluation").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_next_class").performScrollTo().assertIsDisplayed()
         assertEquals(1, prefs.getInt("$scope:completed", 0))
         assertEquals(3, prefs.getInt("$scope:best", 0))
         assertEquals(0, prefs.getInt("${PracticeCourse.READING.progressScope(uid)}:completed", 0))
@@ -98,6 +104,9 @@ class VerifiedMathPracticeUiTest {
             .performTextInput("La misma operación en ambos lados conserva la igualdad.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("3 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Resultado tradicional: 100% (3 de 3) · Dominio comprobado")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_adaptive_evaluation").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_next_class").performScrollTo().assertIsDisplayed()
     }
 }
