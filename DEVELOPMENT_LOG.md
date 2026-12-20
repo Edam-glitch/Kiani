@@ -1019,3 +1019,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: la preferencia de presentación por titular/curso entra en el respaldo lógico automático y en el archivo manual cifrado; el filtro excluye otros titulares, valida el conjunto permitido y respeta `FILL_MISSING`.
 - CI 50661545794: Android falló inicialmente antes de compilar por resolución externa transitoria de Foojay. El reintento quedó verde con 294/294 JVM/Robolectric en 77 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: implementado, integrado, compilado y probado automáticamente; pendiente validación Android física. Próxima tarea sin credenciales: adaptación reversible de ritmo/dificultad sin penalizar lentitud. APK privada continúa bloqueada por los dos secretos ya documentados.
+
+
+## Integración maestra — Ritmo y dificultad KALE (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Commits de código: `e00a62cd`, `349469b4`, `594dff24`, `0667102d`, `3d4295f7` y cierre `b732ad73e79f4e672e34bdea19cba5d59af415d5`.
+- Añadidos: `KaleSessionPolicy.kt` y `KaleSessionPolicyTest.kt`. Modificados: `VerifiedMathPractice.kt`, `ScopedPracticeBackup.kt`, `KaleMethodUiTest.kt` y `KianiRoomSyncTest.kt`.
+- Resultado: sesiones de 2 o 3 retos y selección automática/manual de apoyo, estándar o desafío con ejercicios revisados. El denominador de evaluación y la evidencia coinciden con la sesión; no se mide tiempo ni se penaliza lentitud. Preferencias aisladas por titular/curso y restaurables mediante ambos respaldos.
+- CI 50679278650 verde: 299/299 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
+- Estado: implementado, integrado, compilado y probado automáticamente; no validado físicamente. Próxima tarea sin credenciales: regresión visual/accesible en pantallas estrechas y texto grande. APK privada continúa bloqueada por los dos secretos previamente documentados.
