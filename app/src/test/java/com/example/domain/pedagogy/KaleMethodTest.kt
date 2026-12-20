@@ -25,7 +25,8 @@ class KaleMethodTest {
             assertEquals(course == PracticeCourse.WATER, KaleMethod.VISUAL.available(course, true))
             assertEquals(course == PracticeCourse.WATER, KaleMethod.NARRATIVO_MANGA.available(course, true))
             assertFalse(KaleMethod.VISUAL.available(course, false))
-            assertEquals(course == PracticeCourse.PERCENTAGE, KaleMethod.PROYECTOS.available(course, false))
+            assertEquals(course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET,
+                KaleMethod.PROYECTOS.available(course, false))
         }
     }
 

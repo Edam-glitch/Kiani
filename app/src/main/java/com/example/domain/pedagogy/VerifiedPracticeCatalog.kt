@@ -112,7 +112,12 @@ internal enum class PracticeCourse(
         "Distingue evaporación, condensación y precipitación.",
         "La evaporación pasa de líquido a vapor. La condensación pasa de vapor a líquido. La precipitación ocurre cuando el agua cae desde la atmósfera.",
         "En un vaso frío se forman gotas por fuera cuando el vapor del aire se condensa al tocar la superficie fría.",
-        "Identifica primero el estado del agua antes y después del cambio.");
+        "Identifica primero el estado del agua antes y después del cambio."),
+    BUDGET("budget", "Presupuesto personal", "Finanzas para la vida",
+        "Distingue ingresos, gastos y saldo disponible antes de tomar una decisión de compra.",
+        "Saldo disponible = ingresos − gastos. Un presupuesto registra primero lo que entra y lo que sale; no cuenta crédito como ingreso.",
+        "Si recibes 100 y tus gastos necesarios suman 70, quedan 30 para ahorro u otros gastos sin endeudarte.",
+        "Anota por separado ingresos y gastos; después resta para comprobar el saldo.");
 
     fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
 
@@ -126,6 +131,7 @@ internal enum class PracticeCourse(
         }
         READING -> reading[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        BUDGET -> budget[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
     fun openResponse(): ReviewedOpenResponse = when (this) {
@@ -149,6 +155,11 @@ internal enum class PracticeCourse(
             "El vapor se enfría y cambia a agua líquida: ese proceso es condensación.",
             listOf(setOf("vapor"), setOf("liquido", "gota", "agua"), setOf("fria", "enfria", "condensacion"))
         )
+        BUDGET -> ReviewedOpenResponse(
+            "Explica por qué conviene comparar los gastos con los ingresos antes de comprar.",
+            "Comparar gastos e ingresos permite conocer el saldo y evitar una deuda que no estaba planeada.",
+            listOf(setOf("gasto", "gastos"), setOf("ingreso", "ingresos"), setOf("saldo", "deuda", "endeudar"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
@@ -156,6 +167,7 @@ internal enum class PracticeCourse(
         EQUATIONS -> if (firstCorrect) LinearEquationExercise(3, 5, -7) else LinearEquationExercise(2, 2, 10)
         READING -> reading[if (firstCorrect) 5 else 4]
         WATER -> water[if (firstCorrect) 5 else 4]
+        BUDGET -> budget[if (firstCorrect) 5 else 4]
     }
 
     fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
@@ -202,4 +214,22 @@ private val water = listOf(
     choice("Tras evaporarse, el vapor de agua forma gotas que luego caen. ¿En qué orden suceden los dos últimos pasos?",
         "Primero se forman gotas por condensación. Después caen por precipitación.", 2,
         "Precipitación y condensación", "Evaporación y congelación", "Condensación y precipitación")
+)
+
+
+private val budget = listOf(
+    choice("Recibes 500 y registras gastos por 350. ¿Cuál es tu saldo disponible?",
+        "Resta los gastos de los ingresos: 500 − 350 = 150.", 1, "850", "150", "350"),
+    choice("¿Cuál dato debe registrarse como ingreso en un presupuesto?",
+        "Un ingreso es dinero que realmente entra, como un pago recibido. Un crédito crea una obligación y no es ingreso.", 0,
+        "Un pago recibido", "El límite de una tarjeta de crédito", "Una compra pendiente"),
+    choice("Si los ingresos son 200 y los gastos necesarios son 160, ¿cuánto queda para ahorro u otros gastos?",
+        "El saldo es 200 − 160 = 40.", 2, "360", "160", "40"),
+    choice("¿Qué acción permite comprobar un presupuesto antes de comprar?",
+        "Sumar los gastos y compararlos con los ingresos muestra si existe saldo suficiente.", 1,
+        "Ignorar los gastos pequeños", "Comparar el total de gastos con los ingresos", "Contar el crédito como dinero propio"),
+    choice("Ingresan 300 y se gastan 280. ¿Cuál es el saldo?",
+        "El saldo disponible es 300 − 280 = 20.", 0, "20", "280", "580"),
+    choice("Ingresan 900 y los gastos suman 650. ¿Cuánto queda?",
+        "El saldo disponible es 900 − 650 = 250.", 2, "1.550", "650", "250")
 )

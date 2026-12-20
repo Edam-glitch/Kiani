@@ -13,7 +13,7 @@ class VerifiedPracticeCatalogTest {
     }
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
-        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING)) {
+        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
             exercises.forEach { exercise ->
@@ -30,7 +30,8 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.PERCENTAGE to "El 25 por ciento de 80 es 20 y al restarlo quedan 60.",
             PracticeCourse.EQUATIONS to "La misma operación en ambos lados conserva la igualdad.",
             PracticeCourse.READING to "Una inferencia usa una pista del texto; una suposición queda sin respaldo.",
-            PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas."
+            PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.",
+            PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda."
         )
         correct.forEach { (course, answer) ->
             assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))

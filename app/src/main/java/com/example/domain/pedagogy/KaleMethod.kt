@@ -31,7 +31,7 @@ internal enum class KaleMethod(
 
     fun available(course: PracticeCourse, hasManga: Boolean): Boolean = when (this) {
         VISUAL, NARRATIVO_MANGA -> course == PracticeCourse.WATER && hasManga
-        PROYECTOS -> course == PracticeCourse.PERCENTAGE
+        PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET
         else -> true
     }
 
@@ -46,6 +46,7 @@ internal enum class KaleMethod(
             PracticeCourse.EQUATIONS -> "Imagina una balanza: si quitas la misma cantidad de ambos lados, ¿qué cambia?"
             PracticeCourse.READING -> "Recuerda una situación en la que interpretaste un mensaje. Distingue lo que decía de lo que imaginaste."
             PracticeCourse.WATER -> "Observa un vaso frío o recuerda las gotas de su superficie: compara de dónde viene el agua."
+            PracticeCourse.BUDGET -> "Recuerda una compra reciente: identifica qué dinero entró, qué salió y qué saldo quedó."
         }
         VISUAL -> "Observa las viñetas del viaje de una gota. Identifica el estado del agua en cada cambio y luego vuelve a los retos."
         LECTURA_ESCRITURA -> "Lee la regla y escribe con tus palabras una explicación y un ejemplo."
@@ -53,12 +54,17 @@ internal enum class KaleMethod(
         NARRATIVO_MANGA -> "Sigue la historia El viaje de una gota y explica qué ocurre con el agua al pasar de una escena a otra."
         GAMIFICACION -> "Completa dos retos con retroalimentación. Avanza a tu ritmo; no se conceden Koins por esta práctica."
         PROBLEMAS -> "Intenta resolver el primer reto sin leer la solución. Puedes pedir el ejemplo cuando lo necesites."
-        PROYECTOS -> "Crea una ficha de oferta para un producto de 120 pesos con descuento del 15 %. Anota precio inicial, rebaja y precio final. Si resuelves el primer reto, el segundo comprueba el precio final; si no, refuerza el fundamento primero."
+        PROYECTOS -> if (course == PracticeCourse.BUDGET) {
+            "Crea un presupuesto sencillo con un ingreso y dos gastos ficticios. Suma los gastos y calcula el saldo; no escribas datos personales ni bancarios."
+        } else {
+            "Crea una ficha de oferta para un producto de 120 pesos con descuento del 15 %. Anota precio inicial, rebaja y precio final. Si resuelves el primer reto, el segundo comprueba el precio final; si no, refuerza el fundamento primero."
+        }
         SOCRATICO -> when (course) {
             PracticeCourse.PERCENTAGE -> "¿Por qué restar 25 pesos no siempre equivale a descontar el 25 %?"
             PracticeCourse.EQUATIONS -> "¿Por qué hacer una operación solo a un lado puede romper la igualdad?"
             PracticeCourse.READING -> "¿Qué diferencia una inferencia respaldada de una suposición?"
             PracticeCourse.WATER -> "¿Por qué pueden aparecer gotas por fuera de un vaso si no tiene agujeros?"
+            PracticeCourse.BUDGET -> "¿Por qué el límite de una tarjeta de crédito no debe contarse como ingreso?"
         }
         DESCUBRIMIENTO -> "Haz una predicción ante el primer reto. Después contrástala con el ejemplo y la explicación."
         MICROAPRENDIZAJE -> "Lee una idea breve. Abre el ejemplo solo cuando estés listo y pasa a un reto a la vez."

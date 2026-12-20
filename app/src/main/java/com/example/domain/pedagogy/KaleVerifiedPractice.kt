@@ -33,13 +33,15 @@ internal object KaleVerifiedPractice {
         PracticeCourse.PERCENTAGE to setOf("porcentaje", "porcentajes", "porcentajes y descuentos"),
         PracticeCourse.EQUATIONS to setOf("ecuaciones lineales", "ecuaciones de primer grado"),
         PracticeCourse.READING to setOf("comprension lectora", "inferencias de lectura"),
-        PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico")
+        PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico"),
+        PracticeCourse.BUDGET to setOf("presupuesto personal", "presupuesto mensual")
     )
     private val subjects = mapOf(
         PracticeCourse.PERCENTAGE to setOf("matematicas", "matematica", "aritmetica"),
         PracticeCourse.EQUATIONS to setOf("matematicas", "matematica", "algebra"),
         PracticeCourse.READING to setOf("lengua castellana", "espanol", "castellano", "lenguaje"),
-        PracticeCourse.WATER to setOf("ciencias naturales", "ciencias", "biologia")
+        PracticeCourse.WATER to setOf("ciencias naturales", "ciencias", "biologia"),
+        PracticeCourse.BUDGET to setOf("finanzas para la vida", "finanzas", "economia")
     )
 
     /** Strict whitelist: no arbitrary topics masquerading as verified lessons. */
@@ -108,7 +110,7 @@ internal object KaleVerifiedPractice {
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {
         PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
         PracticeCourse.READING -> Skill.READING
-        PracticeCourse.WATER -> Skill.APPLICATION
+        PracticeCourse.WATER, PracticeCourse.BUDGET -> Skill.APPLICATION
     }
 
     /** A freshly authorized P1 LessonBrief; never retain or transfer the projection. */
