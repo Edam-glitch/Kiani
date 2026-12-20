@@ -938,3 +938,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: quinto curso revisado con seis ejercicios, respuesta abierta local, ruta estricta por tema/materia, proyecto ficticio sin datos bancarios y evidencia aislada. No usa proveedor externo ni recompensa la evaluación.
 - CI 50584076963: 282/282 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
 - Estado: inicio verificable del paso 10, no finalización. Pendientes otros conocimientos para la vida, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Seguridad digital verificable (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `ab9d9c220ac9f013b00454c44e4a19d87600591e`.
+- Modificados: `VerifiedPracticeCatalog.kt`, `KaleVerifiedPractice.kt`, `KaleMethod.kt`, `VerifiedPracticeCatalogTest.kt` y `KaleVerifiedPracticeTest.kt`.
+- Resultado: sexto curso revisado con seis decisiones, respuesta abierta local, ruta estricta por tema/materia y una prueba específica que rechaza compartir códigos. Sin datos reales, proveedor externo ni recompensas.
+- CI 50589250285: 283/283 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
+- Pendiente: ampliar conocimientos para la vida, validación Android física y APK privada firmada.
