@@ -78,7 +78,7 @@ class KaleVerifiedPracticeTest {
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
             strategy(listOf(evidence(1, 3), evidence(0, 3))))
         assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA,
-            strategy(listOf(evidence(3, 3), evidence(99, 3), evidence(3, 3, user = "other")))))
+            strategy(listOf(evidence(3, 3), evidence(99, 3), evidence(3, 3, user = "other"))))
         // Only five newest valid records may influence the current route.
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
             strategy(List(5) { evidence(0, 3) } + evidence(3, 3)))
