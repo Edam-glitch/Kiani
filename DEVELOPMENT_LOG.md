@@ -970,3 +970,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: el puente de guardado y su participación en el respaldo manual cifrado quedan cubiertos automáticamente; no se modificaron juegos, recompensas, producción ni datos.
 - CI 50611204908 detectó que el primer test no tenía entorno Android; se añadió Robolectric sin debilitarlo. CI 50611805389 quedó verde con 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: avance verificable del paso 11, no finalización. Pendientes jugabilidad y rendimiento físicos, recursos Godot empaquetados, actualización/retención de datos y APK privada firmada.
+
+
+## Integración maestra — CI Godot de reglas arcade (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `4847152cbef1721a6c5e9a4d1f961b69c5089581`.
+- Modificado: `.github/workflows/kiani-arcade-saves.yml` para ejecutar el flujo headless existente también en la rama única de integración.
+- Resultado: Godot 4.7.2 ejecutó guardado/aislamiento, checkpoint de Obby, economía de Ciudad, reglas de Granja y Tycoon, y la suite de Heist con 55 comprobaciones. CI 50616362250 verde.
+- Regresión Android: CI 50616362194 verde con 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: avance verificable del paso 11, no finalización. No hubo APK ni prueba visual/física; faltan empaquetado reproducible de los cinco juegos, controles y rendimiento en Android.

@@ -131,3 +131,10 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - También se probaron el rechazo de juegos o JSON inválidos y el bloqueo de dos escritores simultáneos para el mismo perfil. Las partidas continúan incluidas en el respaldo manual cifrado existente; no se habilitó una segunda ruta de guardado.
 - La primera ejecución 50611204908 falló porque las pruebas nuevas usaban componentes Android fuera de Robolectric; se corrigió el entorno sin retirar comprobaciones. [CI 50611805389](https://github.com/Edam-glitch/Kiani/actions/runs/50611805389): **288/288 JVM/Robolectric, 76 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Esto fortalece el guardado del paso 11, pero no demuestra todavía jugabilidad ni rendimiento de los cinco juegos en un teléfono. Siguen pendientes empaquetado de recursos Godot, validación Android física y APK privada firmada.
+
+
+## 20/12/2026 · Reglas de los cinco juegos comprobadas con Godot
+- Código [4847152c](https://github.com/Edam-glitch/Kiani/commit/4847152cbef1721a6c5e9a4d1f961b69c5089581). Se habilitó en la rama maestra el flujo gratuito y aislado de Godot 4.7.2 que ya existía, sin APK, credenciales ni servicios de producción.
+- [CI Godot 50616362250](https://github.com/Edam-glitch/Kiani/actions/runs/50616362250) aprobó el aislamiento y recorrido del guardado, checkpoints de Mochi Obby, economía de Ciudad Kiani, reglas de Granja Mochi y Mochi Tycoon, más **55 comprobaciones de Mochi Heist**.
+- [CI Android 50616362194](https://github.com/Edam-glitch/Kiani/actions/runs/50616362194) aprobó **288/288 JVM/Robolectric en 76 suites**, 6/6 OpenMAIC, Firestore y los dos recorridos aislados de registro/Auth.
+- Esto valida reglas y persistencia en ejecución real de Godot sin interfaz; no equivale a jugabilidad visual, rendimiento ni controles físicos en Android. Continúan pendientes construir los cinco paquetes desde fuentes fijadas, comprobarlos dentro de una APK privada y probarlos en un dispositivo.
