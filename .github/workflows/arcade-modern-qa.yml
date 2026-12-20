@@ -2,7 +2,19 @@ name: Kiani - integración de cinco juegos modernos
 on:
   push:
     branches: [preparacion/arcade-moderno-deepseek, chatgpt/kiani-master-integration]
-    paths: ['.github/workflows/arcade-modern-qa.yml', 'tools/dev/build-arcade-android-packs.sh', 'tools/arcade/**', 'tools/mochi-heist/**', 'app/src/**']
+    paths:
+      - '.github/workflows/arcade-modern-qa.yml'
+      - 'tools/dev/build-arcade-android-packs.sh'
+      - 'tools/dev/build-mochi-android-pack.sh'
+      - 'tools/arcade/**'
+      - 'tools/mochi-heist/**'
+      - 'app/build.gradle.kts'
+      - 'app/src/mochi3d/**'
+      - 'app/src/main/java/com/example/ui/components/Arcade3DLauncher.kt'
+      - 'app/src/main/java/com/example/data/sync/ArcadeSaveBridge.kt'
+      - 'app/src/test/java/com/example/ui/components/Arcade3DIntegrationTest.kt'
+      - 'app/src/test/java/com/example/ui/components/ArcadeEntryUiTest.kt'
+      - 'app/src/test/java/com/example/data/sync/ArcadeSaveBridgeTest.kt'
 permissions:
   contents: read
 concurrency:
