@@ -6,6 +6,7 @@ import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
+import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.components.MochiAudio
 import com.example.ui.components.WaterJourneyComic
@@ -22,7 +23,8 @@ internal class ScopedPracticeBackup(
 
     private fun mathKeys(id: String) = PracticeCourse.entries.flatMap { course ->
         val scope = course.progressScope(id)
-        listOf("due", "level", "completed", "best").map { "$scope:$it" }
+        listOf("due", "level", "completed", "best").map { "$scope:$it" } +
+            "$scope:presentation"
     }.toSet()
 
     private fun mangaKeys(id: String): Set<String> {
@@ -81,6 +83,8 @@ internal class ScopedPracticeBackup(
                 val value = entries.get(key)
                 when {
                     key.endsWith(":read") -> value is Boolean
+                    key.endsWith(":presentation") -> value is String &&
+                        KalePresentationChoice.entries.any { it.key == value }
                     key.endsWith(":due") -> value is Number && value.toDouble() == value.toLong().toDouble() &&
                         value.toLong() in 0..10_000_000
                     else -> value is Number && value.toDouble() == value.toInt().toDouble() &&
@@ -114,6 +118,7 @@ internal class ScopedPracticeBackup(
             val value = entries.get(key)
             when {
                 value is Boolean -> editor.putBoolean(key, value)
+                key.endsWith(":presentation") -> editor.putString(key, value as String)
                 key.endsWith(":due") -> editor.putLong(key, (value as Number).toLong())
                 else -> editor.putInt(key, (value as Number).toInt())
             }

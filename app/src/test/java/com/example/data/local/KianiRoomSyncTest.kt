@@ -375,7 +375,14 @@ class KianiRoomSyncTest {
             val comic = WaterJourneyComic.content
             val bookmark = "$id:${comic.activityId}:${comic.activityVersion}"
             manga.edit().clear().putInt(bookmark, 2).putBoolean("$bookmark:read", true).commit()
-            math.edit().clear().putInt("$id:completed", 3).putInt("foreign:completed", 11).commit()
+            val presentation = "${PracticeCourse.SAVINGS.progressScope(id)}:presentation"
+            val foreignPresentation = "${PracticeCourse.WATER.progressScope("foreign")}:presentation"
+            math.edit().clear()
+                .putInt("$id:completed", 3)
+                .putString(presentation, "guided")
+                .putInt("foreign:completed", 11)
+                .putString(foreignPresentation, "focus")
+                .commit()
             val source = KianiRoomSyncStore(sourceDb, vault, sourceGames, ScopedPracticeBackup(context, sourceSettings))
             source.saveWallet(id, JSONObject().put("balance", 999))
             val privateToken = SyncCrypto.random()
@@ -392,6 +399,8 @@ class KianiRoomSyncTest {
             assertFalse(captured.contains("sync_meta"))
             assertTrue(captured.contains("local_wallet"))
             assertFalse(captured.contains("foreign:completed"))
+            assertFalse(captured.contains(foreignPresentation))
+            assertTrue(captured.contains(presentation))
             val targetPractice = ScopedPracticeBackup(context, targetSettings)
             targetPractice.validate(id, JSONObject(raw).getJSONObject("practice"))
             val restored = KianiRoomSyncStore(restoredDb, vault, restoredGames, targetPractice)
@@ -404,7 +413,12 @@ class KianiRoomSyncTest {
                 getJSONObject("deviceSettings").put("volume", 100)
             }
             assertTrue(runCatching { restored.restorePortable(invalidSettings.toString()) }.isFailure)
+            val invalidPresentation = JSONObject(raw).apply {
+                getJSONObject("practice").getJSONObject("math").put(presentation, "invented")
+            }
+            assertTrue(runCatching { restored.restorePortable(invalidPresentation.toString()) }.isFailure)
             assertNull(restored.activeId())
+            assertFalse(math.contains(presentation))
             assertEquals(ThemeMode.LIGHT, targetSettings.settingsFlow.first().themeMode)
 
             file.writeText(captured.replace("Estudiante", "Modificado"))
@@ -425,7 +439,9 @@ class KianiRoomSyncTest {
             assertTrue(manga.getBoolean("$bookmark:read", false))
             assertEquals(games, restoredGames.read(id))
             assertEquals(3, math.getInt("$id:completed", 0))
+            assertEquals("guided", math.getString(presentation, null))
             assertFalse(math.contains("foreign:completed"))
+            assertFalse(math.contains(foreignPresentation))
             assertNull(restored.binding(id))
             assertNull(restored.wallet(id))
 
@@ -444,10 +460,13 @@ class KianiRoomSyncTest {
                 sound.edit().clear().commit()
                 val manual = KianiRoomSyncStore(manualDb, vault,
                     ArcadeSaveBridge(directory.resolve("manual-games")), ScopedPracticeBackup(context, manualSettings))
+                math.edit().clear().commit()
                 assertEquals(id, manual.restorePortable(PortableBackup.open(fileKey, PortableBackup.seal(fileKey, raw))))
                 assertEquals(expectedWallet, KianiEducationRepository(manualDb).offlineWallet(id))
                 assertEquals(expectedProfile, KianiEducationRepository(manualDb).dashboard(id))
                 assertEquals(expectedSettings, manualSettings.settingsFlow.first())
+                assertEquals("guided", math.getString(presentation, null))
+                assertFalse(math.contains(foreignPresentation))
                 assertFalse(MochiAudio.muted(context))
             } finally {
                 manualDb.close()
