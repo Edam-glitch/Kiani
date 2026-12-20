@@ -272,14 +272,15 @@ internal fun VerifiedMathPractice(
                     modifier = Modifier.testTag("kale_presentation_active")
                 )
                 Text(presentationPlan.description, style = MaterialTheme.typography.bodySmall)
-                Row(
+                Column(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box {
+                    Box(Modifier.fillMaxWidth()) {
                         TextButton(
                             onClick = { paceMenuOpen = true },
-                            modifier = Modifier.testTag("kale_pace_picker")
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .testTag("kale_pace_picker")
                         ) { Text("Ritmo: ${paceChoice.label}") }
                         DropdownMenu(
                             expanded = paceMenuOpen,
@@ -297,10 +298,11 @@ internal fun VerifiedMathPractice(
                             }
                         }
                     }
-                    Box {
+                    Box(Modifier.fillMaxWidth()) {
                         TextButton(
                             onClick = { challengeMenuOpen = true },
-                            modifier = Modifier.testTag("kale_challenge_picker")
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .testTag("kale_challenge_picker")
                         ) { Text("Nivel: ${challengeChoice.label}") }
                         DropdownMenu(
                             expanded = challengeMenuOpen,
