@@ -107,3 +107,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Solo títulos y materias de la lista estricta pueden entrar al curso verificado. No pide contraseñas ni códigos reales, no almacena el texto libre, no usa proveedor de IA y no concede recompensas por la evaluación.
 - [CI 50589250285](https://github.com/Edam-glitch/Kiani/actions/runs/50589250285): **283/283 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Paso 10 cuenta ahora con presupuesto personal y seguridad digital verificables. Aún faltan ciudadanía, primeros auxilios con fuentes autorizadas y otras habilidades cotidianas; sin validación Android física ni APK privada nueva.
+
+
+## 20/12/2026 · Ciudadanía y convivencia con fuentes oficiales
+- Código [0a22b2ec](https://github.com/Edam-glitch/Kiani/commit/0a22b2ec021b0c747b6948a0c068ebdffe87aa81) y corrección [7df53014](https://github.com/Edam-glitch/Kiani/commit/7df530148ae3d2defb91fdd91fde56876aa26bf1). El paso 10 añade «Ciudadanía y convivencia» como séptimo curso verificado de KALE y ambos Mochi.
+- Incluye seis decisiones y una respuesta abierta sobre respeto de derechos, educación, peticiones respetuosas, convivencia, verificación de hechos y participación pacífica. El alcance se limita a los artículos 23, 67 y 95 de la Constitución; no enseña plazos, trámites ni promete resultados jurídicos.
+- Fuentes primarias, alcance y fecha de revisión quedaron registrados en `docs/content-sources/citizenship.md` con enlaces a Función Pública y Secretaría del Senado. La entrada sigue una lista estricta de títulos y materias; el texto libre es efímero y la evaluación no entrega recompensas.
+- La primera ejecución 50593785342 detectó que la prueba nueva no importó `assertTrue`; se agregó el import sin retirar comprobaciones. [CI 50594205070](https://github.com/Edam-glitch/Kiani/actions/runs/50594205070): **284/284 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Paso 10 dispone ahora de presupuesto, seguridad digital y ciudadanía verificables. Siguen pendientes primeros auxilios con fuentes sanitarias autorizadas y otras habilidades; sin validación Android física ni APK privada nueva.
