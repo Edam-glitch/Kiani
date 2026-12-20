@@ -33,6 +33,19 @@ class KaleMethodUiTest {
         compose.onNodeWithText(PracticeCourse.PERCENTAGE.rule).performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun automaticPresentationCanBeChangedWithoutChangingAccessibility() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings(fontScale = 1.35f, highContrast = true)) {
+                VerifiedMathPractice("kale-presentation", PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {})
+            }
+        }
+        compose.onNodeWithText("Presentación activa: Guiada").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_presentation_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Enfocada").performClick()
+        compose.onNodeWithText("Presentación activa: Enfocada").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun learnerCanChangeModeAndUseAnOptionalUngradedDraft() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

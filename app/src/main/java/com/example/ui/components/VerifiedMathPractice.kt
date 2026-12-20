@@ -55,6 +55,8 @@ import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
 import com.example.domain.pedagogy.KalePracticeEvaluator
+import com.example.domain.pedagogy.KalePresentationChoice
+import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.MathAnswer
@@ -119,6 +121,15 @@ internal fun VerifiedMathPractice(
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val strategy = PedagogicalStrategy.fromKey(strategyKey)
+    val presentationKey = "$scope:presentation"
+    var presentationChoiceKey by rememberSaveable(scope) {
+        mutableStateOf(preferences.getString(presentationKey, null) ?: KalePresentationChoice.AUTO.key)
+    }
+    var presentationMenuOpen by remember { mutableStateOf(false) }
+    val presentationChoice = KalePresentationChoice.fromKey(presentationChoiceKey)
+    val presentationPlan = remember(strategy, presentationChoice) {
+        KalePresentationPolicy.plan(strategy, presentationChoice)
+    }
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
     val teacherCue = kaleTeacherCue(stage, result, paused)
@@ -167,7 +178,7 @@ internal fun VerifiedMathPractice(
 
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(presentationPlan.spacingDp.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -213,6 +224,33 @@ internal fun VerifiedMathPractice(
                         }
                     }
                 }
+                Box {
+                    TextButton(
+                        onClick = { presentationMenuOpen = true },
+                        modifier = Modifier.testTag("kale_presentation_picker")
+                    ) { Text("Presentación: ${presentationChoice.label}") }
+                    DropdownMenu(
+                        expanded = presentationMenuOpen,
+                        onDismissRequest = { presentationMenuOpen = false }
+                    ) {
+                        KalePresentationChoice.entries.forEach { choice ->
+                            DropdownMenuItem(
+                                text = { Text(choice.label) },
+                                onClick = {
+                                    presentationChoiceKey = choice.key
+                                    preferences.edit().putString(presentationKey, choice.key).apply()
+                                    presentationMenuOpen = false
+                                }
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "Presentación activa: ${presentationPlan.mode.label}",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.testTag("kale_presentation_active")
+                )
+                Text(presentationPlan.description, style = MaterialTheme.typography.bodySmall)
                 Text(course.objective, style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Formato recomendado: ${mediaPlan.primary.label}",
@@ -229,7 +267,9 @@ internal fun VerifiedMathPractice(
                     )
                 }
                 if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
-                if ((!method.recallFirst && !opening.recallFirst) || showExample) {
+                if (presentationPlan.revealRuleInitially ||
+                    (!method.recallFirst && !opening.recallFirst) || showExample
+                ) {
                     val includeExample = !method.splitExample || showExample
                     val narration = if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule
                     if (method == KaleMethod.AUDITIVO)
