@@ -1003,3 +1003,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: décimo curso revisado con seis ejercicios, ruta estricta por título/materia, respuesta abierta local y proyecto ficticio. Calcula meta, aporte, plazo y avance desde saldo disponible; no solicita datos financieros, recomienda productos ni promete rendimientos.
 - CI 50647553814: el primer intento fue bloqueado antes de compilar por la resolución transitoria del complemento Foojay. El reintento de trabajos fallidos quedó verde con 290/290 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: avance verificable del paso 10, no finalización. Pendiente ejecutable sin credenciales: política de presentación accesible y reversible para la práctica KALE. APK privada sigue bloqueada por los dos secretos previamente registrados.
+
+
+## Integración maestra — Presentación KALE adaptativa (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `64d4e8e2090dd447bca20f3469cff1bfa9d52b13`.
+- Añadidos: `KalePresentationPolicy.kt` y `KalePresentationPolicyTest.kt`. Modificados: `VerifiedMathPractice.kt` y `KaleMethodUiTest.kt`.
+- Resultado: presentación automática clásica/enfocada/guiada, override manual reversible y persistencia por titular/curso. Cambia espaciado y ayuda inicial, sin sustituir la configuración global de accesibilidad ni afectar evaluación o recompensas.
+- CI 50653920520 verde: 294/294 JVM/Robolectric en 77 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: avance verificable del paso 6, no finalización. Pendientes respaldo/restauración explícitos de esta preferencia, adaptación de ritmo/dificultad, prueba física y APK privada firmada.

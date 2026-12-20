@@ -162,3 +162,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Fuentes y límites: `docs/content-sources/savings.md`, con recursos oficiales de BanRep Educa y la Superintendencia Financiera de Colombia.
 - La primera tentativa del [CI 50647553814](https://github.com/Edam-glitch/Kiani/actions/runs/50647553814) no llegó a compilar por una descarga transitoria del complemento público Foojay. Se reejecutaron solo los trabajos fallidos, sin cambiar código ni pruebas: **290/290 JVM/Robolectric en 76 suites, 0 fallos, 0 errores y 0 omitidas; 6/6 OpenMAIC; Firestore y ambos recorridos aislados de registro/Auth aprobados**.
 - Estado: avance verificable del paso 10, no finalización. Pendientes otras habilidades cotidianas, integración adaptativa adicional, validación Android física y APK privada firmada. Próxima tarea ejecutable sin credenciales: conectar una política de presentación accesible y reversible a la práctica KALE, usando preferencias confirmadas sin fijar capacidades.
+
+
+## 20/12/2026 · Presentación KALE adaptativa y reversible
+- Código [64d4e8e2](https://github.com/Edam-glitch/Kiani/commit/64d4e8e2090dd447bca20f3469cff1bfa9d52b13). El paso 6 añade tres presentaciones reales a las prácticas KALE: clásica, enfocada y guiada.
+- El modo automático usa la recomendación educativa vigente para ajustar espaciado y disponibilidad inicial de la regla/ejemplo. El estudiante puede elegir cualquiera de los tres modos o volver a Automática; la elección queda separada por titular y curso.
+- La política no cambia escala tipográfica, alto contraste, calificación, recompensas, dificultad ni evidencia. Las preferencias de Accesibilidad continúan teniendo prioridad y ningún modo se presenta como capacidad o diagnóstico.
+- [CI 50653920520](https://github.com/Edam-glitch/Kiani/actions/runs/50653920520): **294/294 JVM/Robolectric en 77 suites, 0 fallos, 0 errores y 0 omitidas; 6/6 OpenMAIC; Firestore y ambos recorridos aislados de registro/Auth aprobados**. Incluye pruebas de los tres modos, reversibilidad y cambio visible con accesibilidad ampliada.
+- Estado: avance verificable del paso 6, no finalización ni validación física. Próxima tarea ejecutable: comprobar que la preferencia de presentación se incluye sin colisiones en respaldo/restauración y ampliar la adaptación a ritmo/dificultad sin penalizar lentitud.
