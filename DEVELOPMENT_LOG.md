@@ -946,3 +946,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: sexto curso revisado con seis decisiones, respuesta abierta local, ruta estricta por tema/materia y una prueba específica que rechaza compartir códigos. Sin datos reales, proveedor externo ni recompensas.
 - CI 50589250285: 283/283 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
 - Pendiente: ampliar conocimientos para la vida, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Ciudadanía y convivencia verificable (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `0a22b2ec021b0c747b6948a0c068ebdffe87aa81`; corrección de import: `7df530148ae3d2defb91fdd91fde56876aa26bf1`.
+- Modificados: catálogo, enrutamiento KALE, métodos, dos pruebas; añadido `docs/content-sources/citizenship.md`.
+- Resultado: séptimo curso revisado, limitado a artículos 23, 67 y 95 con fuentes oficiales; no incorpora trámites, plazos ni asesoría legal.
+- CI 50593785342 falló por el import ausente de `assertTrue`; CI 50594205070 quedó verde con 284/284 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Pendiente: otros conocimientos para la vida, validación Android física y APK privada firmada.
