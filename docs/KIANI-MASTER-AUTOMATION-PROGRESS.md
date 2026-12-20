@@ -67,3 +67,12 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - [CI 50552102120](https://github.com/Edam-glitch/Kiani/actions/runs/50552102120): **278/278 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - La primera ejecución 50551509466 detectó dos expectativas de prueba que usaban `percentage` en lugar del ID real `percent`. Se corrigieron las pruebas sin debilitar la lógica; la segunda ejecución quedó verde.
 - Paso 8 ya conecta evaluación objetiva → evidencia remota → método de la próxima práctica. Sigue abierto: respuestas abiertas verificables sin proveedor restringido, actualización acumulativa del perfil y validación Android física. Sin APK nueva.
+
+
+## 19/12/2026 · Respuestas abiertas locales en Mochi Evaluador
+- Código [321a5a09](https://github.com/Edam-glitch/Kiani/commit/321a5a09ec8769675df6f36369701e8f4107de2a). Cada uno de los cuatro cursos revisados añade un tercer reto abierto: porcentaje, ecuaciones, comprensión lectora y ciclo del agua.
+- La corrección usa rúbricas locales explícitas y revisadas; no llama a Gemini, no envía el texto a un proveedor y no guarda la respuesta. Solo persiste aciertos/total. Rechaza respuestas vacías, demasiado largas y patrones de correo o teléfono. La interfaz informa que no se incluya información personal.
+- La evidencia adaptativa ahora registra 3 retos. El resultado sigue sin usar velocidad ni otorgar Koins; el tercer reto entra en el refuerzo y la recomendación de la siguiente práctica.
+- [CI 50557300217](https://github.com/Edam-glitch/Kiani/actions/runs/50557300217): **279/279 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- La primera ejecución 50556776297 conservó tres recorridos UI antiguos de dos retos y falló. Se ampliaron para realizar la respuesta abierta real y comprobar progreso/aislamiento; no se retiraron aserciones.
+- Paso 8 ya combina selección/ejercicios objetivos con una respuesta abierta revisada y conecta el resultado a la próxima práctica. Sigue abierto: ampliar competencias y evolución acumulativa del perfil, prueba Android física y APK privada firmada.

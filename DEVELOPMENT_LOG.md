@@ -906,3 +906,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: la evaluación verificada se aísla mediante `verified_<course.id>` y adapta la próxima práctica del mismo titular; no usa tiempo ni campos de premio.
 - CI 50552102120: 278/278 JVM/Robolectric en 74 suites, 6/6 OpenMAIC, Firestore y dos recorridos de registro/Auth aprobados. La ejecución previa 50551509466 falló solo por dos expectativas con un ID de curso incorrecto y guió la corrección.
 - Pendiente: respuestas abiertas verificables, evolución acumulativa del perfil, prueba física Android y APK privada firmada.
+
+
+## Integración maestra — Respuesta abierta verificable (2026-12-19)
+- Rama: `chatgpt/kiani-master-integration`. Código: `321a5a09ec8769675df6f36369701e8f4107de2a`.
+- Modificados: `VerifiedPracticeCatalog.kt`, `VerifiedMathPractice.kt`, `KalePracticeEvaluator.kt`, `VerifiedPracticeCatalogTest.kt`, `KaleVerifiedEvidenceUiTest.kt`, `VerifiedMathPracticeUiTest.kt`.
+- Resultado: tercer reto abierto para los cuatro cursos, rúbrica determinista local, texto efímero, rechazo de patrones personales y evidencia total de 3 sin premios.
+- CI 50557300217: 279/279 JVM/Robolectric en 74 suites, 6/6 OpenMAIC, Firestore y dos recorridos de registro/Auth aprobados. La ejecución previa 50556776297 detectó tres pruebas UI que aún concluían tras dos retos; se actualizaron a completar y comprobar el tercer reto.
+- Pendiente: ampliar competencias, evolución acumulativa del perfil, validación Android física y APK privada firmada.
