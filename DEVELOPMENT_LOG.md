@@ -954,3 +954,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: séptimo curso revisado, limitado a artículos 23, 67 y 95 con fuentes oficiales; no incorpora trámites, plazos ni asesoría legal.
 - CI 50593785342 falló por el import ausente de `assertTrue`; CI 50594205070 quedó verde con 284/284 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Pendiente: otros conocimientos para la vida, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Primeros auxilios de respuesta segura (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `7e674cfc232346c78f86946fabe269dc7885f052`.
+- Modificados: catálogo, enrutamiento KALE, métodos y dos pruebas; añadido `docs/content-sources/first-aid.md`.
+- Resultado: octavo curso revisado centrado en seguridad de escena, activación de ayuda y límites de formación. No enseña procedimientos médicos ni sustituye capacitación certificada.
+- CI 50599786969: 285/285 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
+- Pendiente: ampliar habilidades para la vida, validación Android física y APK privada firmada.
