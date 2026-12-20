@@ -46,6 +46,23 @@ class KaleMethodUiTest {
         compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun learnerCanChooseBriefSupportSessionWithoutTimers() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("kale-session-controls", PedagogicalStrategy.KOLB_EXPERIENCIAL, null, {})
+            }
+        }
+        compose.onNodeWithText("Sesión: Completo · 3 retos").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_pace_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Breve").performClick()
+        compose.onNodeWithText("Sesión: Breve · 2 retos").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_challenge_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Con apoyo").performClick()
+        compose.onNodeWithText("Nivel: Con apoyo").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithText("Reto 1 de 2").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun learnerCanChangeModeAndUseAnOptionalUngradedDraft() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
