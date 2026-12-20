@@ -55,6 +55,9 @@ import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
 import com.example.domain.pedagogy.KalePracticeEvaluator
+import com.example.domain.pedagogy.KalePaceChoice
+import com.example.domain.pedagogy.KaleChallengeChoice
+import com.example.domain.pedagogy.KaleSessionPolicy
 import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
@@ -130,15 +133,32 @@ internal fun VerifiedMathPractice(
     val presentationPlan = remember(strategy, presentationChoice) {
         KalePresentationPolicy.plan(strategy, presentationChoice)
     }
+    val paceKey = "$scope:pace"
+    val challengeKey = "$scope:challenge"
+    var paceChoiceKey by rememberSaveable(scope) {
+        mutableStateOf(preferences.getString(paceKey, null) ?: KalePaceChoice.AUTO.key)
+    }
+    var challengeChoiceKey by rememberSaveable(scope) {
+        mutableStateOf(preferences.getString(challengeKey, null) ?: KaleChallengeChoice.AUTO.key)
+    }
+    var paceMenuOpen by remember { mutableStateOf(false) }
+    var challengeMenuOpen by remember { mutableStateOf(false) }
+    val paceChoice = KalePaceChoice.fromKey(paceChoiceKey)
+    val challengeChoice = KaleChallengeChoice.fromKey(challengeChoiceKey)
+    val sessionPlan = remember(method, paceChoice, challengeChoice) {
+        KaleSessionPolicy.plan(method, paceChoice, challengeChoice)
+    }
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
     val teacherCue = kaleTeacherCue(stage, result, paused)
     val exercise = when (stage) {
-        1 -> course.first(sessionReviewLevel)
-        2 -> course.next(firstCorrect)
+        1 -> sessionPlan.first(course, sessionReviewLevel)
+        2 -> sessionPlan.followUp(course, firstCorrect)
         else -> course.openResponse()
     }
-    val practice = stage in 1..3
+    val practice = stage in 1..sessionPlan.maxStage
+    fun sessionScore(): Int =
+        listOf(firstCorrect, secondCorrect, openCorrect).take(sessionPlan.maxStage).count { it }
     val canCheck = !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
@@ -158,12 +178,13 @@ internal fun VerifiedMathPractice(
 
     fun advancePractice() {
         if (paused || stage !in 1..3 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
-        if (stage == 3) {
+        if (stage == sessionPlan.maxStage) {
+            val currentScore = sessionScore()
             completed = (completed + 1).coerceAtMost(100_000)
-            best = maxOf(best, score(firstCorrect, secondCorrect, openCorrect))
+            best = maxOf(best, currentScore)
             val edit = preferences.edit().putInt(completedKey, completed).putInt(bestKey, best)
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
-            val review = VerifiedMathTutor.nextReview(previous, today, firstCorrect && secondCorrect && openCorrect)
+            val review = VerifiedMathTutor.nextReview(previous, today, currentScore == sessionPlan.maxStage)
             if (review != null) {
                 dueDay = review.dueDay
                 reviewLevel = review.level
@@ -251,6 +272,59 @@ internal fun VerifiedMathPractice(
                     modifier = Modifier.testTag("kale_presentation_active")
                 )
                 Text(presentationPlan.description, style = MaterialTheme.typography.bodySmall)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box {
+                        TextButton(
+                            onClick = { paceMenuOpen = true },
+                            modifier = Modifier.testTag("kale_pace_picker")
+                        ) { Text("Ritmo: ${paceChoice.label}") }
+                        DropdownMenu(
+                            expanded = paceMenuOpen,
+                            onDismissRequest = { paceMenuOpen = false }
+                        ) {
+                            KalePaceChoice.entries.forEach { choice ->
+                                DropdownMenuItem(
+                                    text = { Text(choice.label) },
+                                    onClick = {
+                                        paceChoiceKey = choice.key
+                                        preferences.edit().putString(paceKey, choice.key).apply()
+                                        paceMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Box {
+                        TextButton(
+                            onClick = { challengeMenuOpen = true },
+                            modifier = Modifier.testTag("kale_challenge_picker")
+                        ) { Text("Nivel: ${challengeChoice.label}") }
+                        DropdownMenu(
+                            expanded = challengeMenuOpen,
+                            onDismissRequest = { challengeMenuOpen = false }
+                        ) {
+                            KaleChallengeChoice.entries.forEach { choice ->
+                                DropdownMenuItem(
+                                    text = { Text(choice.label) },
+                                    onClick = {
+                                        challengeChoiceKey = choice.key
+                                        preferences.edit().putString(challengeKey, choice.key).apply()
+                                        challengeMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Sesión: ${sessionPlan.pace.label} · ${sessionPlan.maxStage} retos",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.testTag("kale_session_plan")
+                )
+                Text(sessionPlan.description, style = MaterialTheme.typography.bodySmall)
                 Text(course.objective, style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Formato recomendado: ${mediaPlan.primary.label}",
@@ -293,9 +367,12 @@ internal fun VerifiedMathPractice(
                 }
             }
             practice -> {
-                Text("Reto $stage de 3", style = MaterialTheme.typography.labelLarge)
+                Text("Reto $stage de ${sessionPlan.maxStage}", style = MaterialTheme.typography.labelLarge)
                 if (method == KaleMethod.GAMIFICACION) {
-                    LinearProgressIndicator(progress = { (stage - 1) / 3f }, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(
+                        progress = { (stage - 1) / sessionPlan.maxStage.toFloat() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
                 if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
@@ -372,16 +449,16 @@ internal fun VerifiedMathPractice(
                 }
             }
             else -> {
-                val score = score(firstCorrect, secondCorrect, openCorrect)
-                val decision = KalePracticeEvaluator.decide(score, 3, method)
+                val score = sessionScore()
+                val decision = KalePracticeEvaluator.decide(score, sessionPlan.maxStage, method)
                 LaunchedEffect(stage, attemptId, evidenceRetry) {
                     val recorder = onRecordEvidence
                     if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
-                        evidenceStatus = if (recorder(course, method, score, 3, attemptId).isSuccess) "saved" else "error"
+                        evidenceStatus = if (recorder(course, method, score, sessionPlan.maxStage, attemptId).isSuccess) "saved" else "error"
                     }
                 }
-                Text("$score de 3 respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                Text("$score de ${sessionPlan.maxStage} respuestas correctas", style = MaterialTheme.typography.titleLarge)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 when (evidenceStatus) {
                     "saving" -> Text("Guardando tu resultado…")
