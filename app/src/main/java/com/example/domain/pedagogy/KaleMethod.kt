@@ -32,7 +32,7 @@ internal enum class KaleMethod(
     fun available(course: PracticeCourse, hasManga: Boolean): Boolean = when (this) {
         VISUAL, NARRATIVO_MANGA -> course == PracticeCourse.WATER && hasManga
         PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET ||
-            course == PracticeCourse.PROBLEM_SOLVING
+            course == PracticeCourse.SAVINGS || course == PracticeCourse.PROBLEM_SOLVING
         else -> true
     }
 
@@ -48,6 +48,7 @@ internal enum class KaleMethod(
             PracticeCourse.READING -> "Recuerda una situación en la que interpretaste un mensaje. Distingue lo que decía de lo que imaginaste."
             PracticeCourse.WATER -> "Observa un vaso frío o recuerda las gotas de su superficie: compara de dónde viene el agua."
             PracticeCourse.BUDGET -> "Recuerda una compra reciente: identifica qué dinero entró, qué salió y qué saldo quedó."
+            PracticeCourse.SAVINGS -> "Imagina una meta sencilla: identifica el costo, el saldo que puedes reservar, el plazo y cómo revisarías el avance."
             PracticeCourse.DIGITAL_SAFETY -> "Recuerda un mensaje inesperado: separa lo que decía de las señales que debías verificar por un canal oficial."
             PracticeCourse.CITIZENSHIP -> "Recuerda un desacuerdo cotidiano: identifica un derecho, un deber de respeto y una salida pacífica."
             PracticeCourse.FIRST_AID -> "Imagina una emergencia sin entrar en ella: identifica peligros, ubicación y a quién pedir ayuda."
@@ -61,6 +62,7 @@ internal enum class KaleMethod(
         PROBLEMAS -> "Intenta resolver el primer reto sin leer la solución. Puedes pedir el ejemplo cuando lo necesites."
         PROYECTOS -> when (course) {
             PracticeCourse.BUDGET -> "Crea un presupuesto sencillo con un ingreso y dos gastos ficticios. Suma los gastos y calcula el saldo; no escribas datos personales ni bancarios."
+            PracticeCourse.SAVINGS -> "Diseña una meta ficticia con monto, plazo y aporte posible. Registra tres avances simulados y ajusta uno sin usar datos personales, cuentas ni productos reales."
             PracticeCourse.PROBLEM_SOLVING -> "Elige un problema ficticio, escribe la meta y dos restricciones, compara dos opciones, aplica una y define cómo comprobarías el resultado. No incluyas datos personales."
             else -> "Crea una ficha de oferta para un producto de 120 pesos con descuento del 15 %. Anota precio inicial, rebaja y precio final. Si resuelves el primer reto, el segundo comprueba el precio final; si no, refuerza el fundamento primero."
         }
@@ -70,6 +72,7 @@ internal enum class KaleMethod(
             PracticeCourse.READING -> "¿Qué diferencia una inferencia respaldada de una suposición?"
             PracticeCourse.WATER -> "¿Por qué pueden aparecer gotas por fuera de un vaso si no tiene agujeros?"
             PracticeCourse.BUDGET -> "¿Por qué el límite de una tarjeta de crédito no debe contarse como ingreso?"
+            PracticeCourse.SAVINGS -> "¿Por qué una meta de ahorro debe partir del saldo disponible y revisarse cuando cambian los gastos?"
             PracticeCourse.DIGITAL_SAFETY -> "¿Por qué un mensaje urgente no demuestra que un enlace o una solicitud de código sean legítimos?"
             PracticeCourse.CITIZENSHIP -> "¿Por qué ejercer un derecho no autoriza a desconocer los derechos de las demás personas?"
             PracticeCourse.FIRST_AID -> "¿Por qué acercarse sin revisar la seguridad puede convertir a quien ayuda en otra víctima?"

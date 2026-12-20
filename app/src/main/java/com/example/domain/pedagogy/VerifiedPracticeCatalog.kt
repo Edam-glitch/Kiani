@@ -118,6 +118,11 @@ internal enum class PracticeCourse(
         "Saldo disponible = ingresos − gastos. Un presupuesto registra primero lo que entra y lo que sale; no cuenta crédito como ingreso.",
         "Si recibes 100 y tus gastos necesarios suman 70, quedan 30 para ahorro u otros gastos sin endeudarte.",
         "Anota por separado ingresos y gastos; después resta para comprobar el saldo."),
+    SAVINGS("savings", "Ahorro con una meta", "Finanzas para la vida",
+        "Construye una meta de ahorro posible a partir de un saldo real y un plazo.",
+        "Ahorro posible = saldo disponible que decides reservar. Define una meta, un monto y un plazo; registra avances y ajusta el plan si cambian los ingresos o gastos. No cuentes crédito como ahorro ni supongas rendimientos.",
+        "Si una meta cuesta 120 y puedes reservar 20 por semana, necesitas 6 semanas si mantienes ese aporte sin descuidar gastos necesarios.",
+        "Empieza con una meta concreta, calcula un aporte posible y revisa el avance sin compartir datos financieros reales."),
     DIGITAL_SAFETY("digital_safety", "Seguridad digital", "Conocimientos para la vida",
         "Reconoce decisiones básicas que protegen cuentas y datos personales.",
         "No compartas contraseñas ni códigos de verificación. Ante un enlace inesperado, abre por tu cuenta la aplicación o el sitio oficial antes de actuar.",
@@ -152,6 +157,7 @@ internal enum class PracticeCourse(
         READING -> reading[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         BUDGET -> budget[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        SAVINGS -> savings[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         DIGITAL_SAFETY -> digitalSafety[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         CITIZENSHIP -> citizenship[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         FIRST_AID -> firstAid[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
@@ -184,6 +190,11 @@ internal enum class PracticeCourse(
             "Comparar gastos e ingresos permite conocer el saldo y evitar una deuda que no estaba planeada.",
             listOf(setOf("gasto", "gastos"), setOf("ingreso", "ingresos"), setOf("saldo", "deuda", "endeudar"))
         )
+        SAVINGS -> ReviewedOpenResponse(
+            "Explica cómo harías un plan para ahorrar hacia una meta sin usar datos financieros reales.",
+            "Definiría una meta y un plazo, calcularía un aporte posible con el saldo disponible y revisaría el avance para ajustar el plan.",
+            listOf(setOf("meta"), setOf("plazo", "semana", "mes"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "ajustar", "avance"))
+        )
         DIGITAL_SAFETY -> ReviewedOpenResponse(
             "Explica qué harías si un mensaje inesperado te pide un código de verificación.",
             "No compartiría el código. Abriría directamente la aplicación o el sitio oficial y pediría ayuda si sigo teniendo dudas.",
@@ -212,6 +223,7 @@ internal enum class PracticeCourse(
         READING -> reading[if (firstCorrect) 5 else 4]
         WATER -> water[if (firstCorrect) 5 else 4]
         BUDGET -> budget[if (firstCorrect) 5 else 4]
+        SAVINGS -> savings[if (firstCorrect) 5 else 4]
         DIGITAL_SAFETY -> digitalSafety[if (firstCorrect) 5 else 4]
         CITIZENSHIP -> citizenship[if (firstCorrect) 5 else 4]
         FIRST_AID -> firstAid[if (firstCorrect) 5 else 4]
@@ -280,6 +292,24 @@ private val budget = listOf(
         "El saldo disponible es 300 − 280 = 20.", 0, "20", "280", "580"),
     choice("Ingresan 900 y los gastos suman 650. ¿Cuánto queda?",
         "El saldo disponible es 900 − 650 = 250.", 2, "1.550", "650", "250")
+)
+
+
+private val savings = listOf(
+    choice("Una meta cuesta 120 y puedes reservar 20 por semana. ¿Cuántas semanas necesitas?",
+        "Divide la meta entre el aporte semanal: 120 ÷ 20 = 6 semanas.", 1, "4", "6", "8"),
+    choice("¿Cuál es una meta de ahorro concreta?",
+        "Una meta concreta indica qué se quiere lograr, cuánto cuesta y para cuándo.", 2,
+        "Guardar lo que sobre algún día", "Tener mucho dinero", "Reservar 80 en cuatro semanas para un material"),
+    choice("Tu saldo disponible es 50 y decides reservar 15. ¿Cuánto queda para otros gastos?",
+        "Resta el aporte de ahorro al saldo disponible: 50 − 15 = 35.", 0, "35", "50", "65"),
+    choice("Un gasto necesario reduce el aporte que habías planeado. ¿Qué haces?",
+        "Revisa el saldo y ajusta el monto o el plazo sin ocultar el cambio ni recurrir automáticamente a deuda.", 1,
+        "Contar crédito como ahorro", "Ajustar el aporte o el plazo", "Inventar un avance"),
+    choice("Ahorraste 30 de una meta de 90. ¿Cuánto falta?",
+        "Resta el avance a la meta: 90 − 30 = 60.", 2, "30", "90", "60"),
+    choice("Una meta es 200 y ya reservaste 80. Si agregas 30, ¿cuánto faltará?",
+        "El avance será 110. Entonces faltan 200 − 110 = 90.", 0, "90", "110", "170")
 )
 
 

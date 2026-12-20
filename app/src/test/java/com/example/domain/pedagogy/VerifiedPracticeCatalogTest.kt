@@ -15,7 +15,7 @@ class VerifiedPracticeCatalogTest {
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
         for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET,
-            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
+            PracticeCourse.SAVINGS, PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
             PracticeCourse.PROBLEM_SOLVING)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
@@ -35,6 +35,7 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.READING to "Una inferencia usa una pista del texto; una suposición queda sin respaldo.",
             PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.",
             PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda.",
+            PracticeCourse.SAVINGS to "Definiría una meta y un plazo, calcularía un aporte de ahorro posible y revisaría el avance para ajustarlo.",
             PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta.",
             PracticeCourse.CITIZENSHIP to "Escucharía con respeto los derechos de cada persona y propondría una solución pacífica.",
             PracticeCourse.FIRST_AID to "Mantendría una distancia segura, llamaría a emergencias y describiría la ubicación y el peligro.",
@@ -63,6 +64,17 @@ class VerifiedPracticeCatalogTest {
         assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 95"))
         assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 67"))
         assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 23"))
+    }
+
+    @Test fun savingsUsesAvailableBalanceWithoutPromisingReturnsOrRequestingRealData() {
+        val first = PracticeCourse.SAVINGS.first(null) as ChoicePracticeExercise
+        assertEquals(MathAnswer.CORRECT, first.evaluate("1"))
+        assertEquals(MathAnswer.INCORRECT, first.evaluate("0"))
+        assertTrue(PracticeCourse.SAVINGS.rule.contains("saldo disponible"))
+        assertTrue(PracticeCourse.SAVINGS.rule.contains("No cuentes crédito"))
+        assertTrue(PracticeCourse.SAVINGS.rule.contains("ni supongas rendimientos"))
+        assertEquals(MathAnswer.INVALID,
+            PracticeCourse.SAVINGS.openResponse().evaluate("Mi cuenta 123456789 tiene 50 y ahorraré algo."))
     }
 
     @Test fun digitalSafetyRejectsSharingCodesAndUsesOfficialChannels() {

@@ -35,6 +35,7 @@ internal object KaleVerifiedPractice {
         PracticeCourse.READING to setOf("comprension lectora", "inferencias de lectura"),
         PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico"),
         PracticeCourse.BUDGET to setOf("presupuesto personal", "presupuesto mensual"),
+        PracticeCourse.SAVINGS to setOf("ahorro con una meta", "plan de ahorro"),
         PracticeCourse.DIGITAL_SAFETY to setOf("seguridad digital", "proteccion de cuentas"),
         PracticeCourse.CITIZENSHIP to setOf("ciudadania y convivencia", "derechos y deberes"),
         PracticeCourse.FIRST_AID to setOf("primeros auxilios", "respuesta segura a emergencias"),
@@ -46,6 +47,7 @@ internal object KaleVerifiedPractice {
         PracticeCourse.READING to setOf("lengua castellana", "espanol", "castellano", "lenguaje"),
         PracticeCourse.WATER to setOf("ciencias naturales", "ciencias", "biologia"),
         PracticeCourse.BUDGET to setOf("finanzas para la vida", "finanzas", "economia"),
+        PracticeCourse.SAVINGS to setOf("finanzas para la vida", "finanzas", "economia"),
         PracticeCourse.DIGITAL_SAFETY to setOf("conocimientos para la vida", "seguridad digital", "tecnologia"),
         PracticeCourse.CITIZENSHIP to setOf("conocimientos para la vida", "ciudadania", "ciencias sociales"),
         PracticeCourse.FIRST_AID to setOf("conocimientos para la vida", "primeros auxilios", "salud"),
@@ -118,7 +120,7 @@ internal object KaleVerifiedPractice {
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {
         PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
         PracticeCourse.READING -> Skill.READING
-        PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY,
+        PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.DIGITAL_SAFETY,
         PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
         PracticeCourse.PROBLEM_SOLVING -> Skill.APPLICATION
     }
