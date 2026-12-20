@@ -922,3 +922,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: selección temporal de método desde hasta cinco evaluaciones válidas recientes, acotada por titular y curso, sin tiempo ni etiquetas permanentes.
 - CI 50562420196: 280/280 JVM/Robolectric en 74 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
 - Pendiente: generalizar competencias fuera de los cuatro cursos, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Selección multimedia KALE verificable (2026-12-19)
+- Rama: `chatgpt/kiani-master-integration`. Código: `97ae211c3bb4522cfa3d5684ae155ca3e49ece41`.
+- Añadidos: `KaleMediaPlanner.kt` y `KaleMediaPlannerTest.kt`. Modificados: `VerifiedMathPractice.kt` y `KaleMethodUiTest.kt`.
+- Resultado: KALE selecciona texto, voz, manga disponible o actividad interactiva sin anunciar vídeo, simulación ni 3D ausentes; conserva cambio voluntario y accesibilidad por texto/voz.
+- CI 50578989109: 282/282 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
+- Estado: inicio verificable del paso 9, no finalización. Pendientes recursos multimedia adicionales compatibles, extensión de cursos, validación Android física y APK privada firmada.
