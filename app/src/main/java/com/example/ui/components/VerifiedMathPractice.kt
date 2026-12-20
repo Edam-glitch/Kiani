@@ -64,6 +64,7 @@ import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
+import com.example.domain.pedagogy.MochiAssessment
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.VerifiedMathTutor
 import java.text.DateFormat
@@ -452,7 +453,8 @@ internal fun VerifiedMathPractice(
             }
             else -> {
                 val score = sessionScore()
-                val decision = KalePracticeEvaluator.decide(score, sessionPlan.maxStage, method)
+                val assessment = MochiAssessment.summarize(score, sessionPlan.maxStage, method)
+                val decision = assessment.decision
                 LaunchedEffect(stage, attemptId, evidenceRetry) {
                     val recorder = onRecordEvidence
                     if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
@@ -460,8 +462,21 @@ internal fun VerifiedMathPractice(
                         evidenceStatus = if (recorder(course, method, score, sessionPlan.maxStage, attemptId).isSuccess) "saved" else "error"
                     }
                 }
-                Text("$score de ${sessionPlan.maxStage} respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Mochi Evaluador",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() }.testTag("mochi_evaluator")
+                )
+                Text(
+                    "Resultado tradicional: ${assessment.percent}% " +
+                        "(${assessment.correct} de ${assessment.total}) · ${assessment.traditionalBand.label}",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.testTag("kale_traditional_result")
+                )
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
+                Text(assessment.nextClass, modifier = Modifier.testTag("kale_next_class"))
+                Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",
+                    style = MaterialTheme.typography.bodySmall)
                 when (evidenceStatus) {
                     "saving" -> Text("Guardando tu resultado…")
                     "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
