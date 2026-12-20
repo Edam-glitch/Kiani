@@ -115,3 +115,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Fuentes primarias, alcance y fecha de revisión quedaron registrados en `docs/content-sources/citizenship.md` con enlaces a Función Pública y Secretaría del Senado. La entrada sigue una lista estricta de títulos y materias; el texto libre es efímero y la evaluación no entrega recompensas.
 - La primera ejecución 50593785342 detectó que la prueba nueva no importó `assertTrue`; se agregó el import sin retirar comprobaciones. [CI 50594205070](https://github.com/Edam-glitch/Kiani/actions/runs/50594205070): **284/284 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Paso 10 dispone ahora de presupuesto, seguridad digital y ciudadanía verificables. Siguen pendientes primeros auxilios con fuentes sanitarias autorizadas y otras habilidades; sin validación Android física ni APK privada nueva.
+
+
+## 20/12/2026 · Primeros auxilios: respuesta segura
+- Código [7e674cfc](https://github.com/Edam-glitch/Kiani/commit/7e674cfc232346c78f86946fabe269dc7885f052). El paso 10 añade «Primeros auxilios: respuesta segura» como octavo curso verificado de KALE y ambos Mochi.
+- Incluye seis decisiones y una respuesta abierta sobre seguridad de la escena, aviso temprano, información clara, posible lesión de cabeza/cuello/espalda y actuación limitada al nivel de formación. No enseña RCP, maniobras, diagnósticos, medicamentos ni tratamientos, y no sustituye un curso certificado ni al sistema local de emergencias.
+- Las fuentes y los límites quedaron registrados en `docs/content-sources/first-aid.md`: Ministerio de Salud de Colombia, OMS y Cruz Roja. El curso evita fijar un número de emergencias porque depende de la ubicación, y su entrada sigue restringida a títulos y materias aprobados.
+- [CI 50599786969](https://github.com/Edam-glitch/Kiani/actions/runs/50599786969): **285/285 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Paso 10 ya dispone de presupuesto, seguridad digital, ciudadanía y respuesta segura a emergencias. Siguen pendientes ahorro ampliado, resolución de problemas y otras habilidades cotidianas; sin validación Android física ni APK privada nueva.
