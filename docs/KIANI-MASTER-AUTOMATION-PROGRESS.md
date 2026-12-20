@@ -91,3 +91,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - La interfaz muestra el formato recomendado y su motivo. Se añadieron pruebas unitarias del selector y una prueba de interfaz del cambio voluntario de método.
 - [CI 50578989109](https://github.com/Edam-glitch/Kiani/actions/runs/50578989109): **282/282 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Esto inicia el paso 9, pero no lo completa: siguen pendientes recursos reales de simulación/animación compatibles, ampliación fuera de los cuatro cursos, validación Android física y APK privada firmada. No se añadieron dependencias ni se generó APK.
+
+
+## 20/12/2026 · Primera práctica verificada de conocimientos para la vida
+- Código [2fe9496d](https://github.com/Edam-glitch/Kiani/commit/2fe9496d28be8f2edce59a7f34a86f896e14f6c8). El paso 10 comienza con «Presupuesto personal» dentro del mismo catálogo, motor KALE, Mochi Profesor y Mochi Evaluador de los cuatro cursos anteriores.
+- Integra seis ejercicios revisados sobre ingresos, gastos y saldo, más una respuesta abierta con rúbrica local. No llama a IA externa, no pide datos bancarios, no cuenta crédito como ingreso, no almacena el texto libre y no entrega Koins por la evaluación.
+- El curso aparece en la biblioteca de práctica, conserva progreso aislado por titular/curso, admite los 15 métodos disponibles y habilita un proyecto de presupuesto con datos ficticios. Solo temas y materias de una lista estricta pueden entrar al contenido verificado.
+- [CI 50584076963](https://github.com/Edam-glitch/Kiani/actions/runs/50584076963): **282/282 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Esto inicia el paso 10, pero no lo completa: faltan ciudadanía, seguridad digital, primeros auxilios con fuentes autorizadas y más habilidades cotidianas; tampoco existe validación Android física ni APK privada nueva.
