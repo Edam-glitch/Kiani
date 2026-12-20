@@ -31,7 +31,8 @@ internal enum class KaleMethod(
 
     fun available(course: PracticeCourse, hasManga: Boolean): Boolean = when (this) {
         VISUAL, NARRATIVO_MANGA -> course == PracticeCourse.WATER && hasManga
-        PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET
+        PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET ||
+            course == PracticeCourse.PROBLEM_SOLVING
         else -> true
     }
 
@@ -50,6 +51,7 @@ internal enum class KaleMethod(
             PracticeCourse.DIGITAL_SAFETY -> "Recuerda un mensaje inesperado: separa lo que decía de las señales que debías verificar por un canal oficial."
             PracticeCourse.CITIZENSHIP -> "Recuerda un desacuerdo cotidiano: identifica un derecho, un deber de respeto y una salida pacífica."
             PracticeCourse.FIRST_AID -> "Imagina una emergencia sin entrar en ella: identifica peligros, ubicación y a quién pedir ayuda."
+            PracticeCourse.PROBLEM_SOLVING -> "Recuerda un problema cotidiano: separa los hechos, la meta, las opciones y el resultado que comprobarías."
         }
         VISUAL -> "Observa las viñetas del viaje de una gota. Identifica el estado del agua en cada cambio y luego vuelve a los retos."
         LECTURA_ESCRITURA -> "Lee la regla y escribe con tus palabras una explicación y un ejemplo."
@@ -57,10 +59,10 @@ internal enum class KaleMethod(
         NARRATIVO_MANGA -> "Sigue la historia El viaje de una gota y explica qué ocurre con el agua al pasar de una escena a otra."
         GAMIFICACION -> "Completa dos retos con retroalimentación. Avanza a tu ritmo; no se conceden Koins por esta práctica."
         PROBLEMAS -> "Intenta resolver el primer reto sin leer la solución. Puedes pedir el ejemplo cuando lo necesites."
-        PROYECTOS -> if (course == PracticeCourse.BUDGET) {
-            "Crea un presupuesto sencillo con un ingreso y dos gastos ficticios. Suma los gastos y calcula el saldo; no escribas datos personales ni bancarios."
-        } else {
-            "Crea una ficha de oferta para un producto de 120 pesos con descuento del 15 %. Anota precio inicial, rebaja y precio final. Si resuelves el primer reto, el segundo comprueba el precio final; si no, refuerza el fundamento primero."
+        PROYECTOS -> when (course) {
+            PracticeCourse.BUDGET -> "Crea un presupuesto sencillo con un ingreso y dos gastos ficticios. Suma los gastos y calcula el saldo; no escribas datos personales ni bancarios."
+            PracticeCourse.PROBLEM_SOLVING -> "Elige un problema ficticio, escribe la meta y dos restricciones, compara dos opciones, aplica una y define cómo comprobarías el resultado. No incluyas datos personales."
+            else -> "Crea una ficha de oferta para un producto de 120 pesos con descuento del 15 %. Anota precio inicial, rebaja y precio final. Si resuelves el primer reto, el segundo comprueba el precio final; si no, refuerza el fundamento primero."
         }
         SOCRATICO -> when (course) {
             PracticeCourse.PERCENTAGE -> "¿Por qué restar 25 pesos no siempre equivale a descontar el 25 %?"
@@ -71,6 +73,7 @@ internal enum class KaleMethod(
             PracticeCourse.DIGITAL_SAFETY -> "¿Por qué un mensaje urgente no demuestra que un enlace o una solicitud de código sean legítimos?"
             PracticeCourse.CITIZENSHIP -> "¿Por qué ejercer un derecho no autoriza a desconocer los derechos de las demás personas?"
             PracticeCourse.FIRST_AID -> "¿Por qué acercarse sin revisar la seguridad puede convertir a quien ayuda en otra víctima?"
+            PracticeCourse.PROBLEM_SOLVING -> "¿Por qué una solución rápida puede fallar si no se aclaran primero la meta y las restricciones?"
         }
         DESCUBRIMIENTO -> "Haz una predicción ante el primer reto. Después contrástala con el ejemplo y la explicación."
         MICROAPRENDIZAJE -> "Lee una idea breve. Abre el ejemplo solo cuando estés listo y pasa a un reto a la vez."

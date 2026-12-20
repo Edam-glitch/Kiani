@@ -15,7 +15,8 @@ class VerifiedPracticeCatalogTest {
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
         for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET,
-            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID)) {
+            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
+            PracticeCourse.PROBLEM_SOLVING)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
             exercises.forEach { exercise ->
@@ -36,7 +37,8 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda.",
             PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta.",
             PracticeCourse.CITIZENSHIP to "Escucharía con respeto los derechos de cada persona y propondría una solución pacífica.",
-            PracticeCourse.FIRST_AID to "Mantendría una distancia segura, llamaría a emergencias y describiría la ubicación y el peligro."
+            PracticeCourse.FIRST_AID to "Mantendría una distancia segura, llamaría a emergencias y describiría la ubicación y el peligro.",
+            PracticeCourse.PROBLEM_SOLVING to "Aclararía el problema y la meta, compararía cada opción, haría un plan y revisaría el resultado para ajustarlo."
         )
         correct.forEach { (course, answer) ->
             assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))
@@ -69,6 +71,14 @@ class VerifiedPracticeCatalogTest {
         assertEquals(MathAnswer.CORRECT, first.evaluate("1"))
         val advanced = PracticeCourse.DIGITAL_SAFETY.next(true) as ChoicePracticeExercise
         assertEquals(MathAnswer.CORRECT, advanced.evaluate("0"))
+    }
+
+    @Test fun problemSolvingRequiresAPlanAndReviewInsteadOfGuessing() {
+        val first = PracticeCourse.PROBLEM_SOLVING.first(null) as ChoicePracticeExercise
+        assertEquals(MathAnswer.CORRECT, first.evaluate("1"))
+        assertEquals(MathAnswer.INCORRECT, first.evaluate("0"))
+        assertTrue(PracticeCourse.PROBLEM_SOLVING.rule.contains("restricciones"))
+        assertTrue(PracticeCourse.PROBLEM_SOLVING.rule.contains("ajusta"))
     }
 
     @Test fun keepsTheExistingPercentageReviewKeysAndIsolatesNewCourses() {

@@ -132,7 +132,12 @@ internal enum class PracticeCourse(
         "Reconoce cómo protegerse, activar ayuda y evitar agravar una emergencia.",
         "Primero verifica si la escena es segura. Activa el sistema local de emergencias y sigue sus instrucciones. Da atención solo dentro de tu nivel de formación; no muevas a una persona con posible lesión de cabeza, cuello o espalda salvo peligro inmediato o indicación de personal capacitado.",
         "Ante humo, cables, tránsito u otro peligro, mantén distancia, describe la ubicación y el riesgo al servicio de emergencias y facilita la llegada de ayuda.",
-        "Seguridad de la escena, aviso temprano, información clara y acciones acordes con la formación.");
+        "Seguridad de la escena, aviso temprano, información clara y acciones acordes con la formación."),
+    PROBLEM_SOLVING("problem_solving", "Resolución de problemas cotidianos", "Conocimientos para la vida",
+        "Comprende una situación, formula el problema, planifica una opción y revisa el resultado.",
+        "Separa hechos de suposiciones, aclara la meta y las restricciones, compara opciones seguras y posibles, ejecuta un paso y comprueba si acercó a la meta. Si no funciona, ajusta el plan.",
+        "Si una ruta está cerrada, confirma la restricción, compara alternativas por seguridad y tiempo, elige una y revisa el trayecto mientras avanzas.",
+        "Explora, formula, planifica, ejecuta y revisa antes de ajustar.");
 
     fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
 
@@ -150,6 +155,7 @@ internal enum class PracticeCourse(
         DIGITAL_SAFETY -> digitalSafety[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         CITIZENSHIP -> citizenship[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         FIRST_AID -> firstAid[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        PROBLEM_SOLVING -> problemSolving[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
     fun openResponse(): ReviewedOpenResponse = when (this) {
@@ -193,6 +199,11 @@ internal enum class PracticeCourse(
             "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
             listOf(setOf("segura", "distancia", "no entrar"), setOf("emergencia", "ayuda", "llamar"), setOf("ubicacion", "lugar", "peligro", "riesgo"))
         )
+        PROBLEM_SOLVING -> ReviewedOpenResponse(
+            "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",
+            "Aclararía el problema y la meta, compararía otras opciones, elegiría un plan seguro y comprobaría el resultado para ajustarlo.",
+            listOf(setOf("problema", "meta"), setOf("opcion", "plan", "alternativa"), setOf("comprobar", "revisar", "ajustar", "resultado"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
@@ -204,6 +215,7 @@ internal enum class PracticeCourse(
         DIGITAL_SAFETY -> digitalSafety[if (firstCorrect) 5 else 4]
         CITIZENSHIP -> citizenship[if (firstCorrect) 5 else 4]
         FIRST_AID -> firstAid[if (firstCorrect) 5 else 4]
+        PROBLEM_SOLVING -> problemSolving[if (firstCorrect) 5 else 4]
     }
 
     fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
@@ -334,4 +346,26 @@ private val firstAid = listOf(
     choice("¿Cuándo debe una persona sin formación realizar un procedimiento?",
         "Solo dentro de su formación y siguiendo indicaciones autorizadas; esta práctica no sustituye un curso certificado.", 1,
         "Cuando lo recuerde de un video", "Cuando esté formada o reciba instrucciones autorizadas", "Siempre que haya curiosidad")
+)
+
+
+private val problemSolving = listOf(
+    choice("Una tarea grupal está retrasada. ¿Qué conviene hacer primero?",
+        "Primero aclara la meta, qué falta y las restricciones reales antes de repartir acciones.", 1,
+        "Empezar cualquier parte sin revisar", "Aclarar la meta, lo pendiente y las restricciones", "Culpar a una persona"),
+    choice("Una ruta habitual está cerrada. ¿Cómo eliges otra?",
+        "Compara alternativas con información disponible y considera seguridad, tiempo y restricciones.", 2,
+        "Elegir la primera sin revisar", "Ignorar el cierre", "Comparar alternativas seguras y posibles"),
+    choice("La primera solución no produjo el resultado esperado. ¿Qué sigue?",
+        "Revisa la evidencia, identifica qué falló y ajusta el plan; fallar un intento no define la capacidad de una persona.", 0,
+        "Revisar el resultado y ajustar el plan", "Repetir exactamente lo mismo siempre", "Abandonar sin revisar"),
+    choice("Dos mensajes dan instrucciones diferentes para una actividad. ¿Qué acción ayuda?",
+        "Identifica la fuente autorizada y confirma la instrucción antes de actuar.", 1,
+        "Combinar ambas al azar", "Verificar la fuente y confirmar la instrucción", "Elegir la más urgente"),
+    choice("Tienes varias tareas y tiempo limitado. ¿Cómo construyes un plan?",
+        "Ordena por objetivo, fecha y dependencias; divide el trabajo en pasos que puedas revisar.", 2,
+        "Hacer solo lo más fácil", "Empezarlas todas a la vez", "Priorizar y dividir en pasos revisables"),
+    choice("Después de aplicar un plan, ¿qué demuestra una revisión útil?",
+        "Compara el resultado con la meta, reconoce límites y decide si mantener o cambiar el siguiente paso.", 0,
+        "Comparar resultado y meta para decidir el ajuste", "Declarar éxito sin comprobar", "Cambiar todo sin mirar evidencia")
 )

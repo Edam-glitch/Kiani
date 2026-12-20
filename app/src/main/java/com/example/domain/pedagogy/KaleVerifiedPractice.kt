@@ -37,7 +37,8 @@ internal object KaleVerifiedPractice {
         PracticeCourse.BUDGET to setOf("presupuesto personal", "presupuesto mensual"),
         PracticeCourse.DIGITAL_SAFETY to setOf("seguridad digital", "proteccion de cuentas"),
         PracticeCourse.CITIZENSHIP to setOf("ciudadania y convivencia", "derechos y deberes"),
-        PracticeCourse.FIRST_AID to setOf("primeros auxilios", "respuesta segura a emergencias")
+        PracticeCourse.FIRST_AID to setOf("primeros auxilios", "respuesta segura a emergencias"),
+        PracticeCourse.PROBLEM_SOLVING to setOf("resolucion de problemas cotidianos", "solucion de problemas")
     )
     private val subjects = mapOf(
         PracticeCourse.PERCENTAGE to setOf("matematicas", "matematica", "aritmetica"),
@@ -47,7 +48,8 @@ internal object KaleVerifiedPractice {
         PracticeCourse.BUDGET to setOf("finanzas para la vida", "finanzas", "economia"),
         PracticeCourse.DIGITAL_SAFETY to setOf("conocimientos para la vida", "seguridad digital", "tecnologia"),
         PracticeCourse.CITIZENSHIP to setOf("conocimientos para la vida", "ciudadania", "ciencias sociales"),
-        PracticeCourse.FIRST_AID to setOf("conocimientos para la vida", "primeros auxilios", "salud")
+        PracticeCourse.FIRST_AID to setOf("conocimientos para la vida", "primeros auxilios", "salud"),
+        PracticeCourse.PROBLEM_SOLVING to setOf("conocimientos para la vida", "habilidades cotidianas", "orientacion")
     )
 
     /** Strict whitelist: no arbitrary topics masquerading as verified lessons. */
@@ -117,7 +119,8 @@ internal object KaleVerifiedPractice {
         PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
         PracticeCourse.READING -> Skill.READING
         PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY,
-        PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID -> Skill.APPLICATION
+        PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
+        PracticeCourse.PROBLEM_SOLVING -> Skill.APPLICATION
     }
 
     /** A freshly authorized P1 LessonBrief; never retain or transfer the projection. */
