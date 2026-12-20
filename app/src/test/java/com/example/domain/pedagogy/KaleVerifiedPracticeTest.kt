@@ -61,6 +61,29 @@ class KaleVerifiedPracticeTest {
         assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA, decide(listOf(evidence(1, 2), evidence(2, 2))).strategy)
     }
 
+    @Test fun recentVerifiedWindowRequiresSustainedMasteryAndIgnoresInvalidRecords() {
+        val owner = "google-owner"
+        fun evidence(correct: Long, total: Long, user: String = owner, topic: String = "verified_percent") =
+            KaleVerifiedEvidenceSnapshot(user, topic, correct, total)
+        fun strategy(items: List<KaleVerifiedEvidenceSnapshot>) =
+            KaleVerifiedPractice.recommendationFromVerifiedEvidence(
+                PracticeCourse.PERCENTAGE, owner, items, PedagogicalStrategy.CONSTRUCTIVISMO
+            ).strategy
+
+        // A perfect latest attempt does not hide substantial recent difficulty.
+        assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA,
+            strategy(listOf(evidence(3, 3), evidence(0, 3))))
+        assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA,
+            strategy(listOf(evidence(3, 3), evidence(2, 3), evidence(3, 3))))
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+            strategy(listOf(evidence(1, 3), evidence(0, 3))))
+        assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA,
+            strategy(listOf(evidence(3, 3), evidence(99, 3), evidence(3, 3, user = "other")))))
+        // Only five newest valid records may influence the current route.
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+            strategy(List(5) { evidence(0, 3) } + evidence(3, 3)))
+    }
+
     @Test fun repeatedDifficultyNeedsTwoDifferentValidActivities() {
         val first = SkillEvidence(Skill.MATH, "fracciones", 1, false, 1)
         val brief = LessonBrief(LessonSource.PRELOADED, Skill.MATH, emptySet(), emptySet(),

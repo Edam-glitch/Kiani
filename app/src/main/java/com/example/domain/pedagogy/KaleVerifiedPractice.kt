@@ -75,9 +75,10 @@ internal object KaleVerifiedPractice {
     }
 
     /**
-     * Applies the newest immutable result of this reviewed course to the next practice.
+     * Applies up to five recent immutable results of this reviewed course.
      * The caller supplies records in newest-first order. Invalid, foreign or ordinary
-     * lesson evaluations are ignored, and response time is deliberately absent.
+     * lesson evaluations are ignored. Response time is deliberately absent, and the
+     * rolling window is only a temporary route suggestion, never an ability label.
      */
     fun recommendationFromVerifiedEvidence(
         course: PracticeCourse,
@@ -85,15 +86,20 @@ internal object KaleVerifiedPractice {
         evaluations: List<KaleVerifiedEvidenceSnapshot>,
         fallback: PedagogicalStrategy
     ): KaleVerifiedRecommendation {
-        val latest = evaluations.firstOrNull {
+        val recent = evaluations.asSequence().filter {
             it.userId == ownerId &&
                 it.topicId == "verified_${course.id}" &&
                 it.total in 1L..20L &&
                 it.correct in 0L..it.total
-        } ?: return KaleVerifiedRecommendation(fallback, false)
+        }.take(5).toList()
+        if (recent.isEmpty()) return KaleVerifiedRecommendation(fallback, false)
+        val latest = recent.first()
+        val correct = recent.sumOf { it.correct }
+        val total = recent.sumOf { it.total }
         val strategy = when {
-            latest.correct == latest.total -> PedagogicalStrategy.REPETICION_ESPACIADA
-            latest.correct * 2 >= latest.total -> PedagogicalStrategy.RECUPERACION_ACTIVA
+            latest.correct == latest.total && correct * 5 >= total * 4 ->
+                PedagogicalStrategy.REPETICION_ESPACIADA
+            correct * 2 >= total -> PedagogicalStrategy.RECUPERACION_ACTIVA
             else -> PedagogicalStrategy.APRENDIZAJE_DOMINIO
         }
         return KaleVerifiedRecommendation(strategy, true)
