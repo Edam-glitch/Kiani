@@ -986,3 +986,12 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: corregida la retención de audio de Obby; cinco paquetes exportados y probados, suite Heist 55/55, APK debug aislada compilada y contenido verificado con seis paquetes y una biblioteca Godot por ABI.
 - CI 50622913497, CI headless 50622913434 y CI principal 50622913451 verdes. Regresión principal: 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: avance fuerte del paso 11, no finalización ni APK entregable. Pendientes prueba física Android, controles, apariencia, rendimiento, sesión real, actualización y firma privada autorizada.
+
+
+## Integración maestra — Resolución de problemas y preflight QA (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `18e9602ca5ea12072d9c1324565e0b65f5cfd55e`; ajuste CI: `8781a3bd5927fa0155790ae0ff0ffb7c6535353e`.
+- Modificados: catálogo, enrutamiento KALE, métodos y tres pruebas; añadida `docs/content-sources/problem-solving.md`.
+- Resultado: noveno curso revisado, cuatro procesos observables de resolución y proyecto ficticio sin datos personales ni puntuación de reflexiones.
+- CI 50629068705 verde: 289/289 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth. CI arcade redundante 50629068652 verde.
+- APK privada bloqueada: `Edam-glitch/Kiani-QA` sigue privado, pero preflight 47259667325 no encontró `DEBUG_KEYSTORE_B64` ni `GOOGLE_SERVICES_JSON_B64`. No se sustituyó la firma ni se fabricaron credenciales.
+- Pendiente ejecutable sin credenciales: continuar cursos, perfil, multimedia y pruebas. Pendiente del propietario para paso 12: restaurar esos dos secretos con la firma QA cuya huella esperada ya está fijada.
