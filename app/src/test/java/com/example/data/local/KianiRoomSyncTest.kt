@@ -377,12 +377,18 @@ class KianiRoomSyncTest {
             val bookmark = "$id:${comic.activityId}:${comic.activityVersion}"
             manga.edit().clear().putInt(bookmark, 2).putBoolean("$bookmark:read", true).commit()
             val presentation = "${PracticeCourse.SAVINGS.progressScope(id)}:presentation"
+            val pace = "${PracticeCourse.SAVINGS.progressScope(id)}:pace"
+            val challenge = "${PracticeCourse.SAVINGS.progressScope(id)}:challenge"
             val foreignPresentation = "${PracticeCourse.WATER.progressScope("foreign")}:presentation"
+            val foreignPace = "${PracticeCourse.WATER.progressScope("foreign")}:pace"
             math.edit().clear()
                 .putInt("$id:completed", 3)
                 .putString(presentation, "guided")
+                .putString(pace, "brief")
+                .putString(challenge, "support")
                 .putInt("foreign:completed", 11)
                 .putString(foreignPresentation, "focus")
+                .putString(foreignPace, "complete")
                 .commit()
             val source = KianiRoomSyncStore(sourceDb, vault, sourceGames, ScopedPracticeBackup(context, sourceSettings))
             source.saveWallet(id, JSONObject().put("balance", 999))
@@ -401,7 +407,10 @@ class KianiRoomSyncTest {
             assertTrue(captured.contains("local_wallet"))
             assertFalse(captured.contains("foreign:completed"))
             assertFalse(captured.contains(foreignPresentation))
+            assertFalse(captured.contains(foreignPace))
             assertTrue(captured.contains(presentation))
+            assertTrue(captured.contains(pace))
+            assertTrue(captured.contains(challenge))
             val targetPractice = ScopedPracticeBackup(context, targetSettings)
             targetPractice.validate(id, JSONObject(raw).getJSONObject("practice"))
             val restored = KianiRoomSyncStore(restoredDb, vault, restoredGames, targetPractice)
@@ -418,6 +427,14 @@ class KianiRoomSyncTest {
                 getJSONObject("practice").getJSONObject("math").put(presentation, "invented")
             }
             assertTrue(runCatching { restored.restorePortable(invalidPresentation.toString()) }.isFailure)
+            val invalidPace = JSONObject(raw).apply {
+                getJSONObject("practice").getJSONObject("math").put(pace, "rushed")
+            }
+            assertTrue(runCatching { restored.restorePortable(invalidPace.toString()) }.isFailure)
+            val invalidChallenge = JSONObject(raw).apply {
+                getJSONObject("practice").getJSONObject("math").put(challenge, "impossible")
+            }
+            assertTrue(runCatching { restored.restorePortable(invalidChallenge.toString()) }.isFailure)
             assertNull(restored.activeId())
             assertFalse(math.contains(presentation))
             assertEquals(ThemeMode.LIGHT, targetSettings.settingsFlow.first().themeMode)
@@ -441,8 +458,11 @@ class KianiRoomSyncTest {
             assertEquals(games, restoredGames.read(id))
             assertEquals(3, math.getInt("$id:completed", 0))
             assertEquals("guided", math.getString(presentation, null))
+            assertEquals("brief", math.getString(pace, null))
+            assertEquals("support", math.getString(challenge, null))
             assertFalse(math.contains("foreign:completed"))
             assertFalse(math.contains(foreignPresentation))
+            assertFalse(math.contains(foreignPace))
             assertNull(restored.binding(id))
             assertNull(restored.wallet(id))
 
@@ -467,7 +487,10 @@ class KianiRoomSyncTest {
                 assertEquals(expectedProfile, KianiEducationRepository(manualDb).dashboard(id))
                 assertEquals(expectedSettings, manualSettings.settingsFlow.first())
                 assertEquals("guided", math.getString(presentation, null))
+                assertEquals("brief", math.getString(pace, null))
+                assertEquals("support", math.getString(challenge, null))
                 assertFalse(math.contains(foreignPresentation))
+                assertFalse(math.contains(foreignPace))
                 assertFalse(MochiAudio.muted(context))
             } finally {
                 manualDb.close()
