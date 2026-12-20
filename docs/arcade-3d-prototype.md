@@ -1,5 +1,7 @@
 # Kiani 3D arcade spike — not shipped
 
+> Estado 2026-12-20: CI 50622913497 reconstruyó y probó los cinco paquetes fijados, compiló una APK Android aislada y verificó los seis paquetes (cinco juegos + Mochi) y un solo motor Godot por ABI. No hubo prueba física, firma de entrega ni publicación; por tanto sigue siendo QA interna, no una versión distribuible.
+
 Separate branch to avoid affecting the Android release. Owner wants modern Roblox-style actual gameplay, not memory or question-only games. No copying Roblox game code, identity, assets, or trademark.
 
 ## Verified upstream candidates

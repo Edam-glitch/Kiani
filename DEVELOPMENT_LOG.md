@@ -978,3 +978,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: Godot 4.7.2 ejecutó guardado/aislamiento, checkpoint de Obby, economía de Ciudad, reglas de Granja y Tycoon, y la suite de Heist con 55 comprobaciones. CI 50616362250 verde.
 - Regresión Android: CI 50616362194 verde con 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: avance verificable del paso 11, no finalización. No hubo APK ni prueba visual/física; faltan empaquetado reproducible de los cinco juegos, controles y rendimiento en Android.
+
+
+## Integración maestra — Cinco paquetes Godot dentro de Android (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `f008136444a6c0de18a87414f9d94cbd45ab84b8`.
+- Modificados: `.github/workflows/arcade-modern-qa.yml` y `tools/arcade/overlays/smoke_lifecycle.gd`.
+- Resultado: corregida la retención de audio de Obby; cinco paquetes exportados y probados, suite Heist 55/55, APK debug aislada compilada y contenido verificado con seis paquetes y una biblioteca Godot por ABI.
+- CI 50622913497, CI headless 50622913434 y CI principal 50622913451 verdes. Regresión principal: 288/288 JVM/Robolectric en 76 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: avance fuerte del paso 11, no finalización ni APK entregable. Pendientes prueba física Android, controles, apariencia, rendimiento, sesión real, actualización y firma privada autorizada.
