@@ -1,7 +1,7 @@
 name: Kiani game saves (headless, no APK)
 on:
   push:
-    branches: [codex/kiani-interfaz-ia]
+    branches: [codex/kiani-interfaz-ia, chatgpt/kiani-master-integration]
     paths: ['tools/arcade/**','tools/mochi-heist/**','.github/workflows/kiani-arcade-saves.yml']
 permissions:
   contents: read
