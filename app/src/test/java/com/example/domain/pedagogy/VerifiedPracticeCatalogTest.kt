@@ -13,7 +13,8 @@ class VerifiedPracticeCatalogTest {
     }
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
-        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY)) {
+        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET,
+            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
             exercises.forEach { exercise ->
@@ -32,7 +33,8 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.READING to "Una inferencia usa una pista del texto; una suposición queda sin respaldo.",
             PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.",
             PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda.",
-            PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta."
+            PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta.",
+            PracticeCourse.CITIZENSHIP to "Escucharía con respeto los derechos de cada persona y propondría una solución pacífica."
         )
         correct.forEach { (course, answer) ->
             assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))
@@ -40,6 +42,15 @@ class VerifiedPracticeCatalogTest {
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi correo es alumno@example.com"))
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi teléfono es 300 123 4567"))
         }
+    }
+
+    @Test fun citizenshipKeepsTheReviewedConstitutionalScope() {
+        val first = PracticeCourse.CITIZENSHIP.first(null) as ChoicePracticeExercise
+        assertEquals(MathAnswer.CORRECT, first.evaluate("0"))
+        assertEquals(MathAnswer.INCORRECT, first.evaluate("1"))
+        assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 95"))
+        assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 67"))
+        assertTrue(PracticeCourse.CITIZENSHIP.rule.contains("art. 23"))
     }
 
     @Test fun digitalSafetyRejectsSharingCodesAndUsesOfficialChannels() {

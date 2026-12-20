@@ -35,7 +35,8 @@ internal object KaleVerifiedPractice {
         PracticeCourse.READING to setOf("comprension lectora", "inferencias de lectura"),
         PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico"),
         PracticeCourse.BUDGET to setOf("presupuesto personal", "presupuesto mensual"),
-        PracticeCourse.DIGITAL_SAFETY to setOf("seguridad digital", "proteccion de cuentas")
+        PracticeCourse.DIGITAL_SAFETY to setOf("seguridad digital", "proteccion de cuentas"),
+        PracticeCourse.CITIZENSHIP to setOf("ciudadania y convivencia", "derechos y deberes")
     )
     private val subjects = mapOf(
         PracticeCourse.PERCENTAGE to setOf("matematicas", "matematica", "aritmetica"),
@@ -43,7 +44,8 @@ internal object KaleVerifiedPractice {
         PracticeCourse.READING to setOf("lengua castellana", "espanol", "castellano", "lenguaje"),
         PracticeCourse.WATER to setOf("ciencias naturales", "ciencias", "biologia"),
         PracticeCourse.BUDGET to setOf("finanzas para la vida", "finanzas", "economia"),
-        PracticeCourse.DIGITAL_SAFETY to setOf("conocimientos para la vida", "seguridad digital", "tecnologia")
+        PracticeCourse.DIGITAL_SAFETY to setOf("conocimientos para la vida", "seguridad digital", "tecnologia"),
+        PracticeCourse.CITIZENSHIP to setOf("conocimientos para la vida", "ciudadania", "ciencias sociales")
     )
 
     /** Strict whitelist: no arbitrary topics masquerading as verified lessons. */
@@ -112,7 +114,8 @@ internal object KaleVerifiedPractice {
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {
         PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
         PracticeCourse.READING -> Skill.READING
-        PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY -> Skill.APPLICATION
+        PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY,
+        PracticeCourse.CITIZENSHIP -> Skill.APPLICATION
     }
 
     /** A freshly authorized P1 LessonBrief; never retain or transfer the projection. */

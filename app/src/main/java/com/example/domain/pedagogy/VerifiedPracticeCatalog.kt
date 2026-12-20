@@ -122,7 +122,12 @@ internal enum class PracticeCourse(
         "Reconoce decisiones básicas que protegen cuentas y datos personales.",
         "No compartas contraseñas ni códigos de verificación. Ante un enlace inesperado, abre por tu cuenta la aplicación o el sitio oficial antes de actuar.",
         "Si un mensaje pide un código urgente, no lo envíes: entra directamente al servicio oficial y revisa la actividad de la cuenta.",
-        "Pausa antes de responder, verifica el canal oficial y pide ayuda a una persona de confianza si algo parece extraño.");
+        "Pausa antes de responder, verifica el canal oficial y pide ayuda a una persona de confianza si algo parece extraño."),
+    CITIZENSHIP("citizenship", "Ciudadanía y convivencia", "Conocimientos para la vida",
+        "Relaciona derechos, deberes y participación respetuosa en situaciones cotidianas.",
+        "La Constitución colombiana reconoce la educación como derecho (art. 67) y pide respetar los derechos ajenos y no abusar de los propios (art. 95). Las peticiones a las autoridades deben ser respetuosas (art. 23).",
+        "Ante un desacuerdo comunitario, escucha, verifica los hechos, respeta los derechos de las demás personas y propone una solución por canales pacíficos.",
+        "Distingue el derecho implicado, el deber de respeto y una acción pacífica posible.");
 
     fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
 
@@ -138,6 +143,7 @@ internal enum class PracticeCourse(
         WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         BUDGET -> budget[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         DIGITAL_SAFETY -> digitalSafety[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        CITIZENSHIP -> citizenship[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
     fun openResponse(): ReviewedOpenResponse = when (this) {
@@ -171,6 +177,11 @@ internal enum class PracticeCourse(
             "No compartiría el código. Abriría directamente la aplicación o el sitio oficial y pediría ayuda si sigo teniendo dudas.",
             listOf(setOf("no compartir", "no enviar", "no dar"), setOf("codigo"), setOf("oficial", "aplicacion", "sitio", "ayuda"))
         )
+        CITIZENSHIP -> ReviewedOpenResponse(
+            "Explica una forma respetuosa de resolver un desacuerdo en tu comunidad.",
+            "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
+            listOf(setOf("escuchar", "dialogo", "hablar"), setOf("respeto", "derecho"), setOf("solucion", "acuerdo", "pacifica"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
@@ -180,6 +191,7 @@ internal enum class PracticeCourse(
         WATER -> water[if (firstCorrect) 5 else 4]
         BUDGET -> budget[if (firstCorrect) 5 else 4]
         DIGITAL_SAFETY -> digitalSafety[if (firstCorrect) 5 else 4]
+        CITIZENSHIP -> citizenship[if (firstCorrect) 5 else 4]
     }
 
     fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
@@ -266,4 +278,26 @@ private val digitalSafety = listOf(
     choice("Ves un inicio de sesión que no reconoces. ¿Qué acción es adecuada?",
         "Entra desde el servicio oficial, cambia la contraseña, cierra sesiones desconocidas y revisa las opciones de seguridad.", 0,
         "Entrar por el canal oficial y asegurar la cuenta", "Responder al mensaje con la contraseña", "Ignorarlo siempre")
+)
+
+
+private val citizenship = listOf(
+    choice("Según el artículo 95, ¿qué conducta corresponde a un deber ciudadano?",
+        "El artículo 95 incluye respetar los derechos ajenos y no abusar de los propios.", 0,
+        "Respetar los derechos ajenos", "Imponer siempre la propia opinión", "Ignorar las normas de convivencia"),
+    choice("¿Cómo presenta el artículo 67 la educación?",
+        "La Constitución la reconoce como derecho de la persona y servicio público con función social.", 2,
+        "Como premio por buen comportamiento", "Como actividad reservada a adultos", "Como derecho y servicio público con función social"),
+    choice("Dos vecinos discrepan sobre un espacio común. ¿Qué acción favorece la convivencia?",
+        "Escuchar, verificar los hechos y buscar una solución pacífica respeta a las personas involucradas.", 1,
+        "Difundir rumores", "Escuchar y proponer una solución pacífica", "Amenazar para terminar la discusión"),
+    choice("¿Qué caracteriza una petición protegida por el artículo 23?",
+        "El artículo 23 reconoce presentar peticiones respetuosas a las autoridades y obtener pronta resolución.", 0,
+        "Que sea respetuosa", "Que contenga insultos", "Que obligue a aceptar todo lo solicitado"),
+    choice("Antes de compartir una acusación sobre alguien, ¿qué acción es responsable?",
+        "Verificar la información evita convertir rumores en daño para otra persona.", 2,
+        "Publicarla de inmediato", "Agregar detalles no confirmados", "Verificar los hechos y evitar rumores"),
+    choice("Un problema afecta a varias personas del barrio. ¿Qué respuesta es adecuada?",
+        "La participación pacífica usa información verificable y canales comunitarios o institucionales.", 1,
+        "Dañar bienes para llamar la atención", "Organizar una propuesta pacífica con información verificable", "Excluir a quienes piensan diferente")
 )
