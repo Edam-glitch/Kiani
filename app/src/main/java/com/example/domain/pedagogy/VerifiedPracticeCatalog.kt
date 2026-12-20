@@ -117,7 +117,12 @@ internal enum class PracticeCourse(
         "Distingue ingresos, gastos y saldo disponible antes de tomar una decisión de compra.",
         "Saldo disponible = ingresos − gastos. Un presupuesto registra primero lo que entra y lo que sale; no cuenta crédito como ingreso.",
         "Si recibes 100 y tus gastos necesarios suman 70, quedan 30 para ahorro u otros gastos sin endeudarte.",
-        "Anota por separado ingresos y gastos; después resta para comprobar el saldo.");
+        "Anota por separado ingresos y gastos; después resta para comprobar el saldo."),
+    DIGITAL_SAFETY("digital_safety", "Seguridad digital", "Conocimientos para la vida",
+        "Reconoce decisiones básicas que protegen cuentas y datos personales.",
+        "No compartas contraseñas ni códigos de verificación. Ante un enlace inesperado, abre por tu cuenta la aplicación o el sitio oficial antes de actuar.",
+        "Si un mensaje pide un código urgente, no lo envíes: entra directamente al servicio oficial y revisa la actividad de la cuenta.",
+        "Pausa antes de responder, verifica el canal oficial y pide ayuda a una persona de confianza si algo parece extraño.");
 
     fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
 
@@ -132,6 +137,7 @@ internal enum class PracticeCourse(
         READING -> reading[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         WATER -> water[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         BUDGET -> budget[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        DIGITAL_SAFETY -> digitalSafety[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
     fun openResponse(): ReviewedOpenResponse = when (this) {
@@ -160,6 +166,11 @@ internal enum class PracticeCourse(
             "Comparar gastos e ingresos permite conocer el saldo y evitar una deuda que no estaba planeada.",
             listOf(setOf("gasto", "gastos"), setOf("ingreso", "ingresos"), setOf("saldo", "deuda", "endeudar"))
         )
+        DIGITAL_SAFETY -> ReviewedOpenResponse(
+            "Explica qué harías si un mensaje inesperado te pide un código de verificación.",
+            "No compartiría el código. Abriría directamente la aplicación o el sitio oficial y pediría ayuda si sigo teniendo dudas.",
+            listOf(setOf("no compartir", "no enviar", "no dar"), setOf("codigo"), setOf("oficial", "aplicacion", "sitio", "ayuda"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
@@ -168,6 +179,7 @@ internal enum class PracticeCourse(
         READING -> reading[if (firstCorrect) 5 else 4]
         WATER -> water[if (firstCorrect) 5 else 4]
         BUDGET -> budget[if (firstCorrect) 5 else 4]
+        DIGITAL_SAFETY -> digitalSafety[if (firstCorrect) 5 else 4]
     }
 
     fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
@@ -232,4 +244,26 @@ private val budget = listOf(
         "El saldo disponible es 300 − 280 = 20.", 0, "20", "280", "580"),
     choice("Ingresan 900 y los gastos suman 650. ¿Cuánto queda?",
         "El saldo disponible es 900 − 650 = 250.", 2, "1.550", "650", "250")
+)
+
+
+private val digitalSafety = listOf(
+    choice("Un mensaje inesperado te pide el código que acaba de llegar a tu celular. ¿Qué haces?",
+        "Los códigos de verificación son secretos. No los compartas y revisa la cuenta desde la aplicación o el sitio oficial.", 1,
+        "Envío el código si el mensaje parece urgente", "No comparto el código y reviso el servicio oficial", "Publico el código para preguntar si es real"),
+    choice("Recibes un enlace para «evitar el cierre inmediato» de una cuenta. ¿Cuál es la opción más segura?",
+        "No dependas del enlace recibido: abre por tu cuenta la aplicación o escribe la dirección oficial.", 2,
+        "Abrir el enlace y escribir la contraseña", "Reenviar el enlace a otras personas", "Abrir directamente la aplicación o el sitio oficial"),
+    choice("¿Qué protege mejor dos cuentas diferentes?",
+        "Usar contraseñas distintas evita que una filtración abra varias cuentas. La verificación en dos pasos añade otra barrera.", 0,
+        "Contraseñas distintas y verificación en dos pasos", "La misma contraseña fácil de recordar", "Guardar la contraseña en un chat público"),
+    choice("Una aplicación pide acceso a contactos sin necesitarlo para su función. ¿Qué conviene hacer?",
+        "Revisa el permiso y recházalo si no es necesario. Puedes cambiar permisos desde los ajustes del dispositivo.", 1,
+        "Aceptar todos los permisos", "Rechazar o revisar el permiso innecesario", "Compartir primero la lista de contactos"),
+    choice("Un amigo dice que necesita tu contraseña para ayudarte. ¿Qué respuesta protege tu cuenta?",
+        "Una contraseña no se comparte. Si necesitas ayuda, realiza tú mismo los pasos o acude al soporte oficial.", 2,
+        "Compartirla y cambiarla después", "Enviarla solo una vez", "No compartirla y usar ayuda oficial"),
+    choice("Ves un inicio de sesión que no reconoces. ¿Qué acción es adecuada?",
+        "Entra desde el servicio oficial, cambia la contraseña, cierra sesiones desconocidas y revisa las opciones de seguridad.", 0,
+        "Entrar por el canal oficial y asegurar la cuenta", "Responder al mensaje con la contraseña", "Ignorarlo siempre")
 )

@@ -13,7 +13,7 @@ class VerifiedPracticeCatalogTest {
     }
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
-        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET)) {
+        for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET, PracticeCourse.DIGITAL_SAFETY)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
             exercises.forEach { exercise ->
@@ -31,7 +31,8 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.EQUATIONS to "La misma operación en ambos lados conserva la igualdad.",
             PracticeCourse.READING to "Una inferencia usa una pista del texto; una suposición queda sin respaldo.",
             PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.",
-            PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda."
+            PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda.",
+            PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta."
         )
         correct.forEach { (course, answer) ->
             assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))
@@ -39,6 +40,14 @@ class VerifiedPracticeCatalogTest {
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi correo es alumno@example.com"))
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi teléfono es 300 123 4567"))
         }
+    }
+
+    @Test fun digitalSafetyRejectsSharingCodesAndUsesOfficialChannels() {
+        val first = PracticeCourse.DIGITAL_SAFETY.first(null) as ChoicePracticeExercise
+        assertEquals(MathAnswer.INCORRECT, first.evaluate("0"))
+        assertEquals(MathAnswer.CORRECT, first.evaluate("1"))
+        val advanced = PracticeCourse.DIGITAL_SAFETY.next(true) as ChoicePracticeExercise
+        assertEquals(MathAnswer.CORRECT, advanced.evaluate("0"))
     }
 
     @Test fun keepsTheExistingPercentageReviewKeysAndIsolatesNewCourses() {

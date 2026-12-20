@@ -18,10 +18,12 @@ class KaleVerifiedPracticeTest {
         assertEquals(PracticeCourse.READING, KaleVerifiedPractice.courseForTopic("Comprensión lectora", "Español"))
         assertEquals(PracticeCourse.WATER, KaleVerifiedPractice.courseForTopic("Ciclo hidrológico", "Ciencias naturales"))
         assertEquals(PracticeCourse.BUDGET, KaleVerifiedPractice.courseForTopic("Presupuesto personal", "Finanzas"))
+        assertEquals(PracticeCourse.DIGITAL_SAFETY, KaleVerifiedPractice.courseForTopic("Seguridad digital", "Tecnología"))
         assertNull(KaleVerifiedPractice.courseForTopic("Ecuaciones cuadráticas", "Matemáticas"))
         assertNull(KaleVerifiedPractice.courseForTopic("Ciclo del agua", "Derecho"))
         assertNull(KaleVerifiedPractice.courseForTopic("Porcentajes de probabilidad", "Matemáticas"))
         assertNull(KaleVerifiedPractice.courseForTopic("Presupuesto personal", "Ciencias naturales"))
+        assertNull(KaleVerifiedPractice.courseForTopic("Seguridad digital", "Finanzas"))
     }
 
     @Test fun unconfirmedAndInvalidProfilesDoNotInventARecommendation() {
