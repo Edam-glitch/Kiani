@@ -930,3 +930,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: KALE selecciona texto, voz, manga disponible o actividad interactiva sin anunciar vídeo, simulación ni 3D ausentes; conserva cambio voluntario y accesibilidad por texto/voz.
 - CI 50578989109: 282/282 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
 - Estado: inicio verificable del paso 9, no finalización. Pendientes recursos multimedia adicionales compatibles, extensión de cursos, validación Android física y APK privada firmada.
+
+
+## Integración maestra — Presupuesto personal verificable (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `2fe9496d28be8f2edce59a7f34a86f896e14f6c8`.
+- Modificados: `VerifiedPracticeCatalog.kt`, `KaleVerifiedPractice.kt`, `KaleMethod.kt` y sus tres pruebas de dominio.
+- Resultado: quinto curso revisado con seis ejercicios, respuesta abierta local, ruta estricta por tema/materia, proyecto ficticio sin datos bancarios y evidencia aislada. No usa proveedor externo ni recompensa la evaluación.
+- CI 50584076963: 282/282 JVM/Robolectric en 75 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth aprobados.
+- Estado: inicio verificable del paso 10, no finalización. Pendientes otros conocimientos para la vida, validación Android física y APK privada firmada.
