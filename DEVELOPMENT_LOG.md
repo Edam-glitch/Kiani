@@ -1011,3 +1011,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: presentación automática clásica/enfocada/guiada, override manual reversible y persistencia por titular/curso. Cambia espaciado y ayuda inicial, sin sustituir la configuración global de accesibilidad ni afectar evaluación o recompensas.
 - CI 50653920520 verde: 294/294 JVM/Robolectric en 77 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: avance verificable del paso 6, no finalización. Pendientes respaldo/restauración explícitos de esta preferencia, adaptación de ritmo/dificultad, prueba física y APK privada firmada.
+
+
+## Integración maestra — Respaldo de presentación KALE (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `31761bec233ef6967533a0c394a805c3ad61ba63`; corrección de importación de prueba: `fd88ffb6c577e565c1735e5bdf678f34a594fe4e`.
+- Modificados: `ScopedPracticeBackup.kt` y `KianiRoomSyncTest.kt`.
+- Resultado: la preferencia de presentación por titular/curso entra en el respaldo lógico automático y en el archivo manual cifrado; el filtro excluye otros titulares, valida el conjunto permitido y respeta `FILL_MISSING`.
+- CI 50661545794: Android falló inicialmente antes de compilar por resolución externa transitoria de Foojay. El reintento quedó verde con 294/294 JVM/Robolectric en 77 suites, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: implementado, integrado, compilado y probado automáticamente; pendiente validación Android física. Próxima tarea sin credenciales: adaptación reversible de ritmo/dificultad sin penalizar lentitud. APK privada continúa bloqueada por los dos secretos ya documentados.
