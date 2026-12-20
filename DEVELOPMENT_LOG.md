@@ -1027,3 +1027,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: sesiones de 2 o 3 retos y selección automática/manual de apoyo, estándar o desafío con ejercicios revisados. El denominador de evaluación y la evidencia coinciden con la sesión; no se mide tiempo ni se penaliza lentitud. Preferencias aisladas por titular/curso y restaurables mediante ambos respaldos.
 - CI 50679278650 verde: 299/299 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
 - Estado: implementado, integrado, compilado y probado automáticamente; no validado físicamente. Próxima tarea sin credenciales: regresión visual/accesible en pantallas estrechas y texto grande. APK privada continúa bloqueada por los dos secretos previamente documentados.
+
+
+## Integración maestra — Regresión visual KALE estrecha (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `23a60d4ebb5ec9062c5ea704229a1b5218cb1c65`; prueba: `8f111dc95a0ebf6182de435e8ee47700537416e9`.
+- Modificados: `VerifiedMathPractice.kt`; añadido `KaleMethodNarrowUiTest.kt`.
+- Resultado: selectores de ritmo/nivel apilados a ancho disponible y objetivos táctiles de 48 dp. Prueba Robolectric/Compose con 320×568 dp, fuente 1,35, alto contraste, menús, cambio de preferencias y botón de inicio.
+- CI 50685663683 verde: 300/300 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
+- Estado: implementado, compilado y validado automáticamente; no validado físicamente. Próxima tarea sin credenciales: unir el resultado de Mochi Evaluador con la próxima clase adaptativa. APK privada sigue bloqueada por los secretos ya registrados.
