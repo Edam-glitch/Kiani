@@ -185,3 +185,10 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Ritmo y nivel se guardan por titular y curso, entran en Android Auto Backup y en la recuperación manual cifrada, excluyen otros perfiles y rechazan valores manipulados antes de restaurar.
 - [CI 50679278650](https://github.com/Edam-glitch/Kiani/actions/runs/50679278650): **299/299 JVM/Robolectric, 0 fallos, 0 errores y 0 omitidas; 6/6 OpenMAIC; Firestore y ambos recorridos aislados de registro/Auth aprobados**. Incluye política, pantalla, sesión breve y respaldo/restauración.
 - Estado: implementado, integrado, compilado y probado automáticamente; pendiente validación visual/física Android. Próxima tarea ejecutable: ampliar la regresión visual y de accesibilidad de estos controles en pantallas estrechas y texto grande, y corregir cualquier desbordamiento real.
+
+
+## 20/12/2026 · Regresión visual accesible de controles KALE
+- Código [23a60d4e](https://github.com/Edam-glitch/Kiani/commit/23a60d4ebb5ec9062c5ea704229a1b5218cb1c65) y prueba [8f111dc9](https://github.com/Edam-glitch/Kiani/commit/8f111dc95a0ebf6182de435e8ee47700537416e9). Los selectores de ritmo y nivel dejaron de competir en una fila horizontal: ahora ocupan líneas completas, conservan jerarquía y tienen objetivos táctiles mínimos de 48 dp.
+- La regresión reproduce 320 dp de ancho, 568 dp de alto, texto al 135 % y alto contraste; abre ambos menús, cambia a sesión breve con apoyo y verifica que controles, resumen y botón de inicio siguen visibles y utilizables.
+- [CI 50685663683](https://github.com/Edam-glitch/Kiani/actions/runs/50685663683): **300/300 JVM/Robolectric, 0 fallos, 0 errores y 0 omitidas; 6/6 OpenMAIC; Firestore y ambos recorridos aislados de registro/Auth aprobados**.
+- Estado: desbordamiento preventivo corregido y accesibilidad visual comprobada automáticamente; pendiente dispositivo Android físico. Próxima tarea ejecutable: revisar el recorrido Mochi Evaluador y completar la unión entre resultado tradicional, decisión adaptativa y próxima clase sin recompensas no verificadas.
