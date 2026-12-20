@@ -76,3 +76,10 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - [CI 50557300217](https://github.com/Edam-glitch/Kiani/actions/runs/50557300217): **279/279 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - La primera ejecución 50556776297 conservó tres recorridos UI antiguos de dos retos y falló. Se ampliaron para realizar la respuesta abierta real y comprobar progreso/aislamiento; no se retiraron aserciones.
 - Paso 8 ya combina selección/ejercicios objetivos con una respuesta abierta revisada y conecta el resultado a la próxima práctica. Sigue abierto: ampliar competencias y evolución acumulativa del perfil, prueba Android física y APK privada firmada.
+
+
+## 19/12/2026 · Adaptación acumulativa por evidencia reciente
+- Código [346ec462](https://github.com/Edam-glitch/Kiani/commit/346ec462a378962e9d0e8af8adc7e3635a1ca59a). KALE ya no decide el método por un único intento aislado: usa como máximo los cinco resultados válidos más recientes del mismo titular y curso.
+- Ignora registros ajenos, cursos ordinarios y conteos inválidos. Solo propone repetición espaciada si el intento más reciente es perfecto y el conjunto conserva al menos 80 %; con 50 % o más propone recuperación activa y por debajo propone dominio. No usa velocidad, tiempo, borradores ni etiquetas permanentes.
+- [CI 50562420196](https://github.com/Edam-glitch/Kiani/actions/runs/50562420196): **280/280 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Paso 8 dispone ahora de ejercicios objetivos, respuesta abierta local, evidencia inmutable, adaptación de la siguiente práctica y ventana acumulativa reciente. Sigue pendiente validación Android física y ampliar el modelo de competencias a contenidos fuera de los cuatro cursos revisados. Sin APK nueva.
