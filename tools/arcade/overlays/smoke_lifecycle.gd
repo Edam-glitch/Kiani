@@ -19,21 +19,24 @@ func _exercise() -> void:
 		push_error("Kiani smoke test lost main scene unexpectedly")
 		quit(1)
 		return
-	# Stop all actual scene players before releasing their resources.
-	# Keep the mixer alive briefly to process the stop commands.
-	_stop_audio(root)
+	# Disconnect every player before the scene is released. AudioServer may retain a decoded
+	# stream until the following mixer cycles even after stop(), so remove the players first.
+	_dispose_audio(root)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
-	await create_timer(0.35).timeout
-	_stop_audio(root)
+	for frame in range(4):
+		await process_frame
+	await create_timer(0.5).timeout
 	unload_current_scene()
-	await process_frame
-	await create_timer(0.25).timeout
+	for frame in range(4):
+		await process_frame
+	await create_timer(0.5).timeout
 	print("Kiani main scene lifecycle completed")
 	quit(0)
 
-func _stop_audio(node: Node) -> void:
+func _dispose_audio(node: Node) -> void:
+	for child in node.get_children():
+		_dispose_audio(child)
 	if node is AudioStreamPlayer or node is AudioStreamPlayer2D or node is AudioStreamPlayer3D:
 		node.stop()
 		node.stream = null
-	for child in node.get_children():
-		_stop_audio(child)
+		node.queue_free()
