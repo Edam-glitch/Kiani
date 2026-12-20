@@ -15,7 +15,7 @@ class VerifiedPracticeCatalogTest {
 
     @Test fun evaluatesEveryReviewedChoiceAndRejectsUnknownAnswers() {
         for (course in listOf(PracticeCourse.WATER, PracticeCourse.READING, PracticeCourse.BUDGET,
-            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP)) {
+            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID)) {
             val exercises = (listOf(null, 0, 1, 2).map(course::first) +
                 listOf(false, true).map(course::next)).map { it as ChoicePracticeExercise }
             exercises.forEach { exercise ->
@@ -35,7 +35,8 @@ class VerifiedPracticeCatalogTest {
             PracticeCourse.WATER to "El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.",
             PracticeCourse.BUDGET to "Comparar los gastos con los ingresos muestra el saldo y ayuda a evitar una deuda.",
             PracticeCourse.DIGITAL_SAFETY to "No compartiría el código y abriría la aplicación oficial para revisar la cuenta.",
-            PracticeCourse.CITIZENSHIP to "Escucharía con respeto los derechos de cada persona y propondría una solución pacífica."
+            PracticeCourse.CITIZENSHIP to "Escucharía con respeto los derechos de cada persona y propondría una solución pacífica.",
+            PracticeCourse.FIRST_AID to "Mantendría una distancia segura, llamaría a emergencias y describiría la ubicación y el peligro."
         )
         correct.forEach { (course, answer) ->
             assertEquals(MathAnswer.CORRECT, course.openResponse().evaluate(answer))
@@ -43,6 +44,14 @@ class VerifiedPracticeCatalogTest {
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi correo es alumno@example.com"))
             assertEquals(MathAnswer.INVALID, course.openResponse().evaluate("Mi teléfono es 300 123 4567"))
         }
+    }
+
+    @Test fun firstAidKeepsUntrainedLearnersOutOfUnsafeProcedures() {
+        val first = PracticeCourse.FIRST_AID.first(null) as ChoicePracticeExercise
+        assertEquals(MathAnswer.CORRECT, first.evaluate("2"))
+        assertEquals(MathAnswer.INCORRECT, first.evaluate("0"))
+        assertTrue(PracticeCourse.FIRST_AID.rule.contains("nivel de formación"))
+        assertTrue(PracticeCourse.FIRST_AID.rule.contains("escena es segura"))
     }
 
     @Test fun citizenshipKeepsTheReviewedConstitutionalScope() {

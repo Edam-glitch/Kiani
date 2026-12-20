@@ -127,7 +127,12 @@ internal enum class PracticeCourse(
         "Relaciona derechos, deberes y participación respetuosa en situaciones cotidianas.",
         "La Constitución colombiana reconoce la educación como derecho (art. 67) y pide respetar los derechos ajenos y no abusar de los propios (art. 95). Las peticiones a las autoridades deben ser respetuosas (art. 23).",
         "Ante un desacuerdo comunitario, escucha, verifica los hechos, respeta los derechos de las demás personas y propone una solución por canales pacíficos.",
-        "Distingue el derecho implicado, el deber de respeto y una acción pacífica posible.");
+        "Distingue el derecho implicado, el deber de respeto y una acción pacífica posible."),
+    FIRST_AID("first_aid", "Primeros auxilios: respuesta segura", "Conocimientos para la vida",
+        "Reconoce cómo protegerse, activar ayuda y evitar agravar una emergencia.",
+        "Primero verifica si la escena es segura. Activa el sistema local de emergencias y sigue sus instrucciones. Da atención solo dentro de tu nivel de formación; no muevas a una persona con posible lesión de cabeza, cuello o espalda salvo peligro inmediato o indicación de personal capacitado.",
+        "Ante humo, cables, tránsito u otro peligro, mantén distancia, describe la ubicación y el riesgo al servicio de emergencias y facilita la llegada de ayuda.",
+        "Seguridad de la escena, aviso temprano, información clara y acciones acordes con la formación.");
 
     fun progressScope(uid: String): String = if (this == PERCENTAGE) uid else "$uid:$id"
 
@@ -144,6 +149,7 @@ internal enum class PracticeCourse(
         BUDGET -> budget[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         DIGITAL_SAFETY -> digitalSafety[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
         CITIZENSHIP -> citizenship[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
+        FIRST_AID -> firstAid[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
     fun openResponse(): ReviewedOpenResponse = when (this) {
@@ -182,6 +188,11 @@ internal enum class PracticeCourse(
             "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
             listOf(setOf("escuchar", "dialogo", "hablar"), setOf("respeto", "derecho"), setOf("solucion", "acuerdo", "pacifica"))
         )
+        FIRST_AID -> ReviewedOpenResponse(
+            "Explica qué harías si una persona está herida en una escena que todavía es peligrosa.",
+            "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
+            listOf(setOf("segura", "distancia", "no entrar"), setOf("emergencia", "ayuda", "llamar"), setOf("ubicacion", "lugar", "peligro", "riesgo"))
+        )
     }
 
     fun next(firstCorrect: Boolean): CheckedPracticeExercise = when (this) {
@@ -192,6 +203,7 @@ internal enum class PracticeCourse(
         BUDGET -> budget[if (firstCorrect) 5 else 4]
         DIGITAL_SAFETY -> digitalSafety[if (firstCorrect) 5 else 4]
         CITIZENSHIP -> citizenship[if (firstCorrect) 5 else 4]
+        FIRST_AID -> firstAid[if (firstCorrect) 5 else 4]
     }
 
     fun opening(strategy: PedagogicalStrategy): MathOpening = if (this == PERCENTAGE) {
@@ -300,4 +312,26 @@ private val citizenship = listOf(
     choice("Un problema afecta a varias personas del barrio. ¿Qué respuesta es adecuada?",
         "La participación pacífica usa información verificable y canales comunitarios o institucionales.", 1,
         "Dañar bienes para llamar la atención", "Organizar una propuesta pacífica con información verificable", "Excluir a quienes piensan diferente")
+)
+
+
+private val firstAid = listOf(
+    choice("Hay una persona herida junto a un cable eléctrico caído. ¿Qué haces primero?",
+        "No entres en una escena peligrosa. Mantén distancia y activa el sistema local de emergencias describiendo el riesgo.", 2,
+        "Tocar el cable para apartarlo", "Mover de inmediato a la persona", "Mantener distancia y pedir ayuda profesional"),
+    choice("Una persona no responde. ¿Cuál es la conducta adecuada para alguien sin entrenamiento?",
+        "Activa de inmediato el sistema de emergencias, busca una persona capacitada y sigue las instrucciones del operador.", 0,
+        "Pedir ayuda y seguir instrucciones del servicio de emergencias", "Improvisar un procedimiento visto en redes", "Esperar sin avisar a nadie"),
+    choice("Tras una caída se sospecha lesión de cabeza, cuello o espalda. ¿Qué debes evitar?",
+        "No pidas a la persona que se mueva y evita trasladarla, salvo peligro inmediato o indicación de personal capacitado.", 1,
+        "Mantener la escena segura", "Pedirle que camine para probar si está bien", "Activar ayuda profesional"),
+    choice("¿Qué información ayuda al servicio de emergencias?",
+        "Una ubicación precisa, lo ocurrido, el número de personas y los peligros visibles ayudan a coordinar la respuesta.", 2,
+        "Solo el nombre de quien llama", "Una opinión sobre quién tuvo la culpa", "Ubicación, situación, personas y peligros"),
+    choice("Mientras llega ayuda, ¿qué acción es apropiada?",
+        "Conserva la seguridad, tranquiliza sin hacer promesas y observa cambios para informarlos; actúa solo según tu formación y las indicaciones recibidas.", 0,
+        "Mantener seguridad y comunicar cambios", "Dar medicamentos sin saber antecedentes", "Obligar a la persona a levantarse"),
+    choice("¿Cuándo debe una persona sin formación realizar un procedimiento?",
+        "Solo dentro de su formación y siguiendo indicaciones autorizadas; esta práctica no sustituye un curso certificado.", 1,
+        "Cuando lo recuerde de un video", "Cuando esté formada o reciba instrucciones autorizadas", "Siempre que haya curiosidad")
 )
