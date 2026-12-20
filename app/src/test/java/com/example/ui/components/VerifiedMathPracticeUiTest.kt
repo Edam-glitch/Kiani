@@ -43,7 +43,11 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("1 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText("2 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun scienceChoicesSaveProgressOnlyInTheCurrentProfileAndCourse() {
@@ -64,9 +68,13 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("verified_choice_2").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("El vapor se enfría en la superficie fría, se condensa y forma agua en gotas.")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText("3 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
         assertEquals(1, prefs.getInt("$scope:completed", 0))
-        assertEquals(2, prefs.getInt("$scope:best", 0))
+        assertEquals(3, prefs.getInt("$scope:best", 0))
         assertEquals(0, prefs.getInt("${PracticeCourse.READING.progressScope(uid)}:completed", 0))
         assertEquals(0, prefs.getInt("${PracticeCourse.WATER.progressScope("different-user")}:completed", 0))
     }
@@ -86,6 +94,10 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
-        compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("La misma operación en ambos lados conserva la igualdad.")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText("3 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
     }
 }
