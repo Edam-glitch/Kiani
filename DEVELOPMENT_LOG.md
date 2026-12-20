@@ -1035,3 +1035,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: selectores de ritmo/nivel apilados a ancho disponible y objetivos táctiles de 48 dp. Prueba Robolectric/Compose con 320×568 dp, fuente 1,35, alto contraste, menús, cambio de preferencias y botón de inicio.
 - CI 50685663683 verde: 300/300 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
 - Estado: implementado, compilado y validado automáticamente; no validado físicamente. Próxima tarea sin credenciales: unir el resultado de Mochi Evaluador con la próxima clase adaptativa. APK privada sigue bloqueada por los secretos ya registrados.
+
+
+## Integración maestra — Mochi Evaluador combinado (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código: `2df5c9f0770b965f1b266c504d4b20b534ed98b3`, `5cc80038b486cefec4f8c8e9bce5cf013de1f94e`, pruebas `6e6015bb` y actualización compatible `12473c9531e8091b72f0adce7798de80338e63c3`.
+- Añadidos: `KaleAssessmentSummary.kt`, `MochiAssessmentTest.kt`. Modificados: `VerifiedMathPractice.kt`, `VerifiedMathPracticeUiTest.kt`.
+- Resultado: porcentaje/conteo tradicional, banda de dominio y próxima ruta KALE en una salida de Mochi Evaluador. Usa únicamente aciertos revisados, sin velocidad ni borradores, y no entrega recompensas.
+- CI 50692081639: primer intento bloqueado por Foojay; reintento detectó tres aserciones visuales obsoletas. CI 50692858642 verde tras mantenerlas y migrarlas: 304/304 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
+- Estado: implementado, integrado, compilado y probado automáticamente; pendiente prueba física. Próxima tarea sin credenciales: comprobar extremo a extremo que la evidencia persistida determina la recomendación al reabrir el curso. APK privada sigue bloqueada por los secretos ya registrados.
