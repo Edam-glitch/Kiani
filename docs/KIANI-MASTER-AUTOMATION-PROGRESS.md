@@ -83,3 +83,11 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Ignora registros ajenos, cursos ordinarios y conteos inválidos. Solo propone repetición espaciada si el intento más reciente es perfecto y el conjunto conserva al menos 80 %; con 50 % o más propone recuperación activa y por debajo propone dominio. No usa velocidad, tiempo, borradores ni etiquetas permanentes.
 - [CI 50562420196](https://github.com/Edam-glitch/Kiani/actions/runs/50562420196): **280/280 JVM/Robolectric, 74 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
 - Paso 8 dispone ahora de ejercicios objetivos, respuesta abierta local, evidencia inmutable, adaptación de la siguiente práctica y ventana acumulativa reciente. Sigue pendiente validación Android física y ampliar el modelo de competencias a contenidos fuera de los cuatro cursos revisados. Sin APK nueva.
+
+
+## 19/12/2026 · Selección de multimedia real por método KALE
+- Código [97ae211c](https://github.com/Edam-glitch/Kiani/commit/97ae211c3bb4522cfa3d5684ae155ca3e49ece41). El paso 9 comienza con una política verificable que elige entre texto, voz del dispositivo, manga empaquetado y actividad interactiva según el método KALE y los recursos realmente disponibles.
+- La práctica siempre conserva texto, voz y retos interactivos. Solo ofrece manga cuando el curso del agua dispone del recurso revisado; si un método solicita un formato ausente, vuelve a texto en vez de simular vídeo, 3D o una simulación inexistente.
+- La interfaz muestra el formato recomendado y su motivo. Se añadieron pruebas unitarias del selector y una prueba de interfaz del cambio voluntario de método.
+- [CI 50578989109](https://github.com/Edam-glitch/Kiani/actions/runs/50578989109): **282/282 JVM/Robolectric, 75 suites, 0 fallos, 0 errores, 0 omitidas; 6/6 OpenMAIC; Firestore y los dos recorridos aislados de registro/Auth aprobados**.
+- Esto inicia el paso 9, pero no lo completa: siguen pendientes recursos reales de simulación/animación compatibles, ampliación fuera de los cuatro cursos, validación Android física y APK privada firmada. No se añadieron dependencias ni se generó APK.
