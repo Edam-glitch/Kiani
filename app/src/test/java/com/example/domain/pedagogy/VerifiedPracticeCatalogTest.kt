@@ -6,6 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun sensitiveDraftsAreDistinguishedFromIncompleteExplanations() {
+        val task = PracticeCourse.PERCENTAGE.openResponse()
+        for (draft in listOf("test@example.org", "(300) 123.45.67", "٣٠٠-١٢٣-٤٥٦٧")) {
+            assertTrue(task.containsPrivateData(draft))
+            assertEquals(MathAnswer.INVALID, task.evaluate(draft))
+        }
+        assertTrue(!task.containsPrivateData("25%"))
+        assertTrue(!task.containsPrivateData(task.explanation))
+        assertTrue(PracticeCourse.DIGITAL_SAFETY.openResponse().containsPrivateData("Código 1234"))
+    }
+
     @Test fun digitalSafetyRejectsDisclosureAndRequestsASeparateVerificationStep() {
         val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
         for (answer in listOf(

@@ -67,11 +67,13 @@ internal class ReviewedOpenResponse(
             .replace(Regex("\\s+"), " ")
             .trim()
 
+    fun containsPrivateData(answer: String): Boolean =
+        (sharesCode != null && answer.any { it.isDigit() }) ||
+            Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}").containsMatchIn(answer.lowercase()) ||
+            Regex("""(?:\p{Nd}[ ().-]*){7}""").containsMatchIn(answer)
+
     override fun evaluate(answer: String): MathAnswer {
-        val hasSensitivePattern = Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}").containsMatchIn(answer.lowercase()) ||
-            Regex("(?:\\d[ -]?){7,}").containsMatchIn(answer)
-        if (answer.trim().length !in 6..240 || hasSensitivePattern) return MathAnswer.INVALID
-        if (sharesCode != null && answer.any { it.isDigit() }) return MathAnswer.INVALID
+        if (answer.trim().length !in 6..240 || containsPrivateData(answer)) return MathAnswer.INVALID
         val clean = " ${normalized(answer)} "
         if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT

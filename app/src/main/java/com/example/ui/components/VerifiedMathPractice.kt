@@ -191,7 +191,10 @@ internal fun VerifiedMathPractice(
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
         resultName = checked.name
-        if (checked == MathAnswer.INVALID) return
+        if (checked == MathAnswer.INVALID) {
+            if (exercise is ReviewedOpenResponse && exercise.containsPrivateData(answer)) answer = ""
+            return
+        }
         focus.clearFocus()
         when (stage) {
             1 -> firstCorrect = checked == MathAnswer.CORRECT
@@ -434,7 +437,7 @@ internal fun VerifiedMathPractice(
                         answer = it.take(240)
                         if (result == MathAnswer.INVALID) resultName = null
                     }, label = { Text("Explica con tus palabras") },
-                        supportingText = { Text("No incluyas nombres, correos ni teléfonos. Solo se guarda el resultado.") },
+                        supportingText = { Text("Evita nombres, correos y teléfonos. Si se detectan datos sensibles al comprobar, se borrará el texto.") },
                         readOnly = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT,
                         isError = result == MathAnswer.INVALID,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),

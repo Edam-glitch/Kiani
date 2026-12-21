@@ -351,3 +351,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50920187559 falló en Gradle con salida 1, causa sin confirmar. kiani-master-tests.yml identifica casos JUnit fallidos por clase y nombre. YAML y sintaxis Python comprobados.
 - VerifiedPracticeCatalog.kt, VerifiedMathPractice.kt y PracticeNarration.kt comparten indicaciones de corrección sin leer la respuesta. El borrador abierto queda en memoria y se pierde al recrear la actividad para evitar guardarlo en el estado Android.
 - Kotlin/JUnit local pasó 14 pruebas del catálogo y 5 de PracticeNarrationTest.kt. Siguiente paso: verificar la nueva CI, resolver posibles fallos y probar el reintento en Compose. Sin APK.
+
+### Reintento privado · base 1d3070c
+- CI 50922153417 correcta. VerifiedMathPractice.kt avisa y borra el texto al comprobar si VerifiedPracticeCatalog.kt detecta correo, teléfono o dígitos en seguridad digital. Se conserva el borrador breve sin esos patrones.
+- VerifiedPracticeCatalogTest.kt pasó 15 pruebas Kotlin/JUnit locales, incluidas cifras Unicode y teléfonos con separadores. KaleVerifiedEvidenceUiTest.kt incorpora reintento sin registrar evidencia previa, pendiente de CI Compose. Sin APK.
+- Siguiente paso: verificar CI y evitar que el recorte automático de respuestas largas cambie la evaluación.

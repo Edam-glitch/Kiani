@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -94,6 +95,12 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("102")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("test@example.org")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_check").assertIsNotEnabled()
+        compose.onNodeWithTag("verified_math_next").assertDoesNotExist()
+        assertEquals(0, calls.get())
         compose.onNodeWithTag("verified_open_answer").performScrollTo()
             .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
