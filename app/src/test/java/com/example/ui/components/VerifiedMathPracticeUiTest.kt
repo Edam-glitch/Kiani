@@ -26,6 +26,23 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun changingPaceShowsOnlyTheBestForThatLength() {
+        val id = "pace-best-ui"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
+        prefs.edit().putInt("$id:completed", 3).putInt("$id:best", 2)
+            .putInt("$id:best:2", 2).putInt("$id:best:3", 1).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(id, PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {})
+            }
+        }
+        compose.onNodeWithText("Mejor resultado en este ritmo: 1 de 3").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_pace_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Breve").performClick()
+        compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun incorrectAnswerLeadsToReinforcementAndVerifiedReview() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings(themeMode = ThemeMode.DARK, fontScale = 1.35f)) {
@@ -81,6 +98,7 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_next_class").performScrollTo().assertIsDisplayed()
         assertEquals(1, prefs.getInt("$scope:completed", 0))
         assertEquals(3, prefs.getInt("$scope:best", 0))
+        assertEquals(3, prefs.getInt("$scope:best:3", -1))
         assertEquals(0, prefs.getInt("${PracticeCourse.READING.progressScope(uid)}:completed", 0))
         assertEquals(0, prefs.getInt("${PracticeCourse.WATER.progressScope("different-user")}:completed", 0))
     }

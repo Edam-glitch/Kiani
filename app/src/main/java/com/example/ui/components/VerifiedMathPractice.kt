@@ -99,7 +99,6 @@ internal fun VerifiedMathPractice(
     val completedKey = "$scope:completed"
     val bestKey = "$scope:best"
     var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
-    var best by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(bestKey, 0)) }
     var dueDay by rememberSaveable(scope) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
     var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
     var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
@@ -160,6 +159,10 @@ internal fun VerifiedMathPractice(
     val sessionPlan = remember(method, paceChoice, challengeChoice) {
         KaleSessionPolicy.plan(method, paceChoice, challengeChoice)
     }
+    val sessionBestKey = sessionPlan.bestKey(scope)
+    val sessionBest = remember(sessionBestKey, completed) {
+        sessionPlan.previousBest(preferences.getInt(sessionBestKey, -1), preferences.getInt(bestKey, -1))
+    }
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
     val teacherCue = kaleTeacherCue(stage, result, paused)
@@ -193,8 +196,10 @@ internal fun VerifiedMathPractice(
         if (stage == sessionPlan.maxStage) {
             val currentScore = sessionScore()
             completed = (completed + 1).coerceAtMost(100_000)
-            best = maxOf(best, currentScore)
-            val edit = preferences.edit().putInt(completedKey, completed).putInt(bestKey, best)
+            val edit = preferences.edit()
+                .putInt(completedKey, completed)
+                .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
+                .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = VerifiedMathTutor.nextReview(previous, today, currentScore == sessionPlan.maxStage)
             if (review != null) {
@@ -234,7 +239,11 @@ internal fun VerifiedMathPractice(
         } else when {
             stage == 0 -> {
                 Text("Práctica local · ${course.subject}")
-                if (completed > 0) Text("Sesiones completadas: $completed · Mejor resultado: $best de 3")
+                if (completed > 0) Text("Sesiones completadas: $completed")
+                if (sessionBest != null) {
+                    Text("Mejor resultado en este ritmo: $sessionBest de ${sessionPlan.maxStage}",
+                        modifier = Modifier.testTag("verified_best_score"))
+                }
                 if (onOpenManga != null && KaleMediaMode.MANGA in mediaPlan.available) {
                     TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
                 }

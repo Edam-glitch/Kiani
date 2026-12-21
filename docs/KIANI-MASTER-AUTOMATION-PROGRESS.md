@@ -287,3 +287,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50873677363 correcta tras retirar Foojay, incluidas las pruebas de Progreso. KalePracticeEvaluator.kt y KaleAssessmentSummary.kt mantienen el apoyo paso a paso si se eligió dominio con aciertos parciales. VerifiedMathPractice.kt conserva el método aceptado al reintentar aunque se actualice la recomendación del perfil.
 - MochiAssessmentTest.kt y KalePracticeEvaluatorTest.kt con bash /tmp/kiani-kt/assessment.sh: 2 fallos de 10 antes, 10/10 después, incluidas 3450 combinaciones de método y resultado. KaleVerifiedEvidenceUiTest.kt añade recorrido de 2/3 y cambio de recomendación al guardar. git diff --check correcto. Pendiente CI Android. Sin APK.
 - Siguiente: verificar CI y revisar el indicador de mejor resultado de sesiones de distinta duración (actualmente muestra siempre de 3).
+
+### Ritmos y variedad de retos · base 3c59f9d
+- CI 50875391273 correcta para reintentos. KaleSessionPolicy.kt y VerifiedMathPractice.kt separan mejores resultados por perfil, curso y duración. Se conserva el máximo antiguo sin inferir la duración salvo con tres aciertos. Con apoyo y Desafío ya no presentan dos veces la misma pregunta.
+- KaleSessionPolicyTest.kt reprodujo el duplicado en Porcentajes. Tras el cambio bash /tmp/kiani-kt/session.sh pasó 6/6 pruebas Kotlin, incluidas 320 combinaciones de ejercicios. VerifiedMathPracticeUiTest.kt cubre cambio de ritmo y persistencia. git diff --check correcto, CI Android pendiente. Sin APK.
+- Siguiente: verificar CI y comprobar si Mochi distingue el fin de una sesión breve del tercer reto al emitir sus indicaciones.

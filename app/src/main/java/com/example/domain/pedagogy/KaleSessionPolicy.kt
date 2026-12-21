@@ -42,11 +42,19 @@ internal data class KaleSessionPlan(
         require(maxStage in 2..3)
     }
 
+    fun bestKey(scope: String) = "$scope:best:$maxStage"
+
+    fun previousBest(stored: Int, legacy: Int): Int? {
+        // Only three correct answers establish the length of an old attempt.
+        if (maxStage == 3 && legacy == 3) return 3
+        return stored.takeIf { it in 0..maxStage }
+    }
+
     fun first(course: PracticeCourse, reviewLevel: Int?): CheckedPracticeExercise = when (challenge) {
         KaleChallengeChoice.AUTO -> course.first(reviewLevel)
-        KaleChallengeChoice.SUPPORT -> course.next(false)
-        KaleChallengeChoice.STANDARD -> course.first(null)
-        KaleChallengeChoice.CHALLENGE -> course.next(true)
+        // Reserve the level-specific follow-up for the second challenge.
+        KaleChallengeChoice.SUPPORT, KaleChallengeChoice.STANDARD -> course.first(null)
+        KaleChallengeChoice.CHALLENGE -> course.first(2)
     }
 
     fun followUp(course: PracticeCourse, firstCorrect: Boolean): CheckedPracticeExercise = when (challenge) {
