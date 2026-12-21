@@ -518,7 +518,7 @@ internal fun VerifiedMathPractice(
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
-                Text(assessment.nextClass, modifier = Modifier.testTag("kale_next_class"))
+                Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
                 Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",
                     style = MaterialTheme.typography.bodySmall)
                 when (evidenceStatus) {

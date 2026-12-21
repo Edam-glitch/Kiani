@@ -14,7 +14,16 @@ internal data class KaleAssessmentSummary(
     val decision: KaleEvaluationDecision,
     val nextClass: String,
     val grantsReward: Boolean = false
-)
+) {
+    fun guidanceFor(course: PracticeCourse): String {
+        val activity = when (decision.action) {
+            KaleNextAction.REINFORCE -> course.reinforcement
+            KaleNextAction.PRACTICE -> "Vuelve a intentarlo con otro ejemplo. ${course.openResponse().prompt}"
+            KaleNextAction.ADVANCE -> "En el próximo repaso, recuerda esta idea sin mirar tus apuntes. ${course.objective}"
+        }
+        return "${course.title} · $nextClass $activity"
+    }
+}
 
 /**
  * Combines a conventional score with KALE's adaptive route. Only reviewed

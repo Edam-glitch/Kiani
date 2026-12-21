@@ -361,3 +361,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50923820559 correcta. VerifiedMathPractice.kt conserva el texto completo, muestra un contador y bloquea la comprobación por botón y teclado si supera el límite de VerifiedPracticeCatalog.kt. El límite incluye espacios externos.
 - VerifiedPracticeCatalogTest.kt pasó 16 pruebas locales y PracticeNarrationTest.kt pasó 5. KaleVerifiedEvidenceUiTest.kt comprueba que se conserva el final, se bloquea la evaluación y se admite corregir el borrador. Pendiente de CI Compose. Sin APK.
 - Siguiente paso: verificar CI y revisar cómo se presenta la recomendación de KALE al volver de una práctica de conocimientos para la vida.
+
+### Recomendación por curso · base e6f1f64
+- CI 50925575157 falló sin resultados JUnit disponibles. kiani-master-tests.yml identifica tareas fallidas y errores Kotlin. YAML y diagnóstico con fallo simulado comprobados.
+- KaleAssessmentSummary.kt y VerifiedMathPractice.kt vinculan la recomendación al curso y al resultado mediante refuerzo, pregunta de práctica u objetivo de repaso. MochiAssessmentTest.kt cubre las tres rutas en todo el catálogo. 11 pruebas locales de evaluación superadas.
+- Siguiente paso: verificar CI y corregir cualquier fallo de compilación o Compose confirmado. Sin APK.

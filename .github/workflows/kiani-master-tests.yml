@@ -33,7 +33,14 @@ jobs:
           gradle-version: '9.3.1'
           cache-disabled: true
       - name: Compilar y ejecutar pruebas
-        run: gradle :app:testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/kiani-gradle.log" || {
+            status=$?
+            grep -E '^e: .*\.kt:|^> Task :app:.* FAILED$' "$RUNNER_TEMP/kiani-gradle.log" |
+              head -15 | sed 's/^/::error::/' || true
+            exit "$status"
+          }
       - name: Resumen de pruebas
         if: always()
         run: |

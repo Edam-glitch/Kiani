@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun everyCourseUsesItsOwnMaterialForTheNextStep() {
+        for (course in PracticeCourse.entries) {
+            val targets = listOf(0 to course.reinforcement, 2 to course.openResponse().prompt, 3 to course.objective)
+            for ((score, target) in targets) {
+                val summary = MochiAssessment.summarize(score, 3, KaleMethod.EXPERIENCIAL)
+                val guidance = summary.guidanceFor(course)
+                assertTrue(guidance.startsWith(course.title))
+                assertTrue(guidance.contains(summary.nextClass))
+                assertTrue(guidance.contains(target))
+            }
+        }
+    }
+
     @Test fun partialMasteryKeepsGuidedPracticeInBothMessages() {
         val summary = MochiAssessment.summarize(2, 3, KaleMethod.DOMINIO)
         assertEquals(KaleTraditionalBand.DEVELOPING, summary.traditionalBand)
