@@ -26,4 +26,23 @@ class KaleVerifiedEvidenceSnapshotTest {
         assertNull(latest(last.copy(userId = ""), owner = ""))
         assertNull(latest(last, owner = "otra"))
     }
+
+    @Test fun privatePracticeNeverCountsAsAnAcademicGrade() {
+        assertEquals(false, last.isAcademicFor("ana"))
+        assertEquals(false, last.copy(topicId = "verified_unknown").isAcademicFor("ana"))
+        val lesson = last.copy(topicId = "lesson")
+        assertEquals(true, lesson.isAcademicFor("ana"))
+        assertEquals(false, lesson.isAcademicFor("otra"))
+    }
+
+    @Test fun progressCountsOnlyValidAttemptsAndKeepsLatestScorePerCourse() {
+        val progress = KaleVerifiedEvidenceSnapshot.progress("ana",
+            sequenceOf(last, older, last.copy(correct = 3), older.copy(total = 0),
+                older.copy(userId = "otra"), older.copy(topicId = "lesson")),
+            setOf("first_aid", "water"))
+        assertEquals(listOf("first_aid", "water"), progress.keys.toList())
+        assertEquals(last, progress.getValue("first_aid").latest)
+        assertEquals(2, progress.getValue("first_aid").attempts)
+        assertEquals(1, progress.getValue("water").attempts)
+    }
 }

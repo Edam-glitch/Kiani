@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -453,7 +455,10 @@ class KianiNavigationAndStateTest {
 
     @Test
     fun `academic progress tab displays real Colombian grades, streak, badges, and EduCoins ledger`() {
-        val data = sampleDashboardData()
+        val original = sampleDashboardData()
+        val practice = EvaluationRecord(userId = "student_10", topicId = "verified_water",
+            topicTitle = "Ciclo del agua", correctCount = 0, totalCount = 3, grade = 0.0)
+        val data = original.copy(evaluations = listOf(practice, practice.copy(userId = "otro")) + original.evaluations)
 
         composeRule.setContent {
             val snackbarHostState = remember { SnackbarHostState() }
@@ -506,8 +511,13 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithText("Tu progreso académico").assertIsDisplayed()
         composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
         composeRule.onNodeWithTag("progress_scroll")
+            .performScrollToNode(hasTestTag("practice_progress_water"))
+        composeRule.onNodeWithText("Último resultado: 0 de 3 aciertos · 1 intento").assertIsDisplayed()
+        composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Qué es una acción de tutela"))
         composeRule.onNodeWithText("Qué es una acción de tutela").assertIsDisplayed()
+        // Both the original grade and the average must stay at 4.6.
+        composeRule.onAllNodesWithText("4.6 / 5.0").assertCountEquals(2)
         composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Historial de EduCoins"))
         composeRule.onNodeWithText("Historial de EduCoins").assertIsDisplayed()

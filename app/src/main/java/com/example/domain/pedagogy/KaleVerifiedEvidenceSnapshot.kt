@@ -9,15 +9,40 @@ internal data class KaleVerifiedEvidenceSnapshot(
     fun validFor(ownerId: String): Boolean =
         ownerId.isNotBlank() && userId == ownerId && total in 1L..20L && correct in 0L..total
 
+    fun isAcademicFor(ownerId: String): Boolean =
+        ownerId.isNotBlank() && userId == ownerId && !topicId.startsWith("verified_")
+
+    private fun courseIdFor(ownerId: String, courseIds: Set<String>): String? {
+        if (!validFor(ownerId) || !topicId.startsWith("verified_")) return null
+        return topicId.removePrefix("verified_").takeIf { it in courseIds }
+    }
+
+    data class CourseProgress(val latest: KaleVerifiedEvidenceSnapshot, val attempts: Int)
+
     companion object {
+        /** Keep the first (newest) result per course, in recency order. */
+        fun progress(
+            ownerId: String,
+            attempts: Sequence<KaleVerifiedEvidenceSnapshot>,
+            courseIds: Set<String>
+        ): Map<String, CourseProgress> {
+            val courses = linkedMapOf<String, CourseProgress>()
+            for (attempt in attempts) {
+                val id = attempt.courseIdFor(ownerId, courseIds) ?: continue
+                val prior = courses[id]
+                courses[id] = if (prior == null) CourseProgress(attempt, 1)
+                    else prior.copy(attempts = prior.attempts + 1)
+            }
+            return courses
+        }
+
         /** Room supplies immutable attempts newest first. Never infer a course from display text. */
         fun latest(
             ownerId: String,
             attempts: Sequence<KaleVerifiedEvidenceSnapshot>,
             courseIds: Set<String>
         ): KaleVerifiedEvidenceSnapshot? = attempts.firstOrNull {
-            it.validFor(ownerId) && it.topicId.startsWith("verified_") &&
-                it.topicId.removePrefix("verified_") in courseIds
+            it.courseIdFor(ownerId, courseIds) != null
         }
     }
 }

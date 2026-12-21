@@ -271,3 +271,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50868029620 correcta para el buscador. HomeScreen.kt muestra el último resultado verificado del perfil privado y abre su curso para practicar de nuevo. KaleVerifiedEvidenceSnapshot.kt y KaleVerifiedPractice.kt comparten validación del titular y de los aciertos. No se presenta como reanudación de una respuesta a medias.
 - KaleVerifiedEvidenceSnapshotTest.kt compilado con Kotlin 2.1.21 en /tmp/kiani-kt, JUnit 4.13.2 correcto 3/3. IntegratedProfileTest.kt amplía el recorrido con reapertura de Room y selección de Ciclo del agua. Pendiente CI Android. Sin APK.
 - Siguiente: comprobar CI y revisar si Progreso distingue prácticas verificadas, resultados académicos y recompensas.
+
+### Progreso y calificaciones · base 9050de4
+- CI 50869898067 correcta para la última práctica. ProgressScreen.kt separa resultados KALE del promedio y del historial académico. KaleVerifiedEvidenceSnapshot.kt agrupa los intentos válidos por curso y perfil, conserva el resultado más reciente y excluye los identificadores reservados incluso si el curso es desconocido. Sin escrituras de saldo.
+- KaleVerifiedEvidenceSnapshotTest.kt ejecutado con Kotlin 2.1.21 y JUnit 4.13.2 en /tmp/kiani-kt, 5/5 correctos. KianiNavigationAndStateTest.kt comprueba que una práctica con cero aciertos no reduzca un promedio de 4,6 y que no se cuenten datos de otro perfil. CI Android pendiente. Sin APK.
+- Siguiente: confirmar CI y revisar las recomendaciones de Mochi Evaluador en las prácticas con respuestas abiertas y reintentos.

@@ -38,6 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BadgesCatalog
 import com.example.data.model.EvaluationType
+import com.example.data.model.EvaluationRecord
+import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.LearningApproach
 import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MentiCard
@@ -55,10 +58,15 @@ fun ProgressScreen(
     data: DashboardData
 ) {
     val profile = data.profile ?: return
-    val averageGrade = remember(data.evaluations) {
-        if (data.evaluations.isEmpty()) 0.0
-        else data.evaluations.map { it.grade }.average()
+    val catalog = remember { PracticeCourse.entries.associateBy { it.id } }
+    val (academic, practice) = remember(profile.userId, data.evaluations) {
+        fun EvaluationRecord.snapshot() = KaleVerifiedEvidenceSnapshot(userId, topicId, correctCount, totalCount)
+        val grades = data.evaluations.filter { it.snapshot().isAcademicFor(profile.userId) }
+        grades to KaleVerifiedEvidenceSnapshot.progress(
+            profile.userId, data.evaluations.asSequence().map { it.snapshot() }, catalog.keys
+        )
     }
+    val averageGrade = remember(academic) { academic.takeIf { it.isNotEmpty() }?.map { it.grade }?.average() }
     val last14Days = remember {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dayLabel = SimpleDateFormat("dd", Locale.US)
@@ -193,6 +201,26 @@ fun ProgressScreen(
             }
         }
 
+        if (practice.isNotEmpty()) {
+            item {
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Prácticas con Mochi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Estos intentos ayudan a elegir tu próxima práctica. No cambian tu promedio ni otorgan EduCoins.",
+                            style = MaterialTheme.typography.bodyMedium)
+                        practice.forEach { (id, result) ->
+                            Column {
+                                Text(catalog.getValue(id).title, fontWeight = FontWeight.Bold)
+                                val attempts = if (result.attempts == 1) "1 intento" else "${result.attempts} intentos"
+                                Text("Último resultado: ${result.latest.correct} de ${result.latest.total} aciertos · $attempts",
+                                    modifier = Modifier.testTag("practice_progress_$id"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 3. Colombian Academic Evaluations Summary (0.0 – 5.0)
         item {
             MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -202,7 +230,7 @@ fun ProgressScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("Rendimiento académico", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
                                 text = "Escala Colombia 0.0 – 5.0 (aprueba con ${String.format(Locale.US, "%.1f", profile.passingGrade)})",
@@ -210,19 +238,20 @@ fun ProgressScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (data.evaluations.isNotEmpty()) {
-                            ColombianGradeBadge(grade = averageGrade, passingGrade = profile.passingGrade)
+                        if (averageGrade != null) {
+                            ColombianGradeBadge(grade = averageGrade, passingGrade = profile.passingGrade,
+                                modifier = Modifier.testTag("academic_average"))
                         }
                     }
 
-                    if (data.evaluations.isEmpty()) {
+                    if (academic.isEmpty()) {
                         Text(
                             text = "Aún no tienes evaluaciones registradas. Completa tu primera lección o examen para ver tu historial.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        data.evaluations.take(8).forEach { ev ->
+                        academic.take(8).forEach { ev ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
