@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -7,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.data.preferences.AccessibilitySettings
+import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.ui.theme.MentiTheme
 import java.util.UUID
@@ -63,4 +67,52 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         assertTrue(firstAttempt.isNotBlank())
     }
+
+    @Test fun recommendationArrivingMidAttemptIsDeferredAndEvidenceKeepsUsedMethod() {
+        val calls = AtomicInteger()
+        var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
+        var recordedMethod: KaleMethod? = null
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(
+                    profileId = "verified-evidence-frozen-method",
+                    recommendedStrategy = recommendation,
+                    pet = null,
+                    onExit = {},
+                    onRecordEvidence = { _, method, correct, total, _ ->
+                        recordedMethod = method
+                        assertEquals(1, correct)
+                        assertEquals(3, total)
+                        calls.incrementAndGet()
+                        Result.success(Unit)
+                    }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.runOnIdle { recommendation = PedagogicalStrategy.APRENDIZAJE_DOMINIO }
+
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("14")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("9")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+
+        compose.waitUntil(5_000) { calls.get() == 1 }
+        compose.runOnIdle {
+            assertEquals(KaleMethod.RECUPERACION, recordedMethod)
+        }
+
+        compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
+        assertEquals(1, calls.get())
+    }
+
 }
