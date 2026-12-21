@@ -1051,3 +1051,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: la interfaz abre el curso con recomendación conectada, sale, recibe evidencia guardada y lo reabre con aprendizaje por dominio. Los registros del titular equivocado y de otro curso se ignoran.
 - CI 50698640576 reprodujo un fallo de etiqueta en la prueba nueva; no era defecto de producto. La expectativa se alineó con el nombre visible real «Práctica de recuperación». CI 50699290878 verde: 305/305 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
 - Estado: enlace persistencia → reapertura → recomendación probado automáticamente; no validado en dispositivo físico. Próxima tarea sin credenciales: recreación de proceso y prevención de método guardado obsoleto. APK privada continúa bloqueada por los secretos previamente documentados.
+
+
+## Integración maestra — Método automático fresco y override voluntario (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código/pruebas: `1161082cf89fad85eaab012292026b9c8686e231`; importación: `6676ca66bc4a47932968264682e99ba2e83ab24a`; restauración: `00ff6d3bed497623483717a3af6cde04de5aa1ac`.
+- Modificados: `VerifiedMathPractice.kt` y `KaleMethodUiTest.kt`.
+- Resultado: el método automático sigue una recomendación verificada nueva antes de iniciar; un override manual se conserva. La restauración de estado no mantiene una recomendación automática obsoleta y un intento activo queda congelado.
+- CI 50704239687 detectó un import de prueba ausente; CI 50704603774 quedó verde tras corregirlo. CI final 50718441958: 308/308 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
+- Estado: implementado, integrado, compilado y probado automáticamente; no validado físicamente. Próxima tarea sin credenciales: verificar por prueba que una recomendación recibida durante un intento solo afecta la siguiente práctica y que la evidencia conserva el método realmente usado. APK privada sigue bloqueada por los secretos ya documentados.
