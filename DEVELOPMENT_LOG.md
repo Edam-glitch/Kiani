@@ -1168,3 +1168,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI anterior correcta en 50911242273, 50911242540 y 50911242289. tools/mochi-heist/storage.gd valida cada partida con las reglas del juego y verifica la copia temporal antes de publicarla. Un respaldo privado aislado prevalece sobre la partida antigua.
 - tools/mochi-heist/tests/run.gd pasó 61 comprobaciones en Godot 4.7.2 sin interfaz, incluidas la copia interrumpida del respaldo, la recuperación privada y la partida truncada.
 - Siguiente paso: verificar CI y comprobar el ciclo de salida y regreso al perfil privado en el host Android. Sin validación física ni APK.
+
+### Pausa tras recuperación · base c1a6e6c
+- CI anterior correcta en 50913073826, 50913073836 y 50913073970. En tools/mochi-heist/world.gd el primer guardado reparado conserva el respaldo y los siguientes vuelven a actualizarlo.
+- tools/mochi-heist/tests/run.gd pasó 67 comprobaciones en Godot 4.7.2 sin interfaz. La escena recibió eventos simulados de pérdida de foco, pausa y Atrás. Se comprobó la rotación en disco y la cancelación del movimiento.
+- Siguiente paso pendiente en ArcadeActivity: verificar liberación del bloqueo y reapertura desde el perfil Android. Sin dispositivo ni APK.

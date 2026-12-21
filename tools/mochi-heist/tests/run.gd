@@ -123,6 +123,25 @@ func run() -> void:
 	var initial_pods: int = world.pods.size()
 	world._advance(5.1)
 	require_true(world.pods.size() > initial_pods, "new capsules spawn during the second expedition")
+	# Exercise the production lifecycle after recovering a damaged primary.
+	world.save_file = private_base
+	require_true(store.save_run(private_base, model), "seed previous expedition")
+	DirAccess.rename_absolute(private_base + ".json", private_base + ".previous")
+	world.save_status = "recovered"
+	world.hold = Vector2.ONE
+	world.touch_id = 7
+	world.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	require_true(world.paused and world.hold == Vector2.ZERO and world.touch_id == -1, "focus loss cancels movement")
+	require_true(world.save_status == "loaded" and store.load_run(private_base, restored) == "loaded" and restored.carrying == "", "focus loss repairs primary")
+	var repaired := FileAccess.get_file_as_bytes(private_base + ".json")
+	require_true(repaired != FileAccess.get_file_as_bytes(private_base + ".previous"), "first save preserves recovery copy")
+	world.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	require_true(FileAccess.get_file_as_bytes(private_base + ".previous") == repaired, "background save rotates repaired primary")
+	world.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	require_true(not world.paused, "back resumes paused expedition")
+	world.save_file = ""
+	for suffix in [".json", ".previous"]:
+		DirAccess.remove_absolute(private_base + suffix)
 	world.set_process(false)
 	world._release_audio()
 	require_true(world.sound.stream == null and not world.sound.playing, "audio released before scene shutdown")

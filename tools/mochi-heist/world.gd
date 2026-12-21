@@ -568,7 +568,12 @@ func _play(key: String) -> void:
 func _save() -> void:
 	if save_status in ["damaged", "blocked"]:
 		return
-	if not save_file.is_empty() and not store.save_run(save_file, expedition, save_status == "recovered"):
+	if save_file.is_empty():
+		return
+	if store.save_run(save_file, expedition, save_status == "recovered"):
+		# The repaired primary can now rotate into the backup on the next save.
+		save_status = "loaded"
+	else:
 		save_status = "blocked"
 		_announce("No se pudo guardar. La salida sigue disponible en esta sesión.")
 
