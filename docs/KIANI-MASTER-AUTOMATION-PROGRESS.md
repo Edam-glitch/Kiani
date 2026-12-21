@@ -320,3 +320,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50884976757 y 50884976716 correctas. En tools/arcade/overlays/save_scope.gd, Obby, City, Farm y Tycoon verifican la copia temporal antes de renombrarla. Se conserva el original y se respeta el destino existente.
 - save_scope_test.gd comprueba archivos vacíos, truncados, de tipo incorrecto y grandes, reintento con temporal incompleto y preservación de cambios. Godot 4.7.2 sin interfaz pasó save_scope, obby_checkpoint, city_economy, farm_rules y tycoon_rules.
 - Siguiente paso pendiente en Mochi Heist: proteger migración de partida y respaldo. Verificar CI y posteriormente el retorno al perfil en Android. Sin APK.
+
+### Mochi Heist · base c1f92b6
+- CI anterior correcta en 50911242273, 50911242540 y 50911242289. tools/mochi-heist/storage.gd valida cada partida con las reglas del juego y verifica la copia temporal antes de publicarla. Un respaldo privado aislado prevalece sobre la partida antigua.
+- tools/mochi-heist/tests/run.gd pasó 61 comprobaciones en Godot 4.7.2 sin interfaz, incluidas la copia interrumpida del respaldo, la recuperación privada y la partida truncada.
+- Siguiente paso: verificar CI y comprobar el ciclo de salida y regreso al perfil privado en el host Android. Sin validación física ni APK.
