@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -117,6 +118,25 @@ class KaleMethodUiTest {
 
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Experiencial")
+    }
+
+
+    @Test fun restoredAutomaticMethodUsesRecommendationAvailableAfterRecreation() {
+        var recommendation = PedagogicalStrategy.RECUPERACION_ACTIVA
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("kale-restored-method", recommendation, null, {})
+            }
+        }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Práctica de recuperación")
+
+        recommendation = PedagogicalStrategy.APRENDIZAJE_DOMINIO
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
     }
 
 }
