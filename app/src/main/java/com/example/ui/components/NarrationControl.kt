@@ -185,7 +185,7 @@ internal fun NarrationControl(
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val session = remember(context, lifecycle, text) { NarrationSession(context) }
-    var speed by (speedState ?: rememberSaveable { mutableStateOf(.95f) })
+    val speed: MutableState<Float> = speedState ?: rememberSaveable { mutableStateOf(.95f) }
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) session.stop()
@@ -197,7 +197,7 @@ internal fun NarrationControl(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed) },
+                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed.value) },
                 modifier = Modifier.testTag("narration_control")
             ) {
                 if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -206,8 +206,8 @@ internal fun NarrationControl(
                 Text(if (session.playing || session.preparing) "  Detener" else "  $label")
             }
             FilterChip(modifier = Modifier.testTag("narration_speed"), selected = false, enabled = !session.playing && !session.preparing, onClick = {
-                speed = when(speed) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
-            }, label = { Text(when(speed) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
+                speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
+            }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }
         session.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

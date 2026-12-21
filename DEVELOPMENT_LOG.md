@@ -1145,3 +1145,6 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50879376604 correcta. PracticeNarration.kt y VerifiedMathPractice.kt leen las opciones en orden, sin claves internas ni texto del estudiante, y solo ofrecen la explicación tras la comprobación. NarrationControl.kt conserva la velocidad durante la práctica, detiene la voz al pausar Android y sustituye la sesión al cambiar el texto o el ciclo de vida.
 - PracticeNarrationTest.kt compilado con bash /tmp/kiani-kt/narration.sh. JUnit combinado de narración, catálogo y señales de Mochi 17/17. KaleTeacherPauseUiTest.kt comprueba velocidad y controles tras pausa, respuesta y avance. Pendientes CI Android y reproducción física. Sin APK.
 - Siguiente: revisar narración de consignas matemáticas con símbolos y pronunciación de ecuaciones sin revelar soluciones.
+
+### Control de velocidad · base 72a00a1
+- CI 50881139442 falló en compileDebugKotlin por setValue en NarrationControl.kt:188. Cambio a lectura y escritura explícitas de MutableState<Float>. Los otros dos trabajos pasaron. Verificar en CI y continuar con la narración matemática.
