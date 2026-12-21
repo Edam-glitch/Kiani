@@ -51,14 +51,19 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
         assertEquals(0, requests)
     }
-    @Test fun connectedProfileMethodActuallyOpensTheMatchingTeacherMethodWithoutRemoteGeneration() {
+    @Test fun connectedProfileMethodActuallyOpensTheMatchingTeacherMethodWithoutRemoteGeneration() =
+        checkProfileMethod(true)
+
+    @Test fun privateP1WorksWithoutLegacyDiagnostic() = checkProfileMethod(false)
+
+    private fun checkProfileMethod(legacyCompleted: Boolean) {
         val courses = mutableListOf<String>()
         var requests = 0
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
                     data = DashboardData(profile = StudentProfile(userId = "kale-connected-ui", grade = "secundaria",
-                        testCompleted = true), hasEducationalProfile = true),
+                        testCompleted = legacyCompleted), hasEducationalProfile = true),
                     onStartLesson = { _, _, _ -> requests++ },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     connectedRecommendation = { course ->

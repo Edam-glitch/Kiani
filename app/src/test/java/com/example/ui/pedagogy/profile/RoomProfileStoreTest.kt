@@ -9,6 +9,9 @@ import com.example.ui.pedagogy.profile.ProfileDestination.*
 import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 import java.io.IOException
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +30,30 @@ class RoomProfileStoreTest {
     private suspend fun rejected(reason: AccessFailure, block: suspend () -> Unit) {
         val failure = runCatching { block() }.exceptionOrNull()
         assertEquals(reason, (failure as? ProfileAccessException)?.failure)
+    }
+
+    @Test fun privateTeacherUsesOnlyConfirmedActiveGradeWithoutClassicTest() = checkRoom {
+        val lease = useOwner(exampleOwner)
+        val room = store()
+        val session = ProfileSession(lease, room).settled().act(START)
+        repeat(12) { step ->
+            session.answer(step != 2 && step != 11)
+            session.settled()
+        }
+        assertNull(room.read(lease).confirmedMethod(PracticeCourse.PERCENTAGE))
+        session.act(FINISH)
+        session.detach()
+        assertFalse(KianiEducationRepository(db).dashboard(exampleOwner.account).first.testCompleted)
+        val navigation = ProfileNavigation(CoroutineScope(currentCoroutineContext()), db, protection)
+        navigation.open(exampleOwner, enableNew = true)
+        assertEquals(ProfileRoute.Home, navigation.route.first { it != ProfileRoute.Checking })
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO.key,
+            navigation.recommendedMethodKey(exampleOwner, "percent"))
+        assertNull(navigation.recommendedMethodKey(exampleOwner.copy(grade = "primaria"), "percent"))
+        assertNull(navigation.recommendedMethodKey(otherOwner, "percent"))
+        assertNull(navigation.recommendedMethodKey(exampleOwner, "unknown"))
+        navigation.clear()
+        assertNull(navigation.recommendedMethodKey(exampleOwner, "percent"))
     }
 
     @Test fun separateFilesAreNotRequiredToIsolateAccountsProfilesAndGrades() = checkRoom {

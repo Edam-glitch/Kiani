@@ -97,7 +97,8 @@ internal fun LearnScreen(
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
         // Only the method key arrives here; raw evidence never enters the UI.
-        val needsCheck = profile.testCompleted && data.hasEducationalProfile && connectedRecommendation != null
+        // The private P1 can be complete without a legacy diagnostic.
+        val needsCheck = data.hasEducationalProfile && connectedRecommendation != null
         val verifiedEvidence = remember(data.evaluations, profile.userId) {
             data.evaluations.map {
                 KaleVerifiedEvidenceSnapshot(

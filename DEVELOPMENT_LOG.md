@@ -1099,3 +1099,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50862206077 correcta para ajustes y reentrada. KianiOnlineGate.kt retira el contenido sin conexión y conserva el estado guardable de Compose al reconectar. PrivateEntry.kt solicita el modelo tras la declaración de edad.
 - IntegratedProfileTest.kt cubre corte durante el alta, bloqueo, recuperación de apodo y nivel, alta y reapertura del mismo perfil en Room. Verificación estática comparada con la base y git diff --check correctos. Falta ejecución Robolectric por CI, sin APK.
 - Siguiente: comprobar CI y verificar que KALE recibe la estrategia P1 en la ruta privada además de las evidencias recientes.
+
+### P1 privado y KALE · base d6c5406
+- CI 50864007816 correcta para reconexión. PrivateEntry.kt y ProfileNavigation.kt consultan la estrategia del curso con el perfil y nivel activos. ConfirmedPracticeMethod.kt comparte la proyección de ConnectedProfileStore.kt. LearnScreen.kt admite P1 sin exigir el diagnóstico clásico y mantiene la prioridad de evidencias recientes.
+- Prueba local de la condición extraída de LearnScreen: 8/8 combinaciones frente a 7/8 antes. RoomProfileStoreTest.kt y KaleTopicPracticeUiTest.kt añaden cobertura del perfil privado, aislamiento y selección de método. Pendiente CI Android, sin APK.
+- Siguiente: verificar CI y revisar el flujo de temas privados desde Inicio hasta las prácticas verificadas.
