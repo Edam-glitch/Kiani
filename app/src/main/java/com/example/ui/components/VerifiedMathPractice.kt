@@ -64,6 +64,7 @@ import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
+import com.example.domain.pedagogy.forPracticeSpeech
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.MochiAssessment
@@ -371,7 +372,7 @@ internal fun VerifiedMathPractice(
                     (!method.recallFirst && !opening.recallFirst) || showExample
                 ) {
                     val includeExample = !method.splitExample || showExample
-                    val narration = if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule
+                    val narration = (if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule).forPracticeSpeech()
                     if (method == KaleMethod.AUDITIVO)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar antes de leer")
                     Text(course.rule)

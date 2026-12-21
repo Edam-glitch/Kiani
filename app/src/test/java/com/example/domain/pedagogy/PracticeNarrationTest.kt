@@ -4,6 +4,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun signedEquationsReadTheQuestionBeforeRevealingTheSolution() {
+        val task = LinearEquationExercise(3, 5, -7)
+        assertEquals("¿Cuánto vale equis en 3 por equis más 5 igual a menos 7?", task.narration(null).text)
+        assertEquals(task.narration(null), task.narration(MathAnswer.INVALID))
+        assertEquals("Respuesta correcta. Resta 5 en ambos lados. Queda 3 por equis igual a menos 12. " +
+            "Divide ambos lados entre 3 y obtienes equis igual a menos 4.", task.narration(MathAnswer.CORRECT).text)
+        assertEquals("¿Cuánto vale equis en 4 por equis menos 3 igual a 13?",
+            LinearEquationExercise(4, -3, 13).narration(null).text)
+    }
+
+    @Test fun discountsUseSpanishOperatorsWithoutChangingVisibleText() {
+        val task = PercentageExercise(50, 15, remaining = true)
+        assertEquals("Un producto cuesta 50 pesos y tiene un descuento del 15 por ciento. ¿Cuántos pesos pagas?",
+            task.narration(null).text)
+        assertTrue(task.narration(MathAnswer.INCORRECT).text.contains("50 por 15 dividido entre 100 igual a 7 coma 5."))
+        assertTrue(task.narration(MathAnswer.CORRECT).text.endsWith("50 menos 7 coma 5 igual a 42 coma 5."))
+        assertTrue(task.prompt.contains("15 %"))
+    }
+
+    @Test fun lessonExamplesAndEveryReviewLevelUseSpokenMath() {
+        val operators = Regex("""[×÷%−+=]|-\d|\bx\b|\dx\b""")
+        for (course in listOf(PracticeCourse.EQUATIONS, PracticeCourse.PERCENTAGE)) {
+            val lesson = "${course.rule} ${course.exampleExplanation}".forPracticeSpeech()
+            assertFalse(lesson, operators.containsMatchIn(lesson))
+            for (level in listOf(null, 0, 1, 2)) {
+                val exercise = course.first(level)
+                for (result in listOf(null, MathAnswer.INVALID, MathAnswer.CORRECT, MathAnswer.INCORRECT)) {
+                    val spoken = exercise.narration(result).text
+                    assertFalse(spoken, operators.containsMatchIn(spoken))
+                }
+            }
+        }
+        assertEquals("Explica el texto y el contexto.", "Explica el texto y el contexto.".forPracticeSpeech())
+    }
+
     @Test fun choiceNarrationPreservesOrderAndHidesInternalKeys() {
         val exercise = ChoicePracticeExercise("¿Qué color?", "La solución es azul.",
             listOf(PracticeOption("hidden-1", "Azul"), PracticeOption("hidden-2", "Rojo.")), "hidden-1")
@@ -16,14 +51,14 @@ class PracticeNarrationTest {
             val exercises = listOf(course.first(null), course.next(true), course.next(false), course.openResponse())
             for (exercise in exercises) {
                 val spoken = exercise.narration(null)
-                assertTrue(spoken.text.startsWith(exercise.prompt))
-                assertFalse(spoken.text.contains(exercise.explanation))
+                assertTrue(spoken.text.startsWith(exercise.prompt.forPracticeSpeech()))
+                assertFalse(spoken.text.contains(exercise.explanation.forPracticeSpeech()))
                 assertEquals(spoken, exercise.narration(MathAnswer.INVALID))
                 if (exercise is ChoicePracticeExercise) {
                     exercise.options.forEach { assertTrue(spoken.text.contains(it.text)) }
-                } else assertEquals(exercise.prompt, spoken.text)
-                assertEquals("Respuesta correcta. ${exercise.explanation}", exercise.narration(MathAnswer.CORRECT).text)
-                assertEquals("Respuesta incorrecta. ${exercise.explanation}", exercise.narration(MathAnswer.INCORRECT).text)
+                } else assertEquals(exercise.prompt.forPracticeSpeech(), spoken.text)
+                assertEquals("Respuesta correcta. ${exercise.explanation}".forPracticeSpeech(), exercise.narration(MathAnswer.CORRECT).text)
+                assertEquals("Respuesta incorrecta. ${exercise.explanation}".forPracticeSpeech(), exercise.narration(MathAnswer.INCORRECT).text)
             }
         }
     }

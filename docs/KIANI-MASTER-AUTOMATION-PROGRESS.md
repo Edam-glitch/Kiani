@@ -305,3 +305,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 
 ### Control de velocidad · base 72a00a1
 - CI 50881139442 falló en compileDebugKotlin por setValue en NarrationControl.kt:188. Cambio a lectura y escritura explícitas de MutableState<Float>. Los otros dos trabajos pasaron. Verificar en CI y continuar con la narración matemática.
+
+### Narración matemática · base 74ac076
+- CI 50882777876 del ajuste de velocidad todavía compilando o probando, otros dos trabajos correctos. PracticeNarration.kt y VerifiedMathPractice.kt verbalizan signos, coeficientes, porcentajes y comas decimales del material revisado. Se conserva el texto visual y la solución queda reservada hasta comprobar la respuesta.
+- PracticeNarrationTest.kt reprodujo 2 fallos antes. bash /tmp/kiani-kt/narration.sh pasó 5/5 después, 20/20 junto con catálogo y señales de Mochi. git diff --check correcto. Sin validación de voz en dispositivo ni APK.
+- Siguiente: confirmar los dos trabajos Android y avanzar en el acceso privado a los cinco juegos desde la interfaz principal.
