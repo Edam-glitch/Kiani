@@ -371,3 +371,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50927432823 correcta. KaleAssessmentSummary.kt y VerifiedMathPractice.kt permiten escuchar aciertos, porcentaje, nivel y siguiente actividad del curso a la velocidad elegida, sin incorporar el borrador.
 - Pasaron 12 pruebas Kotlin/JUnit de evaluación y 5 de narración. MochiAssessmentTest.kt recorre ambos ritmos y todos los puntajes del catálogo. VerifiedMathPracticeUiTest.kt comprueba el control en Compose, pendiente de CI. Sin prueba de voz en dispositivo ni APK.
 - Siguiente paso: comprobar CI y revisar que el regreso a Inicio conserve la recomendación de la última práctica.
+
+### Regreso a Inicio · base 50cf169
+- CI 50928944951 correcta. HomeScreen.kt y KaleVerifiedEvidenceSnapshot.kt reconstruyen la orientación de cierre a partir del resultado y estrategia guardados. Si falta estrategia o las metodologías compatibles discrepan, se omite el consejo.
+- 17 pruebas Kotlin/JUnit locales superadas. KaleVerifiedEvidenceSnapshotTest.kt compara los 15 métodos con el cierre y descarta perfil ajeno, curso distinto, estrategia ausente y puntuación inválida.
+- Siguiente paso: comprobar CI y distinguir en la interfaz la sugerencia del último intento de la recomendación basada en cinco prácticas. Sin APK ni validación física.

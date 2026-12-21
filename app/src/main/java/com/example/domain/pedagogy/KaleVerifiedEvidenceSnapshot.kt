@@ -4,8 +4,17 @@ internal data class KaleVerifiedEvidenceSnapshot(
     val userId: String,
     val topicId: String,
     val correct: Long,
-    val total: Long
+    val total: Long,
+    val strategyKey: String = ""
 ) {
+    fun guidanceFor(ownerId: String, course: PracticeCourse): String? {
+        if (!validFor(ownerId) || topicId != "verified_${course.id}") return null
+        // Several methods share a stored strategy. Only show advice when they agree.
+        return KaleMethod.entries.filter { it.strategy.key == strategyKey }
+            .map { MochiAssessment.summarize(correct.toInt(), total.toInt(), it).guidanceFor(course) }
+            .distinct().singleOrNull()
+    }
+
     fun validFor(ownerId: String): Boolean =
         ownerId.isNotBlank() && userId == ownerId && total in 1L..20L && correct in 0L..total
 

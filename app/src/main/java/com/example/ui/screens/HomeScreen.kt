@@ -97,7 +97,7 @@ fun HomeScreen(
         if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.latest(
             profile.userId,
             data.evaluations.asSequence().map {
-                KaleVerifiedEvidenceSnapshot(it.userId, it.topicId, it.correctCount, it.totalCount)
+                KaleVerifiedEvidenceSnapshot(it.userId, it.topicId, it.correctCount, it.totalCount, it.strategyUsed)
             },
             coursesById.keys
         )
@@ -224,6 +224,10 @@ fun HomeScreen(
                         Text(course.title, style = MaterialTheme.typography.titleLarge)
                         Text("Aciertos: ${recent.correct} de ${recent.total}",
                             modifier = Modifier.testTag("home_recent_score"))
+                        recent.guidanceFor(profile.userId, course)?.let { guidance ->
+                            Text(guidance.removePrefix("${course.title} · "),
+                                modifier = Modifier.testTag("home_recent_guidance"))
+                        }
                         Button(onClick = { onOpenPractice(course.id) },
                             modifier = Modifier.testTag("home_repeat_${course.id}")) {
                             Text("Volver a practicar con Mochi")

@@ -10,6 +10,23 @@ class KaleVerifiedEvidenceSnapshotTest {
     private fun latest(vararg attempts: KaleVerifiedEvidenceSnapshot, owner: String = "ana") =
         KaleVerifiedEvidenceSnapshot.latest(owner, attempts.asSequence(), setOf("first_aid", "water"))
 
+    @Test fun homeReproducesTheCompletedPracticeForAllStoredStrategies() {
+        val course = PracticeCourse.FIRST_AID
+        for (method in KaleMethod.entries) for (score in 0..3) {
+            val attempt = last.copy(correct = score.toLong(), strategyKey = method.strategy.key)
+            assertEquals(MochiAssessment.summarize(score, 3, method).guidanceFor(course),
+                attempt.guidanceFor("ana", course))
+        }
+    }
+
+    @Test fun noAdviceForMissingStrategyWrongOwnerWrongCourseOrInvalidScore() {
+        val attempt = last.copy(strategyKey = KaleMethod.DOMINIO.strategy.key)
+        assertNull(last.guidanceFor("ana", PracticeCourse.FIRST_AID))
+        assertNull(attempt.guidanceFor("otra", PracticeCourse.FIRST_AID))
+        assertNull(attempt.guidanceFor("ana", PracticeCourse.WATER))
+        assertNull(attempt.copy(correct = 4).guidanceFor("ana", PracticeCourse.FIRST_AID))
+    }
+
     @Test fun newestValidAttemptWinsEvenWithZeroCorrect() {
         assertEquals(last, latest(last, older))
         assertEquals(older, latest(older, last))
