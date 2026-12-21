@@ -315,3 +315,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50882777876 y 50883191004 correctas. Arcade3DLauncher.kt verifica el estudiante local activo con KianiDatabase.kt, sin Google. Mantiene internet obligatorio, ámbito de guardado y controles de paquete y memoria. MochiArcadeSection.kt y PetWorldScreen.kt corrigen los mensajes. .github/workflows/arcade-modern-qa.yml prueba los paquetes y el host sin assembleDebug en esta rama.
 - Godot 4.7.2 local sin interfaz pasó save_scope, obby_checkpoint, city_economy, farm_rules, tycoon_rules y Mochi Heist (55 comprobaciones). SQLite ejecutó la consulta real con seis verificaciones correctas. YAML y git diff --check correctos. KianiDatabaseTest.kt añade regresión Room. Sin APK ni prueba física.
 - Siguiente: comprobar CI principal y arcade, revisar persistencia de partidas al salir de las aventuras privadas y volver al perfil.
+
+### Migración de partidas · base d779feb
+- CI 50884976757 y 50884976716 correctas. En tools/arcade/overlays/save_scope.gd, Obby, City, Farm y Tycoon verifican la copia temporal antes de renombrarla. Se conserva el original y se respeta el destino existente.
+- save_scope_test.gd comprueba archivos vacíos, truncados, de tipo incorrecto y grandes, reintento con temporal incompleto y preservación de cambios. Godot 4.7.2 sin interfaz pasó save_scope, obby_checkpoint, city_economy, farm_rules y tycoon_rules.
+- Siguiente paso pendiente en Mochi Heist: proteger migración de partida y respaldo. Verificar CI y posteriormente el retorno al perfil en Android. Sin APK.
