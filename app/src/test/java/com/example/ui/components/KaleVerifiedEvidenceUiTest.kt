@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -172,6 +173,66 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Aprendizaje por dominio")
         assertEquals(2, calls.get())
+    }
+
+
+    @Test fun processRecreationRetriesSameEvidenceWithoutChangingMethod() {
+        val calls = AtomicInteger()
+        val attempts = mutableListOf<String>()
+        val methods = mutableListOf<KaleMethod>()
+        var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(
+                    profileId = "verified-evidence-process-restore",
+                    recommendedStrategy = recommendation,
+                    pet = null,
+                    onExit = {},
+                    onRecordEvidence = { _, method, correct, total, attemptId ->
+                        methods += method
+                        attempts += attemptId
+                        assertEquals(1, correct)
+                        assertEquals(3, total)
+                        UUID.fromString(attemptId)
+                        if (calls.incrementAndGet() == 1) {
+                            Result.failure(IllegalStateException("offline"))
+                        } else {
+                            Result.success(Unit)
+                        }
+                    }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.runOnIdle { recommendation = PedagogicalStrategy.APRENDIZAJE_DOMINIO }
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("14")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("9")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+
+        compose.waitUntil(5_000) { calls.get() == 1 }
+        compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.waitUntil(5_000) { calls.get() >= 2 }
+        compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(2, calls.get())
+            assertEquals(1, attempts.distinct().size)
+            assertEquals(listOf(KaleMethod.RECUPERACION, KaleMethod.RECUPERACION), methods)
+        }
+        compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
     }
 
 }
