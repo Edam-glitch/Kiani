@@ -63,6 +63,9 @@ import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.MentiCard
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.domain.pedagogy.PracticeCourse
+import java.text.Normalizer
 import com.example.ui.components.TopicDiscoveryCard
 import com.example.ui.components.PetAvatarView
 import com.example.ui.components.TopGamificationStrip
@@ -84,7 +87,8 @@ fun HomeScreen(
     onStartMinigame: (LearningTopic) -> Unit,
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
-    onRetrySync: () -> Unit = {}
+    onRetrySync: () -> Unit = {},
+    onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
     val focusManager = LocalFocusManager.current
@@ -116,7 +120,7 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding(),
+        modifier = Modifier.fillMaxSize().imePadding().testTag("home_scroll"),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -291,177 +295,181 @@ fun HomeScreen(
             }
         }
 
-        item {
-            TopicDiscoveryCard(userId = profile.userId, age = profile.age,
-                existingTitles = data.topics.map { it.title }, generating = generatingTopics,
-                onChoose = onGenerateTopics)
-        }
+        if (onOpenPractice != null) {
+            item { PrivateTopicPicker(profile.userId, onOpenPractice, onGenerateTopics) }
+        } else {
+            item {
+                TopicDiscoveryCard(userId = profile.userId, age = profile.age,
+                    existingTitles = data.topics.map { it.title }, generating = generatingTopics,
+                    onChoose = onGenerateTopics)
+            }
 
-        // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)
-        item {
-            MentiCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            // 4. MAIN HERO BOX: "¿Qué quieres aprender hoy?" (Multi-topic AI organizer)
+            item {
+                MentiCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.home_what_to_learn),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Text(
-                        text = "Elige una materia o cuéntanos qué no entendiste en clase.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = topicsInput,
-                            onValueChange = { topicsInput = it },
-                            enabled = !generatingTopics,
-                            placeholder = { Text(stringResource(R.string.home_topics_placeholder)) },
-                            shape = RoundedCornerShape(16.dp),
-                            maxLines = 3,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("home_topics_input")
-                        )
-                        Surface(
-                            onClick = {
-                                val cleaned = topicsInput.trim()
-                                if (!generatingTopics && cleaned.isNotBlank() && cleaned !in queuedTopics) {
-                                    queuedTopics = ArrayList(queuedTopics + cleaned)
-                                    topicsInput = ""
-                                }
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .testTag("home_add_topic_chip_button")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Añadir tema a la lista",
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.home_what_to_learn),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            text = "Elige una materia o cuéntanos qué no entendiste en clase.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = topicsInput,
+                                onValueChange = { topicsInput = it },
+                                enabled = !generatingTopics,
+                                placeholder = { Text(stringResource(R.string.home_topics_placeholder)) },
+                                shape = RoundedCornerShape(16.dp),
+                                maxLines = 3,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_topics_input")
+                            )
+                            Surface(
+                                onClick = {
+                                    val cleaned = topicsInput.trim()
+                                    if (!generatingTopics && cleaned.isNotBlank() && cleaned !in queuedTopics) {
+                                        queuedTopics = ArrayList(queuedTopics + cleaned)
+                                        topicsInput = ""
+                                    }
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .testTag("home_add_topic_chip_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = "Añadir tema a la lista",
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (queuedTopics.isNotEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            queuedTopics.forEach { item ->
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                        if (queuedTopics.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                queuedTopics.forEach { item ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
-                                        Text(
-                                            text = item,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        IconButton(
-                                            onClick = { queuedTopics = ArrayList(queuedTopics - item) },
-                                            modifier = Modifier.size(48.dp)
+                                        Row(
+                                            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = "Quitar $item",
-                                                modifier = Modifier.size(14.dp)
+                                            Text(
+                                                text = item,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            IconButton(
+                                                onClick = { queuedTopics = ArrayList(queuedTopics - item) },
+                                                modifier = Modifier.size(48.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = "Quitar $item",
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // Colombian 10th/11th grade quick suggestion chips
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        (if (showAllSubjects) quickSuggestions else quickSuggestions.take(4)).forEach { suggestion ->
-                            AssistChip(
-                                onClick = {
-                                    if (!generatingTopics && suggestion !in queuedTopics) {
-                                        queuedTopics = ArrayList(queuedTopics + suggestion)
-                                    }
-                                },
-                                label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
-
-                    TextButton(onClick = { showAllSubjects = !showAllSubjects }) {
-                        Text(if (showAllSubjects) "Ver menos materias" else "Explorar más materias")
-                    }
-
-                    val combinedInput = buildList {
-                        addAll(queuedTopics)
-                        if (topicsInput.isNotBlank()) add(topicsInput.trim())
-                    }.joinToString("\n")
-
-                    Button(
-                        onClick = {
-                            if (combinedInput.isNotBlank()) {
-                                focusManager.clearFocus()
-                                onGenerateTopics(combinedInput)
-                                queuedTopics = arrayListOf()
-                                topicsInput = ""
+                        // Colombian 10th/11th grade quick suggestion chips
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            (if (showAllSubjects) quickSuggestions else quickSuggestions.take(4)).forEach { suggestion ->
+                                AssistChip(
+                                    onClick = {
+                                        if (!generatingTopics && suggestion !in queuedTopics) {
+                                            queuedTopics = ArrayList(queuedTopics + suggestion)
+                                        }
+                                    },
+                                    label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) }
+                                )
                             }
-                        },
-                        enabled = combinedInput.isNotBlank() && !generatingTopics,
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .testTag("home_generate_path_button")
-                    ) {
-                        if (generatingTopics) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text("Organizando tu ruta con IA...")
-                        } else {
-                            Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.home_generate_path),
-                                fontWeight = FontWeight.Bold
-                            )
+                        }
+
+                        TextButton(onClick = { showAllSubjects = !showAllSubjects }) {
+                            Text(if (showAllSubjects) "Ver menos materias" else "Explorar más materias")
+                        }
+
+                        val combinedInput = buildList {
+                            addAll(queuedTopics)
+                            if (topicsInput.isNotBlank()) add(topicsInput.trim())
+                        }.joinToString("\n")
+
+                        Button(
+                            onClick = {
+                                if (combinedInput.isNotBlank()) {
+                                    focusManager.clearFocus()
+                                    onGenerateTopics(combinedInput)
+                                    queuedTopics = arrayListOf()
+                                    topicsInput = ""
+                                }
+                            },
+                            enabled = combinedInput.isNotBlank() && !generatingTopics,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("home_generate_path_button")
+                        ) {
+                            if (generatingTopics) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text("Organizando tu ruta con IA...")
+                            } else {
+                                Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.home_generate_path),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -692,5 +700,47 @@ fun HomeScreen(
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+private fun topicSearchKey(value: String) = Normalizer.normalize(value.trim().lowercase(), Normalizer.Form.NFD)
+    .replace(Regex("\\p{M}+"), "")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PrivateTopicPicker(owner: String, openPractice: (String) -> Unit, addLesson: (String) -> Unit) {
+    var query by rememberSaveable(owner) { mutableStateOf("") }
+    val key = topicSearchKey(query)
+    val courses = PracticeCourse.entries.filter { key in topicSearchKey(it.title + " " + it.subject) }
+    val lessons = OfflineLearningLibrary.cards.filter { key in topicSearchKey(it.title + " " + it.area) }
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("¿Qué quieres aprender hoy?", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(query, { query = it.take(80) }, singleLine = true,
+                label = { Text("Buscar tema o materia") },
+                modifier = Modifier.fillMaxWidth().testTag("home_topic_search"))
+            if (courses.isNotEmpty()) {
+                Text("Practicar con Mochi", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    courses.forEach { course ->
+                        AssistChip(onClick = { openPractice(course.id) }, label = { Text(course.title) },
+                            modifier = Modifier.testTag("home_practice_${course.id}"))
+                    }
+                }
+            }
+            if (lessons.isNotEmpty()) {
+                Text("Añadir a Aprender", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    lessons.forEach { card ->
+                        AssistChip(onClick = { addLesson(card.title) }, label = { Text(card.title) },
+                            modifier = Modifier.testTag("home_lesson_${card.id}"))
+                    }
+                }
+            }
+            if (courses.isEmpty() && lessons.isEmpty()) {
+                Text("No encontramos ese tema. Prueba con otra palabra.")
+            }
+            if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("Ver todos los temas") }
+        }
     }
 }

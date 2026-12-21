@@ -185,6 +185,25 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun privateHomeSearchOpensMatchingPracticeWithConfirmedProfile() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            begin()
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
+            find("home_topic_search").performTextReplacement("  ECUACIONES  ")
+            ui.onNodeWithTag("home_practice_water").assertDoesNotExist()
+            click("home_practice_equations")
+            find("verified_math_start")
+            ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
+            click("verified_math_exit")
+            find("learn_scroll").assertIsDisplayed()
+            unmount()
+        }
+    }
+
     @Test fun registerFinishVisitHomeAndResumeVoluntaryRetake() {
         ProfileRoomFixture().use { fx ->
             host(fx)

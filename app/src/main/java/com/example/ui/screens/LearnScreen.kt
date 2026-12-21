@@ -76,6 +76,8 @@ internal fun LearnScreen(
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
+    requestedPractice: String? = null,
+    onPracticeConsumed: () -> Unit = {},
     connectedRecommendation: (suspend (String) -> String?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
@@ -85,6 +87,15 @@ internal fun LearnScreen(
     var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    LaunchedEffect(requestedPractice) {
+        val id = requestedPractice ?: return@LaunchedEffect
+        if (PracticeCourse.entries.any { it.id == id }) {
+            libraryOpen = false
+            mangaOpen = false
+            selectedCourse = id
+        }
+        onPracticeConsumed()
+    }
     if (mangaOpen || libraryOpen) {
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },

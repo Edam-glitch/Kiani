@@ -1104,3 +1104,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50864007816 correcta para reconexión. PrivateEntry.kt y ProfileNavigation.kt consultan la estrategia del curso con el perfil y nivel activos. ConfirmedPracticeMethod.kt comparte la proyección de ConnectedProfileStore.kt. LearnScreen.kt admite P1 sin exigir el diagnóstico clásico y mantiene la prioridad de evidencias recientes.
 - Prueba local de la condición extraída de LearnScreen: 8/8 combinaciones frente a 7/8 antes. RoomProfileStoreTest.kt y KaleTopicPracticeUiTest.kt añaden cobertura del perfil privado, aislamiento y selección de método. Pendiente CI Android, sin APK.
 - Siguiente: verificar CI y revisar el flujo de temas privados desde Inicio hasta las prácticas verificadas.
+
+### Inicio privado y catálogo · base 2e719a3
+- CI 50866149472 correcta para la proyección P1. HomeScreen.kt muestra las 10 prácticas de KALE y las 3 lecciones de biblioteca con filtro por tema y materia en la ruta privada. MainActivity.kt y LearnScreen.kt consumen la selección una vez, sin generar contenido remoto. La búsqueda privada sustituye al formulario múltiple anterior.
+- IntegratedProfileTest.kt añade recorrido P1 → Inicio → Ecuaciones → Aprender. Simulación local sobre los 13 títulos del catálogo, tildes, espacios, materia y ausencia de resultados correcta. git diff --check correcto. Android pendiente de CI, sin APK.
+- Siguiente: verificar CI y revisar el retorno desde Aprender a Inicio para retomar prácticas recientes por perfil.

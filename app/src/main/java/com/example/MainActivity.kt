@@ -601,6 +601,7 @@ internal fun KianiMainShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
+    var requestedPractice by rememberSaveable(profile?.userId, profile?.grade) { mutableStateOf<String?>(null) }
     var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigateToTab(route: String) {
         val from = navController.currentDestination?.route ?: ROUTE_HOME
@@ -699,6 +700,10 @@ internal fun KianiMainShell(
                                     data = data,
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
+                                    onOpenPractice = if (privateProfile) ({ id ->
+                                        requestedPractice = id
+                                        navigateToTab(ROUTE_LEARN)
+                                    }) else null,
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {
                                             navigateToTab(ROUTE_LEARN)
@@ -724,6 +729,8 @@ internal fun KianiMainShell(
                                     onDeleteTopic = onDeleteTopic,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
+                                    requestedPractice = requestedPractice,
+                                    onPracticeConsumed = { requestedPractice = null },
                                     connectedRecommendation = connectedRecommendation,
                                     onRecordVerifiedPractice = onRecordVerifiedPractice
                                 )
