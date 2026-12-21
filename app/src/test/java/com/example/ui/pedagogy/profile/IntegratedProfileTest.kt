@@ -144,6 +144,47 @@ class IntegratedProfileTest {
         RoomProfileStore.forInstallation(fx.db) { lease }.read(lease)
     }
 
+    @Test fun privateEntryRestoresDraftAfterNetworkLossAndReopensExistingProfile() {
+        ProfileRoomFixture().use { fx ->
+            val prefs = AccessibilityPreferences(fx.context)
+            var online by mutableStateOf(true)
+            ui.setContent {
+                val active = mounted ?: return@setContent
+                val settings = AccessibilitySettings()
+                MentiTheme(accessibility = settings) {
+                    com.example.KianiOnlineGate(online) {
+                        com.example.PrivateEntry(settings, prefs) { active }
+                    }
+                }
+            }
+            mount(fx)
+            click("private_adult")
+            find("local_nickname").performScrollTo().performTextReplacement("Luz Ágil")
+            click("local_grade")
+            find("local_grade_primaria").performClick()
+            ui.runOnIdle { online = false }
+            find("kiani_online_gate").assertIsDisplayed()
+            ui.onNodeWithTag("local_register").assertDoesNotExist()
+            assertNull(runBlocking { KianiEducationRepository(fx.db).activeAccount() })
+            ui.runOnIdle { online = true }
+            find("local_nickname").assertTextContains("Luz Ágil")
+            find("local_register").assertIsEnabled()
+            ui.onNodeWithText("Recuperar cuenta Kiani").assertDoesNotExist()
+            click("local_register")
+            find("start")
+            val id = requireNotNull(model.dashboard.value?.profile).userId
+            assertEquals("primaria", model.dashboard.value?.profile?.grade)
+            unmount()
+            fx.reopen()
+            mount(fx)
+            click("private_adult")
+            find("start")
+            assertEquals(id, model.dashboard.value?.profile?.userId)
+            ui.onNodeWithTag("kiani_registration_form").assertDoesNotExist()
+            unmount()
+        }
+    }
+
     @Test fun registerFinishVisitHomeAndResumeVoluntaryRetake() {
         ProfileRoomFixture().use { fx ->
             host(fx)

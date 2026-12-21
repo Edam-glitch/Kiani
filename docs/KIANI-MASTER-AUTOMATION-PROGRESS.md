@@ -251,3 +251,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50860486688 correcta para la persistencia KALE. PrivateEntry.kt y MainActivity.kt comunican el modo privado a ProfileScreen.kt y excluyen el respaldo de cuenta. Se indica dónde se conserva el progreso y cómo volver a la bienvenida. LocalMentiViewModel.kt ya no pide recuperar una cuenta ante una identidad local ausente.
 - IntegratedProfileTest.kt amplía el recorrido de salida y reentrada para comprobar identidad y resultado P1. Cinco comprobaciones estáticas y git diff --check correctos. Robolectric pendiente de CI. Sin APK.
 - Siguiente: verificar la CI y probar el paso desde la confirmación de edad al perfil nuevo y existente en PrivateEntry, incluyendo la reconexión.
+
+### Reconexión y perfil privado · base fed4210
+- CI 50862206077 correcta para ajustes y reentrada. KianiOnlineGate.kt retira el contenido sin conexión y conserva el estado guardable de Compose al reconectar. PrivateEntry.kt solicita el modelo tras la declaración de edad.
+- IntegratedProfileTest.kt cubre corte durante el alta, bloqueo, recuperación de apodo y nivel, alta y reapertura del mismo perfil en Room. Verificación estática comparada con la base y git diff --check correctos. Falta ejecución Robolectric por CI, sin APK.
+- Siguiente: comprobar CI y verificar que KALE recibe la estrategia P1 en la ruta privada además de las evidencias recientes.

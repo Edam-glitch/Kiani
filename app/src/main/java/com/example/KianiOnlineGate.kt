@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -87,8 +88,10 @@ internal fun KianiOnlineGate(
     internet: Boolean?,
     content: @Composable () -> Unit
 ) {
+    // Remove interactive content while offline, but retain its saveable state across network changes.
+    val onlineState = rememberSaveableStateHolder()
     if (internet == true) {
-        content()
+        onlineState.SaveableStateProvider("online") { content() }
     } else {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(

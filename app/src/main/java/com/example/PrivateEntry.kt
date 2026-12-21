@@ -29,8 +29,19 @@ import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiEducationRepository
 
 @Composable
-internal fun PrivateEntry(accessibility: AccessibilitySettings, prefs: AccessibilityPreferences) {
+private fun privateLearningModel(): LocalMentiViewModel {
     val app = LocalContext.current.applicationContext
+    return viewModel(factory = viewModelFactory {
+        initializer { LocalMentiViewModel(KianiEducationRepository(KianiDatabase.open(app))) }
+    })
+}
+
+@Composable
+internal fun PrivateEntry(
+    accessibility: AccessibilitySettings,
+    prefs: AccessibilityPreferences,
+    learningModel: @Composable () -> LocalMentiViewModel = { privateLearningModel() }
+) {
     var adult by rememberSaveable { mutableStateOf(false) }
     if (!adult) {
         Column(
@@ -46,10 +57,7 @@ internal fun PrivateEntry(accessibility: AccessibilitySettings, prefs: Accessibi
         }
         return
     }
-    val model: LocalMentiViewModel = viewModel(factory = viewModelFactory {
-        initializer { LocalMentiViewModel(KianiEducationRepository(KianiDatabase.open(app))) }
-    })
-    LocalClassicEntry(model, accessibility, prefs, onBackToWelcome = { adult = false }, allowRecovery = false)
+    LocalClassicEntry(learningModel(), accessibility, prefs, onBackToWelcome = { adult = false }, allowRecovery = false)
 }
 
 @Composable
