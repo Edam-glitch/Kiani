@@ -161,7 +161,7 @@ class KaleVerifiedEvidenceUiTest {
 
         compose.waitUntil(5_000) { calls.get() == 1 }
         compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed().performClick()
-        compose.waitUntil(5_000) { calls.get() == 2 }
+        compose.waitUntil(5_000) { calls.get() >= 2 }
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(listOf(KaleMethod.RECUPERACION, KaleMethod.RECUPERACION), methods)
