@@ -10,6 +10,9 @@ import androidx.lifecycle.ViewModelStore
 import com.example.KianiAccessContent
 import com.example.resolveKianiAccessRoute
 import com.example.data.local.KianiEducationRepository
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
@@ -189,7 +192,7 @@ class IntegratedProfileTest {
         ProfileRoomFixture().use { fx ->
             host(fx)
             mount(fx)
-            begin()
+            val id = begin()
             repeat(11) { answer(it) }
             finish()
             find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
@@ -200,6 +203,19 @@ class IntegratedProfileTest {
             ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
             click("verified_math_exit")
             find("learn_scroll").assertIsDisplayed()
+            unmount()
+            runBlocking {
+                KianiEducationRepository(fx.db).recordVerified(id, VerifiedPracticeEvidence(
+                    PracticeCourse.WATER, KaleMethod.VISUAL, 2, 3, java.util.UUID.randomUUID().toString()
+                ))
+            }
+            fx.reopen()
+            mount(fx)
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
+            find("home_recent_score").assertTextEquals("Aciertos: 2 de 3")
+            click("home_repeat_water")
+            find("verified_math_start")
+            ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
             unmount()
         }
     }

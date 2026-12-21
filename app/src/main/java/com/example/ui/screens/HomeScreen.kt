@@ -65,6 +65,7 @@ import com.example.data.model.LearningTopic
 import com.example.ui.components.MentiCard
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import java.text.Normalizer
 import com.example.ui.components.TopicDiscoveryCard
 import com.example.ui.components.PetAvatarView
@@ -91,6 +92,16 @@ fun HomeScreen(
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
+    val coursesById = remember { PracticeCourse.entries.associateBy { it.id } }
+    val recent = remember(profile.userId, data.evaluations, onOpenPractice != null) {
+        if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.latest(
+            profile.userId,
+            data.evaluations.asSequence().map {
+                KaleVerifiedEvidenceSnapshot(it.userId, it.topicId, it.correctCount, it.totalCount)
+            },
+            coursesById.keys
+        )
+    }
     val focusManager = LocalFocusManager.current
     val pet = data.pet
     var topicsInput by rememberSaveable { mutableStateOf("") }
@@ -199,6 +210,24 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.secondary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
+                    }
+                }
+            }
+        }
+
+        if (recent != null && onOpenPractice != null) {
+            val course = coursesById.getValue(recent.topicId.removePrefix("verified_"))
+            item {
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Tu última práctica", style = MaterialTheme.typography.labelLarge)
+                        Text(course.title, style = MaterialTheme.typography.titleLarge)
+                        Text("Aciertos: ${recent.correct} de ${recent.total}",
+                            modifier = Modifier.testTag("home_recent_score"))
+                        Button(onClick = { onOpenPractice(course.id) },
+                            modifier = Modifier.testTag("home_repeat_${course.id}")) {
+                            Text("Volver a practicar con Mochi")
+                        }
                     }
                 }
             }

@@ -266,3 +266,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50866149472 correcta para la proyección P1. HomeScreen.kt muestra las 10 prácticas de KALE y las 3 lecciones de biblioteca con filtro por tema y materia en la ruta privada. MainActivity.kt y LearnScreen.kt consumen la selección una vez, sin generar contenido remoto. La búsqueda privada sustituye al formulario múltiple anterior.
 - IntegratedProfileTest.kt añade recorrido P1 → Inicio → Ecuaciones → Aprender. Simulación local sobre los 13 títulos del catálogo, tildes, espacios, materia y ausencia de resultados correcta. git diff --check correcto. Android pendiente de CI, sin APK.
 - Siguiente: verificar CI y revisar el retorno desde Aprender a Inicio para retomar prácticas recientes por perfil.
+
+### Última práctica en Inicio · base db7c6e2
+- CI 50868029620 correcta para el buscador. HomeScreen.kt muestra el último resultado verificado del perfil privado y abre su curso para practicar de nuevo. KaleVerifiedEvidenceSnapshot.kt y KaleVerifiedPractice.kt comparten validación del titular y de los aciertos. No se presenta como reanudación de una respuesta a medias.
+- KaleVerifiedEvidenceSnapshotTest.kt compilado con Kotlin 2.1.21 en /tmp/kiani-kt, JUnit 4.13.2 correcto 3/3. IntegratedProfileTest.kt amplía el recorrido con reapertura de Room y selección de Ciclo del agua. Pendiente CI Android. Sin APK.
+- Siguiente: comprobar CI y revisar si Progreso distingue prácticas verificadas, resultados académicos y recompensas.

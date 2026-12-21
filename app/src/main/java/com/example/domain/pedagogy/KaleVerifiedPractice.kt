@@ -12,13 +12,6 @@ import java.util.Locale
  * KALE's verified-content entry. It reuses the existing native catalog and
  * teacher; nothing is generated, sent to a provider or counted as a grade.
  */
-internal data class KaleVerifiedEvidenceSnapshot(
-    val userId: String,
-    val topicId: String,
-    val correct: Long,
-    val total: Long
-)
-
 internal data class KaleVerifiedRecommendation(
     val strategy: PedagogicalStrategy,
     val usedVerifiedEvidence: Boolean
@@ -99,10 +92,7 @@ internal object KaleVerifiedPractice {
         fallback: PedagogicalStrategy
     ): KaleVerifiedRecommendation {
         val recent = evaluations.asSequence().filter {
-            it.userId == ownerId &&
-                it.topicId == "verified_${course.id}" &&
-                it.total in 1L..20L &&
-                it.correct in 0L..it.total
+            it.validFor(ownerId) && it.topicId == "verified_${course.id}"
         }.take(5).toList()
         if (recent.isEmpty()) return KaleVerifiedRecommendation(fallback, false)
         val latest = recent.first()
