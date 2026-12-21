@@ -6,6 +6,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun partialMasteryKeepsGuidedPracticeInBothMessages() {
+        val summary = MochiAssessment.summarize(2, 3, KaleMethod.DOMINIO)
+        assertEquals(KaleTraditionalBand.DEVELOPING, summary.traditionalBand)
+        assertEquals(KaleMethod.DOMINIO, summary.decision.recommendedMethod)
+        assertTrue(summary.nextClass.contains("aprendizaje por dominio"))
+        assertTrue(summary.decision.message.contains("paso a paso"))
+        assertFalse(summary.nextClass.contains("recuperación activa"))
+    }
+
+    @Test fun everyMethodKeepsThePromisedRouteForEveryValidScore() {
+        for (method in KaleMethod.entries) for (total in 1..20) for (correct in 0..total) {
+            val summary = MochiAssessment.summarize(correct, total, method)
+            val expected = when {
+                correct == total -> KaleMethod.ESPACIADA
+                correct * 2 < total || method == KaleMethod.DOMINIO -> KaleMethod.DOMINIO
+                else -> KaleMethod.RECUPERACION
+            }
+            assertEquals(expected, summary.decision.recommendedMethod)
+            val hint = when (expected) {
+                KaleMethod.ESPACIADA -> "repaso espaciado"
+                KaleMethod.DOMINIO -> "aprendizaje por dominio"
+                else -> "recuperación activa"
+            }
+            assertTrue(summary.nextClass.contains(hint))
+            assertFalse(summary.grantsReward)
+        }
+    }
+
     @Test fun perfectTraditionalResultAdvancesToSpacedReview() {
         val summary = MochiAssessment.summarize(3, 3, KaleMethod.EXPERIENCIAL)
         assertEquals(100, summary.percent)

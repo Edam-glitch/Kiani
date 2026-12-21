@@ -1125,3 +1125,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - VerifiedPracticeCatalog.kt compara conceptos completos, mantiene juntas las partes decimales y admite variantes explícitas del vocabulario. Sigue siendo una rúbrica de palabras clave. VerifiedPracticeCatalogTest.kt reproduce falsos positivos como 125 por 25 y metal por meta, y comprueba las explicaciones de los diez cursos.
 - bash /tmp/kiani-kt/catalog.sh compila catálogo y tutor con las enumeraciones extraídas del código del proyecto. JUnit local 2 fallos de 12 antes, 12/12 después. git diff --check correcto. Sin APK.
 - Siguiente: confirmar CI, revisar mensajes y método propuesto por Mochi tras reintentos con dominio seleccionado.
+
+### Mochi Evaluador · método de reintento · base fb2636d
+- CI 50873677363 correcta tras retirar Foojay, incluidas las pruebas de Progreso. KalePracticeEvaluator.kt y KaleAssessmentSummary.kt mantienen el apoyo paso a paso si se eligió dominio con aciertos parciales. VerifiedMathPractice.kt conserva el método aceptado al reintentar aunque se actualice la recomendación del perfil.
+- MochiAssessmentTest.kt y KalePracticeEvaluatorTest.kt con bash /tmp/kiani-kt/assessment.sh: 2 fallos de 10 antes, 10/10 después, incluidas 3450 combinaciones de método y resultado. KaleVerifiedEvidenceUiTest.kt añade recorrido de 2/3 y cambio de recomendación al guardar. git diff --check correcto. Pendiente CI Android. Sin APK.
+- Siguiente: verificar CI y revisar el indicador de mejor resultado de sesiones de distinta duración (actualmente muestra siempre de 3).

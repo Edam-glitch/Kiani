@@ -30,13 +30,14 @@ internal object MochiAssessment {
             KaleNextAction.PRACTICE -> KaleTraditionalBand.DEVELOPING
             KaleNextAction.REINFORCE -> KaleTraditionalBand.REINFORCEMENT
         }
-        val next = when (decision.action) {
-            KaleNextAction.ADVANCE ->
-                "Próxima clase: continúa con el siguiente objetivo y conserva un repaso espaciado."
-            KaleNextAction.PRACTICE ->
-                "Próxima clase: practica la misma habilidad con recuperación activa antes de avanzar."
-            KaleNextAction.REINFORCE ->
-                "Próxima clase: vuelve al fundamento paso a paso con aprendizaje por dominio."
+        val next = when (decision.recommendedMethod) {
+            KaleMethod.ESPACIADA ->
+                "En la próxima clase, continúa con el siguiente objetivo y haz un repaso espaciado."
+            KaleMethod.RECUPERACION ->
+                "Practica la misma habilidad con recuperación activa antes de avanzar."
+            KaleMethod.DOMINIO ->
+                "Usa el aprendizaje por dominio. Revisa cada paso y comprueba que puedes repetirlo sin ayuda."
+            else -> "Practica la misma habilidad con el método ${decision.recommendedMethod.label}."
         }
         return KaleAssessmentSummary(correct, total, percent, band, decision, next)
     }

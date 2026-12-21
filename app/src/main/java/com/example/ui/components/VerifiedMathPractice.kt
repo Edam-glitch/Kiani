@@ -105,7 +105,7 @@ internal fun VerifiedMathPractice(
     var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
     var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
     val hasManga = onOpenManga != null
-    var methodManuallyChanged by rememberSaveable(scope) { mutableStateOf(false) }
+    var methodChosenByLearner by rememberSaveable(scope) { mutableStateOf(false) }
     var methodKey by rememberSaveable(scope) {
         mutableStateOf(KaleMethod.fromStrategy(recommendedStrategy, course, hasManga).key)
     }
@@ -117,10 +117,10 @@ internal fun VerifiedMathPractice(
     // Scratch text is never persisted, logged, graded or sent anywhere.
     var draft by remember(scope, method.key) { mutableStateOf("") }
     var stage by rememberSaveable(scope) { mutableIntStateOf(0) }
-    LaunchedEffect(recommendedStrategy.key, scope, hasManga, stage, methodManuallyChanged) {
+    LaunchedEffect(recommendedStrategy.key, scope, hasManga, stage, methodChosenByLearner) {
         // A restored automatic choice must follow newer verified evidence. An explicit
         // learner choice wins, and an active attempt never changes method mid-answer.
-        if (stage == 0 && !methodManuallyChanged) {
+        if (stage == 0 && !methodChosenByLearner) {
             strategyKey = recommendedStrategy.key
             methodKey = KaleMethod.fromStrategy(recommendedStrategy, course, hasManga).key
         }
@@ -248,7 +248,7 @@ internal fun VerifiedMathPractice(
                                 text = { Text(if (available) choice.label else "${choice.label} · recurso pendiente") },
                                 enabled = available,
                                 onClick = {
-                                    methodManuallyChanged = true
+                                    methodChosenByLearner = true
                                     methodKey = choice.key
                                     strategyKey = choice.strategy.key
                                     showExample = false
@@ -525,6 +525,8 @@ internal fun VerifiedMathPractice(
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
                     Button(onClick = {
+                        // Accepting the proposed retry is an explicit choice, just like using the picker.
+                        methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key
                         strategyKey = decision.recommendedMethod.strategy.key
                         attemptId = ""

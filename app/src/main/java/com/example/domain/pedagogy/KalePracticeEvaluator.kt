@@ -21,6 +21,11 @@ internal object KalePracticeEvaluator {
                 KaleMethod.ESPACIADA,
                 "Comprendiste los $total retos. Puedes avanzar y volver después con un repaso breve."
             )
+            correct * 2 >= total && currentMethod == KaleMethod.DOMINIO -> KaleEvaluationDecision(
+                KaleNextAction.PRACTICE,
+                KaleMethod.DOMINIO,
+                "Ya resolviste una parte. Revisa paso a paso el ejemplo y vuelve a intentar el reto."
+            )
             correct * 2 >= total -> KaleEvaluationDecision(
                 KaleNextAction.PRACTICE,
                 KaleMethod.RECUPERACION,
@@ -31,11 +36,6 @@ internal object KalePracticeEvaluator {
                 KaleMethod.DOMINIO,
                 "Vamos a reforzar el fundamento paso a paso antes de avanzar."
             )
-        }.let { decision ->
-            // Keep an already-more-supportive choice; never remove learner control.
-            if (decision.action != KaleNextAction.ADVANCE &&
-                currentMethod == KaleMethod.DOMINIO
-            ) decision.copy(recommendedMethod = currentMethod) else decision
         }
     }
 }

@@ -30,6 +30,40 @@ import org.robolectric.annotation.Config
 class KaleVerifiedEvidenceUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun acceptedMasteryRetrySurvivesAnUpdatedProfileRecommendation() {
+        var recommendation by mutableStateOf(PedagogicalStrategy.APRENDIZAJE_DOMINIO)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(
+                    profileId = "mastery-retry",
+                    recommendedStrategy = recommendation,
+                    pet = null,
+                    onExit = {},
+                    onRecordEvidence = { _, method, correct, total, _ ->
+                        assertEquals(KaleMethod.DOMINIO, method)
+                        assertEquals(2, correct)
+                        assertEquals(3, total)
+                        recommendation = PedagogicalStrategy.RECUPERACION_ACTIVA
+                        Result.success(Unit)
+                    }
+                )
+            }
+        }
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        fun submit(tag: String, answer: String) {
+            compose.onNodeWithTag(tag).performScrollTo().performTextInput(answer)
+            compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+            compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        }
+        submit("verified_math_answer", "15")
+        submit("verified_math_answer", "102")
+        submit("verified_open_answer", "Solo conozco el precio inicial.")
+        compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_next_class").performScrollTo().assertTextContains("aprendizaje por dominio", substring = true)
+        compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Aprendizaje por dominio")
+    }
+
     @Test fun completedPracticeStoresOneEvidenceAndShowsSavedState() {
         val calls = AtomicInteger()
         var firstAttempt = ""
