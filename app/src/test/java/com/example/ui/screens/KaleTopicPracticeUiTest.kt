@@ -98,7 +98,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_verified_math"))
         compose.onNodeWithTag("learn_open_verified_math").performClick()
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
-            .assertTextContains("Recuperación activa")
+            .assertTextContains("Práctica de recuperación")
         compose.onNodeWithTag("verified_math_exit").performClick()
 
         compose.runOnIdle {
