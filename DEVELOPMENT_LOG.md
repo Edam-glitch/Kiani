@@ -1189,3 +1189,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50918454378 correcta. VerifiedPracticeCatalog.kt exige rechazar compartir el código e identificar un canal oficial o pedir ayuda. Detecta algunas contradicciones explícitas y marca como inválidas las respuestas con dígitos en esta actividad.
 - VerifiedPracticeCatalogTest.kt pasó 14 pruebas locales Kotlin/JUnit, con negativas válidas, divulgación contradictoria y números agrupados. Reglas lingüísticas limitadas. Sin APK.
 - Siguiente paso: revisar CI y comprobar que la interfaz explique cómo corregir una respuesta inválida sin repetir datos sensibles.
+
+### Corrección privada de respuestas · base 65e4913
+- CI 50920187559 falló en Gradle con salida 1, causa sin confirmar. kiani-master-tests.yml identifica casos JUnit fallidos por clase y nombre. YAML y sintaxis Python comprobados.
+- VerifiedPracticeCatalog.kt, VerifiedMathPractice.kt y PracticeNarration.kt comparten indicaciones de corrección sin leer la respuesta. El borrador abierto queda en memoria y se pierde al recrear la actividad para evitar guardarlo en el estado Android.
+- Kotlin/JUnit local pasó 14 pruebas del catálogo y 5 de PracticeNarrationTest.kt. Siguiente paso: verificar la nueva CI, resolver posibles fallos y probar el reintento en Compose. Sin APK.

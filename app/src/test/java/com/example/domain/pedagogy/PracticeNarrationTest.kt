@@ -53,7 +53,13 @@ class PracticeNarrationTest {
                 val spoken = exercise.narration(null)
                 assertTrue(spoken.text.startsWith(exercise.prompt.forPracticeSpeech()))
                 assertFalse(spoken.text.contains(exercise.explanation.forPracticeSpeech()))
-                assertEquals(spoken, exercise.narration(MathAnswer.INVALID))
+                val retry = exercise.narration(MathAnswer.INVALID)
+                if (exercise is ReviewedOpenResponse) {
+                    assertEquals("Escuchar cómo corregir", retry.label)
+                    assertEquals("${exercise.correctionHint} ${exercise.prompt}".forPracticeSpeech(), retry.text)
+                    assertFalse(retry.text.contains(exercise.explanation))
+                    if (course == PracticeCourse.DIGITAL_SAFETY) assertTrue(retry.text.contains("códigos"))
+                } else assertEquals(spoken, retry)
                 if (exercise is ChoicePracticeExercise) {
                     exercise.options.forEach { assertTrue(spoken.text.contains(it.text)) }
                 } else assertEquals(exercise.prompt.forPracticeSpeech(), spoken.text)

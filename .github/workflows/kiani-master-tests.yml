@@ -42,6 +42,10 @@ jobs:
           files=list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
           assert files, 'No JUnit results'
           print('Suites:', len(files))
+          for path in files:
+              for case in ET.parse(path).iter("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      print("::error::JUnit", case.get("classname"), case.get("name"))
           for key in ('tests','failures','errors','skipped'):
               print(key, sum(int(ET.parse(f).getroot().get(key,0)) for f in files))
           PY

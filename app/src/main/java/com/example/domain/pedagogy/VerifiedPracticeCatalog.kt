@@ -52,6 +52,12 @@ internal class ReviewedOpenResponse(
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
     }
 
+    val correctionHint: String
+        get() = if (sharesCode != null)
+            "Explica tu decisión con palabras. Elimina números, códigos y datos personales."
+        else
+            "Escribe entre 6 y 240 caracteres. Elimina correos, teléfonos y otros datos personales."
+
     private fun normalized(value: String): String =
         Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")

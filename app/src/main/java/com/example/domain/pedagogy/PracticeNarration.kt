@@ -26,6 +26,9 @@ internal fun CheckedPracticeExercise.narration(result: MathAnswer?): PracticeNar
         val feedback = if (result == MathAnswer.CORRECT) "Respuesta correcta." else "Respuesta incorrecta."
         return PracticeNarration("Escuchar explicación", "$feedback $explanation".forPracticeSpeech())
     }
+    if (result == MathAnswer.INVALID && this is ReviewedOpenResponse) {
+        return PracticeNarration("Escuchar cómo corregir", "$correctionHint $prompt".forPracticeSpeech())
+    }
     val spoken = buildString {
         append(prompt)
         if (this@narration is ChoicePracticeExercise) {

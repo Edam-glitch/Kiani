@@ -131,7 +131,7 @@ internal fun VerifiedMathPractice(
     var firstCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var secondCorrect by rememberSaveable(scope) { mutableStateOf(false) }
     var openCorrect by rememberSaveable(scope) { mutableStateOf(false) }
-    var answer by rememberSaveable(scope) { mutableStateOf("") }
+
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
@@ -173,6 +173,12 @@ internal fun VerifiedMathPractice(
         1 -> sessionPlan.first(course, sessionReviewLevel)
         2 -> sessionPlan.followUp(course, firstCorrect)
         else -> course.openResponse()
+    }
+    // Free text must stay out of Android saved instance state.
+    var answer by if (exercise is ReviewedOpenResponse) {
+        remember(scope, stage) { mutableStateOf("") }
+    } else {
+        rememberSaveable(scope) { mutableStateOf("") }
     }
     val practice = stage in 1..sessionPlan.maxStage
     fun sessionScore(): Int =
@@ -455,7 +461,7 @@ internal fun VerifiedMathPractice(
                 }
                 if (result == MathAnswer.INVALID) {
                     Text(if (exercise is ReviewedOpenResponse)
-                            "Escribe una explicación breve sin información personal."
+                            exercise.correctionHint
                         else "Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
