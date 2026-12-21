@@ -176,19 +176,23 @@ private class NarrationSession(private val context: Context) {
 
 /** On-demand local speech. Never sends hidden answer keys, and never autoplays. */
 @Composable
-internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label: String = "Escuchar") {
+internal fun NarrationControl(
+    text: String,
+    modifier: Modifier = Modifier,
+    label: String = "Escuchar",
+    speedState: MutableState<Float>? = null
+) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val session = remember(context) { NarrationSession(context) }
-    var speed by rememberSaveable { mutableStateOf(.95f) }
+    val session = remember(context, lifecycle, text) { NarrationSession(context) }
+    var speed by (speedState ?: rememberSaveable { mutableStateOf(.95f) })
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) session.stop()
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) session.stop()
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); session.close() }
     }
-    LaunchedEffect(text) { session.stop() }
     if (text.isBlank()) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -201,7 +205,7 @@ internal fun NarrationControl(text: String, modifier: Modifier = Modifier, label
                     modifier = Modifier.size(20.dp))
                 Text(if (session.playing || session.preparing) "  Detener" else "  $label")
             }
-            FilterChip(selected = false, enabled = !session.playing && !session.preparing, onClick = {
+            FilterChip(modifier = Modifier.testTag("narration_speed"), selected = false, enabled = !session.playing && !session.preparing, onClick = {
                 speed = when(speed) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }

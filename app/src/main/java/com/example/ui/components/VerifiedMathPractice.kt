@@ -63,6 +63,7 @@ import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
+import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.MochiAssessment
@@ -94,6 +95,7 @@ internal fun VerifiedMathPractice(
     val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
     val today = System.currentTimeMillis() / DAY_MS
     val scope = course.progressScope(profileId)
+    val narrationSpeed = rememberSaveable(scope) { mutableStateOf(.95f) }
     val dueKey = "$scope:due"
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"
@@ -371,12 +373,12 @@ internal fun VerifiedMathPractice(
                     val includeExample = !method.splitExample || showExample
                     val narration = if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule
                     if (method == KaleMethod.AUDITIVO)
-                        NarrationControl(text = narration, label = "Escuchar antes de leer")
+                        NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar antes de leer")
                     Text(course.rule)
                     if (includeExample) Text(course.exampleExplanation)
                     else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
                     if (method != KaleMethod.AUDITIVO)
-                        NarrationControl(text = narration, label = "Escuchar explicación")
+                        NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar explicación")
                 } else {
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
@@ -400,7 +402,8 @@ internal fun VerifiedMathPractice(
                 }
                 if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
-                NarrationControl(text = exercise.prompt, label = "Escuchar reto")
+                val speech = exercise.narration(result)
+                NarrationControl(text = speech.text, label = speech.label, speedState = narrationSpeed)
                 if (exercise is ChoicePracticeExercise) {
                     Column(Modifier.selectableGroup()) {
                         exercise.options.forEach { option ->

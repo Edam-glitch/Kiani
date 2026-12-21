@@ -297,3 +297,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50877344016 correcta. KaleTeacherCue.kt y VerifiedMathPractice.kt usan la duración elegida para dar retroalimentación hasta el último reto. El resumen prevalece sobre una pausa restaurada y el reintento comienza sin pausa.
 - KaleTeacherCueTest.kt reprodujo dos fallos y pasó 3/3 después con bash /tmp/kiani-kt/cues.sh (lógica Kotlin extraída sin Compose). JUnit combinado con sesiones y evaluación 19/19. VerifiedMathPracticeUiTest.kt cubre fin breve y pausa en el tercer reto. CI Android pendiente. Sin APK.
 - Siguiente: revisar la continuidad de la narración y los controles de audio de Mochi al pausar, cambiar de reto o salir.
+
+### Narración de Mochi · base 06b5565
+- CI 50879376604 correcta. PracticeNarration.kt y VerifiedMathPractice.kt leen las opciones en orden, sin claves internas ni texto del estudiante, y solo ofrecen la explicación tras la comprobación. NarrationControl.kt conserva la velocidad durante la práctica, detiene la voz al pausar Android y sustituye la sesión al cambiar el texto o el ciclo de vida.
+- PracticeNarrationTest.kt compilado con bash /tmp/kiani-kt/narration.sh. JUnit combinado de narración, catálogo y señales de Mochi 17/17. KaleTeacherPauseUiTest.kt comprueba velocidad y controles tras pausa, respuesta y avance. Pendientes CI Android y reproducción física. Sin APK.
+- Siguiente: revisar narración de consignas matemáticas con símbolos y pronunciación de ecuaciones sin revelar soluciones.
