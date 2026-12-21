@@ -1067,3 +1067,10 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50725493773 falló al compilar por el import ausente de `assertTextContains`; CI 50725519219 quedó verde tras añadirlo: 309 pruebas JVM/Robolectric, 80 suites, 6 OpenMAIC, 34 reglas Firestore y dos recorridos de registro/Auth, sin fallos ni omisiones.
 - No hay validación física ni APK nueva. Siguiente: cubrir el mismo invariante a través del reintento de persistencia tras un fallo.
 
+## Integración maestra — Reintento de evidencia ejecutable (2026-12-21)
+- Rama: `chatgpt/kiani-master-integration`. Prueba `64a7833f6ed6e489d7a107d04b008b6f934115b3`, ajuste diagnóstico `14a887beecbbd304091ab8e7275a2432927996a8` y corrección `37d1780be3f70b5a85f5c22e59e94ee4ac57de92`.
+- Modificados: `app/src/main/java/com/example/ui/components/VerifiedMathPractice.kt` y `app/src/test/java/com/example/ui/components/KaleVerifiedEvidenceUiTest.kt`.
+- Dos ejecuciones rojas demostraron que el botón anterior no generaba una segunda llamada. El reintento ahora usa una corrutina directa, se bloquea visualmente mientras guarda y conserva UUID, método, curso, puntuación y total. La prueba exige exactamente dos llamadas, un solo UUID y recuperación activa en ambas, aunque haya llegado una recomendación de dominio.
+- CI 50733667755 verde: 310/310 JVM/Robolectric, 80 suites, 6/6 OpenMAIC, 34/34 reglas Firestore y dos recorridos de registro/Auth; sin fallos ni omisiones.
+- No hay validación física ni APK nueva. Siguiente: recreación de proceso desde el estado de error y reintento con el mismo intento.
+
