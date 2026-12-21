@@ -517,6 +517,11 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                NarrationControl(
+                    text = assessment.spokenSummary(course).forPracticeSpeech(),
+                    speedState = narrationSpeed,
+                    label = "Escuchar resultado y próximo paso"
+                )
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
                 Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",

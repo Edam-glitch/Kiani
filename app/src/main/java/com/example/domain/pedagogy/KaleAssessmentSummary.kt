@@ -15,6 +15,10 @@ internal data class KaleAssessmentSummary(
     val nextClass: String,
     val grantsReward: Boolean = false
 ) {
+    fun spokenSummary(course: PracticeCourse): String =
+        "Acertaste $correct de $total. $percent por ciento. ${traditionalBand.label}. " +
+            "${decision.message} ${guidanceFor(course).replace(" · ", ". ")}"
+
     fun guidanceFor(course: PracticeCourse): String {
         val activity = when (decision.action) {
             KaleNextAction.REINFORCE -> course.reinforcement

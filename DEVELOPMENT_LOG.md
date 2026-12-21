@@ -1209,3 +1209,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50925575157 falló sin resultados JUnit disponibles. kiani-master-tests.yml identifica tareas fallidas y errores Kotlin. YAML y diagnóstico con fallo simulado comprobados.
 - KaleAssessmentSummary.kt y VerifiedMathPractice.kt vinculan la recomendación al curso y al resultado mediante refuerzo, pregunta de práctica u objetivo de repaso. MochiAssessmentTest.kt cubre las tres rutas en todo el catálogo. 11 pruebas locales de evaluación superadas.
 - Siguiente paso: verificar CI y corregir cualquier fallo de compilación o Compose confirmado. Sin APK.
+
+### Cierre narrado de KALE · base a8fa747
+- CI 50927432823 correcta. KaleAssessmentSummary.kt y VerifiedMathPractice.kt permiten escuchar aciertos, porcentaje, nivel y siguiente actividad del curso a la velocidad elegida, sin incorporar el borrador.
+- Pasaron 12 pruebas Kotlin/JUnit de evaluación y 5 de narración. MochiAssessmentTest.kt recorre ambos ritmos y todos los puntajes del catálogo. VerifiedMathPracticeUiTest.kt comprueba el control en Compose, pendiente de CI. Sin prueba de voz en dispositivo ni APK.
+- Siguiente paso: comprobar CI y revisar que el regreso a Inicio conserve la recomendación de la última práctica.

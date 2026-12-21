@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun speechIncludesScoreAndCourseGuidanceForBothSessionLengths() {
+        for (course in PracticeCourse.entries) for (total in 2..3) for (score in 0..total) {
+            val summary = MochiAssessment.summarize(score, total, KaleMethod.DOMINIO)
+            val speech = summary.spokenSummary(course)
+            assertTrue(speech.startsWith("Acertaste $score de $total. ${summary.percent} por ciento."))
+            assertTrue(speech.contains(summary.traditionalBand.label))
+            assertTrue(speech.contains(summary.decision.message))
+            assertTrue(speech.endsWith(summary.guidanceFor(course).replace(" · ", ". ")))
+            assertFalse(speech.contains(" · "))
+        }
+    }
+
     @Test fun everyCourseUsesItsOwnMaterialForTheNextStep() {
         for (course in PracticeCourse.entries) {
             val targets = listOf(0 to course.reinforcement, 2 to course.openResponse().prompt, 3 to course.objective)

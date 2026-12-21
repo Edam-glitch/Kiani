@@ -91,6 +91,8 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Resultado tradicional: 67% (2 de 3) · En progreso")
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Escuchar resultado y próximo paso", substring = true)
+            .performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_next_class").performScrollTo().assertIsDisplayed()
     }
 
