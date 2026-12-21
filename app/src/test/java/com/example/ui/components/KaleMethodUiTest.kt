@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -80,4 +83,39 @@ class KaleMethodUiTest {
         compose.onNodeWithTag("verified_choice_0").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_method_draft").assertDoesNotExist()
     }
+
+    @Test fun automaticMethodFollowsNewVerifiedRecommendationWhileCourseIsOpen() {
+        var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("kale-fresh-evidence", recommendation, null, {})
+            }
+        }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Práctica de recuperación")
+
+        compose.runOnIdle { recommendation = PedagogicalStrategy.APRENDIZAJE_DOMINIO }
+
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
+    }
+
+    @Test fun explicitLearnerMethodWinsOverLaterAutomaticRecommendation() {
+        var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("kale-manual-method", recommendation, null, {})
+            }
+        }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Experiencial").performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Experiencial")
+
+        compose.runOnIdle { recommendation = PedagogicalStrategy.APRENDIZAJE_DOMINIO }
+
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Experiencial")
+    }
+
 }
