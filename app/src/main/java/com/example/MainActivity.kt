@@ -591,6 +591,7 @@ internal fun KianiMainShell(
     onConfigureRegistration: () -> Unit = {},
     basicSyncMessage: String? = null,
     enrollmentGrade: String? = null,
+    privateProfile: Boolean = false,
     onOpenBackup: (() -> Unit)? = null,
     connectedRecommendation: (suspend (String) -> String?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
@@ -782,7 +783,8 @@ internal fun KianiMainShell(
                                     onSetAccentTheme = onSetAccentTheme,
                                     onSaveProfileSettings = onSaveProfileSettings,
                                     onOpenProgress = { navigateToTab(ROUTE_PROGRESS) },
-                                    onOpenBackup = onOpenBackup,
+                                    privateProfile = privateProfile,
+                                    onOpenBackup = if (privateProfile) null else onOpenBackup,
                                     onRetakeTest = onRetakeTest,
                                     onSignOut = onSignOut
                                 )

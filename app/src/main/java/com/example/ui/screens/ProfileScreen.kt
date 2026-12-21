@@ -69,6 +69,7 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
+    privateProfile: Boolean = false,
     onOpenProgress: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null
 ) {
@@ -300,7 +301,7 @@ fun ProfileScreen(
             }
         }
 
-        // 3. Learning Profile Actions & Minor Privacy Notice
+        // Acciones del perfil y aviso de almacenamiento
         item {
             MentiCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -342,7 +343,9 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Tu perfil educativo está vinculado a tu cuenta de Google. Vuelve a iniciar sesión con la misma cuenta para recuperarlo.",
+                            text = if (privateProfile) {
+                                "Tu perfil y tu progreso se guardan en este dispositivo. Volver a la bienvenida no borra tus datos. Si desinstalas Kiani, puedes perderlos."
+                            } else "Tu perfil educativo está vinculado a tu cuenta de Google. Vuelve a iniciar sesión con la misma cuenta para recuperarlo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -357,7 +360,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cerrar sesión")
+                        Text(if (privateProfile) "Volver a la bienvenida" else "Cerrar sesión")
                     }
                 }
             }

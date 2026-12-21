@@ -151,6 +151,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         return
     }
     KianiMainShell(
+        privateProfile = true,
         data = data.copy(
             hasEducationalProfile = navigation?.homeEntry?.p1Completed == true,
             hasPausedDiagnostic = navigation?.homeEntry?.let { it.p1InProgress || it.legacyInProgress } == true

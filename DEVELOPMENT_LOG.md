@@ -1089,3 +1089,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50858675274 del acceso privado confirmada por API REST GitHub (3 trabajos correctos). Si el conector devuelve vacío, consultar actions/runs?head_sha=SHA.
 - PrivateEntry.kt y LocalMentiViewModel.kt conectan el guardado y refresco del perfil. KianiEducationRepository.kt, KianiDatabase.kt y EducationalRecords.kt guardan intentos por UUID en Room bajo protección educativa, con secuencia independiente por perfil y sin recompensas. KianiDatabaseTest.kt añade regresión de reintentos, orden, aislamiento y saldo.
 - SQLite en memoria comprobó consulta de conteo real, aislamiento, clave única y orden simulado. git diff --check correcto. Pendientes Robolectric y CI del cambio, sin prueba física. Siguiente: comprobar CI y revisar ajustes privados y reentrada. La evidencia queda en la instalación, fuera del respaldo de cuentas.
+
+### Ajustes del perfil privado · base af74357
+- CI 50860486688 correcta para la persistencia KALE. PrivateEntry.kt y MainActivity.kt comunican el modo privado a ProfileScreen.kt y excluyen el respaldo de cuenta. Se indica dónde se conserva el progreso y cómo volver a la bienvenida. LocalMentiViewModel.kt ya no pide recuperar una cuenta ante una identidad local ausente.
+- IntegratedProfileTest.kt amplía el recorrido de salida y reentrada para comprobar identidad y resultado P1. Cinco comprobaciones estáticas y git diff --check correctos. Robolectric pendiente de CI. Sin APK.
+- Siguiente: verificar la CI y probar el paso desde la confirmación de edad al perfil nuevo y existente en PrivateEntry, incluyendo la reconexión.

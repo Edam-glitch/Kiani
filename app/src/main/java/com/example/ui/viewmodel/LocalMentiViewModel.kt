@@ -281,7 +281,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if(accountId==null) {
             _dashboard.value=null
             _registrationAvailable.value=repository.registrationAvailable()
-            if(!_registrationAvailable.value) _error.value="Hay perfiles guardados sin una identidad activa. Recupera tu cuenta; no se creará otra."
+            if(!_registrationAvailable.value) _error.value="No se pudo identificar el perfil activo. Conservamos los datos guardados. Vuelve a intentar la lectura."
         } else refresh()
     }
 
