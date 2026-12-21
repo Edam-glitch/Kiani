@@ -1043,3 +1043,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: porcentaje/conteo tradicional, banda de dominio y próxima ruta KALE en una salida de Mochi Evaluador. Usa únicamente aciertos revisados, sin velocidad ni borradores, y no entrega recompensas.
 - CI 50692081639: primer intento bloqueado por Foojay; reintento detectó tres aserciones visuales obsoletas. CI 50692858642 verde tras mantenerlas y migrarlas: 304/304 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth.
 - Estado: implementado, integrado, compilado y probado automáticamente; pendiente prueba física. Próxima tarea sin credenciales: comprobar extremo a extremo que la evidencia persistida determina la recomendación al reabrir el curso. APK privada sigue bloqueada por los secretos ya registrados.
+
+
+## Integración maestra — Reapertura adaptativa verificada (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Prueba: `9fe97f63063d895756fce5182e5084f385b5b400`; corrección de aserción: `53641311ccce08aeeecf7414d9abd6ee4f958295`.
+- Modificado: `KaleTopicPracticeUiTest.kt`.
+- Resultado: la interfaz abre el curso con recomendación conectada, sale, recibe evidencia guardada y lo reabre con aprendizaje por dominio. Los registros del titular equivocado y de otro curso se ignoran.
+- CI 50698640576 reprodujo un fallo de etiqueta en la prueba nueva; no era defecto de producto. La expectativa se alineó con el nombre visible real «Práctica de recuperación». CI 50699290878 verde: 305/305 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
+- Estado: enlace persistencia → reapertura → recomendación probado automáticamente; no validado en dispositivo físico. Próxima tarea sin credenciales: recreación de proceso y prevención de método guardado obsoleto. APK privada continúa bloqueada por los secretos previamente documentados.
