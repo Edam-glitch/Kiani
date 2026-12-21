@@ -45,7 +45,8 @@ internal class ReviewedOpenResponse(
     override val prompt: String,
     override val explanation: String,
     private val requiredConcepts: List<Set<String>>,
-    private val contradictions: Set<String> = emptySet()
+    private val contradictions: Set<String> = emptySet(),
+    private val sharesCode: Regex? = null
 ) : CheckedPracticeExercise {
     init {
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
@@ -64,7 +65,9 @@ internal class ReviewedOpenResponse(
         val hasSensitivePattern = Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}").containsMatchIn(answer.lowercase()) ||
             Regex("(?:\\d[ -]?){7,}").containsMatchIn(answer)
         if (answer.trim().length !in 6..240 || hasSensitivePattern) return MathAnswer.INVALID
+        if (sharesCode != null && answer.any { it.isDigit() }) return MathAnswer.INVALID
         val clean = " ${normalized(answer)} "
+        if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT
         return if (requiredConcepts.all { alternatives ->
                 alternatives.any { " ${normalized(it)} " in clean }
@@ -200,9 +203,21 @@ internal enum class PracticeCourse(
             listOf(setOf("meta"), setOf("plazo", "semana", "semanas", "mes", "meses"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "revisaria", "ajustar", "ajustarlo", "avance"))
         )
         DIGITAL_SAFETY -> ReviewedOpenResponse(
-            "Explica qué harías si un mensaje inesperado te pide un código de verificación.",
+            "Un mensaje inesperado pide un código de verificación. ¿Qué harías con el código y cómo verificarías la solicitud? No escribas números.",
             "No compartiría el código. Abriría directamente la aplicación o el sitio oficial y pediría ayuda si sigo teniendo dudas.",
-            listOf(setOf("no compartir", "no compartiria", "no comparto", "no enviar", "no enviaria", "no dar", "no daria"), setOf("codigo"), setOf("oficial", "aplicacion", "sitio", "ayuda"))
+            listOf(
+                setOf("no compartir", "no compartiría", "no comparto", "no enviar", "no enviaría", "no envío",
+                    "no dar", "no daría", "no lo enviaría", "no lo compartiría", "nunca compartiría", "nunca enviaría"),
+                setOf("código"),
+                setOf("aplicación oficial", "app oficial", "sitio oficial", "página oficial", "canal oficial",
+                    "soporte oficial", "web oficial", "pediría ayuda", "pedir ayuda", "pido ayuda")
+            ),
+            contradictions = setOf("no pediría ayuda", "no pedir ayuda", "no pido ayuda", "no usaría el canal oficial"),
+            // Match affirmative disclosures separately from a refusal in the same answer.
+            sharesCode = Regex(
+                """(?<!no )(?<!nunca )(?<!jamas )(?<!no lo )(?<!nunca lo )\b(?:compartiria|comparto|enviaria|envio|daria|doy|mandaria|reenviaria) (?:el |mi |ese )?codigo\b""" +
+                    """|(?<!no )(?<!nunca )(?<!jamas )\blo (?:compartiria|comparto|enviaria|envio|daria|doy|mandaria|reenviaria)\b"""
+            )
         )
         CITIZENSHIP -> ReviewedOpenResponse(
             "Explica una forma respetuosa de resolver un desacuerdo en tu comunidad.",

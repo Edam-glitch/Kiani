@@ -6,6 +6,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun digitalSafetyRejectsDisclosureAndRequestsASeparateVerificationStep() {
+        val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
+        for (answer in listOf(
+            "No compartiría el código pero lo enviaría si dicen ser del soporte oficial.",
+            "No daría mi código, pero compartiría el código por la app oficial.",
+            "No enviaría el código y no pediría ayuda.",
+            "No compartiría el código y abriría el sitio del mensaje."
+        )) assertEquals(answer, MathAnswer.INCORRECT, task.evaluate(answer))
+        assertEquals(MathAnswer.CORRECT, task.evaluate("Nunca enviaría mi código. Pediría ayuda."))
+        assertEquals(MathAnswer.CORRECT, task.evaluate("No lo compartiría. Revisaría el código en la app oficial."))
+        for (digits in listOf("1234", "12 34 56")) {
+            assertEquals(MathAnswer.INVALID, task.evaluate("No compartiría el código $digits y pediría ayuda."))
+        }
+    }
+
     @Test fun firstAidRequiresProtectionHelpLocationAndHazardWithoutExplicitRefusals() {
         val task = PracticeCourse.FIRST_AID.openResponse()
         for (answer in listOf(

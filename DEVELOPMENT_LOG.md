@@ -1184,3 +1184,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - VerifiedPracticeCatalog.kt pide protección, ayuda, ubicación y peligro y detecta negativas explícitas mediante frases normalizadas. El filtro es limitado y no interpreta todo el lenguaje natural.
 - VerifiedPracticeCatalogTest.kt pasó 13 pruebas Kotlin/JUnit locales, incluidas omisiones, negaciones y una respuesta válida con «No entraría». Sin APK.
 - Siguiente paso: comprobar CI y reforzar la respuesta abierta de seguridad digital ante instrucciones contradictorias.
+
+### Mochi Evaluador · seguridad digital · base 7c85fff
+- CI 50918454378 correcta. VerifiedPracticeCatalog.kt exige rechazar compartir el código e identificar un canal oficial o pedir ayuda. Detecta algunas contradicciones explícitas y marca como inválidas las respuestas con dígitos en esta actividad.
+- VerifiedPracticeCatalogTest.kt pasó 14 pruebas locales Kotlin/JUnit, con negativas válidas, divulgación contradictoria y números agrupados. Reglas lingüísticas limitadas. Sin APK.
+- Siguiente paso: revisar CI y comprobar que la interfaz explique cómo corregir una respuesta inválida sin repetir datos sensibles.
