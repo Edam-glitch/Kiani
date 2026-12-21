@@ -21,10 +21,10 @@ internal enum class KaleTeacherCue(val guide: Guide, val message: String) {
     FINISHED(Guide.REST, "Puedes volver a practicar o descansar. Buen trabajo.")
 }
 
-internal fun kaleTeacherCue(stage: Int, result: MathAnswer?, paused: Boolean): KaleTeacherCue = when {
+internal fun kaleTeacherCue(stage: Int, maxStage: Int, result: MathAnswer?, paused: Boolean): KaleTeacherCue = when {
+    stage > maxStage -> KaleTeacherCue.FINISHED
     paused -> KaleTeacherCue.PAUSED
     stage == 0 -> KaleTeacherCue.WELCOME
-    stage > 2 -> KaleTeacherCue.FINISHED
     result == MathAnswer.CORRECT -> KaleTeacherCue.CORRECT
     result == MathAnswer.INCORRECT -> KaleTeacherCue.SUPPORT
     else -> KaleTeacherCue.THINK

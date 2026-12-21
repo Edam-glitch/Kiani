@@ -43,6 +43,24 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun shortPracticeEndsAfterTwoChallengesWithoutPauseOrOpenResponse() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("brief-finish", PedagogicalStrategy.CARGA_COGNITIVA, null, {})
+            }
+        }
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        for (answer in listOf("15", "102")) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(answer)
+            compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+            compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        }
+        compose.onNodeWithText(KaleTeacherCue.FINISHED.message).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_teacher_pause").assertDoesNotExist()
+        compose.onNodeWithTag("verified_open_answer").assertDoesNotExist()
+        compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun incorrectAnswerLeadsToReinforcementAndVerifiedReview() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings(themeMode = ThemeMode.DARK, fontScale = 1.35f)) {
@@ -60,10 +78,16 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText(KaleTeacherCue.THINK.message).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(KaleTeacherCue.FINISHED.message).assertDoesNotExist()
+        compose.onNodeWithTag("kale_teacher_pause").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_teacher_resume").performScrollTo().performClick()
         compose.onNodeWithTag("verified_open_answer").performScrollTo()
             .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        compose.onNodeWithText(KaleTeacherCue.FINISHED.message).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_teacher_pause").assertDoesNotExist()
         compose.onNodeWithText("Resultado tradicional: 67% (2 de 3) · En progreso")
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()

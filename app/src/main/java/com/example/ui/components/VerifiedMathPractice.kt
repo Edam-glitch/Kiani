@@ -165,7 +165,7 @@ internal fun VerifiedMathPractice(
     }
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
-    val teacherCue = kaleTeacherCue(stage, result, paused)
+    val teacherCue = kaleTeacherCue(stage, sessionPlan.maxStage, result, paused)
     val exercise = when (stage) {
         1 -> sessionPlan.first(course, sessionReviewLevel)
         2 -> sessionPlan.followUp(course, firstCorrect)
@@ -192,7 +192,7 @@ internal fun VerifiedMathPractice(
     }
 
     fun advancePractice() {
-        if (paused || stage !in 1..3 || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
+        if (paused || !practice || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
         if (stage == sessionPlan.maxStage) {
             val currentScore = sessionScore()
             completed = (completed + 1).coerceAtMost(100_000)
@@ -222,7 +222,7 @@ internal fun VerifiedMathPractice(
             horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
             KaleTeacherAvatar(pet = pet, cue = teacherCue, revision = stage)
-            if (!paused && stage <= 3) {
+            if (!paused && stage <= sessionPlan.maxStage) {
                 TextButton(onClick = { focus.clearFocus(); paused = true },
                     modifier = Modifier.testTag("kale_teacher_pause")) { Text("Pausa") }
             }
@@ -232,7 +232,7 @@ internal fun VerifiedMathPractice(
         recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (paused) {
+        if (teacherCue == KaleTeacherCue.PAUSED) {
             Button(onClick = { paused = false }, modifier = Modifier.fillMaxWidth().testTag("kale_teacher_resume")) {
                 Text("Continuar práctica")
             }
@@ -540,6 +540,7 @@ internal fun VerifiedMathPractice(
                         strategyKey = decision.recommendedMethod.strategy.key
                         attemptId = ""
                         evidenceStatus = "idle"
+                        paused = false
                         stage = 0
                         firstCorrect = false
                         secondCorrect = false

@@ -292,3 +292,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50875391273 correcta para reintentos. KaleSessionPolicy.kt y VerifiedMathPractice.kt separan mejores resultados por perfil, curso y duración. Se conserva el máximo antiguo sin inferir la duración salvo con tres aciertos. Con apoyo y Desafío ya no presentan dos veces la misma pregunta.
 - KaleSessionPolicyTest.kt reprodujo el duplicado en Porcentajes. Tras el cambio bash /tmp/kiani-kt/session.sh pasó 6/6 pruebas Kotlin, incluidas 320 combinaciones de ejercicios. VerifiedMathPracticeUiTest.kt cubre cambio de ritmo y persistencia. git diff --check correcto, CI Android pendiente. Sin APK.
 - Siguiente: verificar CI y comprobar si Mochi distingue el fin de una sesión breve del tercer reto al emitir sus indicaciones.
+
+### Mochi Profesor · cierre según duración · base 8b62d09
+- CI 50877344016 correcta. KaleTeacherCue.kt y VerifiedMathPractice.kt usan la duración elegida para dar retroalimentación hasta el último reto. El resumen prevalece sobre una pausa restaurada y el reintento comienza sin pausa.
+- KaleTeacherCueTest.kt reprodujo dos fallos y pasó 3/3 después con bash /tmp/kiani-kt/cues.sh (lógica Kotlin extraída sin Compose). JUnit combinado con sesiones y evaluación 19/19. VerifiedMathPracticeUiTest.kt cubre fin breve y pausa en el tercer reto. CI Android pendiente. Sin APK.
+- Siguiente: revisar la continuidad de la narración y los controles de audio de Mochi al pausar, cambiar de reto o salir.
