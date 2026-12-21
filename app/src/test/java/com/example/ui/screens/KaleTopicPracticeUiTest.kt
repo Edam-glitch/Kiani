@@ -4,11 +4,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.example.data.model.EvaluationRecord
 import com.example.data.model.LearningTopic
 import com.example.data.model.StudentProfile
 import com.example.data.preferences.AccessibilitySettings
@@ -69,6 +73,66 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Aprendizaje por dominio")
         assertEquals(listOf("percent"), courses)
         assertEquals(0, requests)
+    }
+
+
+    @Test fun reopeningCourseUsesOnlySavedEvidenceFromCurrentOwnerAndCourse() {
+        val owner = "kale-reopen-ui"
+        var dashboard by mutableStateOf(
+            DashboardData(
+                profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
+                hasEducationalProfile = true
+            )
+        )
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = dashboard,
+                    onStartLesson = { _, _, _ -> },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    connectedRecommendation = { PedagogicalStrategy.RECUPERACION_ACTIVA.key }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_verified_math"))
+        compose.onNodeWithTag("learn_open_verified_math").performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Recuperación activa")
+        compose.onNodeWithTag("verified_math_exit").performClick()
+
+        compose.runOnIdle {
+            dashboard = dashboard.copy(
+                evaluations = listOf(
+                    EvaluationRecord(
+                        userId = owner,
+                        topicId = "verified_percent",
+                        correctCount = 0,
+                        totalCount = 3
+                    ),
+                    EvaluationRecord(
+                        userId = "different-owner",
+                        topicId = "verified_percent",
+                        correctCount = 3,
+                        totalCount = 3
+                    ),
+                    EvaluationRecord(
+                        userId = owner,
+                        topicId = "verified_water",
+                        correctCount = 3,
+                        totalCount = 3
+                    )
+                )
+            )
+        }
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_verified_math"))
+        compose.onNodeWithTag("learn_open_verified_math").performClick()
+
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
+        compose.onNodeWithText(
+            "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+        ).performScrollTo().assertIsDisplayed()
     }
 
 }
