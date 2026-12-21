@@ -1059,3 +1059,11 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Resultado: el método automático sigue una recomendación verificada nueva antes de iniciar; un override manual se conserva. La restauración de estado no mantiene una recomendación automática obsoleta y un intento activo queda congelado.
 - CI 50704239687 detectó un import de prueba ausente; CI 50704603774 quedó verde tras corregirlo. CI final 50718441958: 308/308 JVM/Robolectric, 6/6 OpenMAIC, Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omitidas.
 - Estado: implementado, integrado, compilado y probado automáticamente; no validado físicamente. Próxima tarea sin credenciales: verificar por prueba que una recomendación recibida durante un intento solo afecta la siguiente práctica y que la evidencia conserva el método realmente usado. APK privada sigue bloqueada por los secretos ya documentados.
+
+## Integración maestra — Evidencia usa el método real del intento (2026-12-20)
+- Rama: `chatgpt/kiani-master-integration`. Código de prueba: `0ebc656d0560f8ff633914330adba45d431742a6`; importación: `decf8a40d9a82e39da25f930e63928b2304d3de5`.
+- Modificado: `app/src/test/java/com/example/ui/components/KaleVerifiedEvidenceUiTest.kt`.
+- La regresión Compose inicia con recuperación activa, recibe aprendizaje por dominio durante el intento, completa tres retos y demuestra que la evidencia conserva recuperación activa. El siguiente intento sí muestra aprendizaje por dominio y no duplica el guardado.
+- CI 50725493773 falló al compilar por el import ausente de `assertTextContains`; CI 50725519219 quedó verde tras añadirlo: 309 pruebas JVM/Robolectric, 80 suites, 6 OpenMAIC, 34 reglas Firestore y dos recorridos de registro/Auth, sin fallos ni omisiones.
+- No hay validación física ni APK nueva. Siguiente: cubrir el mismo invariante a través del reintento de persistencia tras un fallo.
+
