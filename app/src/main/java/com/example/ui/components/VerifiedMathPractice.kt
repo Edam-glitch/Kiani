@@ -492,7 +492,10 @@ internal fun VerifiedMathPractice(
                     "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
                     "error" -> {
                         Text("No pudimos guardar el resultado. La práctica sigue en este dispositivo.")
-                        TextButton(onClick = { evidenceRetry++ }, modifier = Modifier.testTag("kale_evidence_retry")) {
+                        TextButton(onClick = {
+                            evidenceStatus = "idle"
+                            evidenceRetry += 1
+                        }, modifier = Modifier.testTag("kale_evidence_retry")) {
                             Text("Reintentar guardado")
                         }
                     }
