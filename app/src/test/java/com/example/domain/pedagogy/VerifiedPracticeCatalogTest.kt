@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun firstAidRequiresProtectionHelpLocationAndHazardWithoutExplicitRefusals() {
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        for (answer in listOf(
+            "Desde una distancia segura no llamaría a emergencias ni daría la ubicación y el peligro.",
+            "No mantendría distancia segura, llamaría a emergencias e indicaría ubicación y riesgo.",
+            "A distancia llamaría a emergencias y explicaría el peligro.",
+            "Desde un lugar seguro llamaría a emergencias y daría la dirección.",
+            "Segura, emergencias, ubicación, peligro."
+        )) assertEquals(answer, MathAnswer.INCORRECT, task.evaluate(answer))
+        assertEquals(MathAnswer.CORRECT, task.evaluate(
+            "No entraría. Llamaría a emergencias e indicaría la dirección y los riesgos."
+        ))
+    }
+
     @Test fun percentRubricRequiresWholeNumbersRatherThanEmbeddedDigits() {
         val task = PracticeCourse.PERCENTAGE.openResponse()
         for (answer in listOf("El 125 % da 20 y quedan 60", "El 25 % da 200 y quedan 600",

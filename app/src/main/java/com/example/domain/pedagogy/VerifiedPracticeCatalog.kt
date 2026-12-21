@@ -44,7 +44,8 @@ internal data class LinearEquationExercise(
 internal class ReviewedOpenResponse(
     override val prompt: String,
     override val explanation: String,
-    private val requiredConcepts: List<Set<String>>
+    private val requiredConcepts: List<Set<String>>,
+    private val contradictions: Set<String> = emptySet()
 ) : CheckedPracticeExercise {
     init {
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
@@ -64,6 +65,7 @@ internal class ReviewedOpenResponse(
             Regex("(?:\\d[ -]?){7,}").containsMatchIn(answer)
         if (answer.trim().length !in 6..240 || hasSensitivePattern) return MathAnswer.INVALID
         val clean = " ${normalized(answer)} "
+        if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT
         return if (requiredConcepts.all { alternatives ->
                 alternatives.any { " ${normalized(it)} " in clean }
             }
@@ -208,9 +210,19 @@ internal enum class PracticeCourse(
             listOf(setOf("escuchar", "escucharia", "dialogo", "hablar"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica"))
         )
         FIRST_AID -> ReviewedOpenResponse(
-            "Explica qué harías si una persona está herida en una escena que todavía es peligrosa.",
+            "Una persona está herida y la escena sigue siendo peligrosa. ¿Cómo te protegerías, a quién avisarías y qué datos del lugar darías?",
             "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
-            listOf(setOf("segura", "distancia", "no entrar"), setOf("emergencia", "emergencias", "ayuda", "llamar", "llamaria"), setOf("ubicacion", "lugar", "peligro", "riesgo"))
+            listOf(
+                setOf("distancia segura", "a distancia", "lugar seguro", "zona segura", "no entrar", "no entraría", "sin entrar", "no me acercaría"),
+                setOf("emergencias", "servicio de emergencia", "número de emergencia", "pediría ayuda", "pedir ayuda"),
+                setOf("ubicación", "dirección", "lugar del accidente", "dónde estoy", "dónde ocurrió", "dónde estamos"),
+                setOf("peligro", "riesgo", "riesgos", "peligros")
+            ),
+            contradictions = setOf(
+                "no llamaría", "no llamar", "no llamo", "sin llamar", "no avisaría", "no avisar",
+                "no pediría ayuda", "sin pedir ayuda", "no activaría", "no mantendría", "sin mantener distancia",
+                "no guardaría distancia", "no daría la ubicación", "no indicaría la ubicación"
+            )
         )
         PROBLEM_SOLVING -> ReviewedOpenResponse(
             "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",

@@ -1178,3 +1178,9 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50914980810 y 50914980789 correctas. 50914980807 falló con 134 durante la construcción de juegos, sin causa confirmada. tools/dev/build-arcade-android-packs.sh ahora identifica la etapa fallida. bash -n y simulación de salida 134 correctos.
 - ArcadeActivity.kt usa ArcadeShutdown.kt para cerrar el motor incluso si falla el monitor de red y liberar después el bloqueo. ArcadeShutdownTest.kt pasó en Kotlin/JUnit local con bloqueo real y reapertura en tres casos (normal, error del monitor y error del motor).
 - Siguiente paso: comprobar CI arcade y diagnosticar la etapa si reaparece 134. Sigue pendiente el ciclo completo en Android. Sin APK.
+
+### Mochi Evaluador · primeros auxilios · base 56372cd
+- CI principal 50916722975 y juegos 50916722828 correctas. No reapareció el código 134.
+- VerifiedPracticeCatalog.kt pide protección, ayuda, ubicación y peligro y detecta negativas explícitas mediante frases normalizadas. El filtro es limitado y no interpreta todo el lenguaje natural.
+- VerifiedPracticeCatalogTest.kt pasó 13 pruebas Kotlin/JUnit locales, incluidas omisiones, negaciones y una respuesta válida con «No entraría». Sin APK.
+- Siguiente paso: comprobar CI y reforzar la respuesta abierta de seguridad digital ante instrucciones contradictorias.
