@@ -1,6 +1,7 @@
 package com.example.arcade
 
 import android.os.Bundle
+import com.example.data.sync.shutdownArcade
 import com.example.closeActivityWithoutInternet
 import com.example.hasValidatedInternet
 import com.example.data.sync.ArcadeSaveBridge
@@ -41,8 +42,10 @@ class ArcadeActivity : GodotActivity() {
         else mutableListOf("--main-pack", "res://arcade/invalid.pck")
 
     override fun onDestroy() {
-        networkGuard?.close()
+        val guard = networkGuard
+        val lock = saveLock
         networkGuard = null
-        try{super.onDestroy()}finally{saveLock?.close();saveLock=null}
+        saveLock = null
+        shutdownArcade(lock, guard) { super.onDestroy() }
     }
 }

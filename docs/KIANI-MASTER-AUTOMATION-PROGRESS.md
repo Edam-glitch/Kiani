@@ -330,3 +330,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI anterior correcta en 50913073826, 50913073836 y 50913073970. En tools/mochi-heist/world.gd el primer guardado reparado conserva el respaldo y los siguientes vuelven a actualizarlo.
 - tools/mochi-heist/tests/run.gd pasó 67 comprobaciones en Godot 4.7.2 sin interfaz. La escena recibió eventos simulados de pérdida de foco, pausa y Atrás. Se comprobó la rotación en disco y la cancelación del movimiento.
 - Siguiente paso pendiente en ArcadeActivity: verificar liberación del bloqueo y reapertura desde el perfil Android. Sin dispositivo ni APK.
+
+### Cierre del host · base 9fd0c74
+- CI 50914980810 y 50914980789 correctas. 50914980807 falló con 134 durante la construcción de juegos, sin causa confirmada. tools/dev/build-arcade-android-packs.sh ahora identifica la etapa fallida. bash -n y simulación de salida 134 correctos.
+- ArcadeActivity.kt usa ArcadeShutdown.kt para cerrar el motor incluso si falla el monitor de red y liberar después el bloqueo. ArcadeShutdownTest.kt pasó en Kotlin/JUnit local con bloqueo real y reapertura en tres casos (normal, error del monitor y error del motor).
+- Siguiente paso: comprobar CI arcade y diagnosticar la etapa si reaparece 134. Sigue pendiente el ciclo completo en Android. Sin APK.

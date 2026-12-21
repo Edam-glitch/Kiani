@@ -24,7 +24,11 @@ python3 "$repo/tools/arcade/prepare-audio.py" "$workspace"
 run_checked() {
     local label="$1"; shift
     local log="$out/arcade-logs/$label.log"
-    timeout 240 "$@" 2>&1 | tee "$log"
+    timeout 240 "$@" 2>&1 | tee "$log" || {
+        local status=$?
+        echo "::error::Godot validation failed in $label (exit $status)"
+        return "$status"
+    }
     if grep -Eiq 'SCRIPT ERROR|(^|[[:space:]])ERROR:|ObjectDB instances leaked|resources? still in use|resources? retained' "$log"; then
         echo "Validation failed: $label" >&2; return 1
     fi
