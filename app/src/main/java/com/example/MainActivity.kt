@@ -99,7 +99,6 @@ import com.example.firebase.consentExchangeInProgress
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
@@ -119,7 +118,6 @@ import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.ProfileSyncFailure
 import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
 import androidx.compose.material3.Button
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -176,89 +174,11 @@ class MainActivity : ComponentActivity() {
                 initialValue = AccessibilitySettings()
             )
             val internet by rememberValidatedInternet()
-            val firebaseConfigured = remember {
-                FirebaseApp.getApps(applicationContext).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
-            }
             MentiTheme(accessibility = accessibility) {
-                KianiOnlineGate(internet, firebaseConfigured) {
-            val currentUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(
-                initialValue = Firebase.auth.currentUser
-            )
-
-            val accountModels: AccountViewModels = viewModel(factory = viewModelFactory {
-                initializer { AccountViewModels() }
-            })
-            val consentPending by consentExchangeInProgress.collectAsStateWithLifecycle()
-            val user = currentUser
-            val accountOwner = accountModels.forAccount(user?.uid)
-            var verificationAttempt by remember(user?.uid) { mutableStateOf(0) }
-            var verified by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
-            var verificationError by remember(user?.uid, verificationAttempt) { mutableStateOf<ProfileSyncFailure?>(null) }
-            var consentUnavailable by remember(user?.uid, verificationAttempt) { mutableStateOf(false) }
-            LaunchedEffect(user?.uid, verificationAttempt, consentPending) {
-                if (user == null || consentPending) return@LaunchedEffect
-                try {
-                    val isGoogle = withTimeoutOrNull(15_000) { user.hasVerifiedGoogleSession() }
-                    if (isGoogle == null) {
-                        verificationError = ProfileSyncFailure.NETWORK
-                        return@LaunchedEffect
+                KianiOnlineGate(internet) {
+                    Surface(Modifier.fillMaxSize()) {
+                        PrivateEntry(accessibility, a11yPrefs)
                     }
-                    if (Firebase.auth.currentUser?.uid == user.uid) {
-                        if (!isGoogle) Firebase.auth.signOut() else {
-                            val consent = withTimeoutOrNull(15_000) { user.hasActiveElectronicConsent(applicationContext) }
-                            if (Firebase.auth.currentUser?.uid == user.uid) {
-                                when (consent) {
-                                    true -> verified = true
-                                    false -> consentUnavailable = true
-                                    null -> verificationError = ProfileSyncFailure.NETWORK
-                                }
-                            }
-                        }
-                    }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    verificationError = ProfileSyncFailure.from(error)
-                }
-            }
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    if (user == null || consentPending) {
-                        AuthScreen(onAuthSuccess = {})
-                    } else if (!verified) {
-                        val scope = rememberCoroutineScope()
-                        val context = LocalContext.current
-                        val credentials = remember(context) { CredentialManager.create(context) }
-                        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                val failure = verificationError
-                                Text(
-                                    if (consentUnavailable) "No encontramos una autorización vigente en Kiani. Vuelve a iniciar sesión para comprobarla."
-                                    else failure?.message ?: "Verificando sesión…",
-                                    textAlign = TextAlign.Center
-                                )
-                                if (consentUnavailable || (failure != null && failure != ProfileSyncFailure.AUTH)) {
-                                    TextButton(onClick = { verificationAttempt++ }) { Text("Reintentar") }
-                                }
-                                TextButton(onClick = { signOutUser(credentials, scope) }) {
-                                    Text(if (consentUnavailable) "Volver a iniciar sesión" else "Cambiar cuenta")
-                                }
-                            }
-                        }
-                    } else {
-                        key(user.uid) {
-                            AuthenticatedMentiApp(
-                                currentUserId = user.uid,
-                                accountOwner = accountOwner,
-                                accessibility = accessibility,
-                                a11yPrefs = a11yPrefs
-                            )
-                        }
-                    }
-                }
                 }
             }
         }

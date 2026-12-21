@@ -85,10 +85,9 @@ internal fun rememberValidatedInternet(): State<Boolean?> {
 @Composable
 internal fun KianiOnlineGate(
     internet: Boolean?,
-    firebaseConfigured: Boolean,
     content: @Composable () -> Unit
 ) {
-    if (internet == true && firebaseConfigured) {
+    if (internet == true) {
         content()
     } else {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -100,13 +99,11 @@ internal fun KianiOnlineGate(
                 if (internet == null) CircularProgressIndicator()
                 val title = when {
                     internet == null -> "Comprobando conexión"
-                    !internet -> "Necesitas Internet"
-                    else -> "Servicio no disponible"
+                    else -> "Necesitas Internet"
                 }
                 val detail = when {
                     internet == null -> "Un momento…"
-                    !internet -> "Activa Wi-Fi o datos móviles. Kiani se abrirá automáticamente cuando vuelva la conexión."
-                    else -> "Esta versión aún no tiene configurado el servicio de acceso. No puedes iniciar sesión."
+                    else -> "Activa Wi-Fi o datos móviles. Kiani se abrirá automáticamente cuando vuelva la conexión."
                 }
                 Text(title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 Text(detail, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)

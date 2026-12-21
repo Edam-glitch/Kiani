@@ -46,6 +46,26 @@ import org.robolectric.annotation.Config
 class RegistrationUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun privateEntryRequiresInternetAndAdultConfirmationBeforeOpeningProfile() {
+        val online = mutableStateOf<Boolean?>(null)
+        val prefs = AccessibilityPreferences(ApplicationProvider.getApplicationContext<Context>())
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.KianiOnlineGate(online.value) {
+                    com.example.PrivateEntry(AccessibilitySettings(), prefs)
+                }
+            }
+        }
+        compose.onNodeWithTag("private_adult").assertDoesNotExist()
+        compose.runOnIdle { online.value = true }
+        compose.onNodeWithTag("private_adult").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("google_sign_in_button").assertDoesNotExist()
+        compose.onNodeWithTag("kiani_registration_form").assertDoesNotExist()
+        compose.runOnIdle { online.value = false }
+        compose.onNodeWithTag("private_adult").assertDoesNotExist()
+        compose.onNodeWithText("Necesitas Internet").assertIsDisplayed()
+    }
+
     @Test fun onlineLoginHasNoIndependentAccessOption() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -62,7 +82,7 @@ class RegistrationUiTest {
         val online = mutableStateOf<Boolean?>(false)
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                com.example.KianiOnlineGate(online.value, true) {
+                com.example.KianiOnlineGate(online.value) {
                     androidx.compose.material3.Text("Contenido de Kiani")
                 }
             }

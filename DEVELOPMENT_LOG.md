@@ -1079,3 +1079,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - tools/kale-openmaic/compile.mjs y compile.test.mjs comparan etiquetas con NFC y espacios unificados. Se mantienen distintos 10² y 102. Solo cambia la comparación.
 - Regresión reproducida antes del ajuste. Después, node --test 8/8 y node compile.mjs --check conforme. Sin ejecutar Android, Firestore ni compile_applet localmente.
 - 0252789 ya añade la prueba de restauración KALE. Verificarla en CI. Priorizar la entrada privada sin login sobre el flujo Google del plan anterior, con internet obligatorio y aislamiento del perfil.
+
+### Entrada privada sin login · base cf50113
+- MainActivity.kt y KianiOnlineGate.kt exigen internet validado sin condicionar la entrada a Firebase. PrivateEntry.kt reutiliza la ruta de LocalClassicEntryFixture.kt con Room, perfil P1 y panel clásico. Declaración de edad antes de abrir el perfil, sin verificación documental. Recuperación desactivada en el arranque privado. No migra cuentas Google.
+- RegistrationUiTest.kt incorpora cobertura del acceso previo al perfil. Seis controles estáticos de ruta y git diff --check correctos. Sin Gradle ni SDK Android local, Robolectric pendiente. Sin APK.
+- Siguiente: comprobar CI, recorrer alta y reentrada en Room, revisar textos de cuenta en ajustes y conectar persistencia de evidencias KALE al perfil local. No asumir paridad con Firestore.
