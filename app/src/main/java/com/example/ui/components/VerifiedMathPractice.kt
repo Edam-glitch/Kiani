@@ -183,7 +183,8 @@ internal fun VerifiedMathPractice(
     val practice = stage in 1..sessionPlan.maxStage
     fun sessionScore(): Int =
         listOf(firstCorrect, secondCorrect, openCorrect).take(sessionPlan.maxStage).count { it }
-    val canCheck = !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
+    val tooLong = exercise is ReviewedOpenResponse && answer.length > ReviewedOpenResponse.MAX_LENGTH
+    val canCheck = !tooLong && !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
 
@@ -434,12 +435,21 @@ internal fun VerifiedMathPractice(
                     }
                 } else if (exercise is ReviewedOpenResponse) {
                     OutlinedTextField(value = answer, onValueChange = {
-                        answer = it.take(240)
+                        answer = it
                         if (result == MathAnswer.INVALID) resultName = null
                     }, label = { Text("Explica con tus palabras") },
-                        supportingText = { Text("Evita nombres, correos y teléfonos. Si se detectan datos sensibles al comprobar, se borrará el texto.") },
+                        supportingText = {
+                            val count = "${answer.length}/${ReviewedOpenResponse.MAX_LENGTH}"
+                            if (tooLong) {
+                                Text("$count · Acorta la respuesta para comprobarla.",
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            } else {
+                                Text("$count · Evita nombres, correos y teléfonos. Si se detectan datos sensibles al comprobar, se borrará el texto.")
+                            }
+                        },
+                        maxLines = 6,
                         readOnly = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT,
-                        isError = result == MathAnswer.INVALID,
+                        isError = tooLong || result == MathAnswer.INVALID,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { checkAnswer() }),
                         modifier = Modifier.fillMaxWidth().testTag("verified_open_answer")

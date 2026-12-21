@@ -1199,3 +1199,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50922153417 correcta. VerifiedMathPractice.kt avisa y borra el texto al comprobar si VerifiedPracticeCatalog.kt detecta correo, teléfono o dígitos en seguridad digital. Se conserva el borrador breve sin esos patrones.
 - VerifiedPracticeCatalogTest.kt pasó 15 pruebas Kotlin/JUnit locales, incluidas cifras Unicode y teléfonos con separadores. KaleVerifiedEvidenceUiTest.kt incorpora reintento sin registrar evidencia previa, pendiente de CI Compose. Sin APK.
 - Siguiente paso: verificar CI y evitar que el recorte automático de respuestas largas cambie la evaluación.
+
+### Respuestas completas · base ae15f1b
+- CI 50923820559 correcta. VerifiedMathPractice.kt conserva el texto completo, muestra un contador y bloquea la comprobación por botón y teclado si supera el límite de VerifiedPracticeCatalog.kt. El límite incluye espacios externos.
+- VerifiedPracticeCatalogTest.kt pasó 16 pruebas locales y PracticeNarrationTest.kt pasó 5. KaleVerifiedEvidenceUiTest.kt comprueba que se conserva el final, se bloquea la evaluación y se admite corregir el borrador. Pendiente de CI Compose. Sin APK.
+- Siguiente paso: verificar CI y revisar cómo se presenta la recomendación de KALE al volver de una práctica de conocimientos para la vida.

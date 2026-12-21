@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInput
 import com.example.data.preferences.AccessibilitySettings
 import com.example.domain.pedagogy.KaleMethod
@@ -101,8 +102,14 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_check").assertIsNotEnabled()
         compose.onNodeWithTag("verified_math_next").assertDoesNotExist()
         assertEquals(0, calls.get())
+        val longDraft = "El 25% de 80 es 20 y quedan 60.".padEnd(240, '.') + "Final"
         compose.onNodeWithTag("verified_open_answer").performScrollTo()
-            .performTextInput("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
+            .performTextInput(longDraft)
+        compose.onNodeWithTag("verified_open_answer").assertTextContains("Final", substring = true)
+        compose.onNodeWithTag("verified_math_check").assertIsNotEnabled()
+        assertEquals(0, calls.get())
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextReplacement("El 25 por ciento de 80 es 20 y al restarlo quedan 60.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
 

@@ -52,11 +52,15 @@ internal class ReviewedOpenResponse(
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
     }
 
+    companion object {
+        const val MAX_LENGTH = 240
+    }
+
     val correctionHint: String
         get() = if (sharesCode != null)
             "Explica tu decisión con palabras. Elimina números, códigos y datos personales."
         else
-            "Escribe entre 6 y 240 caracteres. Elimina correos, teléfonos y otros datos personales."
+            "Escribe entre 6 y $MAX_LENGTH caracteres. Elimina correos, teléfonos y otros datos personales."
 
     private fun normalized(value: String): String =
         Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
@@ -73,7 +77,7 @@ internal class ReviewedOpenResponse(
             Regex("""(?:\p{Nd}[ ().-]*){7}""").containsMatchIn(answer)
 
     override fun evaluate(answer: String): MathAnswer {
-        if (answer.trim().length !in 6..240 || containsPrivateData(answer)) return MathAnswer.INVALID
+        if (answer.length > MAX_LENGTH || answer.trim().length < 6 || containsPrivateData(answer)) return MathAnswer.INVALID
         val clean = " ${normalized(answer)} "
         if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT

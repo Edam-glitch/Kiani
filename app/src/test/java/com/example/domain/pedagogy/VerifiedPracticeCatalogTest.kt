@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun rejectsOverflowEvenWhenThePrefixIsCorrect() {
+        val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
+        val limit = task.explanation.padEnd(240, '.')
+        assertEquals(MathAnswer.CORRECT, task.evaluate(limit))
+        assertEquals(MathAnswer.INVALID, task.evaluate(limit + " "))
+        assertEquals(MathAnswer.INVALID, task.evaluate(limit + " Pero lo enviaría."))
+    }
+
     @Test fun sensitiveDraftsAreDistinguishedFromIncompleteExplanations() {
         val task = PracticeCourse.PERCENTAGE.openResponse()
         for (draft in listOf("test@example.org", "(300) 123.45.67", "٣٠٠-١٢٣-٤٥٦٧")) {
