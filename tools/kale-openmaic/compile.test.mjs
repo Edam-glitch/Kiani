@@ -39,3 +39,21 @@ test('bridge rejects untrusted text, unknown and duplicate choices, and unreview
     assert.throws(() => compileLesson(d));
   }
 });
+
+test('equivalent Spanish labels cannot represent different answers', () => {
+  for (const label of ['FRACCIO\u0301N propia', 'Fracción\u00a0propia', 'Fracción  propia']) {
+    const d = source();
+    const options = d.scene.content.questions[0].options;
+    options[0].label = 'Fracción propia';
+    options[1].label = label;
+    assert.throws(() => compileLesson(d), /Duplicate option/);
+  }
+});
+
+test('mathematical exponents remain distinct from regular digits', () => {
+  const d = source();
+  const options = d.scene.content.questions[0].options;
+  options[0].label = '10²';
+  options[1].label = '102';
+  assert.match(compileLesson(d), /"10²", "102"/);
+});

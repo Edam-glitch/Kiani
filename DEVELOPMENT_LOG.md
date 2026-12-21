@@ -1074,3 +1074,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50733667755 verde: 310/310 JVM/Robolectric, 80 suites, 6/6 OpenMAIC, 34/34 reglas Firestore y dos recorridos de registro/Auth; sin fallos ni omisiones.
 - No hay validación física ni APK nueva. Siguiente: recreación de proceso desde el estado de error y reintento con el mismo intento.
 
+
+### OpenMAIC · opciones equivalentes (base 0252789)
+- tools/kale-openmaic/compile.mjs y compile.test.mjs comparan etiquetas con NFC y espacios unificados. Se mantienen distintos 10² y 102. Solo cambia la comparación.
+- Regresión reproducida antes del ajuste. Después, node --test 8/8 y node compile.mjs --check conforme. Sin ejecutar Android, Firestore ni compile_applet localmente.
+- 0252789 ya añade la prueba de restauración KALE. Verificarla en CI. Priorizar la entrada privada sin login sobre el flujo Google del plan anterior, con internet obligatorio y aislamiento del perfil.

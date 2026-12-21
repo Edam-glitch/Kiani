@@ -62,7 +62,8 @@ export function compileLesson(authoring) {
       exactKeys(o, ['label', 'value'], 'option');
       token(o.value);
       plain(o.label, 240, 'label');
-      const normalized = o.label.toLocaleLowerCase('es');
+      // Compare canonical forms without folding mathematical superscripts.
+      const normalized = o.label.toLocaleLowerCase('es').normalize('NFC').replace(/\s+/gu, ' ');
       if (values.has(o.value) || labels.has(normalized)) fail('Duplicate option');
       values.add(o.value);
       labels.add(normalized);

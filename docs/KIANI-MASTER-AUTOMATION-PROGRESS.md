@@ -231,3 +231,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - [CI 50731680251](https://github.com/Edam-glitch/Kiani/actions/runs/50731680251) y [CI 50732371827](https://github.com/Edam-glitch/Kiani/actions/runs/50732371827) reprodujeron el fallo antes de la corrección. [CI 50733667755](https://github.com/Edam-glitch/Kiani/actions/runs/50733667755) verde: 310/310 JVM/Robolectric en 80 suites, 6/6 OpenMAIC, 34/34 reglas Firestore y dos recorridos aislados de registro/Auth; 0 fallos, errores u omisiones.
 - Estado: defecto corregido, integrado, compilado y probado automáticamente; no validado físicamente. Próxima tarea sin credenciales: restaurar el estado de error tras recreación de proceso y comprobar que el reintento conserva el UUID y método originales. Sin APK nueva.
 
+
+### OpenMAIC · opciones equivalentes (base 0252789)
+- tools/kale-openmaic/compile.mjs y compile.test.mjs comparan etiquetas con NFC y espacios unificados. Se mantienen distintos 10² y 102. Solo cambia la comparación.
+- Regresión reproducida antes del ajuste. Después, node --test 8/8 y node compile.mjs --check conforme. Sin ejecutar Android, Firestore ni compile_applet localmente.
+- 0252789 ya añade la prueba de restauración KALE. Verificarla en CI. Priorizar la entrada privada sin login sobre el flujo Google del plan anterior, con internet obligatorio y aislamiento del perfil.
