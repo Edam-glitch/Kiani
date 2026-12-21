@@ -53,17 +53,19 @@ internal class ReviewedOpenResponse(
     private fun normalized(value: String): String =
         Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
-            .replace(Regex("[^a-z0-9%]+"), " ")
+            // Keep decimal parts together so neither side can satisfy an integer clue.
+            .replace(Regex("(?<=[0-9])[.,](?=[0-9])"), "d")
+            .replace(Regex("[^a-z0-9]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
 
     override fun evaluate(answer: String): MathAnswer {
-        val clean = normalized(answer)
         val hasSensitivePattern = Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}").containsMatchIn(answer.lowercase()) ||
             Regex("(?:\\d[ -]?){7,}").containsMatchIn(answer)
         if (answer.trim().length !in 6..240 || hasSensitivePattern) return MathAnswer.INVALID
+        val clean = " ${normalized(answer)} "
         return if (requiredConcepts.all { alternatives ->
-                alternatives.any { normalized(it) in clean }
+                alternatives.any { " ${normalized(it)} " in clean }
             }
         ) MathAnswer.CORRECT else MathAnswer.INCORRECT
     }
@@ -178,12 +180,12 @@ internal enum class PracticeCourse(
         READING -> ReviewedOpenResponse(
             "Explica qué diferencia una inferencia respaldada de una suposición.",
             "Una inferencia usa pistas o evidencia del texto; una suposición agrega algo sin respaldo.",
-            listOf(setOf("pista", "evidencia", "texto"), setOf("sin respaldo", "suposicion", "inventa"))
+            listOf(setOf("pista", "pistas", "evidencia", "evidencias", "texto"), setOf("sin respaldo", "suposicion", "inventa"))
         )
         WATER -> ReviewedOpenResponse(
             "Explica qué ocurre cuando el vapor del aire forma gotas en una superficie fría.",
             "El vapor se enfría y cambia a agua líquida: ese proceso es condensación.",
-            listOf(setOf("vapor"), setOf("liquido", "gota", "agua"), setOf("fria", "enfria", "condensacion"))
+            listOf(setOf("vapor"), setOf("liquido", "liquida", "gota", "gotas", "agua"), setOf("fria", "enfria", "condensacion"))
         )
         BUDGET -> ReviewedOpenResponse(
             "Explica por qué conviene comparar los gastos con los ingresos antes de comprar.",
@@ -193,27 +195,27 @@ internal enum class PracticeCourse(
         SAVINGS -> ReviewedOpenResponse(
             "Explica cómo harías un plan para ahorrar hacia una meta sin usar datos financieros reales.",
             "Definiría una meta y un plazo, calcularía un aporte posible con el saldo disponible y revisaría el avance para ajustar el plan.",
-            listOf(setOf("meta"), setOf("plazo", "semana", "mes"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "ajustar", "avance"))
+            listOf(setOf("meta"), setOf("plazo", "semana", "semanas", "mes", "meses"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "revisaria", "ajustar", "ajustarlo", "avance"))
         )
         DIGITAL_SAFETY -> ReviewedOpenResponse(
             "Explica qué harías si un mensaje inesperado te pide un código de verificación.",
             "No compartiría el código. Abriría directamente la aplicación o el sitio oficial y pediría ayuda si sigo teniendo dudas.",
-            listOf(setOf("no compartir", "no enviar", "no dar"), setOf("codigo"), setOf("oficial", "aplicacion", "sitio", "ayuda"))
+            listOf(setOf("no compartir", "no compartiria", "no comparto", "no enviar", "no enviaria", "no dar", "no daria"), setOf("codigo"), setOf("oficial", "aplicacion", "sitio", "ayuda"))
         )
         CITIZENSHIP -> ReviewedOpenResponse(
             "Explica una forma respetuosa de resolver un desacuerdo en tu comunidad.",
             "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
-            listOf(setOf("escuchar", "dialogo", "hablar"), setOf("respeto", "derecho"), setOf("solucion", "acuerdo", "pacifica"))
+            listOf(setOf("escuchar", "escucharia", "dialogo", "hablar"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica"))
         )
         FIRST_AID -> ReviewedOpenResponse(
             "Explica qué harías si una persona está herida en una escena que todavía es peligrosa.",
             "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
-            listOf(setOf("segura", "distancia", "no entrar"), setOf("emergencia", "ayuda", "llamar"), setOf("ubicacion", "lugar", "peligro", "riesgo"))
+            listOf(setOf("segura", "distancia", "no entrar"), setOf("emergencia", "emergencias", "ayuda", "llamar", "llamaria"), setOf("ubicacion", "lugar", "peligro", "riesgo"))
         )
         PROBLEM_SOLVING -> ReviewedOpenResponse(
             "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",
             "Aclararía el problema y la meta, compararía otras opciones, elegiría un plan seguro y comprobaría el resultado para ajustarlo.",
-            listOf(setOf("problema", "meta"), setOf("opcion", "plan", "alternativa"), setOf("comprobar", "revisar", "ajustar", "resultado"))
+            listOf(setOf("problema", "meta"), setOf("opcion", "opciones", "plan", "alternativa", "alternativas"), setOf("comprobar", "revisar", "ajustar", "resultado"))
         )
     }
 

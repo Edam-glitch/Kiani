@@ -6,6 +6,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun percentRubricRequiresWholeNumbersRatherThanEmbeddedDigits() {
+        val task = PracticeCourse.PERCENTAGE.openResponse()
+        for (answer in listOf("El 125 % da 20 y quedan 60", "El 25 % da 200 y quedan 600",
+            "El 25 % da 20 y quedan 60,5", "El 25 % da 20 y quedan 60.75")) {
+            assertEquals(answer, MathAnswer.INCORRECT, task.evaluate(answer))
+        }
+        assertEquals(MathAnswer.CORRECT, task.evaluate("El 25% de 80 es 20, quedan 60."))
+    }
+
+    @Test fun partialWordsCannotSupplyRequiredIdeas() {
+        assertEquals(MathAnswer.INCORRECT, PracticeCourse.SAVINGS.openResponse()
+            .evaluate("El metal está en la mesa. Hay que revisar el aporte."))
+        assertEquals(MathAnswer.INCORRECT, PracticeCourse.EQUATIONS.openResponse()
+            .evaluate("La misma operación conserva una desigualdad."))
+    }
+
+    @Test fun allReviewedExplanationsPassTheirOwnRubric() {
+        for (course in PracticeCourse.entries) {
+            val task = course.openResponse()
+            assertEquals(course.id, MathAnswer.CORRECT, task.evaluate(task.explanation))
+        }
+    }
+
     @Test fun solvesSignedEquationsFromTheCoefficients() {
         val exercise = LinearEquationExercise(coefficient = 3, offset = 5, target = -7)
         assertEquals(MathAnswer.CORRECT, exercise.evaluate("-4"))

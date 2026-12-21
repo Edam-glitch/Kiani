@@ -1119,3 +1119,9 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50869898067 correcta para la última práctica. ProgressScreen.kt separa resultados KALE del promedio y del historial académico. KaleVerifiedEvidenceSnapshot.kt agrupa los intentos válidos por curso y perfil, conserva el resultado más reciente y excluye los identificadores reservados incluso si el curso es desconocido. Sin escrituras de saldo.
 - KaleVerifiedEvidenceSnapshotTest.kt ejecutado con Kotlin 2.1.21 y JUnit 4.13.2 en /tmp/kiani-kt, 5/5 correctos. KianiNavigationAndStateTest.kt comprueba que una práctica con cero aciertos no reduzca un promedio de 4,6 y que no se cuenten datos de otro perfil. CI Android pendiente. Sin APK.
 - Siguiente: confirmar CI y revisar las recomendaciones de Mochi Evaluador en las prácticas con respuestas abiertas y reintentos.
+
+### Mochi Evaluador · base 854925c
+- CI 50871833941 falló antes de compilar al resolver Foojay 1.0.0 (job 157020447102). Los otros dos trabajos pasaron. settings.gradle.kts deja de descargar ese complemento de aprovisionamiento de JDK. No hay toolchains declarados y CI ya instala Java 21. Pendiente verificar la compilación completa, incluido Progreso.
+- VerifiedPracticeCatalog.kt compara conceptos completos, mantiene juntas las partes decimales y admite variantes explícitas del vocabulario. Sigue siendo una rúbrica de palabras clave. VerifiedPracticeCatalogTest.kt reproduce falsos positivos como 125 por 25 y metal por meta, y comprueba las explicaciones de los diez cursos.
+- bash /tmp/kiani-kt/catalog.sh compila catálogo y tutor con las enumeraciones extraídas del código del proyecto. JUnit local 2 fallos de 12 antes, 12/12 después. git diff --check correcto. Sin APK.
+- Siguiente: confirmar CI, revisar mensajes y método propuesto por Mochi tras reintentos con dominio seleccionado.
