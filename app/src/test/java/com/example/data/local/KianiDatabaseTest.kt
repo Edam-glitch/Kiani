@@ -1,6 +1,9 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeCourse
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
@@ -16,6 +19,31 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun verifiedRetriesPreserveOrderAndWalletAcrossRepositoryReopen() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "primaria")
+            val before = repo.offlineWallet(owner)
+            val first = VerifiedPracticeEvidence(PracticeCourse.PERCENTAGE, KaleMethod.VISUAL, 1, 3,
+                "00000000-0000-4000-8000-000000000002")
+            val second = first.copy(correct = 3, attemptId = "00000000-0000-4000-8000-000000000001")
+            repo.recordVerified(owner, first)
+            repo.recordVerified(owner, second)
+            val reopened = KianiEducationRepository(db)
+            reopened.recordVerified(owner, first)
+            assertTrue(runCatching { reopened.recordVerified(owner, first.copy(correct = 2)) }.isFailure)
+            assertTrue(runCatching { reopened.recordVerified(owner, first.copy(method = KaleMethod.EXPERIENCIAL)) }.isFailure)
+            assertTrue(runCatching { reopened.recordVerified("otro", first) }.isFailure)
+            val results = reopened.learning(owner).second
+            assertEquals(listOf(second.documentId, first.documentId), results.map { it.id })
+            assertEquals(listOf(3L, 1L), results.map { it.correctCount })
+            assertTrue(results.all { it.topicId == "verified_percent" && it.userId == owner })
+            assertEquals(before, reopened.offlineWallet(owner))
+        } finally { db.close() }
+    }
+
     @Test fun comenzarCreatesOneOwnIdentityAndPreservesHistoricalRows() = runBlocking {
         val db=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),KianiDatabase::class.java).build()
         try {

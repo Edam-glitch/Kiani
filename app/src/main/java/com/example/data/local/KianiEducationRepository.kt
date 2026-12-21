@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 import org.json.JSONArray
 import com.example.data.model.*
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pet.MochiPetEngine
 import com.example.domain.pet.MochiStateTransition
 import com.example.data.repository.AssessmentOutcome
@@ -85,7 +88,43 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 correctCount = j.getLong("correct"), totalCount = j.getLong("total"),
                 aiFeedback = "Práctica local de contenido revisado.")
         }
-        topics to evaluations
+        val verified = records.filter { it.category == "verified_practice" }.map { record ->
+            val j = JSONObject(education.decode(record).payload)
+            val course = PracticeCourse.values().first { it.id == j.getString("course") }
+            val method = KaleMethod.values().first { it.key == j.getString("method") }
+            val evidence = VerifiedPracticeEvidence(course, method, j.getInt("correct"),
+                j.getInt("total"), record.recordId)
+            j.getLong("sequence") to EvaluationRecord(
+                id = evidence.documentId, userId = accountId, topicId = "verified_${course.id}",
+                topicTitle = course.title, subject = course.subject, approachUsed = method.strategy.key,
+                strategyUsed = method.strategy.key, grade = evidence.grade, passed = j.getBoolean("passed"),
+                correctCount = evidence.correct.toLong(), totalCount = evidence.total.toLong(),
+                aiFeedback = evidence.decision.message
+            )
+        }.sortedByDescending { it.first }.map { it.second }
+        topics to (verified + evaluations)
+    }
+
+    // Append only. A retry never changes the original order, grade threshold or wallet.
+    internal suspend fun recordVerified(accountId: String, evidence: VerifiedPracticeEvidence) {
+        database.withTransaction {
+            require(activeAccount() == accountId)
+            val previous = education.get(accountId, "verified_practice", evidence.attemptId)
+            if (previous != null) {
+                val old = JSONObject(previous.payload)
+                require(old.getString("course") == evidence.course.id &&
+                    old.getString("method") == evidence.method.key &&
+                    old.getInt("correct") == evidence.correct && old.getInt("total") == evidence.total)
+                return@withTransaction
+            }
+            val profile = dashboard(accountId).first
+            require(profile.userId == accountId && profile.onboardingCompleted)
+            val result = JSONObject().put("course", evidence.course.id).put("method", evidence.method.key)
+                .put("correct", evidence.correct).put("total", evidence.total)
+                .put("passed", evidence.grade >= profile.passingGrade)
+                .put("sequence", dao.verifiedCount(accountId) + 1)
+            education.insert(KianiRecord(accountId, "verified_practice", evidence.attemptId, result.toString(), 1))
+        }
     }
 
     suspend fun addTopics(accountId: String, input: String): Int = database.withTransaction {

@@ -6,7 +6,7 @@ import org.json.JSONArray
 /** Preserves the logical record format while binding encrypted Room rows to their storage identity. */
 internal class EducationalRecords(private val db: KianiDatabase) {
     private val dao = db.records()
-    private val categories = setOf("diagnostic", "local_topic", "local_practice")
+    private val categories = setOf("diagnostic", "local_topic", "local_practice", "verified_practice")
     private val prefix = "edu1:"
     private val marker = "education_protected"
 

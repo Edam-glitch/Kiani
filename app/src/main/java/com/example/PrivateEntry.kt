@@ -174,6 +174,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSetAccentTheme = { scope.launch { prefs.setAccentTheme(it) } },
         onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
         onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
+        onRecordVerifiedPractice = model::recordVerifiedPractice,
         mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted
     )
 }

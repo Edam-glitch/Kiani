@@ -34,6 +34,9 @@ interface KianiRecordDao {
     @Query("SELECT accountId FROM kiani_records WHERE category = 'profile' AND recordId = 'student' ORDER BY accountId")
     suspend fun profileAccounts(): List<String>
 
+    @Query("SELECT COUNT(*) FROM kiani_records WHERE accountId = :accountId AND category = 'verified_practice'")
+    suspend fun verifiedCount(accountId: String): Long
+
     @Query("SELECT * FROM kiani_records WHERE accountId = :accountId ORDER BY category, recordId")
     suspend fun snapshot(accountId: String): List<KianiRecord>
 

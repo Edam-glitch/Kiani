@@ -10,6 +10,9 @@ import com.example.data.sync.*
 import com.example.data.resilience.EduCoinLedgerGuard
 import com.example.domain.pet.MochiStateTransition
 import com.example.data.model.*
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.repository.LocalDiagnosticQuestions
 import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.LocalLearningRecommendation
@@ -466,6 +469,19 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (count > 0) onDone()
     }
     fun hideTopic(id: String) = work { repository.hideTopic(requireNotNull(accountId), id); refresh() }
+
+    internal suspend fun recordVerifiedPractice(
+        course: PracticeCourse, method: KaleMethod, correct: Int, total: Int, attemptId: String
+    ): Result<Unit> = try {
+        val owner = requireNotNull(currentOwner())
+        repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
+        refresh()
+        Result.success(Unit)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
+    }
 
     fun startLesson(topic: LearningTopic, index: Int, type: EvaluationType) {
         if (_lesson.value.loading || _minigame.value.loading || _lesson.value.lesson != null || _minigame.value.game != null) return

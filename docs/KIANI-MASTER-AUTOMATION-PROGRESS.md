@@ -241,3 +241,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - MainActivity.kt y KianiOnlineGate.kt exigen internet validado sin condicionar la entrada a Firebase. PrivateEntry.kt reutiliza la ruta de LocalClassicEntryFixture.kt con Room, perfil P1 y panel clásico. Declaración de edad antes de abrir el perfil, sin verificación documental. Recuperación desactivada en el arranque privado. No migra cuentas Google.
 - RegistrationUiTest.kt incorpora cobertura del acceso previo al perfil. Seis controles estáticos de ruta y git diff --check correctos. Sin Gradle ni SDK Android local, Robolectric pendiente. Sin APK.
 - Siguiente: comprobar CI, recorrer alta y reentrada en Room, revisar textos de cuenta en ajustes y conectar persistencia de evidencias KALE al perfil local. No asumir paridad con Firestore.
+
+### Evidencias KALE privadas · base 6c9b78c
+- CI 50858675274 del acceso privado confirmada por API REST GitHub (3 trabajos correctos). Si el conector devuelve vacío, consultar actions/runs?head_sha=SHA.
+- PrivateEntry.kt y LocalMentiViewModel.kt conectan el guardado y refresco del perfil. KianiEducationRepository.kt, KianiDatabase.kt y EducationalRecords.kt guardan intentos por UUID en Room bajo protección educativa, con secuencia independiente por perfil y sin recompensas. KianiDatabaseTest.kt añade regresión de reintentos, orden, aislamiento y saldo.
+- SQLite en memoria comprobó consulta de conteo real, aislamiento, clave única y orden simulado. git diff --check correcto. Pendientes Robolectric y CI del cambio, sin prueba física. Siguiente: comprobar CI y revisar ajustes privados y reentrada. La evidencia queda en la instalación, fuera del respaldo de cuentas.
