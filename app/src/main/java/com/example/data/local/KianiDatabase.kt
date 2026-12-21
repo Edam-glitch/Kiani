@@ -16,6 +16,17 @@ data class KianiRecord(
 
 @Dao
 interface KianiRecordDao {
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM kiani_records AS active
+            JOIN kiani_records AS student ON student.accountId = active.payload
+            WHERE active.accountId = 'installation' AND active.category = 'identity'
+              AND active.recordId = 'active' AND active.payload = :profileId
+              AND student.category = 'profile' AND student.recordId = 'student'
+        )
+    """)
+    suspend fun isActiveStudent(profileId: String): Boolean
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(record: KianiRecord)
 

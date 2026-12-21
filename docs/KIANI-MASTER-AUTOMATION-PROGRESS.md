@@ -310,3 +310,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50882777876 del ajuste de velocidad todavía compilando o probando, otros dos trabajos correctos. PracticeNarration.kt y VerifiedMathPractice.kt verbalizan signos, coeficientes, porcentajes y comas decimales del material revisado. Se conserva el texto visual y la solución queda reservada hasta comprobar la respuesta.
 - PracticeNarrationTest.kt reprodujo 2 fallos antes. bash /tmp/kiani-kt/narration.sh pasó 5/5 después, 20/20 junto con catálogo y señales de Mochi. git diff --check correcto. Sin validación de voz en dispositivo ni APK.
 - Siguiente: confirmar los dos trabajos Android y avanzar en el acceso privado a los cinco juegos desde la interfaz principal.
+
+### Cinco aventuras 3D · base 2baca7d
+- CI 50882777876 y 50883191004 correctas. Arcade3DLauncher.kt verifica el estudiante local activo con KianiDatabase.kt, sin Google. Mantiene internet obligatorio, ámbito de guardado y controles de paquete y memoria. MochiArcadeSection.kt y PetWorldScreen.kt corrigen los mensajes. .github/workflows/arcade-modern-qa.yml prueba los paquetes y el host sin assembleDebug en esta rama.
+- Godot 4.7.2 local sin interfaz pasó save_scope, obby_checkpoint, city_economy, farm_rules, tycoon_rules y Mochi Heist (55 comprobaciones). SQLite ejecutó la consulta real con seis verificaciones correctas. YAML y git diff --check correctos. KianiDatabaseTest.kt añade regresión Room. Sin APK ni prueba física.
+- Siguiente: comprobar CI principal y arcade, revisar persistencia de partidas al salir de las aventuras privadas y volver al perfil.

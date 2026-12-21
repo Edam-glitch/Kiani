@@ -19,6 +19,22 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun arcadeRequiresTheActiveLocalStudentAndRejectsOrphanedPointers() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val dao = db.records()
+            assertFalse(dao.isActiveStudent("unknown"))
+            val owner = KianiRegistration(db).begin("Luz", "primaria")
+            assertTrue(dao.isActiveStudent(owner))
+            dao.insert(KianiRecord("other", "profile", "student", "{}", 1))
+            assertFalse(dao.isActiveStudent("other"))
+            dao.delete(owner, "profile", "student")
+            assertFalse(dao.isActiveStudent(owner))
+            assertFalse(dao.isActiveStudent("other"))
+        } finally { db.close() }
+    }
+
     @Test fun verifiedRetriesPreserveOrderAndWalletAcrossRepositoryReopen() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

@@ -15,7 +15,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.google.firebase.auth.FirebaseAuth
+import com.example.data.local.KianiDatabase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.example.hasValidatedInternet
 import java.security.MessageDigest
 
@@ -29,7 +31,7 @@ internal enum class ArcadeLaunchResult(val feedback: String?) {
     OPENED(null),
     BUSY(null),
     OFFLINE("Necesitas Internet para abrir esta aventura."),
-    SIGN_IN("Vuelve a iniciar sesión con Google para abrir esta aventura."),
+    PROFILE_UNAVAILABLE("No se pudo verificar el perfil activo. Vuelve a Inicio e inténtalo de nuevo."),
     MISSING_PACK("Esta aventura no está instalada en esta versión."),
     LOW_MEMORY("El dispositivo tiene poca memoria disponible. Cierra otras aplicaciones e inténtalo de nuevo."),
     FAILED("No se pudo abrir la aventura. Intenta de nuevo.")
@@ -54,17 +56,23 @@ internal object Arcade3DLauncher {
         context.assets.open("arcade/${game.id}.pck").use { it.read() >= 0 }
     }.getOrDefault(false)
 
-    @Synchronized
-    fun launch(context: Context, game: Arcade3DGame, profileId: String): ArcadeLaunchResult {
+    suspend fun launch(context: Context, game: Arcade3DGame, profileId: String): ArcadeLaunchResult {
         if (!hasValidatedInternet(context)) return ArcadeLaunchResult.OFFLINE
-        val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
-        if (uid == null || uid != profileId) return ArcadeLaunchResult.SIGN_IN
-        return launchVerified(context, game, uid)
+        val scope = saveScope(profileId) ?: return ArcadeLaunchResult.PROFILE_UNAVAILABLE
+        val active = try {
+            KianiDatabase.open(context.applicationContext).records().isActiveStudent(profileId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+        if (!active) return ArcadeLaunchResult.PROFILE_UNAVAILABLE
+        return launchVerified(context, game, scope)
     }
 
     @Synchronized
-    private fun launchVerified(context: Context, game: Arcade3DGame, uid: String): ArcadeLaunchResult {
-        val scope = saveScope(uid) ?: return ArcadeLaunchResult.SIGN_IN
+    private fun launchVerified(context: Context, game: Arcade3DGame, scope: String): ArcadeLaunchResult {
+        if (!hasValidatedInternet(context)) return ArcadeLaunchResult.OFFLINE
         if (!packaged(context, game)) return ArcadeLaunchResult.MISSING_PACK
         val now = SystemClock.elapsedRealtime()
         if (lastLaunchAt?.let { now - it < 900L } == true) return ArcadeLaunchResult.BUSY
@@ -89,8 +97,19 @@ internal fun Arcade3DSection(profileId: String) {
         Arcade3DGame.entries.filter { Arcade3DLauncher.packaged(context, it) }.toSet()
     }
     var feedback by remember(profileId) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var launching by remember(profileId) { mutableStateOf(false) }
     Arcade3DMenu(availableGames, feedback) { game ->
-        feedback = Arcade3DLauncher.launch(context, game, profileId).feedback
+        if (!launching) {
+            launching = true
+            scope.launch {
+                try {
+                    feedback = Arcade3DLauncher.launch(context, game, profileId).feedback
+                } finally {
+                    launching = false
+                }
+            }
+        }
     }
 }
 

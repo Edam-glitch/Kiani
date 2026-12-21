@@ -1152,7 +1152,7 @@ private fun SalaJuegosRoomSection(
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Sala de juegos adaptativa", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                text = "Elige uno de tus temas académicos y la IA generará un minijuego adaptado a tu mejor estrategia de aprendizaje.",
+                text = "Elige un tema de tu biblioteca para practicar con un minijuego.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

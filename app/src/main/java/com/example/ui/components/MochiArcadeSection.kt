@@ -40,7 +40,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(item.title, fontWeight = FontWeight.Bold)
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
-                        Text(if (unlocked) "Jugar sin internet" else item.unlockText, style = MaterialTheme.typography.labelMedium)
+                        Text(if (unlocked) "Jugar" else item.unlockText, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
