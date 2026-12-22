@@ -81,6 +81,18 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     }
     val data = dashboard
     val profile = data?.profile
+    val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingReload, profile?.userId, profile?.grade) {
+        val request = pendingReload ?: return@LaunchedEffect
+        val sameProfile = request.owner.account == profile?.userId && request.owner.grade == profile?.grade
+        val retry = sameProfile && snackbar.showSnackbar(
+            message = "Práctica guardada. El perfil aún no se ha actualizado.",
+            actionLabel = "Actualizar",
+            withDismissAction = true,
+            duration = SnackbarDuration.Indefinite
+        ) == SnackbarResult.ActionPerformed
+        model.resolvePracticeReload(request, retry)
+    }
     var showSync by remember { mutableStateOf(false) }
     if(allowRecovery && showSync) { KianiSyncPanel(model,profile!=null,onClose={showSync=false},onLegacyAccess=onLegacyAccess);return }
     if (profile == null) {

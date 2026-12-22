@@ -24,3 +24,18 @@ internal suspend fun commitLocalPractice(
     }
     return Result.success(Unit)
 }
+
+/** A fresh request lets a failed reload offer another explicit retry. */
+internal class PracticeReload<T>(val owner: T) {
+    suspend fun retry(current: () -> T?, reload: suspend () -> Unit): PracticeReload<T>? {
+        if (current() != owner) return null
+        return try {
+            reload()
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (current() == owner) PracticeReload(owner) else null
+        }
+    }
+}

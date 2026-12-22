@@ -32,4 +32,25 @@ class LocalPracticeCommitTest {
         assertSame(stop, runCatching { commitLocalPractice({ throw stop }, { fail() }, { fail() }) }.exceptionOrNull())
         assertSame(stop, runCatching { commitLocalPractice({}, { throw stop }, { fail() }) }.exceptionOrNull())
     }
+
+    @Test fun retryOnlyReloadsAndStopsAfterSuccess() = runBlocking {
+        var reads = 0
+        val first = PracticeReload("ana")
+        val next = requireNotNull(first.retry({ "ana" }) { reads++; error("read") })
+        assertNotSame(first, next)
+        assertNull(next.retry({ "ana" }) { reads++ })
+        assertEquals(2, reads)
+    }
+
+    @Test fun changedOwnerCannotRetryOrReceiveAnotherNotice() = runBlocking {
+        val request = PracticeReload("ana")
+        assertNull(request.retry({ "luz" }) { fail() })
+        var owner = "ana"
+        assertNull(request.retry({ owner }) { owner = "luz"; error("read") })
+    }
+
+    @Test fun cancelledReloadDoesNotOfferAnotherAttempt() = runBlocking {
+        val stop = CancellationException()
+        assertSame(stop, runCatching { PracticeReload("ana").retry({ "ana" }) { throw stop } }.exceptionOrNull())
+    }
 }

@@ -50,6 +50,16 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     val retaking = _retaking.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
+    private val _practiceReload = MutableStateFlow<PracticeReload<ProfileOwner>?>(null)
+    internal val practiceReload = _practiceReload.asStateFlow()
+
+    internal fun resolvePracticeReload(request: PracticeReload<ProfileOwner>, retry: Boolean) {
+        if (!_practiceReload.compareAndSet(request, null) || !retry) return
+        viewModelScope.launch {
+            val next = request.retry(::currentOwner) { refresh() }
+            if (next != null) _practiceReload.compareAndSet(null, next)
+        }
+    }
     private val _lesson = MutableStateFlow(LessonSessionUiState())
     val lesson = _lesson.asStateFlow()
     private val _minigame = MutableStateFlow(MinigameUiState())
@@ -139,6 +149,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak,
             lastActiveDate=wallet.day,dailyLessonsCompleted=wallet.dayCompleted), pet = pet, topics = topics, evaluations = evaluations,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
+        _practiceReload.value = null
         pet?.let { mochiAnimationController.syncFromPet(it) }
         return transition
     }
@@ -485,7 +496,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             reload = { if (owner == currentOwner()) refresh() },
             onStaleDashboard = {
                 if (owner == currentOwner()) {
-                    _message.value = "Práctica guardada. Vuelve a abrir Kiani para actualizar el perfil."
+                    _practiceReload.value = PracticeReload(owner)
                 }
             }
         )

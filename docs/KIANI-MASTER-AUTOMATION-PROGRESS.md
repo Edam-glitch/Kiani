@@ -973,3 +973,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51183001167 aprobada. LocalMentiViewModel conserva el éxito de la transacción si falla la lectura posterior y avisa únicamente al perfil correspondiente. Un fallo de escritura conserva su causa y permite reintentar.
 - Pasaron 10 pruebas JVM de LocalPracticeCommitTest y KaleEvidenceSaveTest, incluidas cancelación en ambas fases, lectura fallida sin segunda escritura y éxito sin aviso.
 - Siguiente tarea. Verificar CI y ofrecer recarga del perfil desde el aviso sin reiniciar la aplicación ni repetir la escritura. Sin APK.
+
+### Actualizar el perfil desde el aviso · base b497902
+- CI 51185002152 aprobada. Tras guardar la práctica, si falla la recarga se puede elegir Actualizar o cerrar el aviso. Cada acción consume una solicitud del perfil y grado actuales. El reintento llama a refresh sin volver a registrar la práctica.
+- Pasaron 13 pruebas JVM de LocalPracticeCommitTest y KaleEvidenceSaveTest, incluidas cancelación, cambio de perfil y segunda lectura fallida.
+- Siguiente tarea. Confirmar CI y probar en Compose la acción Actualizar y el cierre del aviso. Sin APK.
