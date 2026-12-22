@@ -120,6 +120,16 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithText(questions[0].explanation).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(questions[1].explanation).assertDoesNotExist()
         compose.onNodeWithText(questions[2].explanation).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("lesson_retry_missed").performScrollTo().performClick()
+        for (index in listOf(0, 2)) {
+            if (index == 2) restoration.emulateSavedInstanceStateRestore()
+            val question = questions[index]
+            compose.onNodeWithText(question.prompt).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("offline_option_${question.correctIndex}").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
     }
 
     @Test fun incorrectAnswerBringsSpokenFeedbackIntoViewAndNextQuestionStartsAtTop() {

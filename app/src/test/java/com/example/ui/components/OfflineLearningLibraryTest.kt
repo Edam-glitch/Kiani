@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OfflineLearningLibraryTest {
+    @Test fun retryKeepsOriginalIndicesAcrossRoundsForEveryLesson() {
+        for (card in OfflineLearningLibrary.cards) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
+            val retry = lesson.retryOrder(intArrayOf(2, 0, 2, -1, 3))
+            assertArrayEquals(intArrayOf(0, 2), retry)
+            assertArrayEquals(intArrayOf(2), lesson.retryOrder(intArrayOf(retry[1])))
+            assertTrue(lesson.retryOrder(intArrayOf()).isEmpty())
+        }
+    }
+
     @Test fun allPublishedCardsOpenWithValidObjectiveQuestions() {
         val cards = OfflineLearningLibrary.cards
         assertEquals(10, cards.size)

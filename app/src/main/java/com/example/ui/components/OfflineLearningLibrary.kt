@@ -13,6 +13,9 @@ internal object OfflineLearningLibrary {
         }
     }
     data class Lesson(val card: Card, val intro: String, val example: String, val questions: List<Question>) {
+        fun retryOrder(missed: IntArray): IntArray =
+            questions.indices.filter { it in missed }.toIntArray()
+
         init { require(questions.size in 2..5 && intro.isNotBlank() && example.isNotBlank()) }
     }
     val cards = listOf(
