@@ -1013,7 +1013,7 @@ internal fun ShopConfirmationDialog(
 }
 
 @Composable
-private fun TiendaRoomSection(
+internal fun TiendaRoomSection(
     pet: VirtualPet,
     eduCoins: Long,
     transactions: List<CoinTransaction>,
@@ -1122,7 +1122,16 @@ private fun TiendaRoomSection(
                 (!onlyOwned || quantity(item) > 0L) &&
                 (!onlyAffordable || stockByProfile.purchaseBlock(item, eduCoins) == null)
         }
-        if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
+        if (filtered.isEmpty()) {
+            Text("No hay artículos con estos filtros.")
+            TextButton(onClick = {
+                search = ""
+                onlyOwned = false
+                onlyAffordable = false
+                page = 0
+                onSelectCategory(null)
+            }) { Text("Limpiar filtros") }
+        }
 
         val pageCount = ((filtered.size - 1).coerceAtLeast(0) / 8) + 1
         val visiblePage = page.coerceIn(0, pageCount - 1)

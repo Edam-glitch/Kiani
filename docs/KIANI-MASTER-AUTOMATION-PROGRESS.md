@@ -471,3 +471,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50959227905 correcta. PetWorldScreen.kt abre la ficha desde el objetivo aunque haya filtros. ShopStock.kt oculta el ahorro cuando el artículo ya no admite compras.
 - ShopStockTest.kt comprueba el cambio de 998 a 999 durante la confirmación y la vuelta a 998. Ocho pruebas JVM correctas con InventoryItem extraído sin anotaciones ni fechas Firebase. Falta CI Android.
 - Siguiente paso: verificar CI y probar en Compose el acceso al objetivo con filtros activos y compra deshabilitada. Sin APK.
+
+### Recuperar el catálogo sin perder el objetivo · base 79cf290
+- CI 50960584095 correcta. PetWorldScreen.kt permite limpiar búsqueda, categoría, página y filtros cuando no hay resultados. ShopGoalUiTest.kt abre el objetivo excluido por filtros, comprueba el bloqueo con 999 unidades y conserva el objetivo al limpiar.
+- Ocho pruebas JVM correctas con InventoryItem sin anotaciones ni fechas Firebase. Compose pendiente de CI por falta de Gradle local. Sin APK.
+- Siguiente tarea: revisar el resultado de Compose y retomar la integración de evidencias KALE con el perfil educativo para elegir el siguiente refuerzo sin repetir prácticas dominadas.

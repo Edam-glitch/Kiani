@@ -1,0 +1,52 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.data.model.InventoryItem
+import com.example.data.model.ShopCatalog
+import com.example.data.model.ShopCategory
+import com.example.data.model.VirtualPet
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ShopGoalUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun fullGoalRemainsAccessibleOutsideResultsAndSurvivesFilterReset() {
+        val owner = "shop-ui"
+        val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+        RuntimeEnvironment.getApplication().shopGoal(owner).select(item.catalogId)
+        val category = mutableStateOf<ShopCategory?>(item.category)
+        val stock = InventoryItem(userId = owner, catalogId = item.catalogId,
+            category = item.category.key, quantity = 999L)
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TiendaRoomSection(VirtualPet(userId = owner), item.price, emptyList(),
+                    listOf(stock), category.value, { category.value = it }, { error("Compra inesperada") })
+            }
+        }
+        compose.onNodeWithText("Mis artículos").performScrollTo().performClick()
+        compose.onNodeWithText("A mi alcance").performScrollTo().performClick()
+        compose.onNodeWithText("No hay artículos con estos filtros.").assertExists()
+        compose.onNodeWithTag("shop_goal_detail").performScrollTo().performClick()
+        compose.onNodeWithText("Comprar").assertIsNotEnabled()
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.onNodeWithText("Limpiar filtros").performScrollTo().performClick()
+        compose.onNodeWithText("Todos").assertIsSelected()
+        compose.onNodeWithText("Mis artículos").assertIsNotSelected()
+        compose.onNodeWithText("A mi alcance").assertIsNotSelected()
+        compose.onNodeWithText("Mi objetivo: ${item.name}").assertExists()
+        compose.onNodeWithText("Limpiar filtros").assertDoesNotExist()
+    }
+}
