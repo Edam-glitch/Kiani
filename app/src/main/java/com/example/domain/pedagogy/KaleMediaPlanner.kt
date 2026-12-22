@@ -8,6 +8,7 @@ internal data class KaleProfileAdvice(val strategy: PedagogicalStrategy?, val me
 internal enum class KaleMediaMode(val label: String) {
     TEXT("Texto y lectura"),
     VOICE("Voz y audio"),
+    EXAMPLE("Ejemplo práctico"),
     MANGA("Manga visual"),
     INTERACTIVE("Actividad interactiva")
 }
@@ -27,6 +28,7 @@ internal object KaleMediaPlanner {
         preferences.mapNotNull {
             when (it) {
                 Preference.AUDIO -> KaleMediaMode.VOICE
+                Preference.EXAMPLE -> KaleMediaMode.EXAMPLE
                 Preference.READING -> KaleMediaMode.TEXT
                 Preference.STORY, Preference.VISUAL -> KaleMediaMode.MANGA.takeIf { course == PracticeCourse.WATER }
                 else -> null
@@ -38,6 +40,7 @@ internal object KaleMediaPlanner {
         val available = buildSet {
             add(KaleMediaMode.TEXT)
             add(KaleMediaMode.VOICE)
+            if (course.exampleExplanation.isNotBlank()) add(KaleMediaMode.EXAMPLE)
             add(KaleMediaMode.INTERACTIVE)
             if (course == PracticeCourse.WATER && hasManga) add(KaleMediaMode.MANGA)
         }
@@ -50,6 +53,7 @@ internal object KaleMediaPlanner {
         val primary = preferred?.takeIf { it in available } ?: requested.takeIf { it in available } ?: KaleMediaMode.TEXT
         val reason = when (primary) {
             KaleMediaMode.TEXT -> "Usaremos texto claro y ejemplos revisados; puedes escuchar el mismo contenido."
+            KaleMediaMode.EXAMPLE -> "Compara el ejemplo con la regla y explica qué harías en una situación parecida."
             KaleMediaMode.VOICE -> "La voz del dispositivo acompaña el texto accesible; no reemplaza la lectura."
             KaleMediaMode.MANGA -> "El manga revisado acompaña la explicación y los retos objetivos."
             KaleMediaMode.INTERACTIVE -> "Resolverás retos con retroalimentación y podrás consultar texto o voz."

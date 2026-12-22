@@ -12,6 +12,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,7 @@ class RoomProfileStoreTest {
             session.settled()
         }
         assertNull(room.read(lease).confirmedMethod(PracticeCourse.PERCENTAGE))
+        assertNull(room.read(lease).confirmedAdvice(PracticeCourse.WATER))
         session.act(FINISH)
         session.detach()
         assertFalse(KianiEducationRepository(db).dashboard(exampleOwner.account).first.testCompleted)
@@ -49,6 +51,9 @@ class RoomProfileStoreTest {
         assertEquals(ProfileRoute.Home, navigation.route.first { it != ProfileRoute.Checking })
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO.key,
             navigation.recommendedMethodKey(exampleOwner, "percent"))
+        assertEquals(KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
+        assertNull(navigation.recommendedAdvice(otherOwner, "water"))
+        assertNull(navigation.recommendedAdvice(exampleOwner.copy(grade = "primaria"), "water"))
         assertNull(navigation.recommendedMethodKey(exampleOwner.copy(grade = "primaria"), "percent"))
         assertNull(navigation.recommendedMethodKey(otherOwner, "percent"))
         assertNull(navigation.recommendedMethodKey(exampleOwner, "unknown"))
@@ -99,10 +104,14 @@ class RoomProfileStoreTest {
         assertEquals(HOME, store().destination(again))
         assertEquals(P1_E1, store().destination(again, enableNew = true, retake = true))
         r.act(REPEAT)
-        r.answer()
+        r.send(ProfileEvent.Choose(2)) // Escuchar una explicación
+        r.send(SUBMIT)
         r.settled().detach()
         reopen()
         val third = useOwner(exampleOwner)
+        val pending = store().read(third)
+        assertNotNull(pending.draft)
+        assertEquals(KaleMediaMode.MANGA, pending.confirmedAdvice(PracticeCourse.WATER)?.media)
         val next = ProfileSession(third, store()).settled().act(RESUME)
         assertEquals(1, next.question.activity.step)
         repeat(11) { next.answer(it != 0); next.settled() }
@@ -111,6 +120,7 @@ class RoomProfileStoreTest {
         next.detach()
         reopen()
         val image = store().read(useOwner(exampleOwner))
+        assertEquals(KaleMediaMode.VOICE, image.confirmedAdvice(PracticeCourse.WATER)?.media)
         assertEquals(confirmed, image.previous!!.checkpoint)
         assertEquals(1, image.current!!.binding.attempt)
         assertNull(image.draft)

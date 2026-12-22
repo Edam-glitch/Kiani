@@ -1,6 +1,6 @@
 package com.example.domain.pedagogy
 
-import com.example.domain.pedagogy.profile.Preference
+import com.example.domain.pedagogy.profile.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,6 +51,25 @@ class KaleMediaPlannerTest {
                 assertEquals(expected, plan.primary)
                 assertTrue(KaleMediaMode.INTERACTIVE in plan.available)
             }
+        }
+    }
+
+    @Test fun completedDiagnosticProjectsRealExamplePreferenceForEveryCourse() {
+        var checkpoint = ProfileCheckpoint("secundaria")
+        val first = requireNotNull(ProfileEngine.resume(checkpoint).next)
+        val choice = first.options.indexOf(Preference.EXAMPLE.description)
+        checkpoint = ProfileEngine.submit(checkpoint, Response(0, first.id, listOf(choice)))
+        assertTrue(runCatching { LearningProfileOutput.project(checkpoint) }.isFailure)
+        while (true) {
+            val prompt = ProfileEngine.resume(checkpoint).next ?: break
+            checkpoint = ProfileEngine.submit(checkpoint, Response(checkpoint.responses.size, prompt.id, listOf(0)))
+        }
+        val brief = LearningProfileOutput.project(checkpoint).forLesson(LessonSource.PRELOADED, Skill.APPLICATION)
+        for (course in PracticeCourse.entries) {
+            val preferred = KaleMediaPlanner.preferred(course, brief.preferences)
+            val plan = KaleMediaPlanner.plan(course, KaleMethod.DOMINIO, false, preferred)
+            assertEquals(KaleMediaMode.EXAMPLE, plan.primary)
+            assertTrue(course.exampleExplanation.isNotBlank())
         }
     }
 }

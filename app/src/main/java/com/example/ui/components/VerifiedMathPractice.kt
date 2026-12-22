@@ -436,12 +436,21 @@ internal fun VerifiedMathPractice(
                     (!method.recallFirst && !opening.recallFirst) || showExample
                 ) {
                     val includeExample = !method.splitExample || showExample
-                    val narration = (if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule).forPracticeSpeech()
+                    val narration = when {
+                        mediaPlan.primary == KaleMediaMode.EXAMPLE -> "${course.exampleExplanation} ${course.rule}"
+                        includeExample -> "${course.rule} ${course.exampleExplanation}"
+                        else -> course.rule
+                    }.forPracticeSpeech()
                     if (mediaPlan.primary == KaleMediaMode.VOICE)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar antes de leer")
-                    Text(course.rule)
-                    if (includeExample) Text(course.exampleExplanation)
-                    else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
+                    if (mediaPlan.primary == KaleMediaMode.EXAMPLE) {
+                        Text(course.exampleExplanation, modifier = Modifier.testTag("kale_leading_example"))
+                        Text(course.rule)
+                    } else {
+                        Text(course.rule)
+                        if (includeExample) Text(course.exampleExplanation)
+                        else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
+                    }
                     if (mediaPlan.primary != KaleMediaMode.VOICE)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar explicación")
                 } else {

@@ -1377,3 +1377,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50976963393 correcta. ConfirmedPracticeMethod, ProfileNavigation y ConnectedProfileStore proyectan método y formato en una sola lectura. PrivateEntry, MainActivity y LearnScreen transmiten la sugerencia sin respuestas individuales. VerifiedMathPractice prioriza la voz antes del texto cuando corresponde y respeta el cambio manual de método.
 - Cuatro pruebas JVM de KaleMediaPlannerTest correctas, incluidos los diez cursos y los conflictos entre preferencias. KaleTopicPracticeUiTest comprueba pasar de audio a lectura manual. Pendiente CI Android.
 - Siguiente tarea: revisar CI y comprobar la proyección desde un diagnóstico confirmado de Room, incluidos borradores y perfiles distintos. Sin APK.
+
+### Ejemplo práctico desde el diagnóstico · base 7bcc1f7
+- CI 50978666829 correcta. KaleMediaPlanner y VerifiedMathPractice priorizan el ejemplo antes de la regla en pantalla y narración cuando el perfil lo recomienda. Se conserva la recuperación previa y la elección manual de método.
+- Cinco pruebas JVM de KaleMediaPlannerTest correctas, incluida la proyección de un diagnóstico completo y el rechazo de uno incompleto. RoomProfileStoreTest añade aislamiento por perfil y nivel, reapertura con borrador y cambio de manga a voz al confirmar. VerifiedMathPracticeUiTest comprueba el ejemplo y el cambio manual. Pendiente CI Android.
+- Siguiente tarea: revisar CI y verificar que las preferencias de ejemplo y audio seleccionadas juntas se complementen sin alterar el método. Sin APK.
