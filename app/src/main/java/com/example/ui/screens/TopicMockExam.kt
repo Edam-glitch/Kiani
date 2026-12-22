@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.example.ui.components.NarrationControl
+import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.PracticeMockExam
@@ -18,7 +20,9 @@ import com.example.domain.pedagogy.PracticeMockExam
 internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
     val exam = remember(course) { PracticeMockExam(course) }
     var results by rememberSaveable(course) { mutableStateOf("") }
-    val index = results.length
+    var initial by rememberSaveable(course) { mutableStateOf("") }
+    val speed = rememberSaveable(course) { mutableStateOf(.95f) }
+    val index = exam.nextIndex(results)
     val item = exam.exercises.getOrNull(index)
     var answer by remember(course, index) { mutableStateOf("") }
     var invalid by remember(course, index) { mutableStateOf(false) }
@@ -31,15 +35,36 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item == null) {
-                            Text("Aciertos: ${results.count { it == '1' }} de ${exam.exercises.size}",
-                                modifier = Modifier.testTag("mock_result"))
+                            val score = "Aciertos iniciales: ${initial.ifEmpty { results }.count { it == '1' }} de ${exam.exercises.size}"
+                            val progress = if (initial.isEmpty()) "" else
+                                " · Resueltas tras repasar: ${results.count { it == '1' }} de ${exam.exercises.size}"
+                            Text(score + progress, modifier = Modifier.testTag("mock_result"))
+                            if ('0' in results) {
+                                Button(onClick = {
+                                    if (initial.isEmpty()) initial = results
+                                    results = exam.retry(results)
+                                }, modifier = Modifier.testTag("mock_retry")) { Text("Repetir solo los errores") }
+                            }
+                            val summary = buildString {
+                                append(score + progress)
+                                exam.exercises.indices.forEach { i ->
+                                    append(". Pregunta ${i + 1}. ")
+                                    append(requireNotNull(exam.feedback(results, i)).text)
+                                }
+                            }
+                            NarrationControl(summary, Modifier.testTag("mock_feedback_audio"),
+                                "Escuchar resultado y explicaciones", speed)
                             exam.exercises.forEachIndexed { i, exercise ->
                                 val status = if (results[i] == '1') "Correcta" else "Para repasar"
                                 Text("${i + 1}. $status · ${exercise.prompt}", style = MaterialTheme.typography.titleSmall)
                                 Text(exercise.explanation)
                             }
                         } else {
-                            Text("Pregunta ${index + 1} de ${exam.exercises.size}")
+                            val pending = results.count { it == '?' }
+                            Text(if (initial.isEmpty()) "Pregunta ${index + 1} de ${exam.exercises.size}"
+                                else "Repaso · Pregunta original ${index + 1} · Pendientes: $pending")
+                            val audio = item.narration(null)
+                            NarrationControl(audio.text, Modifier.testTag("mock_question_audio"), audio.label, speed)
                             Text(item.prompt, style = MaterialTheme.typography.titleMedium)
                             if (item is ChoicePracticeExercise) {
                                 item.options.forEach { option ->
@@ -58,13 +83,13 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                                 if (invalid) Text("Escribe un número sin unidades, con hasta dos decimales.")
                             }
                             Button(enabled = answer.isNotBlank(), onClick = {
-                                if (results.length == index) {
+                                if (exam.nextIndex(results) == index) {
                                     val next = exam.submit(results, answer)
                                     invalid = next == results
                                     results = next
                                 }
                             }, modifier = Modifier.fillMaxWidth().testTag("mock_next")) {
-                                Text(if (index == exam.exercises.lastIndex) "Ver resultado" else "Siguiente")
+                                Text(if (pending == 1 || index == exam.exercises.lastIndex) "Ver resultado" else "Siguiente")
                             }
                         }
                     }

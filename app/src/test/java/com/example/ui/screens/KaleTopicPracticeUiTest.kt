@@ -78,12 +78,21 @@ class KaleTopicPracticeUiTest {
         }
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_mock_water"))
         compose.onNodeWithTag("topic_mock_water").performClick()
-        repeat(3) {
+        for (option in listOf(0, 2, 0)) {
             compose.onNodeWithTag("mock_result").assertDoesNotExist()
-            compose.onNodeWithTag("mock_option_0").performScrollTo().performClick()
+            compose.onNodeWithTag("mock_option_$option").performScrollTo().performClick()
             compose.onNodeWithTag("mock_next").performScrollTo().performClick()
         }
-        compose.onNodeWithTag("mock_result").assertTextContains("de 3", substring = true)
+        compose.onNodeWithTag("mock_result").assertTextContains("1 de 3", substring = true)
+        compose.onNodeWithTag("mock_retry").performScrollTo().performClick()
+        repeat(2) {
+            compose.onNodeWithTag("mock_feedback_audio").assertDoesNotExist()
+            compose.onNodeWithTag("mock_option_1").performScrollTo().performClick()
+            compose.onNodeWithTag("mock_next").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("mock_result").assertTextContains("1 de 3", substring = true)
+            .assertTextContains("3 de 3", substring = true)
+        compose.onNodeWithTag("mock_retry").assertDoesNotExist()
         compose.onNodeWithTag("mock_close").performClick()
         assertEquals(0, requests)
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_review_button_water"))

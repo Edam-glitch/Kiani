@@ -804,3 +804,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51096423085 correcta. Aprende ofrece un simulacro junto al examen de tema. Reutiliza tres ejercicios de KALE por curso, muestra aciertos y explicaciones al terminar y no escribe notas, Koins ni evidencias. El examen original conserva su ruta.
 - PracticeMockExamTest pasó 2 pruebas JVM con los diez cursos, validación numérica y cierre de la secuencia. Pendiente CI Android del recorrido de Ciencias sin solicitudes remotas.
 - Siguiente tarea: verificar CI y añadir al simulacro revisión dirigida de errores y narración accesible sin anticipar soluciones. Sin APK.
+
+### Corrección dirigida y narración del simulacro · base e05784d
+- CI 51098838696 correcta. Los diez cursos permiten repetir solo los errores y distinguir los aciertos iniciales del progreso posterior. El control de narración comparte velocidad entre preguntas y reserva las explicaciones hasta completar la ronda.
+- Pasaron 9 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Pendiente CI Compose de Ciencias con 1 de 3 inicial y dos correcciones. No se probó la reproducción en dispositivo.
+- Siguiente tarea: comprobar CI y validar la recreación del simulacro durante el repaso, incluida la entrada numérica y el aislamiento por perfil. Sin APK.
