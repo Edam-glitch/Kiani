@@ -1,9 +1,33 @@
 package com.example.domain.pedagogy
 
 internal enum class AssessmentView {
-    SUMMARY, CORRECTIONS, EXAMPLE;
+    SUMMARY, CORRECTIONS, EXAMPLE, APPLICATION;
 
     fun toggle(target: AssessmentView): AssessmentView = if (this == target) SUMMARY else target
+}
+
+internal data class EverydayCase(val question: String, val explanation: String)
+
+internal fun PracticeCourse.everydayCase(): EverydayCase? = when (this) {
+    PracticeCourse.BUDGET -> EverydayCase(
+        "Recibes 600 y reservas 480 para gastos necesarios. ¿Puedes comprar algo de 140 sin endeudarte?",
+        "Quedan 120. Faltan 20 para la compra. Puedes aplazarla sin tocar el dinero de los gastos necesarios.")
+    PracticeCourse.SAVINGS -> EverydayCase(
+        "Ya ahorraste 30 de una meta de 150. Si apartas 15 por semana, ¿cuántas semanas faltan?",
+        "Faltan 120. Al dividir 120 entre 15 obtienes 8 semanas, si mantienes el aporte.")
+    PracticeCourse.DIGITAL_SAFETY -> EverydayCase(
+        "Un mensaje pide un código para confirmar una entrega. ¿Cómo compruebas si es real?",
+        "No compartas el código ni abras el enlace. Consulta el pedido directamente en la aplicación oficial.")
+    PracticeCourse.CITIZENSHIP -> EverydayCase(
+        "Un parque tiene luces dañadas. ¿Cómo pedirías una reparación sin señalar a ningún vecino?",
+        "Describe la ubicación y el problema con respeto, solicita la reparación a la autoridad competente y conserva el comprobante.")
+    PracticeCourse.FIRST_AID -> EverydayCase(
+        "Ves a una persona caída junto a un cable eléctrico suelto. ¿Cómo pedirías ayuda sin exponerte?",
+        "Mantén la distancia, evita que otros se acerquen y llama a emergencias. Indica la ubicación y el riesgo eléctrico. Sigue sus instrucciones.")
+    PracticeCourse.PROBLEM_SOLVING -> EverydayCase(
+        "Tu autobús se cancela. ¿Cómo elegirías otra ruta para llegar a clase?",
+        "Comprueba horarios y compara seguridad, costo y duración. Elige una ruta viable y revisa si sigue disponible.")
+    else -> null
 }
 
 internal enum class KaleTraditionalBand(val label: String) {

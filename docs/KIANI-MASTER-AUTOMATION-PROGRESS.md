@@ -863,3 +863,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51136509375 aprobada. En una apertura de recuperación se puede ocultar de nuevo la regla y el ejemplo. La narración vuelve a limitarse a la recomendación disponible.
 - Pasaron 24 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió la prueba Compose de repaso programado para revelar, ocultar y comenzar sin cambiar la fecha ni el contador.
 - Siguiente tarea. Confirmar el recorrido en CI y verificar la transición desde la práctica a la evaluación en los cursos de conocimientos para la vida. Sin prueba física de audio ni APK.
+
+### Aplicación cotidiana tras la evaluación · base c963b36
+- CI 51138928694 aprobada. Mochi ofrece seis casos sin nota sobre presupuesto, ahorro, seguridad digital, ciudadanía, primeros auxilios y resolución de problemas. La solución solo se muestra y se incluye en la narración al pedirla.
+- Pasaron 25 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. La nueva prueba Compose resuelve dos retos de presupuesto, abre y oculta la solución y comprueba la nota.
+- Siguiente tarea. Confirmar CI y probar la narración del caso antes y después de revelar la solución. Sin APK.

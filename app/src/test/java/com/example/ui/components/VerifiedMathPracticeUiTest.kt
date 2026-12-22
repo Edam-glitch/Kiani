@@ -215,6 +215,27 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun budgetCaseDoesNotChangeTheCompletedScore() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("budget-case", PedagogicalStrategy.CARGA_COGNITIVA, null, {}, PracticeCourse.BUDGET)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("verified_math_start")
+        for (choice in listOf(1, 2)) {
+            click("verified_choice_$choice")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
+        click("kale_case_toggle")
+        compose.onNodeWithTag("kale_case_solution").assertTextContains("Faltan 20", substring = true)
+        click("kale_case_toggle")
+        compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+    }
+
     @Test fun newResultUpdatesMochiAdviceOnlyForTheCompletedCourse() {
         val active = mutableStateOf<PracticeCourse?>(PracticeCourse.PERCENTAGE)
         compose.setContent {

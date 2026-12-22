@@ -6,6 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun everydayCasesAreDistinctAndSolutionsCanBeHiddenAgain() {
+        val cases = PracticeCourse.entries.mapNotNull { it.everydayCase() }
+        assertEquals(6, cases.map { it.question }.distinct().size)
+        assertTrue(cases.all { it.explanation.isNotBlank() && !it.question.contains(it.explanation) })
+        val opened = AssessmentView.CORRECTIONS.toggle(AssessmentView.APPLICATION)
+        assertEquals(AssessmentView.APPLICATION, opened)
+        assertEquals(AssessmentView.SUMMARY, opened.toggle(AssessmentView.APPLICATION))
+    }
+
     @Test fun reviewPanelsSwitchDirectlyAndCloseToSummary() {
         val corrections = AssessmentView.SUMMARY.toggle(AssessmentView.CORRECTIONS)
         assertEquals(AssessmentView.CORRECTIONS, corrections)

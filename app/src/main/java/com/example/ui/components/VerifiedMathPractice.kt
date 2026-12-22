@@ -70,6 +70,7 @@ import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
+import com.example.domain.pedagogy.everydayCase
 import com.example.domain.pedagogy.forPracticeSpeech
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
@@ -700,14 +701,26 @@ internal fun VerifiedMathPractice(
                         Text(explanation, modifier = Modifier.testTag("kale_review_example"))
                     }
                 }
+                val scenario = course.everydayCase()
+                val solution = scenario?.takeIf { assessmentView == AssessmentView.APPLICATION }?.explanation
+                if (scenario != null) {
+                    Text("Caso cotidiano sin nota · ${scenario.question}", modifier = Modifier.testTag("kale_case"))
+                    TextButton(onClick = { assessmentView = assessmentView.toggle(AssessmentView.APPLICATION) },
+                        modifier = Modifier.testTag("kale_case_toggle")) {
+                        Text(if (solution == null) "Comparar mi idea" else "Ocultar solución")
+                    }
+                    if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
+                }
                 val readingCorrections = correctionsExpanded && missed.isNotEmpty()
                 NarrationControl(
                     text = if (readingCorrections) assessment.spokenCorrections(sessionResults(), ::exerciseAt)
-                        else (explanation ?: assessment.spokenSummary(course)).forPracticeSpeech(),
+                        else (explanation ?: listOfNotNull(assessment.spokenSummary(course), scenario?.question, solution)
+                            .joinToString(" ")).forPracticeSpeech(),
                     speedState = narrationSpeed,
                     label = when {
                         readingCorrections -> "Escuchar correcciones"
                         explanation != null -> "Escuchar el ejemplo y la regla"
+                        scenario != null -> "Escuchar resultado y caso"
                         else -> "Escuchar resultado y próximo paso"
                     }
                 )
