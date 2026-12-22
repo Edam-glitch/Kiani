@@ -57,3 +57,16 @@ test('mathematical exponents remain distinct from regular digits', () => {
   options[1].label = '102';
   assert.match(compileLesson(d), /"10²", "102"/);
 });
+
+for (const id of ['main-idea', 'ecosystem']) {
+  test(id + ' preserves reading context only for the two text-dependent questions', () => {
+    const lesson = JSON.parse(readFileSync(new URL('./' + id + '.scene.json', import.meta.url), 'utf8'));
+    const generated = compileLesson(lesson);
+    const questions = generated.split('OfflineLearningLibrary.Question(').slice(1);
+    assert.deepEqual(questions.map(q => q.includes('passage = ' + JSON.stringify(lesson.passage))), [true, true, false]);
+    assert.throws(() => compileLesson({...lesson, passage: 'Otro texto'}), /Missing passage/);
+    assert.throws(() => compileLesson({...lesson, passage: '<script>'}), /plain text/);
+    lesson.scene.content.questions.reverse();
+    assert.throws(() => compileLesson(lesson), /question order/);
+  });
+}

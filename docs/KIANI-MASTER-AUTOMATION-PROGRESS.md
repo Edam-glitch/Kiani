@@ -507,3 +507,9 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50969604261 correcta, incluido el reintento de KALE. OfflineLessonReader.kt conserva los índices de errores en el estado de la sesión y ofrece explicación y narración por reto fallado, sin modificar notas ni Koins.
 - Ocho pruebas Node de OpenMAIC y generación reproducible correctas. Cinco pruebas JVM de LessonSpeechTest y PracticeReviewTest correctas. Pendientes de CI OpenMaicFractionLessonUiTest (restauración y selección de errores) y KaleVerifiedEvidenceUiTest (Atrás y salida explícita).
 - Siguiente tarea: comprobar CI e integrar una segunda escena de autoría OpenMAIC aprovechando las preguntas existentes de idea principal y su texto compartido. Sin APK.
+
+### Autoría OpenMAIC de lenguaje y ciencias · base b00c6dd
+- compile.mjs valida main-idea.scene.json y ecosystem.scene.json con el SDK, conserva el pasaje compartido en las dos primeras preguntas y genera OpenMaicVerifiedMainIdea.kt y OpenMaicVerifiedEcosystem.kt para OfflineLearningLibrary.kt.
+- Diez pruebas Node correctas, generación reproducible y cinco pruebas JVM de narración y repaso correctas. Comparación JVM de las tres lecciones con b00c6dd idéntica en todos los campos.
+- CI 50971125439 señaló systemBackRequiresExplicitExitAfterFailure. KaleVerifiedEvidenceUiTest.kt aísla perfil y despachador de Atrás. Pendiente confirmar en CI Android. Sin APK.
+- Siguiente tarea: verificar CI y enlazar el repaso de ecosistemas con una práctica de ciencias compatible de KALE.

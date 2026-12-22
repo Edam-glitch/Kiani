@@ -1,0 +1,92 @@
+{
+  "card": {
+    "id": "main-idea",
+    "area": "Lenguaje",
+    "title": "La idea principal",
+    "summary": "Identifica qué quiere comunicar un texto, más allá de sus detalles."
+  },
+  "intro": "La idea principal expresa lo más importante que comunica un texto. Los detalles pueden explicar, justificar o ilustrar esa idea. Una forma de identificarla es preguntarte qué mensaje resume mejor todo el texto.",
+  "example": "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes. El mensaje principal es la colaboración para mejorar el entorno.",
+  "passage": "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes.",
+  "scene": {
+    "id": "main-idea-quiz",
+    "stageId": "main-idea",
+    "title": "La idea principal",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "¿Cuál resume mejor el ejemplo del barrio?",
+          "options": [
+            {
+              "label": "La comunidad colaboró para cuidar el entorno",
+              "value": "v0"
+            },
+            {
+              "label": "Había varios residuos",
+              "value": "v1"
+            },
+            {
+              "label": "Se clasificaron materiales",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v0"
+          ],
+          "analysis": "La colaboración para cuidar el entorno incluye los distintos detalles del ejemplo."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "¿Qué función cumple la frase «clasificaron materiales»?",
+          "options": [
+            {
+              "label": "Contradice el mensaje",
+              "value": "v0"
+            },
+            {
+              "label": "Explica una acción concreta que apoya la idea principal",
+              "value": "v1"
+            },
+            {
+              "label": "Es necesariamente el título",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v1"
+          ],
+          "analysis": "Es un detalle que muestra cómo los vecinos participaron."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "Si un resumen elimina un detalle, ¿siempre pierde la idea principal?",
+          "options": [
+            {
+              "label": "Sí, siempre",
+              "value": "v0"
+            },
+            {
+              "label": "Solo si tiene más de una oración",
+              "value": "v1"
+            },
+            {
+              "label": "No, si conserva el mensaje central",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v2"
+          ],
+          "analysis": "Un buen resumen conserva lo esencial aunque omita ejemplos secundarios."
+        }
+      ]
+    }
+  }
+}

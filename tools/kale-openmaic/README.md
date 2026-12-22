@@ -8,7 +8,7 @@ Reproducir desde la raíz del proyecto:
 ```sh
 cd tools/kale-openmaic
 npm ci --ignore-scripts --no-audit --no-fund
-node --test compile.test.mjs
+node --test *.test.mjs
 node compile.mjs --check
 ```
-Para regeneración autorizada del contenido verificado: `node compile.mjs`; revisar diff y ejecutar pruebas Android. La automatización solo admite el identificador de la clase revisada. El CI de la rama comprueba la generación y luego la regresión Android. Esto acredita la integración selectiva de un SDK en la **autoría/validación**, no el servidor OpenMAIC, un LLM ni comparación de calidad con Qwen.
+Para regeneración autorizada del contenido verificado: `node compile.mjs`; revisar diff y ejecutar pruebas Android. El compilador admite tres escenas revisadas. En main-idea y ecosystem las dos primeras preguntas comparten el pasaje inicial del ejemplo. La tercera se responde de forma independiente. El CI de la rama comprueba la generación y luego la regresión Android. Esto acredita la integración selectiva de un SDK en la **autoría/validación**, no el servidor OpenMAIC, un LLM ni comparación de calidad con Qwen.

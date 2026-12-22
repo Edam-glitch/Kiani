@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -232,7 +236,7 @@ class KaleVerifiedEvidenceUiTest {
     @Test fun systemBackRequiresExplicitExitAfterFailure() = restoreEvidence(false, exitEarly = true)
 
     private fun restoreEvidence(interrupted: Boolean, exitEarly: Boolean = false) {
-        lateinit var back: androidx.activity.OnBackPressedDispatcher
+        val back = OnBackPressedDispatcher()
         var exits = 0
         val calls = AtomicInteger()
         val attempts = mutableListOf<String>()
@@ -240,27 +244,35 @@ class KaleVerifiedEvidenceUiTest {
         var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            back = requireNotNull(androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-            MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice(
-                    profileId = "verified-evidence-process-restore",
-                    recommendedStrategy = recommendation,
-                    pet = null,
-                    onExit = { exits++ },
-                    onRecordEvidence = { _, method, correct, total, attemptId ->
-                        methods += method
-                        attempts += attemptId
-                        assertEquals(1, correct)
-                        assertEquals(3, total)
-                        UUID.fromString(attemptId)
-                        if (calls.incrementAndGet() == 1) {
-                            if (interrupted) kotlinx.coroutines.awaitCancellation()
-                            Result.failure(IllegalStateException("offline"))
-                        } else {
-                            Result.success(Unit)
+            val host = requireNotNull(LocalOnBackPressedDispatcherOwner.current)
+            val owner = androidx.compose.runtime.remember(host) {
+                object : OnBackPressedDispatcherOwner {
+                    override val lifecycle = host.lifecycle
+                    override val onBackPressedDispatcher = back
+                }
+            }
+            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    VerifiedMathPractice(
+                        profileId = "verified-evidence-process-restore-$interrupted-$exitEarly",
+                        recommendedStrategy = recommendation,
+                        pet = null,
+                        onExit = { exits++ },
+                        onRecordEvidence = { _, method, correct, total, attemptId ->
+                            methods += method
+                            attempts += attemptId
+                            assertEquals(1, correct)
+                            assertEquals(3, total)
+                            UUID.fromString(attemptId)
+                            if (calls.incrementAndGet() == 1) {
+                                if (interrupted) kotlinx.coroutines.awaitCancellation()
+                                Result.failure(IllegalStateException("offline"))
+                            } else {
+                                Result.success(Unit)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
 

@@ -1,0 +1,92 @@
+{
+  "card": {
+    "id": "ecosystem",
+    "area": "Ciencias naturales",
+    "title": "Energía en un ecosistema",
+    "summary": "Comprende cómo pasa la energía de los productores a los consumidores."
+  },
+  "intro": "Las plantas usan energía de la luz para producir azúcares a partir de agua y dióxido de carbono. Parte de esa energía queda almacenada en los azúcares. Los consumidores obtienen energía al alimentarse de otros organismos. En cada transferencia, parte de la energía se disipa como calor.",
+  "example": "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga. La energía fluye desde la planta hacia los consumidores.",
+  "passage": "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga.",
+  "scene": {
+    "id": "ecosystem-quiz",
+    "stageId": "ecosystem",
+    "title": "Energía en un ecosistema",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "En la cadena planta → oruga → ave, ¿quién es productor?",
+          "options": [
+            {
+              "label": "Ave",
+              "value": "v0"
+            },
+            {
+              "label": "Oruga",
+              "value": "v1"
+            },
+            {
+              "label": "Planta",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v2"
+          ],
+          "analysis": "La planta produce materia orgánica mediante fotosíntesis."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "¿Cómo obtiene energía la oruga en el ejemplo?",
+          "options": [
+            {
+              "label": "Al comer hojas",
+              "value": "v0"
+            },
+            {
+              "label": "Al fabricar luz solar",
+              "value": "v1"
+            },
+            {
+              "label": "Al producir minerales",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v0"
+          ],
+          "analysis": "La oruga obtiene energía de la materia orgánica de las hojas."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "¿Qué ocurre con parte de la energía al pasar entre niveles?",
+          "options": [
+            {
+              "label": "Se multiplica indefinidamente",
+              "value": "v0"
+            },
+            {
+              "label": "Se disipa como calor",
+              "value": "v1"
+            },
+            {
+              "label": "Desaparece toda de inmediato",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v1"
+          ],
+          "analysis": "Los organismos usan energía en sus procesos vitales y parte se disipa como calor."
+        }
+      ]
+    }
+  }
+}
