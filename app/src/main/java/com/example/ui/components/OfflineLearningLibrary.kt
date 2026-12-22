@@ -28,6 +28,9 @@ internal object OfflineLearningLibrary {
         OpenMaicVerifiedDigitalSafety.card
     )
 
+    fun orderedCards(recommendedId: String?): List<Card> =
+        if (recommendedId == null) cards else cards.sortedByDescending { it.id == recommendedId }
+
     fun open(id: String): Lesson? {
         if (cards.none { it.id == id }) return null
         return when (id) {

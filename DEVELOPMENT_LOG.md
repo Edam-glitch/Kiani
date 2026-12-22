@@ -1507,3 +1507,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51032705395 falló en Gradle y en el resumen, sin casos JUnit en las anotaciones. Registro completo inaccesible por HTTP 403. OpenMAIC y ambos trabajos de emulador correctos. Causa pendiente de confirmar.
 - DiagnosticBankLab permite practicar el ciclo del agua tras responder al reto del manga desde la biblioteca. Si se entró desde Ciencias mantiene el regreso a la sesión abierta. Seis pruebas JVM correctas de marcador, catálogo y asociaciones. ComicCompletionUiTest cubre ambas rutas en CI.
 - Siguiente tarea: verificar la nueva CI para los recorridos de biblioteca y manga. Si persiste el fallo sin diagnóstico, mejorar las anotaciones de Gradle sin publicar datos sensibles. Sin APK.
+
+### Recomendación de KALE en la biblioteca · base c095b2e
+- CI 51034576183 correcta para biblioteca y manga. El fallo anterior de Gradle no se reprodujo. Aprender comparte con la biblioteca el identificador de la lección recomendada a partir de los intentos del perfil activo. La tarjeta aparece primero y conserva el resto del catálogo.
+- 16 pruebas JVM correctas de catálogo, asociaciones y evidencia KALE, incluidas las diez prioridades y la ausencia de recomendación. IntegratedProfileTest comprueba la tarjeta de ecuaciones tras volver de la práctica. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y adaptar la biblioteca a las preferencias de lectura y audio del perfil educativo. Sin APK.

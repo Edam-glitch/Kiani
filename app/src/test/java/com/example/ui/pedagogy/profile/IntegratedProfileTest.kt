@@ -445,6 +445,11 @@ class IntegratedProfileTest {
             val history = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
             assertEquals(1, history.count { it.topicId == "verified_equations" })
             click("verified_math_exit")
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_open_practice_library"))
+            click("learn_open_practice_library")
+            find("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_equations"))
+            find("offline_lesson_equations").assertTextContains("Mochi recomienda este repaso", substring = true)
+            ui.onNodeWithText("Volver").performClick()
             find("nav_tab_home").performClick()
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")

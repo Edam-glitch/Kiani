@@ -38,10 +38,11 @@ import org.json.JSONObject
  */
 @Composable
 fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
+    recommendedLessonId: String? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, onPractice)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, recommendedLessonId, onPractice)
     }
 }
 
@@ -52,10 +53,14 @@ private fun PracticeLibrary(
     openWaterComic: Boolean,
     persistReading: Boolean,
     educationGrade: String?,
+    recommendedLessonId: String?,
     onPractice: ((String) -> Unit)?
 ) {
     val context = LocalContext.current
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
+    val cards = remember(recommendedLessonId) {
+        OfflineLearningLibrary.orderedCards(recommendedLessonId)
+    }
     val comic = WaterJourneyComic.content
     val bookmark = "$profileId:${comic.activityId}:${comic.activityVersion}"
     fun savedReading() = if (persistReading) reading.all else emptyMap<String, Any>()
@@ -186,11 +191,15 @@ private fun PracticeLibrary(
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
                         educationGrade?.let { Text("Nivel educativo de tu matrícula: $it", style = MaterialTheme.typography.labelLarge) }
                     }
-                    items(OfflineLearningLibrary.cards, key = { "offline-${it.id}" }) { card ->
+                    items(cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
                             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth().testTag("offline_lesson_${card.id}")) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (card.id == recommendedLessonId) {
+                                    Text("Mochi recomienda este repaso", style = MaterialTheme.typography.labelLarge,
+                                        modifier = Modifier.testTag("library_recommended_${card.id}"))
+                                }
                                 Text(card.area, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(card.summary, style = MaterialTheme.typography.bodyMedium)

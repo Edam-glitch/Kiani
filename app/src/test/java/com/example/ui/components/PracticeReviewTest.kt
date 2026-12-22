@@ -5,6 +5,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeReviewTest {
+    @Test fun recommendationMovesOnlyTheMappedLessonAndPreservesAllOtherCards() {
+        val cards = OfflineLearningLibrary.cards
+        for (course in PracticeCourse.entries) {
+            val id = requireNotNull(course.optionalReview()).lessonId
+            val ordered = OfflineLearningLibrary.orderedCards(id)
+            assertEquals(id, ordered.first().id)
+            assertEquals(cards.filterNot { it.id == id }, ordered.drop(1))
+        }
+        assertEquals(cards, OfflineLearningLibrary.orderedCards(null))
+        assertEquals(cards, OfflineLearningLibrary.orderedCards("unknown"))
+    }
+
     @Test fun reviewsUseExistingLessonsOnlyForMatchingCourses() {
         val expected = mapOf(
             PracticeCourse.READING to "main-idea",

@@ -60,6 +60,7 @@ import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
+import com.example.ui.components.optionalReview
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleVerifiedPractice
 import com.example.domain.pedagogy.KaleProfileAdvice
@@ -98,11 +99,18 @@ internal fun LearnScreen(
         }
         onPracticeConsumed()
     }
+    val verifiedEvidence = remember(data.evaluations, profile.userId) {
+        data.evaluations.map { it.kaleSnapshot() }
+    }
+    val review = remember(profile.userId, verifiedEvidence) {
+        KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
+    }
     if (mangaOpen || libraryOpen) {
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },
             profileId = profile.userId,
             openWaterComic = mangaOpen,
+            recommendedLessonId = review?.course?.optionalReview()?.lessonId,
             onPractice = { courseId ->
                 selectedCourse = courseId
                 libraryOpen = false
@@ -112,9 +120,6 @@ internal fun LearnScreen(
         return
     }
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
-    val verifiedEvidence = remember(data.evaluations, profile.userId) {
-        data.evaluations.map { it.kaleSnapshot() }
-    }
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
         // Only method and media recommendations arrive here; raw evidence never enters the UI.
@@ -250,9 +255,6 @@ internal fun LearnScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Práctica con Mochi", style = MaterialTheme.typography.titleMedium)
-                val review = remember(profile.userId, verifiedEvidence) {
-                    KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
-                }
                 if (review != null) {
                     Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
                         style = MaterialTheme.typography.bodySmall)
