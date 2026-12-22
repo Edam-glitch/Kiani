@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KalePracticeEvaluatorTest {
+    @Test fun openingReadsOnlyAvailableAdviceUntilTheLessonIsRevealed() {
+        for (method in listOf(KaleMethod.DOMINIO, KaleMethod.ESPACIADA, KaleMethod.RECUPERACION)) {
+            val hidden = requireNotNull(KalePracticeEvaluator.openingSpeech(method, null, "Clase"))
+            assertEquals("Escuchar recomendación", hidden.label)
+            assertEquals("Mochi recomienda ${method.label}. ${KalePracticeEvaluator.reason(method)}", hidden.text)
+            val shown = requireNotNull(KalePracticeEvaluator.openingSpeech(method, "15 %", "Clase"))
+            assertEquals("${hidden.text} 15 por ciento", shown.text)
+        }
+        org.junit.Assert.assertNull(KalePracticeEvaluator.openingSpeech(null, null, "Clase"))
+        assertEquals(PracticeNarration("Clase", "15 por ciento"),
+            KalePracticeEvaluator.openingSpeech(null, "15 %", "Clase"))
+    }
+
     @Test fun reinforcementReplacesOnlyTheCompletedCourseRecommendation() {
         val saved = PracticeCourse.entries.associate {
             KalePracticeEvaluator.suggestionKey(it, "student") to KaleMethod.ESPACIADA.key

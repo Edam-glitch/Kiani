@@ -480,11 +480,16 @@ internal fun VerifiedMathPractice(
                     (!method.recallFirst && !opening.recallFirst)
                 if (showExample || (!recallBeforePractice && revealInitially)) {
                     val includeExample = !method.splitExample || showExample
-                    val narration = mediaPlan.explanation(course, includeExample).forPracticeSpeech()
-                    if (mediaPlan.voiceFirst) {
-                        val label = if (mediaPlan.exampleFirst) "Escuchar ejemplo y regla" else "Escuchar antes de leer"
-                        NarrationControl(text = narration, speedState = narrationSpeed, label = label)
+                    val label = when {
+                        !mediaPlan.voiceFirst -> "Escuchar explicación"
+                        mediaPlan.exampleFirst -> "Escuchar ejemplo y regla"
+                        else -> "Escuchar antes de leer"
                     }
+                    val speech = KalePracticeEvaluator.openingSpeech(
+                        suggested, mediaPlan.explanation(course, includeExample), label
+                    )
+                    if (mediaPlan.voiceFirst && speech != null)
+                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
                     if (mediaPlan.exampleFirst) {
                         Text(course.exampleExplanation, modifier = Modifier.testTag("kale_leading_example"))
                         Text(course.rule)
@@ -493,9 +498,12 @@ internal fun VerifiedMathPractice(
                         if (includeExample) Text(course.exampleExplanation)
                         else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
                     }
-                    if (!mediaPlan.voiceFirst)
-                        NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar explicación")
+                    if (!mediaPlan.voiceFirst && speech != null)
+                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
                 } else {
+                    KalePracticeEvaluator.openingSpeech(suggested, null, "")?.let { speech ->
+                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                    }
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
                 }

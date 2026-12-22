@@ -23,6 +23,21 @@ internal object KalePracticeEvaluator {
 
     fun reason(method: KaleMethod): String? = reasons[method]
 
+    // A recall-first opening must never narrate the hidden rule or example.
+    fun openingSpeech(suggested: KaleMethod?, visibleLesson: String?, label: String): PracticeNarration? {
+        val advice = suggested?.let { method ->
+            reason(method)?.let { "Mochi recomienda ${method.label}. $it" }
+        }
+        val lesson = visibleLesson?.takeIf { it.isNotBlank() }
+        val action = when {
+            advice == null && lesson == null -> return null
+            advice == null -> label
+            lesson == null -> "Escuchar recomendación"
+            else -> "Escuchar recomendación y explicación"
+        }
+        return PracticeNarration(action, listOfNotNull(advice, lesson).joinToString(" ").forPracticeSpeech())
+    }
+
     fun savedSuggestion(key: String?, course: PracticeCourse, hasManga: Boolean, selected: KaleMethod): KaleMethod? =
         KaleMethod.previous(key, course, hasManga)?.takeIf {
             it != selected && it in reasons

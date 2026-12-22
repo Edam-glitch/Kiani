@@ -227,6 +227,7 @@ class VerifiedMathPracticeUiTest {
         click("verified_math_exit")
         compose.runOnIdle { active.value = PracticeCourse.PERCENTAGE }
         compose.onNodeWithTag("kale_next_method_reason").assertTextContains("Acertaste todos", substring = true)
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar recomendación", substring = true)
         finish("999", "999")
         compose.runOnIdle { active.value = PracticeCourse.PERCENTAGE }
         compose.onNodeWithTag("kale_next_method_reason").assertTextContains("Afianza la base", substring = true)

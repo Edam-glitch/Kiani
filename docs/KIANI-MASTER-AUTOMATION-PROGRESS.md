@@ -853,3 +853,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51116834574 aprobada. KALE explica el repaso espaciado, la recuperación o el refuerzo al ofrecer el método guardado. Se conserva la clave de almacenamiento por curso y perfil.
 - Pasaron 22 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se comprobó en memoria la sustitución de una recomendación sin cambiar otros cursos. La nueva prueba Compose completa dos sesiones de porcentajes y visita presupuesto entre ambas.
 - Siguiente tarea. Confirmar en CI la persistencia real de ese recorrido y conectar la explicación con la narración de inicio de clase. Sin APK.
+
+### Narración de la recomendación al iniciar KALE · base 4834023
+- CI 51119349575 aprobada. El control de voz presenta el método sugerido y su motivo junto con el contenido visible. En recuperación activa omite la regla y el ejemplo ocultos.
+- Pasaron 23 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para comprobar la etiqueta al volver al curso.
+- Siguiente tarea. Verificar Compose en CI y comprobar el recorrido de recuperación activa al revelar el ejemplo. Sin prueba física de audio ni APK.
