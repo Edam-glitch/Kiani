@@ -28,3 +28,53 @@ internal object ColorSortRules {
     fun solved(board: List<List<Int>>): Boolean = board.isNotEmpty() && board.any { it.isNotEmpty() } &&
         board.all { it.isEmpty() || (it.size == CAPACITY && it.distinct().size == 1) }
 }
+
+internal data class ColorRun(
+    val level: Int = 0,
+    val moves: Int = 0,
+    val board: List<List<Int>> = ColorSortRules.board(level),
+    val history: List<List<List<Int>>> = emptyList()
+) {
+    val started get() = level > 0 || moves > 0
+
+    fun pour(from: Int, to: Int): ColorRun? {
+        if (ColorSortRules.solved(board)) return null
+        val next = ColorSortRules.move(board, from, to) ?: return null
+        return ColorRun(level, moves + 1, next, (history + listOf(board)).takeLast(30))
+    }
+
+    fun undo() = if (history.isEmpty()) this else ColorRun(level, moves - 1, history.last(), history.dropLast(1))
+
+    fun save() = (history + listOf(board)).joinToString(";", "$level:$moves:") { frame ->
+        frame.joinToString("/") { it.joinToString("") }
+    }
+
+    companion object {
+        fun restore(raw: String): ColorRun? {
+            if (raw.length > 1024) return null
+            val parts = raw.split(':')
+            if (parts.size != 3) return null
+            val level = parts[0].toIntOrNull() ?: return null
+            val moves = parts[1].toIntOrNull() ?: return null
+            if (level !in 0..2 || moves !in 0 until Int.MAX_VALUE) return null
+            val initial = ColorSortRules.board(level)
+            val pigments = initial.flatten().sorted()
+            val frames = parts[2].split(';').map { frame ->
+                val tubes = frame.split('/').map { tube ->
+                    if (tube.length > ColorSortRules.CAPACITY) return null
+                    tube.map { it - '0' }
+                }
+                if (tubes.size != initial.size || tubes.flatten().sorted() != pigments) return null
+                tubes
+            }
+            if (frames.size - 1 > minOf(30, moves)) return null
+            if (moves == frames.lastIndex && frames.first() != initial) return null
+            for ((before, after) in frames.zipWithNext()) {
+                val from = before.indices.singleOrNull { before[it].size > after[it].size } ?: return null
+                val to = before.indices.singleOrNull { before[it].size < after[it].size } ?: return null
+                if (ColorSortRules.solved(before) || ColorSortRules.move(before, from, to) != after) return null
+            }
+            return ColorRun(level, moves, frames.last(), frames.dropLast(1))
+        }
+    }
+}

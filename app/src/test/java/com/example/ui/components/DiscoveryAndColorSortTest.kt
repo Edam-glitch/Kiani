@@ -33,4 +33,21 @@ class DiscoveryAndColorSortTest {
         assertFalse(ColorSortRules.solved(moved))
         assertTrue(ColorSortRules.solved(listOf(List(4) { 0 }, List(4) { 1 }, emptyList())))
     }
+
+    @Test fun restoresEveryLevelAndUndoAfterPause() {
+        for (level in 0..2) {
+            val initial = ColorRun(level)
+            val moved = requireNotNull(initial.pour(0, level + 2))
+            val restored = requireNotNull(ColorRun.restore(moved.save()))
+            assertEquals(moved, restored)
+            assertEquals(initial, restored.undo())
+        }
+    }
+
+    @Test fun refusesBrokenTubesAndImpossibleHistory() {
+        for (bad in listOf("3:0:", "0:-1:0101/1010//", "0:1:01011/010//",
+            "0:1:0101/1012//", "0:1:0101/1010//;1010/0101//")) {
+            assertNull(ColorRun.restore(bad))
+        }
+    }
 }

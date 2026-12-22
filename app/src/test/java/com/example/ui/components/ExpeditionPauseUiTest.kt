@@ -122,4 +122,29 @@ class ExpeditionPauseUiTest {
         compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♥", substring = true)
         compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
     }
+
+    @Test fun workshopRestoresUndoOnlyForTheOriginalProfile() {
+        val owner = mutableStateOf("ana")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                MochiArcadeSection(5L, 4L, owner.value)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("arcade_color_sort")
+        click("sort_tube_0")
+        click("sort_tube_2")
+        compose.onNodeWithText("Pausar").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { owner.value = "luz" }
+        click("arcade_color_sort")
+        compose.onNodeWithText("Deshacer").assertIsNotEnabled()
+        compose.runOnIdle { owner.value = "ana" }
+        compose.onNodeWithTag("arcade_color_sort").assertTextContains("Reanudar", substring = true)
+        click("arcade_color_sort")
+        compose.onNodeWithText("Deshacer").performScrollTo().performClick()
+        compose.onNodeWithText("Deshacer").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
+    }
 }

@@ -1572,3 +1572,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51057930979 correcta, incluido el regreso del manga en Ciencias. PetWorldScreen conserva el estado restaurable del arcade por perfil al cambiar de sala. MochiArcadeSection ofrece reanudar Expedición respetando el desbloqueo.
 - Nueve pruebas JVM correctas de arcade y Expedición. ExpeditionPauseUiTest añade cambio de sala, recreación, aislamiento entre perfiles y recuperación del reto de vidas. Pendiente CI Android.
 - Siguiente tarea: verificar CI y extender la pausa y reanudación al Taller cromático con validación del tablero y aislamiento entre perfiles. Sin APK.
+
+### Pausa del Taller cromático · base 59a77bd
+- CI 51060009422 correcta para Expedición. El Taller conserva nivel, tubos, movimientos y hasta 30 acciones para deshacer por perfil en el arcade y por intento en la práctica. Al restaurar comprueba capacidad, pigmentos y transiciones del historial.
+- DiscoveryAndColorSortTest pasó 5 pruebas JVM, incluidas restauración en tres niveles y partidas dañadas. Se agregó una prueba Compose de recreación, cambio de perfil y deshacer, pendiente de CI Android.
+- Siguiente tarea: revisar CI y probar la restauración del Taller al consultar la lección desde la práctica. Sin APK.

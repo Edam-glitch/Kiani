@@ -36,6 +36,7 @@ internal fun MochiArcadeSection(
 
 @Composable
 private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
+    val colors = rememberColorRun()
     val expedition = rememberSaveable(profileId, saver = ExpeditionSession.saver) { ExpeditionSession() }
     var game by remember(profileId) { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -58,6 +59,7 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
                         val action = when {
                             !unlocked -> item.unlockText
+                            item == MochiArcade.Game.COLOR_SORT && colors.value.started -> "Reanudar"
                             item == MochiArcade.Game.EXPEDITION &&
                                 MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value) -> "Reanudar"
                             else -> "Jugar"
@@ -71,12 +73,12 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
-        ArcadeGameDialog(selected, expedition) { game = null }
+        ArcadeGameDialog(selected, expedition, colors) { game = null }
     }
 }
 
 @Composable
-internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, onDismiss: () -> Unit) {
+internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, colors: androidx.compose.runtime.MutableState<ColorRun>, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
@@ -84,12 +86,12 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                     TextButton(onClick = onDismiss) {
-                        Text(if (selected == MochiArcade.Game.EXPEDITION) "Pausar" else "Salir")
+                        Text(if (selected == MochiArcade.Game.EXPEDITION || selected == MochiArcade.Game.COLOR_SORT) "Pausar" else "Salir")
                     }
                 }
                 when (selected) {
                     MochiArcade.Game.MEMORY -> MemoryArcade()
-                    MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
+                    MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
                     else -> ReasoningArcade(selected)
                 }

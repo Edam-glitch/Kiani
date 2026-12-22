@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,12 +17,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ColorSortArcade() {
-    var level by remember { mutableIntStateOf(0) }
-    var board by remember(level) { mutableStateOf(ColorSortRules.board(level)) }
+internal fun rememberColorRun() = rememberSaveable(
+    stateSaver = Saver<ColorRun, String>(save = { it.save() }, restore = { ColorRun.restore(it) })
+) { mutableStateOf(ColorRun()) }
+
+@Composable
+internal fun ColorSortArcade(session: MutableState<ColorRun>) {
+    val (level, moves, board, history) = session.value
     var selected by remember(level) { mutableIntStateOf(-1) }
-    var moves by remember(level) { mutableIntStateOf(0) }
-    var history by remember(level) { mutableStateOf(emptyList<List<List<Int>>>()) }
     var notice by remember(level) { mutableStateOf("") }
     val colors = listOf(Color(0xFFB8A4FF), Color(0xFFFFB260), Color(0xFF73DFCD), Color(0xFFF88FB3))
     val symbols = listOf("★", "●", "◆", "♥")
@@ -39,11 +43,9 @@ internal fun ColorSortArcade() {
                             selected == index -> selected = -1
                             selected < 0 -> if(tube.isNotEmpty()) selected = index
                             else -> {
-                                val next = ColorSortRules.move(board, selected, index)
+                                val next = session.value.pour(selected, index)
                                 if (next != null) {
-                                    history = (history + listOf(board)).takeLast(30)
-                                    board = next
-                                    moves++
+                                    session.value = next
                                     notice = ""
                                 } else notice = "Ese pigmento necesita espacio y un color compatible."
                                 selected = -1
@@ -73,13 +75,13 @@ internal fun ColorSortArcade() {
     if(notice.isNotEmpty()) Text(notice, style = MaterialTheme.typography.bodySmall)
     if(solved) {
         Text(if(level == 2) "¡Taller completado!" else "¡Pigmentos organizados!", style = MaterialTheme.typography.titleLarge)
-        if(level < 2) Button(onClick = { level++ }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente nivel") }
+        if(level < 2) Button(onClick = { session.value = ColorRun(level + 1) }, modifier = Modifier.fillMaxWidth()) { Text("Siguiente nivel") }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(enabled = history.isNotEmpty() && !solved, onClick = {
-            board = history.last(); history = history.dropLast(1); selected = -1; moves = (moves-1).coerceAtLeast(0); notice = ""
+            session.value = session.value.undo(); selected = -1; notice = ""
         }, modifier = Modifier.weight(1f)) { Text("Deshacer") }
-        OutlinedButton(onClick = { board = ColorSortRules.board(level); history = emptyList(); selected = -1; moves = 0; notice = "" },
+        OutlinedButton(onClick = { session.value = ColorRun(level); selected = -1; notice = "" },
             modifier = Modifier.weight(1f)) { Text("Reiniciar") }
     }
 }
