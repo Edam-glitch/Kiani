@@ -918,3 +918,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51160196923 registró 1 fallo entre 489 pruebas en VerifiedMathPracticeUiTest.kt:172. Los dos trabajos de emuladores pasaron. La prueba aplicaba performScrollTo al botón fijo de la cabecera. Ahora verifica su visibilidad y pulsa directamente en ambos retornos.
 - Pasaron 4 pruebas JVM de PracticeReviewTest y LessonRecallTest y 11 pruebas Node. El compilador reprodujo las 10 escenas. Los 10 cursos tienen correspondencia y se actualizó el README.
 - Siguiente tarea. Confirmar en CI el recorrido Compose corregido antes de cerrar el fallo. Revisar el paso de la lección al simulacro de KALE. Sin APK.
+
+### Simulacro desde la biblioteca de Aprende · base f49e8a7
+- CI 51162356762 aprobada tras corregir el retorno fijo. Al completar una escena de la biblioteca de Aprende se puede iniciar el simulacro sin nota del curso asociado. No se habilita en el lector interno del simulacro.
+- Pasaron 10 pruebas JVM de PracticeReviewTest, LessonRecallTest y PracticeMockExamTest. La nueva prueba Compose completa fracciones, abre porcentajes en la primera pregunta y vuelve a Aprende.
+- Siguiente tarea. Confirmar el recorrido en CI y verificar la restauración al pasar de la biblioteca al simulacro. Sin APK.

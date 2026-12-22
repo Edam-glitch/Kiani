@@ -92,6 +92,36 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Pregunta 1 de 3").assertExists()
     }
 
+    @Test fun completedFractionsLessonOpensFreshPercentageMock() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = "library-mock", testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                )
+            }
+        }
+        fun open(list: String, tag: String) {
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        open("learn_scroll", "learn_open_practice_library")
+        open("practice_library_scroll", "offline_lesson_fractions")
+        compose.onNodeWithTag("lesson_mock_exam").assertDoesNotExist()
+        compose.onNodeWithTag("offline_next").performClick()
+        repeat(3) {
+            compose.onNodeWithTag("offline_option_0").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithTag("lesson_mock_exam").performScrollTo().performClick()
+        compose.onNodeWithText("Simulacro · ${PracticeCourse.PERCENTAGE.title}").assertExists()
+        compose.onNodeWithText("Pregunta 1 de 3").assertExists()
+        compose.onNodeWithTag("mock_close").performClick()
+        compose.onNodeWithTag("learn_scroll").assertExists()
+    }
+
     @Test fun completedBudgetMovesAheadOfLaterSavingsOnReturn() {
         val owner = "finance-return"
         val prefs = ApplicationProvider.getApplicationContext<Context>()

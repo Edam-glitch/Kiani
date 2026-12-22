@@ -126,6 +126,13 @@ internal fun LearnScreen(
             openWaterComic = mangaOpen,
             lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
             recommendedLessonId = review?.course?.optionalReview()?.lessonId,
+            onMockExam = { target ->
+                libraryOpen = false
+                mangaOpen = false
+                selectedCourse = null
+                entry = PracticeEntry.PRACTICE
+                mockCourse = target
+            },
             onPractice = { courseId ->
                 selectedCourse = courseId
                 libraryOpen = false

@@ -42,10 +42,11 @@ import org.json.JSONObject
 internal fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     recommendedLessonId: String? = null,
+    onMockExam: ((PracticeCourse) -> Unit)? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, onPractice)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, onMockExam, onPractice)
     }
 }
 
@@ -58,6 +59,7 @@ private fun PracticeLibrary(
     educationGrade: String?,
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)?,
     recommendedLessonId: String?,
+    onMockExam: ((PracticeCourse) -> Unit)?,
     onPractice: ((String) -> Unit)?
 ) {
     val context = LocalContext.current
@@ -115,6 +117,9 @@ private fun PracticeLibrary(
                 id = localId,
                 onExit = { offlineLessonId = null },
                 modifier = Modifier.weight(1f),
+                onMockExam = if (course != null && onMockExam != null) {
+                    { onMockExam(course) }
+                } else null,
                 onPracticeWithMochi = if (course != null && onPractice != null) {
                     { onPractice(course.id) }
                 } else null

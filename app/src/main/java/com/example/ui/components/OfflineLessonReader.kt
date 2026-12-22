@@ -51,6 +51,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     preferredMedia: KaleMediaMode? = null,
     narrationSpeed: MutableState<Float>? = null,
     recallFirst: Boolean = false,
+    onMockExam: (() -> Unit)? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
@@ -221,6 +222,15 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_practice_mochi")
                         ) { Text("Practicar con Mochi") }
+                    }
+                    if (onMockExam != null) {
+                        TextButton(
+                            onClick = {
+                                onCompletedExit()
+                                onMockExam()
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("lesson_mock_exam")
+                        ) { Text("Hacer un simulacro sin nota") }
                     }
                     for (index in missed) {
                         val question = lesson.questions.getOrNull(index) ?: continue
