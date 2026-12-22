@@ -1502,3 +1502,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51030535035 correcta, incluido el recorrido desde Inicio. Al finalizar una lección en la biblioteca de Aprender, el lector ofrece practicar con Mochi si existe una correspondencia única. Reutiliza las asociaciones de refuerzo y la selección de curso de LearnScreen.
 - 15 pruebas JVM correctas de catálogo, asociaciones y evidencia KALE, incluidas las diez correspondencias y el rechazo de identificadores desconocidos. IntegratedProfileTest añade fracciones a porcentajes. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y añadir el acceso equivalente a práctica tras completar el manga del ciclo del agua desde la biblioteca de Aprender. Sin APK.
+
+### Del manga de la biblioteca a Ciencias · base 97febb3
+- CI 51032705395 falló en Gradle y en el resumen, sin casos JUnit en las anotaciones. Registro completo inaccesible por HTTP 403. OpenMAIC y ambos trabajos de emulador correctos. Causa pendiente de confirmar.
+- DiagnosticBankLab permite practicar el ciclo del agua tras responder al reto del manga desde la biblioteca. Si se entró desde Ciencias mantiene el regreso a la sesión abierta. Seis pruebas JVM correctas de marcador, catálogo y asociaciones. ComicCompletionUiTest cubre ambas rutas en CI.
+- Siguiente tarea: verificar la nueva CI para los recorridos de biblioteca y manga. Si persiste el fallo sin diagnóstico, mejorar las anotaciones de Gradle sin publicar datos sensibles. Sin APK.

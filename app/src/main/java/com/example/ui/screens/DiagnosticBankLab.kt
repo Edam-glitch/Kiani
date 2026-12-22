@@ -21,6 +21,7 @@ import com.example.ui.components.AdaptiveBankReader
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.practiceForLesson
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.components.MangaDiagnosticReader
 import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
@@ -140,6 +141,12 @@ private fun PracticeLibrary(
                     style = MaterialTheme.typography.headlineSmall)
                 Text("La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas.")
                 Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
+                if (!openWaterComic && onPractice != null) {
+                    Button(
+                        onClick = { onPractice(PracticeCourse.WATER.id) },
+                        modifier = Modifier.fillMaxWidth().testTag("manga_practice_mochi")
+                    ) { Text("Practicar el ciclo del agua con Mochi") }
+                }
                 Button(onClick = { attempt++; comicAnswer = null }, modifier = Modifier.fillMaxWidth()) { Text("Leer de nuevo") }
                 OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) {
                     Text(if (openWaterComic) "Volver a Ciencias" else "Volver al catálogo")
