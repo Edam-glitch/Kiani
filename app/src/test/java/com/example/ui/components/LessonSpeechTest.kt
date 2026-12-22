@@ -5,6 +5,21 @@ import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun resultSpeechSeparatesRoundAndCumulativeProgressWithoutSolutions() {
+        val initial = intArrayOf(0, 2)
+        for (card in OfflineLearningLibrary.cards) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
+            assertEquals("Práctica completada. En esta ronda acertaste 1 de 3. Puedes repetir los 2 retos pendientes.",
+                lesson.resultSpeech(3, intArrayOf(), initial))
+            assertEquals("Repaso completado. En esta ronda acertaste 1 de 2. " +
+                "Retos resueltos desde el inicio: 2 de 3. Retos corregidos en los repasos: 1. " +
+                "Puedes repetir el reto pendiente.", lesson.resultSpeech(2, initial, intArrayOf(2)))
+            assertEquals("Repaso completado. En esta ronda acertaste 1 de 1. " +
+                "Retos resueltos desde el inicio: 3 de 3. Retos corregidos en los repasos: 1, 3. " +
+                "Has resuelto todos los retos.", lesson.resultSpeech(1, initial, intArrayOf()))
+        }
+    }
+
     @Test fun conceptSpeechDoesNotDependOnTheExampleOrAnswerKey() {
         for (card in OfflineLearningLibrary.cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))

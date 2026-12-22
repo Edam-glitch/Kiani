@@ -176,6 +176,12 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(lesson.retrySummary(initialMisses, missed),
                             modifier = Modifier.testTag("lesson_retry_progress"))
                     }
+                    NarrationControl(
+                        text = lesson.resultSpeech(total, initialMisses, missed),
+                        speedState = speed,
+                        label = "Escuchar resultado y progreso",
+                        modifier = Modifier.testTag("lesson_result_audio")
+                    )
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
                         Button(

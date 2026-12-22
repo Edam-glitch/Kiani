@@ -55,3 +55,19 @@ internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
     return fraction.replace(grouped) { fractionNames[it.value] ?: it.value.replace("/", " sobre ") }
         .forPracticeSpeech()
 }
+
+internal fun OfflineLearningLibrary.Lesson.resultSpeech(
+    total: Int,
+    initialMisses: IntArray,
+    missed: IntArray
+): String = buildString {
+    val retry = initialMisses.isNotEmpty()
+    append(if (retry) "Repaso completado. " else "Práctica completada. ")
+    append("En esta ronda acertaste ${total - missed.size} de $total. ")
+    if (retry) append(retrySummary(initialMisses, missed)).append(' ')
+    append(when (missed.size) {
+        0 -> "Has resuelto todos los retos."
+        1 -> "Puedes repetir el reto pendiente."
+        else -> "Puedes repetir los ${missed.size} retos pendientes."
+    })
+}

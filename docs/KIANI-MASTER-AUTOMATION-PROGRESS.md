@@ -704,3 +704,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51048235393 correcta. El lector identifica el reto original y muestra el total resuelto desde el inicio junto con los números de los retos corregidos. Guarda el conjunto inicial de errores en la sesión sin modificar evaluaciones ni Koins.
 - Seis pruebas JVM correctas, incluida la progresión sin mejoras, parcial y completa en las diez lecciones. OpenMaicFractionLessonUiTest comprueba el resumen tras restaurar la pantalla. Pendiente CI Android.
 - Siguiente tarea: incorporar narración accesible del resultado y del avance acumulado sin leer soluciones de otros retos. Sin APK.
+
+### Resultado y progreso narrados · base 3ebe957
+- CI 51050106429 correcta. Las diez lecciones ofrecen escuchar el resultado de la ronda, el avance acumulado y los retos pendientes sin incluir soluciones. Se conserva la velocidad elegida y la reproducción es voluntaria.
+- 20 pruebas JVM correctas de catálogo, asociaciones y narración, con guiones exactos de primera ronda, mejora parcial y finalización. Pendiente validar el control restaurado en CI y la voz en dispositivo.
+- Siguiente tarea: verificar CI e integrar la navegación desde los resultados de Mochi a las actividades de juego que correspondan al tema practicado, sin premios automáticos. Sin APK.

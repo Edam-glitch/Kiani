@@ -132,6 +132,7 @@ class OpenMaicFractionLessonUiTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Retos resueltos desde el inicio: 3 de 3. Retos corregidos en los repasos: 1, 3.")
             .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("lesson_result_audio").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
     }
 
