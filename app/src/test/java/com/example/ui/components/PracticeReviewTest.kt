@@ -11,6 +11,7 @@ class PracticeReviewTest {
             PracticeCourse.PERCENTAGE to "fractions",
             PracticeCourse.EQUATIONS to "equations",
             PracticeCourse.SAVINGS to "savings",
+            PracticeCourse.DIGITAL_SAFETY to "digital_safety",
             PracticeCourse.BUDGET to "budget",
             PracticeCourse.WATER to "ecosystem"
         )

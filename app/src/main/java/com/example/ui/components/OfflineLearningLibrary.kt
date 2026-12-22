@@ -21,7 +21,8 @@ internal object OfflineLearningLibrary {
         OpenMaicVerifiedEcosystem.card,
         OpenMaicVerifiedEquations.card,
         OpenMaicVerifiedBudget.card,
-        OpenMaicVerifiedSavings.card
+        OpenMaicVerifiedSavings.card,
+        OpenMaicVerifiedDigitalSafety.card
     )
 
     fun open(id: String): Lesson? {
@@ -29,6 +30,7 @@ internal object OfflineLearningLibrary {
         return when (id) {
             "equations" -> OpenMaicVerifiedEquations.lesson()
             "savings" -> OpenMaicVerifiedSavings.lesson()
+            "digital_safety" -> OpenMaicVerifiedDigitalSafety.lesson()
             "budget" -> OpenMaicVerifiedBudget.lesson()
             "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> OpenMaicVerifiedMainIdea.lesson()

@@ -60,14 +60,18 @@ class VerifiedMathPracticeUiTest {
     }
 
     @Test fun budgetOpensMonthlyReviewAndReturnsWithoutRecordingAnAttempt() {
-        checkFinanceReview(PracticeCourse.BUDGET, "Presupuesto mensual")
+        checkLifeSkillsReview(PracticeCourse.BUDGET, "Presupuesto mensual")
     }
 
     @Test fun savingsReviewReturnsWithoutRecordingAnAttempt() {
-        checkFinanceReview(PracticeCourse.SAVINGS, "Plan de ahorro")
+        checkLifeSkillsReview(PracticeCourse.SAVINGS, "Plan de ahorro")
     }
 
-    private fun checkFinanceReview(course: PracticeCourse, title: String) {
+    @Test fun digitalSafetyReviewReturnsWithoutRecordingAnAttempt() {
+        checkLifeSkillsReview(PracticeCourse.DIGITAL_SAFETY, "Protección de cuentas")
+    }
+
+    private fun checkLifeSkillsReview(course: PracticeCourse, title: String) {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice("${course.id}-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,

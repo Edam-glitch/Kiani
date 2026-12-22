@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "digital_safety",
+    "area": "Conocimientos para la vida",
+    "title": "Protección de cuentas",
+    "summary": "Reconoce mensajes engañosos, verifica avisos por un canal independiente y reporta intentos de fraude."
+  },
+  "intro": "Detente si un mensaje inesperado te presiona para entregar datos o códigos. Un nombre conocido o un logotipo se pueden copiar. Evita los enlaces y teléfonos del mensaje. Abre la aplicación oficial por tu cuenta o llama a un número que ya hayas verificado.",
+  "example": "Un mensaje anuncia que perderás una beca si no confirmas tus datos de inmediato. Entras al portal educativo desde tu marcador habitual y consultas a la institución por su canal oficial. Si confirma el engaño, usa la opción de reportar fraude del correo y bloquea al remitente.",
+  "scene": {
+    "id": "digital_safety-quiz",
+    "stageId": "digital_safety",
+    "title": "Protección de cuentas",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "Un supuesto agente de soporte te escribe. ¿Qué señal exige detener la conversación?",
+          "options": [
+            {
+              "label": "Usa el logotipo del servicio",
+              "value": "A"
+            },
+            {
+              "label": "Exige que le envíes un código de acceso de inmediato",
+              "value": "B"
+            },
+            {
+              "label": "Escribe en horario laboral",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "La presión para compartir un código de acceso pone en riesgo tu cuenta. Mantén el código en privado."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "Un correo inesperado avisa de un cobro. ¿Cómo puedes comprobarlo sin depender del remitente?",
+          "options": [
+            {
+              "label": "Abrir la aplicación oficial desde tu dispositivo",
+              "value": "A"
+            },
+            {
+              "label": "Llamar al número del correo",
+              "value": "B"
+            },
+            {
+              "label": "Responder al mismo correo",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "Consulta los movimientos desde la aplicación que ya utilizas. Quien envió el aviso también pudo elegir el teléfono y la dirección de respuesta."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "La institución confirma que un correo es fraudulento. ¿Cómo alertas al proveedor de correo sin difundir el mensaje?",
+          "options": [
+            {
+              "label": "Reenviarlo a todo el grupo",
+              "value": "A"
+            },
+            {
+              "label": "Responder al remitente",
+              "value": "B"
+            },
+            {
+              "label": "Usar la opción de reportar fraude del correo",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "El reporte integrado permite al proveedor investigar el mensaje. Después puedes bloquear al remitente. Evita reenviar enlaces o publicar capturas con datos privados."
+        }
+      ]
+    }
+  }
+}

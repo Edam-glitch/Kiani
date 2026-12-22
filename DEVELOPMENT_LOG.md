@@ -1477,3 +1477,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51020725781 correcta. Nueva lección OpenMAIC en Finanzas para la vida y refuerzo de Mochi con cálculo del importe pendiente, semanas completas y ajuste del plazo ante un gasto necesario.
 - Seis escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest comparte el recorrido de entrada y regreso de ambas lecciones financieras. Pendiente CI Android.
 - Siguiente tarea: verificar CI e integrar una lección de seguridad digital sobre cómo reconocer y reportar mensajes engañosos. Sin APK.
+
+### Protección de cuentas · base 568f4e3
+- CI 51022710295 correcta. Nueva lección de seguridad digital en OpenMAIC, biblioteca y refuerzo de Mochi. Tres situaciones sobre solicitudes de códigos, verificación independiente y reporte de fraude sin difundir datos privados.
+- Siete escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest incluye apertura y regreso sin registrar un intento. Pendiente CI Android.
+- Siguiente tarea: verificar CI y conectar la práctica de ciudadanía con una lección sobre participación responsable. Sin APK.

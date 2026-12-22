@@ -15,6 +15,11 @@ internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
         "Calcula cuánto te falta y ajusta el plazo sin descuidar tus gastos necesarios.",
         "Repasar el plan de ahorro sin calificación"
     )
+    PracticeCourse.DIGITAL_SAFETY -> PracticeReview(
+        OpenMaicVerifiedDigitalSafety.card.id,
+        "Practica cómo verificar un aviso sospechoso y reportarlo sin exponer tus datos.",
+        "Repasar la protección de cuentas sin calificación"
+    )
     PracticeCourse.BUDGET -> PracticeReview(
         OpenMaicVerifiedBudget.card.id,
         "Organiza los gastos del mes y ajusta una compra ante un imprevisto.",
