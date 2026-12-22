@@ -65,6 +65,15 @@ class KaleTopicPracticeUiTest {
             enter(value)
             next()
         }
+        compose.onNodeWithTag("mock_review").performScrollTo().performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("offline_option_0").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
+        compose.onNodeWithTag("mock_review").performScrollTo().performClick()
+        compose.onNodeWithTag("offline_option_0").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("mock_retry").performScrollTo().performClick()
         enter("-3")
         restoration.emulateSavedInstanceStateRestore()
@@ -122,6 +131,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("topic_mock_water").performClick()
         for (option in listOf(0, 2, 0)) {
             compose.onNodeWithTag("mock_result").assertDoesNotExist()
+            compose.onNodeWithTag("mock_review").assertDoesNotExist()
             compose.onNodeWithTag("mock_option_$option").performScrollTo().performClick()
             compose.onNodeWithTag("mock_next").performScrollTo().performClick()
         }

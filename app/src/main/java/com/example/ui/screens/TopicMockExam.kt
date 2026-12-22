@@ -13,6 +13,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.OfflineLessonReader
+import com.example.ui.components.optionalReview
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.PracticeCourse
@@ -38,6 +41,29 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
     val index = exam.nextIndex(results)
     val item = exam.exercises.getOrNull(index)
     var invalid by remember(course, index) { mutableStateOf(false) }
+    val review = remember(course) { course.optionalReview() }
+    val lessonState = rememberSaveableStateHolder()
+    var reading by rememberSaveable(course) { mutableStateOf(false) }
+    if (reading && item == null && review != null) {
+        Dialog(onDismissRequest = { reading = false }) {
+            Surface(shape = MaterialTheme.shapes.large) {
+                lessonState.SaveableStateProvider(review.lessonId) {
+                    OfflineLessonReader(
+                        id = review.lessonId,
+                        modifier = Modifier.fillMaxSize(),
+                        narrationSpeed = speed,
+                        returnLabel = "Volver al resultado",
+                        onExit = { reading = false },
+                        onCompletedExit = {
+                            lessonState.removeState(review.lessonId)
+                            reading = false
+                        }
+                    )
+                }
+            }
+        }
+        return
+    }
     Dialog(onDismissRequest = close) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -55,6 +81,12 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                                 Button(onClick = {
                                     progress = MockProgress(exam.retry(results), initial.ifEmpty { results })
                                 }, modifier = Modifier.testTag("mock_retry")) { Text("Repetir solo los errores") }
+                            }
+                            if (review != null) {
+                                OutlinedButton(onClick = { reading = true },
+                                    modifier = Modifier.fillMaxWidth().testTag("mock_review")) {
+                                    Text(review.button)
+                                }
                             }
                             val summary = buildString {
                                 append(score + summarySuffix)

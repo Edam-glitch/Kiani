@@ -814,3 +814,9 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51101109430 correcta. El simulacro conserva el resultado inicial, la ronda y la opción o borrador numérico al recrear la pantalla. Descarta texto libre y estados incompatibles. El curso abierto se valida por perfil y grado.
 - Pasaron 11 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Pendiente CI de KaleTopicPracticeUiTest con recreación en el repaso de ecuaciones y cambio de perfil.
 - Siguiente tarea: comprobar CI y conectar las explicaciones del simulacro con la lección revisada de OpenMAIC conservando el resultado al volver. Sin APK.
+
+### Repaso desde el resultado del simulacro · base 8251f3a
+- CI 51103258526 registró 6 fallos de 468 pruebas. El registro de unit-tests muestra OutOfMemoryError en HashBiMap seguido de cinco ArrayIndexOutOfBoundsException. e01187b configura 2 GiB por JVM, un proceso simultáneo y renovación cada 40 clases. CI 51105510166 en curso, sin confirmar la resolución.
+- Al finalizar la ronda se puede abrir la lección OpenMAIC vinculada, conservar la velocidad y regresar al resultado para repetir errores. Se conserva la posición del lector mientras el simulacro siga abierto.
+- Pasaron 15 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest, PracticeReviewTest y LessonRecallTest. Pendiente CI Compose de recreación dentro del lector, retorno y corrección de ecuaciones.
+- Siguiente tarea: comprobar las dos revisiones en CI y resolver cualquier fallo residual antes de avanzar en la integración. Sin APK.
