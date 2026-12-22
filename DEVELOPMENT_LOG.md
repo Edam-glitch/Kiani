@@ -1532,3 +1532,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51042400307 correcta. El lector permite comenzar por el concepto o el ejemplo. Texto y narración comparten la elección local de la lección sin escribir en el perfil.
 - 16 pruebas JVM correctas de catálogo, refuerzo y narración. OpenMaicFractionLessonUiTest añade restauración y reversión del orden. Pendiente CI Android.
 - Siguiente tarea: verificar CI y habilitar la revisión del concepto durante los retos sin perder respuestas ni revelar la solución. Sin APK.
+
+### Consulta del concepto durante un reto · base cfa3603
+- CI 51044431052 correcta. OfflineLessonReader permite leer y escuchar el concepto antes de comprobar la respuesta. La consulta no cambia la selección y se cierra al comprobar.
+- 17 pruebas JVM correctas. En las diez lecciones el guion del concepto es independiente de la clave, la explicación y el ejemplo. OpenMaicFractionLessonUiTest comprueba restauración con consulta abierta, selección y explicación oculta. Pendiente CI Android.
+- Siguiente tarea: verificar CI e incorporar la repetición de los retos fallados al finalizar la lección sin registrar calificaciones. Sin APK.

@@ -5,6 +5,17 @@ import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun conceptSpeechDoesNotDependOnTheExampleOrAnswerKey() {
+        for (card in OfflineLearningLibrary.cards) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
+            val altered = lesson.copy(example = "Ejemplo oculto", questions = lesson.questions.map {
+                it.copy(correctIndex = (it.correctIndex + 1) % it.choices.size, explanation = "Solución oculta")
+            })
+            assertTrue(lesson.conceptSpeech().isNotBlank())
+            assertEquals(lesson.conceptSpeech(), altered.conceptSpeech())
+        }
+    }
+
     @Test fun manualOrderKeepsTheAudioPlacementAndOverridesLateAdvice() {
         for (mode in KaleMediaMode.entries + listOf(null)) {
             assertEquals(mode, lessonOrder(mode, null))

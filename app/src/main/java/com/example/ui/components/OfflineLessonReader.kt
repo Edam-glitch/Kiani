@@ -116,8 +116,22 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     } else {
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     }
-                    NarrationControl(text = q.speech(checked), speedState = speed,
-                        label = if (checked) "Escuchar explicación" else "Escuchar reto")
+                    var showConcept by rememberSaveable(id, stage, checked) { mutableStateOf(false) }
+                    if (!checked) {
+                        TextButton(
+                            onClick = { showConcept = !showConcept },
+                            modifier = Modifier.testTag("lesson_toggle_concept")
+                        ) { Text(if (showConcept) "Ocultar concepto" else "Consultar concepto") }
+                    }
+                    if (!checked && showConcept) {
+                        Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
+                            style = MaterialTheme.typography.bodyLarge)
+                        NarrationControl(text = lesson.conceptSpeech(), speedState = speed,
+                            label = "Escuchar concepto")
+                    } else {
+                        NarrationControl(text = q.speech(checked), speedState = speed,
+                            label = if (checked) "Escuchar explicación" else "Escuchar reto")
+                    }
                     if (checked) {
                         Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)

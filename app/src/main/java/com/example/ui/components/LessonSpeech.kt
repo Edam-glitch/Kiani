@@ -35,6 +35,8 @@ internal fun OfflineLearningLibrary.Lesson.sections(media: KaleMediaMode?): List
 internal fun OfflineLearningLibrary.Lesson.speech(media: KaleMediaMode? = null): String =
     sections(media).joinToString("\n") { it.second }.forPracticeSpeech()
 
+internal fun OfflineLearningLibrary.Lesson.conceptSpeech(): String = intro.forPracticeSpeech()
+
 internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
     val script = buildString {
         if (checked) {
