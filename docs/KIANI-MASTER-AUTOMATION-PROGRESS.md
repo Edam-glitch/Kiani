@@ -519,3 +519,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50972597625 volvió a señalar systemBackRequiresExplicitExitAfterFailure. VerifiedMathPractice.kt separa el manejo de Atrás del evaluador con resultado pendiente. KaleVerifiedEvidenceUiTest.kt usa el despachador de ComponentActivity y comprueba el diálogo antes de confirmar la salida.
 - Ocho pruebas JVM correctas de narración, repaso y guardado. Pendiente CI de Compose. Sin APK.
 - Siguiente tarea: verificar la prueba de Atrás y el regreso desde ecosistemas. Revisar cómo se conserva el avance al alternar manga y repaso en ciencias.
+
+### Reanudar el reto del manga de ciencias · base dfd9b0c
+- CI 50974064391 correcta, incluidas la salida con Atrás y la clase de ecosistemas. ComicBookmark.kt y DiagnosticBankLab.kt conservan por perfil y versión la posición del reto sin persistir la opción elegida. MangaDiagnosticReader.kt permite revisar las viñetas en práctica libre.
+- Dos pruebas JVM de ComicBookmarkTest correctas para posiciones anteriores, reto y datos inválidos. KianiNavigationAndStateTest amplía el recorrido entre el manga y el repaso de ecosistemas. Pendiente CI Android.
+- Siguiente tarea: verificar CI y comprobar que completar el reto quita el marcador solo del perfil activo y permite releer desde el inicio. Sin APK.

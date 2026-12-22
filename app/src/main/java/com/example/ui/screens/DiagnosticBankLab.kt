@@ -40,6 +40,9 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
     val comic = WaterJourneyComic.content
     val bookmark = "$profileId:${comic.activityId}:${comic.activityVersion}"
+    val position = ComicBookmark.restore(
+        if (persistReading) reading.all[bookmark] else null, comic.panels.size
+    )
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -95,7 +98,12 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                 },
                 modifier = Modifier.weight(1f),
                 customArt = { WaterJourneyArt(it) },
-                initialPanel = if (persistReading) reading.getInt(bookmark, 0) else 0,
+                initialPanel = position.panel,
+                resumeQuestion = position.question,
+                onQuestionChange = { visible ->
+                    val index = if (visible) ComicBookmark.CHALLENGE else comic.panels.lastIndex
+                    if (persistReading) reading.edit().putInt(bookmark, index).apply()
+                },
                 onPanelChange = { if (persistReading) reading.edit().putInt(bookmark, it).apply() }
             )
         } else if (comicOpen) {
@@ -167,7 +175,8 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                             Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
                             val action = when {
-                                persistReading && reading.getInt(bookmark, 0) > 0 -> "Continuar lectura"
+                                position.question -> "Continuar reto"
+                                position.panel > 0 -> "Continuar lectura"
                                 persistReading && reading.getBoolean("$bookmark:read", false) -> "Volver a leer"
                                 else -> "Leer aventura"
                             }

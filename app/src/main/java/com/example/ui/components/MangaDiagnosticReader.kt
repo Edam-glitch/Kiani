@@ -87,6 +87,8 @@ fun MangaDiagnosticReader(
     imageFor: @Composable (String) -> Painter? = { null },
     customArt: (@Composable (MangaPanelUi) -> Unit)? = null,
     initialPanel: Int = 0,
+    resumeQuestion: Boolean = false,
+    onQuestionChange: ((Boolean) -> Unit)? = null,
     onPanelChange: (Int) -> Unit = {}
 ) {
     val key = "${sessionId}:${content.activityId}:${content.activityVersion}:${content.phase}"
@@ -94,7 +96,7 @@ fun MangaDiagnosticReader(
         mutableIntStateOf(initialPanel.coerceIn(0, content.panels.lastIndex.coerceAtLeast(0)))
     }
     var questionVisible by rememberSaveable(key) {
-        mutableStateOf(content.phase == MangaPhase.QUESTION_ONLY)
+        mutableStateOf(content.phase == MangaPhase.QUESTION_ONLY || (resumeQuestion && onQuestionChange != null))
     }
     var selectedId by rememberSaveable(key) { mutableStateOf<String?>(null) }
     var accepted by rememberSaveable(key, retryRevision) { mutableStateOf(false) }
@@ -162,7 +164,10 @@ fun MangaDiagnosticReader(
                             panelIndex++
                             onPanelChange(panelIndex)
                         }
-                        else questionVisible = true
+                        else {
+                            questionVisible = true
+                            onQuestionChange?.invoke(true)
+                        }
                     },
                     modifier = Modifier.weight(1f).testTag("manga_next")
                 ) {
@@ -176,6 +181,13 @@ fun MangaDiagnosticReader(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("manga_question"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (onQuestionChange != null && content.phase == MangaPhase.LEARN_THEN_QUESTION && panel != null) {
+                    TextButton(
+                        enabled = !accepted && !submitting,
+                        onClick = { questionVisible = false; onQuestionChange(false) },
+                        modifier = Modifier.testTag("manga_review_panels")
+                    ) { Text("Revisar viñetas") }
+                }
                 if (content.phase == MangaPhase.QUESTION_ONLY && content.instructions.isNotBlank()) {
                     Text(content.instructions, style = MaterialTheme.typography.bodyMedium)
                 }
