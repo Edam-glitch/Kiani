@@ -1811,3 +1811,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51180888650 aprobada. PrivateEntry usa LocalMentiViewModel y recordVerified escribe en una transacción local. SQLiteFullException al registrar la práctica activa el aviso de espacio. Una IOException genérica ya no activa el consejo de revisar internet.
 - Pasaron 6 pruebas JVM de KaleEvidenceSaveTest. Compose simula falta de espacio y comprueba el reintento con el mismo identificador.
 - Siguiente tarea. Confirmar CI y revisar la recuperación si falla la actualización del perfil después de confirmar la transacción local. Sin APK.
+
+### Confirmación de práctica independiente de la recarga · base 01ad998
+- CI 51183001167 aprobada. LocalMentiViewModel conserva el éxito de la transacción si falla la lectura posterior y avisa únicamente al perfil correspondiente. Un fallo de escritura conserva su causa y permite reintentar.
+- Pasaron 10 pruebas JVM de LocalPracticeCommitTest y KaleEvidenceSaveTest, incluidas cancelación en ambas fases, lectura fallida sin segunda escritura y éxito sin aviso.
+- Siguiente tarea. Verificar CI y ofrecer recarga del perfil desde el aviso sin reiniciar la aplicación ni repetir la escritura. Sin APK.

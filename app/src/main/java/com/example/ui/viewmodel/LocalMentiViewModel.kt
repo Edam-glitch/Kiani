@@ -472,19 +472,23 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
 
     internal suspend fun recordVerifiedPractice(
         course: PracticeCourse, method: KaleMethod, correct: Int, total: Int, attemptId: String
-    ): Result<Unit> = try {
-        val owner = requireNotNull(currentOwner())
-        try {
-            repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
-        } catch (full: android.database.sqlite.SQLiteFullException) {
-            throw com.example.ui.components.PracticeStorageFull(full)
-        }
-        refresh()
-        Result.success(Unit)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        Result.failure(failure)
+    ): Result<Unit> {
+        val owner = currentOwner() ?: return Result.failure(IllegalStateException("Missing practice owner"))
+        return commitLocalPractice(
+            write = {
+                try {
+                    repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
+                } catch (full: android.database.sqlite.SQLiteFullException) {
+                    throw com.example.ui.components.PracticeStorageFull(full)
+                }
+            },
+            reload = { if (owner == currentOwner()) refresh() },
+            onStaleDashboard = {
+                if (owner == currentOwner()) {
+                    _message.value = "Práctica guardada. Vuelve a abrir Kiani para actualizar el perfil."
+                }
+            }
+        )
     }
 
     fun startLesson(topic: LearningTopic, index: Int, type: EvaluationType) {
