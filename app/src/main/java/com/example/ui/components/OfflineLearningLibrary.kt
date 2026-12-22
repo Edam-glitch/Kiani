@@ -18,12 +18,14 @@ internal object OfflineLearningLibrary {
     val cards = listOf(
         OpenMaicVerifiedFractions.card,
         OpenMaicVerifiedMainIdea.card,
-        OpenMaicVerifiedEcosystem.card
+        OpenMaicVerifiedEcosystem.card,
+        OpenMaicVerifiedEquations.card
     )
 
     fun open(id: String): Lesson? {
         if (cards.none { it.id == id }) return null
         return when (id) {
+            "equations" -> OpenMaicVerifiedEquations.lesson()
             "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> OpenMaicVerifiedMainIdea.lesson()
             "ecosystem" -> OpenMaicVerifiedEcosystem.lesson()

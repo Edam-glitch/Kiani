@@ -1457,3 +1457,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51013141882 correcta, incluido el regreso del manga sin duplicar evidencia. Mochi Evaluador permite abrir las lecciones OpenMAIC de fracciones, idea principal y ecosistema desde los resultados que requieren práctica o refuerzo. Respeta el guardado y conserva el ejemplo expandido.
 - Tres pruebas JVM correctas de PracticeReviewTest y OfflineLearningLibraryTest. IntegratedProfileTest añade el regreso del lector antes del manga con comprobación de puntuación e intento. Pendiente CI Android.
 - Siguiente tarea: ampliar el catálogo OpenMAIC con una lección revisada de ecuaciones y conectarla al refuerzo. Sin APK.
+
+### Ecuaciones de primer grado · base 1543d17
+- CI 51014902536 correcta. Nueva escena OpenMAIC de ecuaciones con ejemplo de entradas y tres preguntas explicadas. Integrada en la biblioteca y en el refuerzo de Mochi sin calificación.
+- Cuatro escenas reproducibles con node compile.mjs --check. Diez pruebas Node y tres JVM (PracticeReviewTest y OfflineLearningLibraryTest) correctas. IntegratedProfileTest añade apertura desde la búsqueda y retorno a Mochi. Pendiente CI Android.
+- Siguiente tarea: verificar CI y adaptar la lectura en voz de los símbolos algebraicos sin revelar respuestas. Sin APK.

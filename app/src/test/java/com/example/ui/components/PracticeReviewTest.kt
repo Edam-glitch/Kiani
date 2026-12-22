@@ -9,6 +9,7 @@ class PracticeReviewTest {
         val expected = mapOf(
             PracticeCourse.READING to "main-idea",
             PracticeCourse.PERCENTAGE to "fractions",
+            PracticeCourse.EQUATIONS to "equations",
             PracticeCourse.WATER to "ecosystem"
         )
         assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet())

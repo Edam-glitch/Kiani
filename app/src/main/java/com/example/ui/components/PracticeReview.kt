@@ -5,6 +5,11 @@ import com.example.domain.pedagogy.PracticeCourse
 internal data class PracticeReview(val lessonId: String, val introduction: String, val button: String)
 
 internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
+    PracticeCourse.EQUATIONS -> PracticeReview(
+        OpenMaicVerifiedEquations.card.id,
+        "Practica cómo mantener la igualdad y comprobar el valor de la incógnita.",
+        "Repasar ecuaciones sin calificación"
+    )
     PracticeCourse.PERCENTAGE -> PracticeReview(
         OpenMaicVerifiedFractions.card.id,
         "Una mitad equivale a 50 de cada 100, es decir, al 50 %. Puedes repasar esta relación antes de empezar.",

@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "equations",
+    "area": "Matemáticas",
+    "title": "Ecuaciones de primer grado",
+    "summary": "Despeja la incógnita y comprueba tu solución en la igualdad original."
+  },
+  "intro": "Una ecuación expresa una igualdad. Para mantenerla, realiza la misma operación en ambos lados. Deshaz primero las sumas o restas y luego divide por el número que multiplica a la incógnita, siempre que sea distinto de cero.",
+  "example": "Tres entradas iguales y un cargo fijo de 6 cuestan 30 en total. Si cada entrada cuesta x, entonces 3x + 6 = 30. Resta 6 a ambos lados para obtener 3x = 24. Divide entre 3 y resulta x = 8. Comprueba que 3 × 8 + 6 = 30.",
+  "scene": {
+    "id": "equations-quiz",
+    "stageId": "equations",
+    "title": "Ecuaciones de primer grado",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "En 2x + 5 = 17, ¿qué operación deja solo 2x a la izquierda?",
+          "options": [
+            {
+              "label": "Sumar 5 a ambos lados",
+              "value": "A"
+            },
+            {
+              "label": "Restar 5 a ambos lados",
+              "value": "B"
+            },
+            {
+              "label": "Restar 5 solo a la izquierda",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "Al restar 5 a ambos lados se conserva la igualdad y queda 2x = 12."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "¿Qué valor de x satisface 4x - 3 = 17?",
+          "options": [
+            {
+              "label": "3,5",
+              "value": "A"
+            },
+            {
+              "label": "20",
+              "value": "B"
+            },
+            {
+              "label": "5",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "Suma 3 a ambos lados y obtienes 4x = 20. Divide entre 4. Al sustituir, 4 × 5 - 3 = 17."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "Dos cuadernos del mismo precio y un envío de 4 cuestan 22. ¿Qué cálculo confirma que cada cuaderno cuesta 9?",
+          "options": [
+            {
+              "label": "2 × 9 + 4 = 22",
+              "value": "A"
+            },
+            {
+              "label": "2 × (9 + 4) = 26",
+              "value": "B"
+            },
+            {
+              "label": "9 + 4 = 13",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "El envío se paga una sola vez. Los dos cuadernos cuestan 18 y con el envío suman 22."
+        }
+      ]
+    }
+  }
+}
