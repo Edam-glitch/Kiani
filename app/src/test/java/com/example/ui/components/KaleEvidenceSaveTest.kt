@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class KaleEvidenceSaveTest {
+    @Test fun shortPracticeRequiresConfirmationUntilRetrySucceeds() = runBlocking {
+        val firstSaved = saveKaleEvidence { Result.failure(IllegalStateException()) }
+        assertTrue(needsEvidenceConfirmation(3, 2, true, if (firstSaved) "saved" else "error"))
+        assertTrue(needsEvidenceConfirmation(3, 2, true, "saving"))
+        val saved = saveKaleEvidence { Result.success(Unit) }
+        assertFalse(needsEvidenceConfirmation(3, 2, true, if (saved) "saved" else "error"))
+    }
+
     @Test fun failedWritesNeedExplicitRetry() = runBlocking {
         var calls = 0
         assertFalse(saveKaleEvidence { calls++; error("write failed") })

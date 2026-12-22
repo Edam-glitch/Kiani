@@ -1721,3 +1721,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51143106521 aprobada. Desde el caso final de presupuesto se puede abrir ahorro y viceversa. Aprende reinicia la práctica para el curso elegido. Cuando hay registro de evidencia se exige guardado confirmado antes de cambiar.
 - Pasaron 27 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para abrir ahorro desde presupuesto y comprobar el inicio del nuevo curso.
 - Siguiente tarea. Verificar CI y cubrir el bloqueo y reintento ante un fallo de guardado en esta transición. Sin APK.
+
+### Guardado antes de pasar a ahorro · base 08c52e6
+- CI 51145364547 aprobada. El enlace financiero se muestra junto al estado del guardado. Usa la misma condición de confirmación que repetir la práctica y la advertencia al salir.
+- Pasaron las cuatro pruebas JVM de KaleEvidenceSaveTest con Kotlin y JUnit. VerifiedMathPracticeUiTest simula un fallo inicial, exige el mismo identificador al reintentar y comprueba el desbloqueo del enlace a ahorro tras la confirmación.
+- Siguiente tarea. Confirmar en CI el recorrido Compose y revisar cómo Aprende presenta el siguiente repaso de finanzas después de completar ambos cursos. Sin APK.

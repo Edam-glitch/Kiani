@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -216,11 +218,20 @@ class VerifiedMathPracticeUiTest {
     }
 
     @Test fun budgetCaseDoesNotChangeTheCompletedScore() {
+        val attempts = mutableListOf<String>()
         val active = mutableStateOf(PracticeCourse.BUDGET)
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice("budget-case", PedagogicalStrategy.CARGA_COGNITIVA, null, {}, active.value,
-                    onRelatedPractice = { active.value = it })
+                    onRelatedPractice = { active.value = it },
+                    onRecordEvidence = { course, _, score, total, id ->
+                        assertEquals(PracticeCourse.BUDGET, course)
+                        assertEquals(2, score)
+                        assertEquals(2, total)
+                        attempts.add(id)
+                        if (attempts.size == 1) Result.failure(IllegalStateException("storage"))
+                        else Result.success(Unit)
+                    })
             }
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -239,6 +250,15 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("narration_control").assertTextContains("Escuchar resultado y caso", substring = true)
         compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
         compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+        compose.onNodeWithTag("kale_related_practice").assertIsNotEnabled()
+        click("kale_evidence_retry")
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        compose.onNodeWithTag("kale_related_practice").assertIsEnabled()
+        compose.runOnIdle {
+            assertEquals(2, attempts.size)
+            assertTrue(attempts.first().isNotBlank())
+            assertEquals(attempts.first(), attempts.last())
+        }
         click("kale_related_practice")
         compose.runOnIdle { assertEquals(PracticeCourse.SAVINGS, active.value) }
         compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()

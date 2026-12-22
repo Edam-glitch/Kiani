@@ -713,14 +713,6 @@ internal fun VerifiedMathPractice(
                         Text(if (solution == null) "Comparar mi idea" else "Ocultar solución")
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
-                    val related = course.relatedFinancePractice()
-                    if (related != null && onRelatedPractice != null) {
-                        TextButton(
-                            enabled = onRecordEvidence == null || evidenceStatus == "saved",
-                            onClick = { onRelatedPractice(related) },
-                            modifier = Modifier.testTag("kale_related_practice")
-                        ) { Text("Practicar otro tema · ${related.title}") }
-                    }
                 }
                 val speech = when {
                     correctionsExpanded && missed.isNotEmpty() -> PracticeNarration(
@@ -740,7 +732,7 @@ internal fun VerifiedMathPractice(
                     "saving" -> Text("Guardando tu resultado…")
                     "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
                     "error" -> {
-                        Text("No se confirmó el guardado. Reintenta antes de salir para conservar el resultado en tu perfil.")
+                        Text("No se confirmó el guardado. Reintenta para conservar tu resultado antes de repetir la práctica o cambiar de tema.")
                         TextButton(onClick = {
                             if (evidenceStatus == "error" && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
@@ -752,6 +744,14 @@ internal fun VerifiedMathPractice(
                         }
                     }
                 }
+                val related = course.relatedFinancePractice()
+                if (related != null && onRelatedPractice != null) {
+                    TextButton(
+                        enabled = !pendingSave,
+                        onClick = { if (!pendingSave) onRelatedPractice(related) },
+                        modifier = Modifier.testTag("kale_related_practice")
+                    ) { Text("Practicar otro tema · ${related.title}") }
+                }
                 Text("Siguiente método sugerido: ${decision.recommendedMethod.label}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
@@ -760,7 +760,7 @@ internal fun VerifiedMathPractice(
                     Text(it, modifier = Modifier.testTag("kale_review_date"))
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
-                    Button(enabled = onRecordEvidence == null || evidenceStatus == "saved", onClick = {
+                    Button(enabled = !pendingSave, onClick = {
                         // Accepting the proposed retry is an explicit choice, just like using the picker.
                         methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key
