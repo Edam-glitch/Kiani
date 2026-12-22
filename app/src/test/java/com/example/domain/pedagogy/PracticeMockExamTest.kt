@@ -11,6 +11,7 @@ class PracticeMockExamTest {
             "000" to KaleMethod.DOMINIO, "010" to KaleMethod.DOMINIO,
             "110" to KaleMethod.RECUPERACION, "111" to KaleMethod.ESPACIADA
         )) {
+            assertEquals(method, exam.recommendedMethod(state))
             assertTrue(requireNotNull(exam.guidance(state)).contains(method.label))
         }
     }

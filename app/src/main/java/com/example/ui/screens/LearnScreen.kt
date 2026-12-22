@@ -227,7 +227,12 @@ internal fun LearnScreen(
 
     mockCourse?.let { active ->
         androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
-            TopicMockExam(active) { mockCourse = null }
+            TopicMockExam(active, practice = { method, back ->
+                VerifiedMathPractice(
+                    profile.userId, method.strategy, pet = data.pet,
+                    course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
+                )
+            }) { mockCourse = null }
         }
         return
     }

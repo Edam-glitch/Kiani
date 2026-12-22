@@ -32,7 +32,11 @@ internal fun mockCourseSaver(owner: String, grade: String) =
     )
 
 @Composable
-internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
+internal fun TopicMockExam(
+    course: PracticeCourse,
+    practice: @Composable (com.example.domain.pedagogy.KaleMethod, () -> Unit) -> Unit,
+    close: () -> Unit
+) {
     val exam = remember(course) { PracticeMockExam(course) }
     var progress by rememberSaveable(course, stateSaver = listSaver<MockProgress, String>(
         save = { it.save(exam) }, restore = { MockProgress.restore(exam, it) }
@@ -48,6 +52,12 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
     var onlyMissed by rememberSaveable(course, results) { mutableStateOf(false) }
     val pageScroll = key(course, index) { rememberScrollState() }
     var reading by rememberSaveable(course) { mutableStateOf(false) }
+    var practicing by rememberSaveable(course, results) { mutableStateOf(false) }
+    val recommended = exam.recommendedMethod(results)
+    if (practicing && recommended != null) {
+        practice(recommended) { practicing = false }
+        return
+    }
     if (reading && item == null && review != null) {
         lessonState.SaveableStateProvider(review.lessonId) {
             OfflineLessonReader(
@@ -80,6 +90,10 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                     Text(score + summarySuffix, modifier = Modifier.testTag("mock_result"))
                     val guidance = requireNotNull(exam.guidance(results))
                     Text(guidance, modifier = Modifier.testTag("mock_guidance"))
+                    OutlinedButton(onClick = { practicing = true },
+                        modifier = Modifier.testTag("mock_practice")) {
+                        Text("Practicar con la metodología recomendada")
+                    }
                     if ('0' in results) {
                         TextButton(onClick = { onlyMissed = !onlyMissed },
                             modifier = Modifier.testTag("mock_filter_errors")) {

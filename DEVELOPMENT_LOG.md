@@ -1786,3 +1786,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51170727569 aprobada. El resumen visual y narrado usa KALE para recomendar una metodología según las respuestas actuales al completar cada intento, sin alterar notas ni recompensas.
 - Pasaron 21 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Se añadieron comprobaciones Compose para el cambio de recuperación a repetición espaciada.
 - Siguiente tarea. Verificar Compose en CI y facilitar la apertura de la práctica recomendada desde el resumen conservando el resultado. Sin APK.
+
+### Práctica desde el resultado del simulacro · base d6ddbe3
+- CI 51172844849 aprobada. El botón del resumen abre VerifiedMathPractice con el método de Mochi y el mismo perfil y curso. El simulacro mantiene su estado mientras se practica. Solo la práctica verificada usa el registro habitual de evidencias.
+- Pasaron 21 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Prueba Compose ampliada para abrir repetición espaciada y volver a ambos resultados.
+- Siguiente tarea. Confirmar la navegación en CI y probar restauración durante la práctica y retorno al filtro de errores. Sin APK.

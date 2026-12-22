@@ -96,6 +96,12 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
             .assertTextContains("3 de 3", substring = true)
         compose.onNodeWithTag("mock_guidance").assertTextContains("Repetición espaciada", substring = true)
+        compose.onNodeWithTag("mock_practice").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Repetición espaciada")
+        compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
+        compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
+            .assertTextContains("3 de 3", substring = true)
         compose.onNodeWithTag("mock_filter_errors").assertDoesNotExist()
         compose.onNodeWithTag("mock_explanation_0").assertExists()
         compose.runOnIdle { owner = "luz" }
