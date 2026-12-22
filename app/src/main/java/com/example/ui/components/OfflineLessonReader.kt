@@ -27,6 +27,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     returnLabel: String? = null,
     onCompletedExit: () -> Unit = onExit,
     preferredMedia: KaleMediaMode? = null,
+    narrationSpeed: MutableState<Float>? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
@@ -38,7 +39,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     val total = lesson.questions.size
     val leave = if (stage >= total) onCompletedExit else onExit
     if (returnLabel != null) BackHandler(onBack = leave)
-    val speed = rememberSaveable(id) { mutableStateOf(.95f) }
+    val speed = narrationSpeed ?: rememberSaveable(id) { mutableStateOf(.95f) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

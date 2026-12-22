@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +44,16 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_leading_example").performScrollTo()
             .assertTextContains(PracticeCourse.BUDGET.exampleExplanation)
         compose.onNodeWithText("Escuchar explicación", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_review_budget").performScrollTo().performClick()
+        val voice = compose.onNodeWithTag("narration_control").getUnclippedBoundsInRoot().top
+        val example = compose.onNodeWithText("Un ejemplo cercano").getUnclippedBoundsInRoot().top
+        val concept = compose.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top
+        assertTrue(voice < example && example < concept)
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
+        compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("narration_speed").assertTextContains("0,8×")
     }
 
     @Test fun preferredExampleIsVisibleBeforePracticeAndCanBeOverridden() {
@@ -57,6 +69,11 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
         compose.onNodeWithText("Lectura y escritura").performScrollTo().performClick()
         compose.onNodeWithTag("kale_leading_example").assertDoesNotExist()
+        compose.onNodeWithTag("kale_review_budget").performScrollTo().performClick()
+        val concept = compose.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top
+        val example = compose.onNodeWithText("Un ejemplo cercano").getUnclippedBoundsInRoot().top
+        val voice = compose.onNodeWithTag("narration_control").getUnclippedBoundsInRoot().top
+        assertTrue(concept < example && example < voice)
     }
 
     @Test fun budgetOpensMonthlyReviewAndReturnsWithoutRecordingAnAttempt() {

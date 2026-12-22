@@ -674,3 +674,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51036488271 correcta. Aprender consulta la preferencia de KALE para la lección abierta. El lector prioriza el texto o el control de voz y ordena concepto y ejemplo igual en pantalla y narración. Sin reproducción automática. Conserva el orden original si falla la consulta.
 - 15 pruebas JVM correctas de narración, catálogo y refuerzo, incluido el orden de las diez lecciones. Pendiente CI Android y reproducción en dispositivo.
 - Siguiente tarea: extender la preferencia al lector de refuerzo dentro de la práctica y probar el orden en Compose. Sin APK.
+
+### Formato y velocidad compartidos con el refuerzo · base 54f8fc6
+- CI 51038591530 correcta. VerifiedMathPractice pasa el formato activo de KALE y la velocidad de voz al lector de refuerzo. Se respeta la elección manual y la velocidad se conserva en ambos sentidos.
+- 15 pruebas JVM correctas de narración, catálogo y refuerzo. VerifiedMathPracticeUiTest verifica en Compose el orden de ejemplo narrado y lectura manual y el cambio de velocidad al volver. Pendiente ejecutar en CI Android.
+- Siguiente tarea: revisar CI y extender la adaptación de formato al refuerzo directo de Inicio. Sin APK.

@@ -259,6 +259,8 @@ internal fun VerifiedMathPractice(
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
+                preferredMedia = mediaPlan.primary,
+                narrationSpeed = narrationSpeed,
                 onExit = { reviewingLesson = false },
                 modifier = Modifier.fillMaxSize(),
                 returnLabel = "Volver a ${course.title.lowercase()}",
