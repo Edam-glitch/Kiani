@@ -19,4 +19,13 @@ class KaleEvidenceSaveTest {
         assertSame(cancellation, runCatching { saveKaleEvidence { throw cancellation } }.exceptionOrNull())
         assertSame(cancellation, runCatching { saveKaleEvidence { Result.failure(cancellation) } }.exceptionOrNull())
     }
+
+    @Test fun onlyCompletedUnconfirmedWritesNeedAnExitWarning() {
+        for (state in listOf("idle", "saving", "error")) {
+            assertTrue(needsEvidenceConfirmation(4, 3, true, state))
+            assertFalse(needsEvidenceConfirmation(3, 3, true, state))
+            assertFalse(needsEvidenceConfirmation(4, 3, false, state))
+        }
+        assertFalse(needsEvidenceConfirmation(4, 3, true, "saved"))
+    }
 }

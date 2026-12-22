@@ -2,6 +2,9 @@ package com.example.ui.components
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,7 +91,6 @@ internal fun VerifiedMathPractice(
     recommendationNotice: String? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
-    BackHandler(onBack = onExit)
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
@@ -134,7 +136,7 @@ internal fun VerifiedMathPractice(
 
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
-    var retryNumber by remember(scope) { mutableIntStateOf(0) }
+    val retryScope = rememberCoroutineScope()
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -230,6 +232,26 @@ internal fun VerifiedMathPractice(
         stage++
     }
 
+    val pendingSave = needsEvidenceConfirmation(stage, sessionPlan.maxStage, onRecordEvidence != null, evidenceStatus)
+    var confirmExit by remember(scope, pendingSave) { mutableStateOf(false) }
+    fun requestExit() {
+        if (pendingSave) confirmExit = true else onExit()
+    }
+    BackHandler(onBack = ::requestExit)
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("¿Salir de la práctica?") },
+            text = { Text("El guardado aún no se ha confirmado. Si sales ahora, el resultado podría perderse.") },
+            confirmButton = {
+                TextButton(onClick = { confirmExit = false }) { Text("Seguir aquí") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false; onExit() }) { Text("Salir de todos modos") }
+            }
+        )
+    }
+
     val reviewLesson = remember(course) { course.optionalReview() }
     var reviewingLesson by rememberSaveable(scope) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
@@ -256,7 +278,7 @@ internal fun VerifiedMathPractice(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
+            TextButton(onClick = ::requestExit, modifier = Modifier.testTag("verified_math_exit")) { Text("Volver") }
             KaleTeacherAvatar(pet = pet, cue = teacherCue, revision = stage)
             if (!paused && stage <= sessionPlan.maxStage) {
                 TextButton(onClick = { focus.clearFocus(); paused = true },
@@ -536,14 +558,17 @@ internal fun VerifiedMathPractice(
                 val score = sessionScore()
                 val assessment = MochiAssessment.summarize(score, sessionPlan.maxStage, method)
                 val decision = assessment.decision
-                LaunchedEffect(scope, stage, attemptId, retryNumber, onRecordEvidence != null) {
-                    val recorder = onRecordEvidence
-                    if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
+                suspend fun storeAttempt(id: String) {
+                    val recorder = onRecordEvidence ?: return
+                    val saved = saveKaleEvidence {
+                        recorder(course, method, score, sessionPlan.maxStage, id)
+                    }
+                    if (attemptId == id) evidenceStatus = if (saved) "saved" else "error"
+                }
+                LaunchedEffect(scope, stage, attemptId, onRecordEvidence != null) {
+                    if (onRecordEvidence != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
-                        val saved = saveKaleEvidence {
-                            recorder(course, method, score, sessionPlan.maxStage, attemptId)
-                        }
-                        evidenceStatus = if (saved) "saved" else "error"
+                        storeAttempt(attemptId)
                     }
                 }
                 Text(
@@ -574,7 +599,8 @@ internal fun VerifiedMathPractice(
                         TextButton(onClick = {
                             if (evidenceStatus == "error" && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
-                                retryNumber++
+                                val id = attemptId
+                                retryScope.launch { storeAttempt(id) }
                             }
                         }, modifier = Modifier.testTag("kale_evidence_retry")) {
                             Text("Reintentar guardado")
@@ -609,7 +635,7 @@ internal fun VerifiedMathPractice(
                         Text("Practicar de nuevo")
                     }
                 }
-                Button(onClick = onExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Terminar") }
+                Button(onClick = ::requestExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Terminar") }
             }
         }
     }

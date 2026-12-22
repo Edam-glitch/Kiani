@@ -13,3 +13,6 @@ internal suspend fun saveKaleEvidence(write: suspend () -> Result<Unit>): Boolea
 } catch (_: Exception) {
     false
 }
+
+internal fun needsEvidenceConfirmation(stage: Int, lastQuestion: Int, hasRecorder: Boolean, status: String) =
+    stage > lastQuestion && hasRecorder && status != "saved"

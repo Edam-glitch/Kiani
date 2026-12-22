@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -273,6 +274,11 @@ class KaleVerifiedEvidenceUiTest {
 
         compose.waitUntil(5_000) { calls.get() == 1 }
         compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
+        compose.onNodeWithText("Seguir aquí").performClick()
+        compose.onNodeWithText("Terminar").performScrollTo().performClick()
+        compose.onNodeWithText("Salir de todos modos").assertIsDisplayed()
+        compose.onNodeWithText("Seguir aquí").performClick()
         if (!interrupted) compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed()
 
         restoration.emulateSavedInstanceStateRestore()

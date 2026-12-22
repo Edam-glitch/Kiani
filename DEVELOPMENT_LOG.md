@@ -1340,3 +1340,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50966647701 correcta. VerifiedMathPractice.kt usa el mismo efecto para guardar y reintentar, conserva el identificador y bloquea Practicar de nuevo hasta confirmar el guardado cuando hay registrador. Se puede salir sin confirmación.
 - Dos pruebas JVM de KaleEvidenceSaveTest.kt correctas para fallos y cancelación en KaleEvidenceSave.kt. KaleVerifiedEvidenceUiTest.kt simula recreación durante la escritura y tras la confirmación. Pendiente CI Android.
 - Siguiente tarea: verificar CI y proteger la salida voluntaria con resultado pendiente en Volver, Terminar y el botón atrás de Android. Sin APK.
+
+### Salida con evidencia pendiente en KALE · base 425240d
+- CI 50968094036 señaló failedSaveRetryKeepsAttemptIdAndMethodUntilEvidenceIsStored. VerifiedMathPractice.kt inicia el reintento directamente desde el botón, reutiliza la escritura inicial y descarta respuestas de otro intento. Volver, Terminar y Atrás requieren confirmación mientras el resultado esté pendiente.
+- Tres pruebas JVM correctas de KaleEvidenceSaveTest.kt y KaleEvidenceSave.kt. KaleVerifiedEvidenceUiTest.kt comprueba cancelar la salida desde ambos botones antes de restaurar la sesión. Corrección del reintento pendiente de confirmar en CI Android. Sin APK.
+- Siguiente tarea: revisar CI, comprobar Atrás de Android y la salida explícita sin guardar, y pasar al seguimiento de clases OpenMAIC.
