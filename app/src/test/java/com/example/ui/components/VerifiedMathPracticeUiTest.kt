@@ -162,6 +162,27 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
     }
 
+    @Test fun activeRecallStartsWithOpenMaicQuestionBeforeShowingTheBudgetExample() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("budget-recall", PedagogicalStrategy.RECUPERACION_ACTIVA,
+                    null, {}, course = PracticeCourse.BUDGET)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("kale_review_budget")
+        compose.onNodeWithTag("lesson_recall").assertTextContains("cuota mensual", substring = true)
+        click("lesson_toggle_hint")
+        click("lesson_return")
+        click("kale_reveal_example")
+        click("kale_review_budget")
+        compose.onNodeWithTag("lesson_recall").assertDoesNotExist()
+        click("lesson_return")
+        click("kale_hide_example")
+        click("kale_review_budget")
+        compose.onNodeWithTag("lesson_hint").assertExists()
+    }
+
     @Test fun scheduledRecallKeepsTheDueDateUntilPracticeIsCompleted() {
         val owner = "scheduled-fractions"
         val prefs = ApplicationProvider.getApplicationContext<Context>()

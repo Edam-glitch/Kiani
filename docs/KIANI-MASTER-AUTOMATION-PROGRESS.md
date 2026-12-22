@@ -908,3 +908,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51155905825 aprobada. La pantalla, la selección inicial del nivel y el cierre de práctica usan la misma fuente de fecha UTC, sustituible en pruebas.
 - Pasaron las 13 pruebas JVM de PracticeScheduleTest. VerifiedMathPracticeUiTest simula restaurar entre retos al cambiar de día y otra vez al terminar. Comprueba puntuación, aviso, fecha, nivel y contador sin duplicados. Pendiente de CI Compose.
 - Siguiente tarea. Verificar CI y retomar la integración de OpenMAIC con la ruta de repaso de KALE según el plan rector. Sin APK.
+
+### Recuperación de KALE en el lector de escenas OpenMAIC · base 7a72909
+- CI 51158071499 aprobada. El lector respeta la recuperación de la metodología cuando el ejemplo está oculto. El estado de las pistas se separa de la lectura normal y del repaso programado.
+- En tools/kale-openmaic, node compile.mjs --check reprodujo 10 escenas y node --test *.test.mjs aprobó 11 pruebas sin omisiones. Es integración selectiva del DSL. Sin servidor ni inferencia nueva.
+- Siguiente tarea. Confirmar en CI el recorrido Compose de presupuesto con pista, ejemplo y retorno. Revisar la cobertura de escenas para los cursos restantes de KALE. Sin APK.

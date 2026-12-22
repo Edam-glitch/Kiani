@@ -284,13 +284,16 @@ internal fun VerifiedMathPractice(
     val reviewState = rememberSaveableStateHolder()
     var manualRecall by rememberSaveable(scope) { mutableStateOf(entry == PracticeEntry.TOPIC_REVIEW) }
     val recallBeforePractice = stage == 0 && (manualRecall || PracticeSchedule.isDue(dueDay, today))
-    val recallKey = "$scope:scheduled:$dueDay"
+    val recallFirst = recallBeforePractice ||
+        (!presentationPlan.revealRuleInitially && (method.recallFirst || opening.recallFirst))
+    val readerRecall = stage == 0 && (recallBeforePractice || (recallFirst && !showExample))
+    val recallKey = if (recallBeforePractice) "$scope:scheduled:$dueDay" else "$scope:methodRecall"
     if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
         } else null
-        val recall = recallBeforePractice || reviewDecision?.promptsRecall == true
-        val reviewKey = if (recallBeforePractice) recallKey else "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
+        val recall = readerRecall || reviewDecision?.promptsRecall == true
+        val reviewKey = if (readerRecall) recallKey else "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
@@ -477,15 +480,12 @@ internal fun VerifiedMathPractice(
                     )
                 }
                 PracticeSchedule.notice(dueDay, today)?.let { Text(it) }
-                if (recallBeforePractice && reviewLesson != null) {
+                if (readerRecall && reviewLesson != null) {
                     TextButton(onClick = { reviewingLesson = true },
                         modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
                         Text("Recordar antes de ver el ejemplo · sin calificación")
                     }
                 }
-                val revealInitially = presentationPlan.revealRuleInitially ||
-                    (!method.recallFirst && !opening.recallFirst)
-                val recallFirst = recallBeforePractice || !revealInitially
                 if (showExample || !recallFirst) {
                     val includeExample = !method.splitExample || showExample
                     val label = when {
@@ -521,7 +521,7 @@ internal fun VerifiedMathPractice(
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
                 }
-                if (reviewLesson != null && !recallBeforePractice) {
+                if (reviewLesson != null && !readerRecall) {
                     Text(reviewLesson.introduction)
                     TextButton(onClick = { reviewingLesson = true },
                         modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
@@ -531,6 +531,7 @@ internal fun VerifiedMathPractice(
                 Button(onClick = {
                     sessionReviewLevel = PracticeSchedule.startingLevel(dueDay, reviewLevel, readDay())
                     if (recallBeforePractice) reviewState.removeState(recallKey)
+                    reviewState.removeState("$scope:methodRecall")
                     manualRecall = false
                     if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()
                     evidenceStatus = "idle"
