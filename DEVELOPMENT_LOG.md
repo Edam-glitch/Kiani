@@ -1674,3 +1674,9 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - «Revisar mis errores» muestra el enunciado y la explicación de cada fallo con su número original. Reutiliza la selección adaptativa de la sesión sin almacenar respuestas ni cambiar la puntuación.
 - Pasaron 13 pruebas JVM de MochiAssessmentTest y KalePracticeEvaluatorTest, incluidas las 12 combinaciones de resultados. Se amplió KaleVerifiedEvidenceUiTest para abrir y cerrar las correcciones antes de reintentar.
 - Siguiente tarea pendiente de CI Android. Verificar ese recorrido y añadir lectura en voz alta de las correcciones. Sin APK.
+
+### Mochi Evaluador · lectura de correcciones · base 9bbfb49
+- CI 51110498062 aprobó unit-tests y los dos trabajos de emuladores.
+- Al desplegar los errores, el control de voz lee en orden los enunciados y explicaciones del catálogo con operadores en español. Conserva la velocidad elegida y alterna entre correcciones, ejemplo y resultado sin leer respuestas del estudiante.
+- Pasaron 19 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió KaleVerifiedEvidenceUiTest para verificar el cambio de etiqueta en Android.
+- Siguiente tarea pendiente de CI. Verificar la transición de vuelta al resumen y la restauración de la revisión tras rotación. Sin APK ni prueba de audio físico.

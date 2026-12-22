@@ -67,6 +67,7 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_next_class").performScrollTo().assertTextContains("aprendizaje por dominio", substring = true)
         compose.onNodeWithTag("kale_toggle_corrections").performScrollTo().performClick()
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar correcciones", substring = true)
         compose.onNodeWithTag("kale_correction_1").assertDoesNotExist()
         compose.onNodeWithTag("kale_correction_2").assertDoesNotExist()
         compose.onNodeWithTag("kale_correction_3").performScrollTo().assertTextContains("Reto 3", substring = true)

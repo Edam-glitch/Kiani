@@ -6,6 +6,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun correctionSpeechReadsOnlyMissedExercisesInOrder() {
+        val summary = MochiAssessment.summarize(1, 3, KaleMethod.DOMINIO)
+        val visited = mutableListOf<Int>()
+        val speech = summary.spokenCorrections(listOf(false, true, false)) { number ->
+            visited.add(number)
+            LinearEquationExercise(3, 5, -7)
+        }
+        assertEquals(listOf(1, 3), visited)
+        assertTrue(speech.startsWith("Reto 1. ¿Cuánto vale equis"))
+        assertTrue(speech.contains("Corrección. Resta 5"))
+        assertTrue(speech.contains("Reto 3."))
+        assertTrue(MochiAssessment.summarize(2, 2, KaleMethod.DOMINIO)
+            .spokenCorrections(listOf(true, true)) { error("No hay errores") }.isEmpty())
+    }
+
     @Test fun correctionsKeepOriginalNumbersAndSkipUnplayedStages() {
         for (total in 2..3) for (mask in 0 until (1 shl total)) {
             val results = List(total) { mask and (1 shl it) != 0 }

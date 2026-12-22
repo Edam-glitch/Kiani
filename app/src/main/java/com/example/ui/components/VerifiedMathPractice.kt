@@ -267,6 +267,7 @@ internal fun VerifiedMathPractice(
     var reviewingLesson by rememberSaveable(scope) {
         mutableStateOf(stage == 0 && entry.opensReader(dueDay, today))
     }
+    var correctionsExpanded by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
     var manualRecall by rememberSaveable(scope) { mutableStateOf(entry == PracticeEntry.TOPIC_REVIEW) }
@@ -630,12 +631,14 @@ internal fun VerifiedMathPractice(
                 )
                 val missed = assessment.missedStages(sessionResults())
                 if (missed.isNotEmpty()) {
-                    var expanded by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
                     TextButton(
-                        onClick = { expanded = !expanded },
+                        onClick = {
+                            correctionsExpanded = !correctionsExpanded
+                            reviewExample = false
+                        },
                         modifier = Modifier.testTag("kale_toggle_corrections")
-                    ) { Text(if (expanded) "Ocultar correcciones" else "Revisar mis errores") }
-                    if (expanded) for (number in missed) {
+                    ) { Text(if (correctionsExpanded) "Ocultar correcciones" else "Revisar mis errores") }
+                    if (correctionsExpanded) for (number in missed) {
                         val item = exerciseAt(number)
                         Text(
                             "Reto $number · ${item.prompt}\n${item.explanation}",
@@ -658,7 +661,10 @@ internal fun VerifiedMathPractice(
                     ) { Text("Repasar con el manga El viaje de una gota") }
                 }
                 if (reinforcement != null && KaleMediaMode.EXAMPLE in reinforcement.available) {
-                    TextButton(onClick = { reviewExample = !reviewExample },
+                    TextButton(onClick = {
+                        reviewExample = !reviewExample
+                        correctionsExpanded = false
+                    },
                         modifier = Modifier.testTag("kale_review_example_toggle")) {
                         Text(if (reviewExample) "Volver al resultado" else "Repasar con un ejemplo")
                     }
@@ -666,10 +672,16 @@ internal fun VerifiedMathPractice(
                         Text(explanation, modifier = Modifier.testTag("kale_review_example"))
                     }
                 }
+                val readingCorrections = correctionsExpanded && missed.isNotEmpty()
                 NarrationControl(
-                    text = (explanation ?: assessment.spokenSummary(course)).forPracticeSpeech(),
+                    text = if (readingCorrections) assessment.spokenCorrections(sessionResults(), ::exerciseAt)
+                        else (explanation ?: assessment.spokenSummary(course)).forPracticeSpeech(),
                     speedState = narrationSpeed,
-                    label = if (explanation != null) "Escuchar el ejemplo y la regla" else "Escuchar resultado y próximo paso"
+                    label = when {
+                        readingCorrections -> "Escuchar correcciones"
+                        explanation != null -> "Escuchar el ejemplo y la regla"
+                        else -> "Escuchar resultado y próximo paso"
+                    }
                 )
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))

@@ -20,6 +20,12 @@ internal data class KaleAssessmentSummary(
         return results.mapIndexedNotNull { index, passed -> if (passed) null else index + 1 }
     }
 
+    fun spokenCorrections(results: List<Boolean>, exerciseAt: (Int) -> CheckedPracticeExercise): String =
+        missedStages(results).joinToString(" ") { number ->
+            val item = exerciseAt(number)
+            "Reto $number. ${item.prompt} Corrección. ${item.explanation}"
+        }.forPracticeSpeech()
+
     fun spokenSummary(course: PracticeCourse): String =
         "Acertaste $correct de $total. $percent por ciento. ${traditionalBand.label}. " +
             "${decision.message} ${guidanceFor(course).replace(" · ", ". ")}"
