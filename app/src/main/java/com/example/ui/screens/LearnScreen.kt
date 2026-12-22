@@ -230,7 +230,7 @@ internal fun LearnScreen(
             TopicMockExam(active, practice = { method, back ->
                 VerifiedMathPractice(
                     profile.userId, method.strategy, pet = data.pet,
-                    recommendationNotice = "Mochi eligió esta práctica según tu simulacro. Pulsa Volver para consultar el resultado.",
+                    recommendationNotice = "El simulacro no afecta tu nota. Esta práctica se evalúa por separado. Pulsa Volver para consultar el simulacro.",
                     course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
                 )
             }) { mockCourse = null }

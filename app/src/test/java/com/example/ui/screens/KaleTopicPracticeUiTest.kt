@@ -40,6 +40,7 @@ class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun mockRetryRestoresNumericDraftOnlyForTheSameProfile() {
+        val writes = mutableListOf<String>()
         var owner by mutableStateOf("ana")
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -50,6 +51,10 @@ class KaleTopicPracticeUiTest {
                         topics = listOf(LearningTopic(id = "linear", title = "Ecuaciones de primer grado",
                             subject = "Álgebra", totalLessons = 1))
                     ),
+                    onRecordVerifiedPractice = { course, method, _, total, id ->
+                        writes.add("${course.id}/${method.key}/$total/$id")
+                        Result.success(Unit)
+                    },
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
                 )
@@ -108,6 +113,25 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("mock_practice").performScrollTo().performClick()
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Repetición espaciada")
+        compose.runOnIdle { assertEquals(0, writes.size) }
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        for ((tag, response) in listOf(
+            "verified_math_answer" to "4",
+            "verified_math_answer" to "0",
+            "verified_open_answer" to "Intenté despejar la incógnita en ambos lados."
+        )) {
+            compose.onNodeWithTag(tag).performScrollTo().performTextInput(response)
+            compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+            compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        compose.runOnIdle {
+            val record = writes.single()
+            assertEquals("${PracticeCourse.EQUATIONS.id}/repeticion_espaciada/3", record.substringBeforeLast('/'))
+            check(record.substringAfterLast('/').isNotBlank())
+        }
         compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
         compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
             .assertTextContains("3 de 3", substring = true)

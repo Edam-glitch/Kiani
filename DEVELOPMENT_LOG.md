@@ -1796,3 +1796,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51175019614 aprobada. La práctica explica cómo volver al resultado. MockProgress rechaza reintentos con errores respondidos después de una posición aún pendiente.
 - Pasaron 22 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Se amplió Compose para restaurar la práctica y comprobar el filtro y las explicaciones al regresar.
 - Siguiente tarea. Confirmar la CI de restauración y comprobar el registro de evidencias al completar una práctica desde el simulacro. Sin APK.
+
+### Registro separado de la práctica recomendada · base bb72e61
+- CI 51176877592 aprobada. La pantalla aclara que el simulacro no afecta la nota y la práctica se evalúa por separado.
+- Pasaron 10 pruebas JVM de KaleEvidenceSaveTest y KaleSessionPolicyTest. La prueba Compose usa un registrador de prueba y exige cero escrituras del simulacro y una sola de la práctica tras restaurar, con curso, método, tres retos e identificador.
+- Siguiente tarea. Verificar en CI el recorrido ampliado y cubrir el reintento de guardado desde el simulacro ante un fallo de conexión. Sin APK.
