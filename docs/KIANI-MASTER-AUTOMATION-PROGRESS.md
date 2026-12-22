@@ -446,3 +446,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50951431700 correcta. PetWorldScreen.kt presenta el saldo previsto o el motivo de bloqueo. ShopConfirmation.kt permite un solo envío por diálogo, incluso si la cartera termina antes del segundo toque. Una confirmación pendiente se descarta al recrear la pantalla.
 - ShopConfirmationTest.kt pasó dos pruebas Kotlin/JUnit locales con el catálogo real, incluidos toques repetidos y reentrantes, cancelación, bloqueo y una segunda compra deliberada. Pendiente CI Android. Sin APK.
 - Siguiente paso: verificar CI y probar el diálogo en Compose con saldo insuficiente y cancelación.
+
+### Saldo y cancelación en tienda · base d3a540d
+- CI 50953018286 correcta. EduCoinLedgerGuard.kt informa del importe faltante y bloquea valores negativos. PetWorldScreen.kt separa el diálogo para probar la actualización del saldo durante la confirmación.
+- Tres pruebas Kotlin/JUnit de ShopConfirmationTest.kt correctas. ShopConfirmationUiTest.kt comprueba bloqueo al reducir saldo, cancelación e invalidación de la solicitud. Pendiente CI Compose, sin APK.
+- Siguiente paso: comprobar CI y revisar si el filtro «A mi alcance» refleja los límites de compra y artículos únicos ya adquiridos.

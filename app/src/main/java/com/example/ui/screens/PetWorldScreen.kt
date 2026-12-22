@@ -984,6 +984,35 @@ private fun ParqueRoomSection(
 }
 
 @Composable
+internal fun ShopConfirmationDialog(
+    request: ShopConfirmation,
+    balance: Long,
+    stock: Long,
+    onDismiss: () -> Unit,
+    onBuy: (ShopItem) -> Unit
+) {
+    val item = request.item
+    val reason = EduCoinLedgerGuard.validatePurchase(balance, item, stock)
+    fun dismiss() {
+        request.cancel()
+        onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = { dismiss() },
+        title = { Text("Confirmar compra") },
+        text = {
+            Text("${item.name} · ${item.price} Koins. " +
+                (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."))
+        },
+        confirmButton = {
+            TextButton(enabled = reason == null, onClick = { request.confirm(reason == null, onBuy) },
+                modifier = Modifier.testTag("shop_confirm")) { Text("Comprar") }
+        },
+        dismissButton = { TextButton(onClick = { dismiss() }) { Text("Cancelar") } }
+    )
+}
+
+@Composable
 private fun TiendaRoomSection(
     pet: VirtualPet,
     eduCoins: Long,
@@ -1025,29 +1054,14 @@ private fun TiendaRoomSection(
     }
     val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
     pendingPurchase?.let { request ->
-        val item = request.item
-        val reason = EduCoinLedgerGuard.validatePurchase(eduCoins, item, quantity(item))
-        fun dismiss() {
-            request.cancel()
-            if (pendingPurchase === request) pendingPurchase = null
-        }
-        AlertDialog(
-            onDismissRequest = { dismiss() },
-            title = { Text("Confirmar compra") },
-            text = {
-                Text("${item.name} · ${item.price} Koins. " +
-                    (reason ?: "Después de la compra te quedarían ${eduCoins - item.price} Koins."))
-            },
-            confirmButton = {
-                TextButton(enabled = reason == null, onClick = {
-                    request.confirm(reason == null && pendingPurchase === request) {
-                        pendingPurchase = null
-                        onBuy(it)
-                    }
-                }, modifier = Modifier.testTag("shop_confirm")) { Text("Comprar") }
-            },
-            dismissButton = { TextButton(onClick = { dismiss() }) { Text("Cancelar") } }
-        )
+        ShopConfirmationDialog(request, eduCoins, quantity(request.item),
+            onDismiss = { if (pendingPurchase === request) pendingPurchase = null },
+            onBuy = { item ->
+                if (pendingPurchase === request) {
+                    pendingPurchase = null
+                    onBuy(item)
+                }
+            })
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MentiCard(modifier = Modifier.fillMaxWidth()) {

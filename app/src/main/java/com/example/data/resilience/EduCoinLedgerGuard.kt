@@ -70,11 +70,15 @@ object EduCoinLedgerGuard {
         if (item.price <= 0L || item.price > MAX_SINGLE_TX_AMOUNT) {
             return "El precio del artículo no es válido."
         }
+        if (liveEduCoins < 0L || liveOwnedQuantity < 0L) {
+            return "Revisa el saldo y el inventario antes de comprar."
+        }
         if (liveOwnedQuantity >= MAX_ITEM_QUANTITY) {
             return "Tu inventario está lleno para este objeto."
         }
         if (liveEduCoins < item.price) {
-            return "Necesitas ${item.price} EduCoins para comprar ${item.name}."
+            val missing = item.price - liveEduCoins
+            return if (missing == 1L) "Te falta 1 Koin." else "Te faltan $missing Koins."
         }
         if (!item.consumable && liveOwnedQuantity > 0L) {
             return "Ya tienes ${item.name} en tu colección."
