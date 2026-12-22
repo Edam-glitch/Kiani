@@ -42,4 +42,22 @@ class MochiArcadeTest {
             assertTrue(challenges.all { it.answer in it.options.indices && it.options.distinct().size == it.options.size && it.explanation.isNotBlank() })
         }
     }
+
+    @Test fun memoryRestoresPendingMismatchAndCompletedPairs() {
+        val run = MemoryRun((0..5).toList() + (0..5).toList())
+        val pending = run.reveal(0).reveal(6).reveal(1).reveal(2)
+        val restored = requireNotNull(MemoryRun.restore(pending.save()))
+        assertEquals(pending, restored.reveal(3))
+        assertEquals(setOf(0, 6, 1, 7), restored.hide().reveal(1).reveal(7).matched)
+        assertEquals(run.reveal(3), MemoryRun.restore(run.reveal(3).save()))
+    }
+
+    @Test fun memoryRejectsPartialPairsAndInvalidSelections() {
+        val run = MemoryRun((0..5).toList() + (0..5).toList())
+        assertNull(MemoryRun.restore(run.save() + 1))
+        assertNull(MemoryRun.restore(run.copy(first = 0, second = 6).save()))
+        assertNull(MemoryRun.restore(run.copy(first = 12).save()))
+        assertNull(MemoryRun.restore(run.reveal(1).reveal(7).copy(first = 1).save()))
+        assertNull(MemoryRun.restore(IntArray(14)))
+    }
 }

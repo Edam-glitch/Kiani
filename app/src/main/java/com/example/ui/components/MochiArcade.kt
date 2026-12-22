@@ -47,3 +47,38 @@ internal object MochiArcade {
 
     fun deck(): List<Int> = (0..5).flatMap { listOf(it, it) }.shuffled()
 }
+
+internal data class MemoryRun(
+    val deck: List<Int> = MochiArcade.deck(),
+    val first: Int = -1,
+    val second: Int = -1,
+    val matched: Set<Int> = emptySet()
+) {
+    val started get() = first >= 0 || matched.isNotEmpty()
+
+    fun reveal(index: Int): MemoryRun = when {
+        index !in deck.indices || index in matched || index == first || second >= 0 -> this
+        first < 0 -> copy(first = index)
+        deck[first] == deck[index] -> copy(first = -1, matched = matched + first + index)
+        else -> copy(second = index)
+    }
+
+    fun hide() = copy(first = -1, second = -1)
+    fun save() = (deck + first + second + matched).toIntArray()
+
+    companion object {
+        fun restore(data: IntArray): MemoryRun? {
+            if (data.size !in 14..26) return null
+            val deck = data.take(12)
+            if (!(0..5).all { symbol -> deck.count { it == symbol } == 2 }) return null
+            val first = data[12]
+            val second = data[13]
+            val matched = data.drop(14).toSet()
+            if (matched.size != data.size - 14 || matched.any { it !in deck.indices }) return null
+            if (matched.groupingBy { deck[it] }.eachCount().values.any { it != 2 }) return null
+            if (first !in -1..11 || second !in -1..11 || first in matched || second in matched) return null
+            if (second >= 0 && (first < 0 || deck[first] == deck[second])) return null
+            return MemoryRun(deck, first, second, matched)
+        }
+    }
+}

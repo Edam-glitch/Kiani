@@ -739,3 +739,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51061843508 correcta. El selector de práctica aún no ofrecía el Taller. Ahora lo ofrece desde dos clases o nivel 2 hasta desbloquear Expedición, que mantiene prioridad.
 - Pasaron 9 pruebas JVM de MochiArcadeTest y DiscoveryAndColorSortTest. Se añadió el recorrido Compose por manga, recreación, lección y deshacer con un solo intento registrado. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y conservar el tablero de Parejas de Mochi al pausar y cambiar de sala. Sin APK.
+
+### Parejas de Mochi por perfil · base 9609ed7
+- CI 51069822153 correcta para el Taller en Ciencias. Parejas conserva el orden, las parejas encontradas y las fichas visibles al pausar o salir de la sala. Se validan mazo, índices y coincidencias al restaurar.
+- MochiArcadeTest pasó 6 pruebas JVM. Se añadió prueba Compose de cambio de sala, recreación y separación entre perfiles, pendiente de CI Android.
+- Siguiente tarea: verificar CI y extender la pausa a Laboratorio de patrones y Misión ingenio sin perder la explicación de la respuesta. Sin APK.

@@ -36,6 +36,7 @@ internal fun MochiArcadeSection(
 
 @Composable
 private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
+    val memory = rememberMemoryRun()
     val colors = rememberColorRun()
     val expedition = rememberSaveable(profileId, saver = ExpeditionSession.saver) { ExpeditionSession() }
     var game by remember(profileId) { mutableStateOf<MochiArcade.Game?>(null) }
@@ -59,6 +60,7 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
                         val action = when {
                             !unlocked -> item.unlockText
+                            item == MochiArcade.Game.MEMORY && memory.value.started -> "Reanudar"
                             item == MochiArcade.Game.COLOR_SORT && colors.value.started -> "Reanudar"
                             item == MochiArcade.Game.EXPEDITION &&
                                 MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value) -> "Reanudar"
@@ -73,12 +75,13 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
-        ArcadeGameDialog(selected, expedition, colors) { game = null }
+        ArcadeGameDialog(selected, expedition, colors, memory) { game = null }
     }
 }
 
 @Composable
-internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, colors: androidx.compose.runtime.MutableState<ColorRun>, onDismiss: () -> Unit) {
+internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, colors: MutableState<ColorRun>,
+    memory: MutableState<MemoryRun> = rememberMemoryRun(), onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
@@ -86,11 +89,11 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                     TextButton(onClick = onDismiss) {
-                        Text(if (selected == MochiArcade.Game.EXPEDITION || selected == MochiArcade.Game.COLOR_SORT) "Pausar" else "Salir")
+                        Text(if (selected == MochiArcade.Game.MEMORY || selected == MochiArcade.Game.EXPEDITION || selected == MochiArcade.Game.COLOR_SORT) "Pausar" else "Salir")
                     }
                 }
                 when (selected) {
-                    MochiArcade.Game.MEMORY -> MemoryArcade()
+                    MochiArcade.Game.MEMORY -> MemoryArcade(memory)
                     MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
                     else -> ReasoningArcade(selected)
@@ -102,12 +105,15 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
 }
 
 @Composable
-private fun MemoryArcade() {
-    var round by remember { mutableIntStateOf(0) }
-    val deck = remember(round) { MochiArcade.deck() }
-    var first by remember(round) { mutableIntStateOf(-1) }
-    var second by remember(round) { mutableIntStateOf(-1) }
-    var matched by remember(round) { mutableStateOf(emptySet<Int>()) }
+private fun rememberMemoryRun() = rememberSaveable(
+    stateSaver = androidx.compose.runtime.saveable.Saver<MemoryRun, IntArray>(
+        save = { it.save() }, restore = { MemoryRun.restore(it) }
+    )
+) { mutableStateOf(MemoryRun()) }
+
+@Composable
+private fun MemoryArcade(session: MutableState<MemoryRun>) {
+    val (deck, first, second, matched) = session.value
     val symbols = listOf("🍎", "🌙", "⭐", "🌻", "🐾", "🎈")
     val names = listOf("Manzana", "Luna", "Estrella", "Girasol", "Huella", "Globo")
     Text("${matched.size / 2} de 6 parejas", style = MaterialTheme.typography.titleMedium)
@@ -119,17 +125,7 @@ private fun MemoryArcade() {
                 val visible = index in matched || first == index || second == index
                 val solved = index in matched
                 Surface(
-                    onClick = {
-                        if (first < 0) first = index
-                        else {
-                            second = index
-                            if (deck[first] == deck[second]) {
-                                matched = matched + first + second
-                                first = -1
-                                second = -1
-                            }
-                        }
-                    },
+                    onClick = { session.value = session.value.reveal(index) },
                     enabled = !visible && second < 0,
                     modifier = Modifier.weight(1f).height(56.dp).testTag("memory_tile_$index")
                         .semantics { contentDescription = if (visible) names[deck[index]] + if (solved) ", pareja encontrada" else "" else "Ficha oculta ${index + 1}" },
@@ -143,10 +139,10 @@ private fun MemoryArcade() {
             }
         }
     }
-    if (second >= 0) OutlinedButton(onClick = { first = -1; second = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Ocultar fichas") }
+    if (second >= 0) OutlinedButton(onClick = { session.value = session.value.hide() }, modifier = Modifier.fillMaxWidth()) { Text("Ocultar fichas") }
     if (matched.size == 12) {
         Text("¡Encontraste todas las parejas!", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) { Text("Nueva partida") }
+        Button(onClick = { session.value = MemoryRun() }, modifier = Modifier.fillMaxWidth()) { Text("Nueva partida") }
     }
 }
 

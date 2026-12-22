@@ -167,4 +167,30 @@ class ExpeditionPauseUiTest {
         compose.onNodeWithText("Deshacer").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
     }
+
+    @Test fun memoryKeepsRevealedTileAcrossRoomChangeAndRecreation() {
+        val inRoom = mutableStateOf(true)
+        val owner = mutableStateOf("ana")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val sessions = rememberSaveableStateHolder()
+            if (inRoom.value) Column(Modifier.verticalScroll(rememberScrollState())) {
+                MochiArcadeSection(0L, 1L, owner.value, sessions)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("arcade_memory")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performClick()
+        compose.runOnIdle { inRoom.value = false }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { owner.value = "luz"; inRoom.value = true }
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsEnabled()
+        compose.runOnIdle { owner.value = "ana" }
+        compose.onNodeWithTag("arcade_memory").assertTextContains("Reanudar", substring = true)
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
+    }
 }
