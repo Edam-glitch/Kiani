@@ -1622,3 +1622,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51085059260 correcta. En la fecha programada o después, la práctica ofrece recordar con la tarjeta OpenMAIC antes de mostrar regla y ejemplo. Se puede consultar la explicación o comenzar directamente. La lectura conserva la pista por perfil, curso y vencimiento hasta iniciar la práctica.
 - PracticeScheduleTest pasó 7 pruebas JVM. Pendiente CI del recorrido Compose de fracciones que comprueba la conservación de fecha y contador al consultar la pista e iniciar la práctica.
 - Siguiente tarea: verificar CI e integrar el acceso al repaso activo desde los recordatorios de Aprende, conservando el curso elegido. Sin APK.
+
+### Repasos pendientes desde Aprende · base ed2691b
+- CI 51087295650 correcta. Aprende usa PracticeSchedule para ordenar por vencimiento los cursos del perfil. El acceso directo vuelve a comprobar la fecha, abre la pregunta de la lección y permite regresar a la práctica elegida. El acceso normal sigue disponible.
+- PracticeScheduleTest pasó 7 pruebas JVM. Pendiente CI Android de KaleTopicPracticeUiTest con dos cursos vencidos, selección de Ciencias, retorno y conservación de la fecha.
+- Siguiente tarea: comprobar CI y conectar los recordatorios de Inicio con la misma ruta de recuperación, manteniendo separados los accesos de progreso y repaso. Sin APK.

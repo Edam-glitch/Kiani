@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.example.domain.pedagogy.PracticeSchedule
+import com.example.ui.components.currentReviewDay
+
 import com.example.domain.pedagogy.kaleSnapshot
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +94,7 @@ internal fun LearnScreen(
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
     var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    var scheduledCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     LaunchedEffect(requestedPractice) {
@@ -96,6 +102,7 @@ internal fun LearnScreen(
         if (PracticeCourse.entries.any { it.id == id }) {
             libraryOpen = false
             mangaOpen = false
+            scheduledCourse = null
             selectedCourse = id
         }
         onPracticeConsumed()
@@ -172,7 +179,7 @@ internal fun LearnScreen(
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Preparando tu práctica con Mochi…")
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                OutlinedButton(onClick = { selectedCourse = null }) { Text("Volver") }
+                OutlinedButton(onClick = { scheduledCourse = null; selectedCourse = null }) { Text("Volver") }
             }
             return
         }
@@ -184,6 +191,7 @@ internal fun LearnScreen(
                 pet = data.pet,
                 onExit = {
                     practiceState.removeState(stateKey)
+                    scheduledCourse = null
                     selectedCourse = null
                 },
                 course = course,
@@ -192,12 +200,15 @@ internal fun LearnScreen(
                 recommendationNotice = recommendationNotice,
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
+                openScheduledReview = scheduledCourse == course.id,
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }
         return
     }
 
+    val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+    val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule.all, currentReviewDay(), emptySet())
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("learn_scroll"),
@@ -254,6 +265,19 @@ internal fun LearnScreen(
                 onClick = { libraryOpen = true },
                 modifier = Modifier.fillMaxWidth().testTag("learn_open_practice_library")
             ) { Text("Manga y biblioteca de práctica") }
+        }
+
+        if (dueCourses.isNotEmpty()) {
+            item { Text("Repasos pendientes · primero el más antiguo", style = MaterialTheme.typography.labelLarge) }
+            items(dueCourses, key = { "scheduled_${it.id}" }) { due ->
+                OutlinedButton(
+                    onClick = {
+                        scheduledCourse = due.id
+                        selectedCourse = due.id
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("learn_due_${due.id}")
+                ) { Text("Recordar ${due.title} sin calificación") }
+            }
         }
 
         item {

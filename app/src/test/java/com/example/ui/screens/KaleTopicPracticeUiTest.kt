@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.PracticeSchedule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performScrollTo
@@ -31,6 +35,31 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
+        val owner = "scheduled-learn"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val waterKey = PracticeSchedule.dueKey(PracticeCourse.WATER, owner)
+        prefs.edit().putLong(PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner), 1L)
+            .putLong(waterKey, 2L).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Review is ungraded") }
+                )
+            }
+        }
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_due_water"))
+        compose.onNodeWithTag("learn_due_water").performClick()
+        compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        assertEquals(2L, prefs.getLong(waterKey, 0L))
+    }
 
     @Test fun selectedTopicOpensExistingVerifiedTeacherWithoutRequestingRemoteLesson() {
         var requests = 0

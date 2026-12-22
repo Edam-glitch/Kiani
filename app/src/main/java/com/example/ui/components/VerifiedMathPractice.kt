@@ -90,6 +90,7 @@ internal fun VerifiedMathPractice(
     recommendationNotice: String? = null,
     preferredMedia: KaleMediaMode? = null,
     practiceGame: MochiArcade.Game? = null,
+    openScheduledReview: Boolean = false,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -261,7 +262,9 @@ internal fun VerifiedMathPractice(
     val expedition = androidx.compose.runtime.key(scope, attemptId) {
         rememberSaveable(saver = ExpeditionSession.saver) { ExpeditionSession() }
     }
-    var reviewingLesson by rememberSaveable(scope) { mutableStateOf(false) }
+    var reviewingLesson by rememberSaveable(scope) {
+        mutableStateOf(openScheduledReview && stage == 0 && PracticeSchedule.isDue(dueDay, today))
+    }
     var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
     val scheduledRecall = stage == 0 && PracticeSchedule.isDue(dueDay, today)
