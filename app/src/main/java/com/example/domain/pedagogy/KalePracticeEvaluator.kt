@@ -13,6 +13,12 @@ internal data class KaleEvaluationDecision(
 )
 
 internal object KalePracticeEvaluator {
+    fun savedSuggestion(key: String?, course: PracticeCourse, hasManga: Boolean, selected: KaleMethod): KaleMethod? =
+        KaleMethod.previous(key, course, hasManga)?.takeIf {
+            it != selected && it in setOf(KaleMethod.ESPACIADA, KaleMethod.RECUPERACION, KaleMethod.DOMINIO)
+        }
+
+
     fun decide(correct: Int, total: Int, currentMethod: KaleMethod): KaleEvaluationDecision {
         require(total in 1..20 && correct in 0..total)
         return when {

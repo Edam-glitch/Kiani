@@ -1686,3 +1686,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Un único estado guardable selecciona resumen, correcciones o ejemplo. El reintento vuelve al resumen. KaleVerifiedEvidenceUiTest ahora simula restauración con correcciones abiertas, comprueba velocidad, retorno al resumen y una sola escritura.
 - Pasaron 20 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Falta ejecutar la ampliación Compose en CI. No se probó rotación física ni salida de audio.
 - Siguiente tarea tras verificar CI. Revisar el paso de la recomendación de Mochi Evaluador a la siguiente clase KALE y probar su continuidad entre sesiones. Sin APK.
+
+### Continuidad entre Mochi Evaluador y KALE · base c801295
+- CI 51114631152 aprobada. Al terminar se guarda la clave del método recomendado por perfil y curso. Al volver se puede seleccionarlo sin reemplazar la propuesta del perfil ni duplicar el botón del método anterior.
+- Pasaron 21 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para cambiar de perfil y recuperar la repetición espaciada al volver.
+- Siguiente tarea. Confirmar la prueba Compose en CI y comprobar que una nueva práctica de refuerzo sustituya la recomendación anterior sin alterar otros cursos. Sin APK.

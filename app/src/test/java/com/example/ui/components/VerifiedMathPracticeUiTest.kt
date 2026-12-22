@@ -224,10 +224,14 @@ class VerifiedMathPracticeUiTest {
             owner.value = "another-learner"
         }
         compose.onNodeWithTag("kale_previous_method").assertDoesNotExist()
+        compose.onNodeWithTag("kale_next_method").assertDoesNotExist()
         click("verified_math_exit")
         compose.onNodeWithTag("kale_method_picker").assertDoesNotExist()
         compose.runOnIdle { owner.value = "returning-learner" }
         compose.onNodeWithTag("kale_method_picker").assertTextContains("Aprendizaje por dominio")
+        click("kale_next_method")
+        compose.onNodeWithTag("kale_method_picker").assertTextContains("Repetición espaciada")
+        compose.onNodeWithTag("kale_next_method").assertDoesNotExist()
         click("kale_previous_method")
         compose.onNodeWithTag("kale_method_picker").assertTextContains("Microaprendizaje")
         compose.onNodeWithTag("kale_previous_method").assertDoesNotExist()

@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KalePracticeEvaluatorTest {
+    @Test fun savedSuggestionsMatchCompletedSessionsAndSkipTheSelectedMethod() {
+        for (course in PracticeCourse.entries) {
+            val selected = KaleMethod.EXPERIENCIAL
+            for (key in listOf(null, "unknown", KaleMethod.DESCUBRIMIENTO.key)) {
+                org.junit.Assert.assertNull(KalePracticeEvaluator.savedSuggestion(key, course, false, selected))
+            }
+            for (total in 2..3) for (score in 0..total) {
+                val next = KalePracticeEvaluator.decide(score, total, selected).recommendedMethod
+                org.junit.Assert.assertEquals(next, KalePracticeEvaluator.savedSuggestion(next.key, course, false, selected))
+                org.junit.Assert.assertNull(KalePracticeEvaluator.savedSuggestion(next.key, course, false, next))
+            }
+        }
+    }
+
     @Test fun perfectEvidenceAdvancesWithAReviewRoute() {
         val result = KalePracticeEvaluator.decide(2, 2, KaleMethod.EXPERIENCIAL)
         assertEquals(KaleNextAction.ADVANCE, result.action)

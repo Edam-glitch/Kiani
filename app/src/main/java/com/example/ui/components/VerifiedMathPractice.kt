@@ -104,6 +104,8 @@ internal fun VerifiedMathPractice(
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"
+    val nextMethodKey = "$scope:next_method"
+    var nextMethod by remember(scope) { mutableStateOf(preferences.all[nextMethodKey] as? String) }
     val lastMethodKey = "$scope:last_method"
     var lastMethod by remember(scope) { mutableStateOf(preferences.getString(lastMethodKey, null)) }
     val bestKey = "$scope:best"
@@ -218,8 +220,10 @@ internal fun VerifiedMathPractice(
         if (stage == sessionPlan.maxStage) {
             val currentScore = sessionScore()
             completed = (completed + 1).coerceAtMost(100_000)
+            nextMethod = KalePracticeEvaluator.decide(currentScore, sessionPlan.maxStage, method).recommendedMethod.key
             lastMethod = method.key
             val edit = preferences.edit()
+                .putString(nextMethodKey, nextMethod)
                 .putString(lastMethodKey, method.key)
                 .putInt(completedKey, completed)
                 .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
@@ -338,7 +342,14 @@ internal fun VerifiedMathPractice(
                     showExample = false
                     menuOpen = false
                 }
-                KaleMethod.previous(lastMethod, course, hasManga)?.takeIf { it != method }?.let { previous ->
+                val suggested = KalePracticeEvaluator.savedSuggestion(nextMethod, course, hasManga, method)
+                if (suggested != null) {
+                    TextButton(onClick = { selectMethod(suggested) },
+                        modifier = Modifier.testTag("kale_next_method")) {
+                        Text("Seguir la recomendación de Mochi · ${suggested.label}")
+                    }
+                }
+                KaleMethod.previous(lastMethod, course, hasManga)?.takeIf { it != method && it != suggested }?.let { previous ->
                     TextButton(onClick = { selectMethod(previous) },
                         modifier = Modifier.testTag("kale_previous_method")) {
                         Text("Usar método anterior · ${previous.label}")
