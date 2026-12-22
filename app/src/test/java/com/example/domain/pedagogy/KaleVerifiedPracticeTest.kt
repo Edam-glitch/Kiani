@@ -65,6 +65,13 @@ class KaleVerifiedPracticeTest {
                 PracticeCourse.PERCENTAGE, owner, items, PedagogicalStrategy.CONSTRUCTIVISMO
             )
 
+        assertNull(decide(listOf(evidence(3, 2))).notice)
+        assertEquals(1, decide(listOf(evidence(1, 2), evidence(1, 2, user = "other"))).attemptCount)
+        for (count in 2..7) {
+            val result = decide(List(count) { evidence(1, 2) })
+            assertEquals(minOf(5, count), result.attemptCount)
+            assertEquals(true, result.notice?.contains("últimos ${minOf(5, count)} resultados"))
+        }
         assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA, decide(listOf(evidence(2, 2))).strategy)
         assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA, decide(listOf(evidence(1, 2))).strategy)
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, decide(listOf(evidence(0, 2))).strategy)

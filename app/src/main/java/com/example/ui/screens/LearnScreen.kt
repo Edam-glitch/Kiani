@@ -130,11 +130,7 @@ internal fun LearnScreen(
             mutableStateOf(initialDecision.strategy)
         }
         var recommendationNotice by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
-            mutableStateOf(
-                if (initialDecision.usedVerifiedEvidence)
-                    "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
-                else null
-            )
+            mutableStateOf(initialDecision.notice)
         }
         LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             if (needsCheck) {
@@ -146,9 +142,7 @@ internal fun LearnScreen(
                         course, profile.userId, verifiedEvidence, base
                     )
                     recommendation = decision.strategy
-                    recommendationNotice = if (decision.usedVerifiedEvidence)
-                        "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
-                    else null
+                    recommendationNotice = decision.notice
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -157,7 +151,7 @@ internal fun LearnScreen(
                     )
                     recommendation = decision.strategy
                     recommendationNotice = if (decision.usedVerifiedEvidence)
-                        "No se pudo consultar tu perfil; Mochi usó tu resultado verificado anterior. Puedes cambiar el método."
+                        "No se pudo consultar tu perfil. ${decision.notice}"
                     else "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
                 } finally {
                     checking = false

@@ -1219,3 +1219,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50928944951 correcta. HomeScreen.kt y KaleVerifiedEvidenceSnapshot.kt reconstruyen la orientación de cierre a partir del resultado y estrategia guardados. Si falta estrategia o las metodologías compatibles discrepan, se omite el consejo.
 - 17 pruebas Kotlin/JUnit locales superadas. KaleVerifiedEvidenceSnapshotTest.kt compara los 15 métodos con el cierre y descarta perfil ajeno, curso distinto, estrategia ausente y puntuación inválida.
 - Siguiente paso: comprobar CI y distinguir en la interfaz la sugerencia del último intento de la recomendación basada en cinco prácticas. Sin APK ni validación física.
+
+### Origen del método sugerido · base ed7b0ec
+- CI 50930556193 correcta. KaleVerifiedPractice.kt cuenta hasta cinco resultados válidos del perfil y tema. LearnScreen.kt y VerifiedMathPractice.kt explican cuántos se usaron al sugerir el método y retiran el aviso al iniciar o elegir manualmente.
+- Dos pruebas aisladas de KaleVerifiedPracticeTest.kt pasaron en Kotlin/JUnit tras priorizar la versión vigente de KaleVerifiedEvidenceSnapshot en la ruta de clases local. Pendiente CI Compose. Sin APK.
+- Siguiente paso: verificar CI y comprobar cómo se recupera el método elegido al repetir una práctica desde Inicio.

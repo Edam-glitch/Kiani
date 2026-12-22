@@ -242,7 +242,7 @@ internal fun VerifiedMathPractice(
         }
         Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (stage == 0 && !methodChosenByLearner) recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (teacherCue == KaleTeacherCue.PAUSED) {

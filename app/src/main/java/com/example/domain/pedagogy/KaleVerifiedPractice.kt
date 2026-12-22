@@ -14,8 +14,16 @@ import java.util.Locale
  */
 internal data class KaleVerifiedRecommendation(
     val strategy: PedagogicalStrategy,
-    val usedVerifiedEvidence: Boolean
-)
+    val attemptCount: Int
+) {
+    val usedVerifiedEvidence: Boolean get() = attemptCount > 0
+
+    val notice: String? get() = when (attemptCount) {
+        0 -> null
+        1 -> "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+        else -> "Mochi usó tus últimos $attemptCount resultados verificados de este tema para sugerir el método. Puedes cambiarlo."
+    }
+}
 
 internal object KaleVerifiedPractice {
     private fun normalized(value: String): String =
@@ -94,7 +102,7 @@ internal object KaleVerifiedPractice {
         val recent = evaluations.asSequence().filter {
             it.validFor(ownerId) && it.topicId == "verified_${course.id}"
         }.take(5).toList()
-        if (recent.isEmpty()) return KaleVerifiedRecommendation(fallback, false)
+        if (recent.isEmpty()) return KaleVerifiedRecommendation(fallback, 0)
         val latest = recent.first()
         val correct = recent.sumOf { it.correct }
         val total = recent.sumOf { it.total }
@@ -104,7 +112,7 @@ internal object KaleVerifiedPractice {
             correct * 2 >= total -> PedagogicalStrategy.RECUPERACION_ACTIVA
             else -> PedagogicalStrategy.APRENDIZAJE_DOMINIO
         }
-        return KaleVerifiedRecommendation(strategy, true)
+        return KaleVerifiedRecommendation(strategy, recent.size)
     }
 
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {
