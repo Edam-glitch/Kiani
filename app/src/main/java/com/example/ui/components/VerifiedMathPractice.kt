@@ -232,19 +232,20 @@ internal fun VerifiedMathPractice(
         stage++
     }
 
-    var reviewingFractions by rememberSaveable(scope) { mutableStateOf(false) }
+    val reviewLesson = remember(course) { course.optionalReview() }
+    var reviewingLesson by rememberSaveable(scope) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
-    if (reviewingFractions && stage == 0 && course == PracticeCourse.PERCENTAGE) {
-        val reviewKey = "$scope:fractions"
+    if (reviewingLesson && stage == 0 && reviewLesson != null) {
+        val reviewKey = "$scope:${reviewLesson.lessonId}"
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
-                id = OpenMaicVerifiedFractions.card.id,
-                onExit = { reviewingFractions = false },
+                id = reviewLesson.lessonId,
+                onExit = { reviewingLesson = false },
                 modifier = Modifier.fillMaxSize(),
-                returnLabel = "Volver a porcentajes",
+                returnLabel = "Volver a ${course.title.lowercase()}",
                 onCompletedExit = {
                     reviewState.removeState(reviewKey)
-                    reviewingFractions = false
+                    reviewingLesson = false
                 }
             )
         }
@@ -425,11 +426,11 @@ internal fun VerifiedMathPractice(
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
                 }
-                if (course == PracticeCourse.PERCENTAGE) {
-                    Text("Una mitad equivale a 50 de cada 100, es decir, al 50 %. Puedes repasar esta relación antes de empezar.")
-                    TextButton(onClick = { reviewingFractions = true },
-                        modifier = Modifier.testTag("kale_review_fractions")) {
-                        Text("Repasar fracciones equivalentes sin calificación")
+                if (reviewLesson != null) {
+                    Text(reviewLesson.introduction)
+                    TextButton(onClick = { reviewingLesson = true },
+                        modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
+                        Text(reviewLesson.button)
                     }
                 }
                 Button(onClick = {

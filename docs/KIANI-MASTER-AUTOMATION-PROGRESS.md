@@ -411,3 +411,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50940428583 correcta. VerifiedMathPractice.kt conserva el estado del repaso al volver a porcentajes dentro de la sesión. OfflineLessonReader.kt distingue salida parcial y finalización, incluido Atrás. Al salir del resultado final se descarta el estado para repetir desde cero.
 - OpenMaicFractionLessonUiTest.kt incluye restauración dentro y fuera del lector, puntuación y reinicio. Pendiente Compose en CI. Ocho pruebas Node correctas y generación reproducible. Sin APK.
 - Siguiente paso: verificar CI y conectar el repaso de idea principal con la práctica de comprensión lectora.
+
+### Idea principal antes de comprensión lectora · base 2546f08
+- CI 50941999465 correcta. PracticeReview.kt y VerifiedMathPractice.kt enlazan lectura con la lección existente de idea principal y mantienen fracciones para porcentajes. El repaso opcional conserva el avance por sesión y no registra calificaciones.
+- PracticeReviewTest.kt y LessonSpeechTest.kt pasaron tres pruebas locales Kotlin/JUnit. VerifiedMathPracticeUiTest.kt incorpora salida y reanudación en lectura, pendiente de CI Compose. Sin APK.
+- Siguiente paso: comprobar CI y revisar que el lector permita consultar el ejemplo del barrio durante los retos que dependen de él.

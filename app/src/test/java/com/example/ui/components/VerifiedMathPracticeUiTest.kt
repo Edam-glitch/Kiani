@@ -28,6 +28,27 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingReviewResumesWithoutStartingTheScoredPractice() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("reading-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, course = PracticeCourse.READING,
+                    onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithTag("kale_review_fractions").assertDoesNotExist()
+        click("kale_review_main-idea")
+        compose.onNodeWithText("La idea principal").assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        click("offline_option_0")
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
+        click("kale_review_main-idea")
+        compose.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
+    }
+
     @Test fun changingPaceShowsOnlyTheBestForThatLength() {
         val id = "pace-best-ui"
         val prefs = ApplicationProvider.getApplicationContext<Context>()
