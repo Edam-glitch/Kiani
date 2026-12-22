@@ -396,3 +396,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50935528141 correcta. VerifiedMathPractice.kt ofrece repaso opcional de fracciones equivalentes antes de porcentajes. OfflineLessonReader.kt reutiliza la escena validada, permite volver sin calificar ni crear un intento y elimina el aviso de acceso sin internet.
 - Ocho pruebas Node de compile.test.mjs y fractions.test.mjs superadas. compile.mjs --check confirmó generación reproducible. OpenMaicFractionLessonUiTest.kt añade recorrido Compose pendiente de CI. Sin APK.
 - Siguiente paso: verificar CI y revisar la narración de las fracciones y opciones del lector. Integración limitada a contenido validado mediante el SDK DSL.
+
+### Narración del lector · base 1831eda
+- CI 50937238603 correcta. OfflineLessonReader.kt conserva la velocidad entre clase y retos. LessonSpeech.kt numera opciones, verbaliza fracciones sin simplificarlas y ofrece la solución explicada después de comprobar.
+- LessonSpeechTest.kt pasó dos pruebas Kotlin/JUnit locales con contenido generado de OpenMAIC y el catálogo del lector. Sin síntesis física ni APK.
+- Siguiente paso: comprobar CI y revisar el acceso a la explicación narrada en Compose tras una respuesta incorrecta.

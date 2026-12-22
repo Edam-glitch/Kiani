@@ -27,6 +27,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
     var correct by rememberSaveable(id) { mutableIntStateOf(0) }
     val total = lesson.questions.size
+    val speed = rememberSaveable(id) { mutableStateOf(.95f) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -41,7 +42,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
-                    NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase")
+                    NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase", speedState = speed)
                     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("El concepto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -59,7 +60,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     val q = lesson.questions[stage]
                     Text("Reto ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
                     Text(q.prompt, style = MaterialTheme.typography.titleLarge)
-                    NarrationControl(text = q.prompt + ". " + q.choices.joinToString(". "), label = "Escuchar reto")
+                    NarrationControl(text = q.speech(checked), speedState = speed,
+                        label = if (checked) "Escuchar explicación" else "Escuchar reto")
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
