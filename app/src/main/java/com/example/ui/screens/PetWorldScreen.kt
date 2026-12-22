@@ -305,6 +305,7 @@ fun PetWorldScreen(
                     )
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         MochiArcadeSection(
+                            profileId = profile.userId,
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level
                         )

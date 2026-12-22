@@ -20,8 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 @Composable
-internal fun MochiArcadeSection(lessons: Long, level: Long) {
-    var game by remember { mutableStateOf<MochiArcade.Game?>(null) }
+internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String) {
+    val expedition = remember(profileId) { ExpeditionSession() }
+    var game by remember(profileId) { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
@@ -55,12 +56,14 @@ internal fun MochiArcadeSection(lessons: Long, level: Long) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { game = null }) { Text("Salir") }
+                        TextButton(onClick = { game = null }) {
+                            Text(if (selected == MochiArcade.Game.EXPEDITION) "Pausar" else "Salir")
+                        }
                     }
                     when (selected) {
                         MochiArcade.Game.MEMORY -> MemoryArcade()
                         MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
-                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade()
+                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
                         else -> ReasoningArcade(selected)
                     }
                     Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)

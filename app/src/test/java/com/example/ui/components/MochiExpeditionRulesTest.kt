@@ -18,6 +18,20 @@ class MochiExpeditionRulesTest {
         assertEquals(3, restored.lives)
         assertEquals(run.position, restored.position)
     }
+    @Test fun recoveryPreservesStarsAndAllowsFinishingWithoutRecollecting() {
+        val map = MochiExpeditionRules.maps.first()
+        var run = MochiExpeditionRules.Run()
+        for (tile in listOf(1, 2, 1, 6, 6, 6)) run = MochiExpeditionRules.step(map, run, tile)
+        assertEquals(0, run.lives)
+        run = MochiExpeditionRules.restore(run)
+        assertEquals(setOf(2), run.collected)
+        assertEquals(1, run.position)
+        for (tile in listOf(0, 5, 10, 11, 12, 17, 22, 23, 24))
+            run = MochiExpeditionRules.step(map, run, tile)
+        assertTrue(MochiExpeditionRules.won(map, run))
+        assertEquals(3, run.lives)
+    }
+
     @Test fun everyMapHasWalkableRouteToAllStarsAndExit() {
         for (map in MochiExpeditionRules.maps) {
             val seen = mutableSetOf(0)

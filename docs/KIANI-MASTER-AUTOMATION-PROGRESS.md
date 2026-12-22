@@ -426,3 +426,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50945147065 correcta. OfflineLearningLibrary.kt precisa la fotosíntesis y comparte el ejemplo del jardín en los dos retos que lo requieren. LessonSpeech.kt verbaliza la cadena alimentaria. MochiExpeditionArcade.kt ofrece narración del reto y explicación tras elegir, con reintento gratuito.
 - Cinco pruebas locales Kotlin/JUnit de LessonSpeechTest.kt y PracticeReviewTest.kt correctas. Pendiente CI Compose y escucha en Android. Sin APK.
 - Siguiente paso: comprobar CI y probar el recorrido de recuperación de vidas en la expedición, incluida la pausa al salir.
+
+### Pausa de la expedición · base f0c1485
+- CI 50946809085 correcta. MochiArcadeSection.kt y MochiExpeditionArcade.kt mantienen la partida y el reto de vidas al cerrar el diálogo dentro de la sala. PetWorldScreen.kt delimita la sesión por perfil. Salir de la sala descarta la partida.
+- MochiExpeditionRulesTest.kt pasó tres pruebas locales Kotlin/JUnit, incluida la victoria tras recuperar vidas sin recoger otra vez la primera estrella. ExpeditionPauseUiTest.kt añade pausa, reapertura y corrección, pendiente CI Compose. Sin APK.
+- Siguiente paso: comprobar CI y revisar el acceso al catálogo de la tienda desde el perfil privado.

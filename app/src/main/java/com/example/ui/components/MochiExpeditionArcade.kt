@@ -12,13 +12,28 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+/** Retained only while the same profile stays in the arcade room. */
+internal class ExpeditionSession {
+    val stage = mutableIntStateOf(0)
+    val run = mutableStateOf(MochiExpeditionRules.Run())
+    val review = mutableStateOf(false)
+    val answer = mutableIntStateOf(-1)
+
+    fun startMap(index: Int) {
+        stage.intValue = index
+        run.value = MochiExpeditionRules.Run()
+        review.value = false
+        answer.intValue = -1
+    }
+}
+
 @Composable
-internal fun MochiExpeditionArcade() {
-    var stage by remember { mutableIntStateOf(0) }
+internal fun MochiExpeditionArcade(session: ExpeditionSession) {
+    var stage by session.stage
     val map = MochiExpeditionRules.maps[stage]
-    var run by remember(stage) { mutableStateOf(MochiExpeditionRules.Run()) }
-    var review by remember(stage) { mutableStateOf(false) }
-    var answer by remember(stage) { mutableIntStateOf(-1) }
+    var run by session.run
+    var review by session.review
+    var answer by session.answer
     val won = MochiExpeditionRules.won(map, run)
     Text("Exploración ${stage + 1} de 3", style = MaterialTheme.typography.titleMedium)
     Text("Vidas de partida: " + "♥ ".repeat(run.lives) + "♡ ".repeat(3-run.lives), modifier = Modifier.testTag("expedition_lives"))
@@ -57,8 +72,8 @@ internal fun MochiExpeditionArcade() {
     when {
         won -> {
             Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
-            if(stage < 2) Button(onClick = { stage++ }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
-            else OutlinedButton(onClick = { stage = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
+            if(stage < 2) Button(onClick = { session.startMap(stage + 1) }, modifier = Modifier.fillMaxWidth()) { Text("Explorar nuevo mapa") }
+            else OutlinedButton(onClick = { session.startMap(0) }, modifier = Modifier.fillMaxWidth()) { Text("Volver al primer mapa") }
         }
         run.lives == 0 -> {
             Text("Pausa de exploración", style = MaterialTheme.typography.titleLarge)
@@ -83,7 +98,7 @@ internal fun MochiExpeditionArcade() {
                     }, modifier = Modifier.fillMaxWidth()) { Text("Recuperar 3 vidas") }
                 }
             }
-            OutlinedButton(onClick = { run = MochiExpeditionRules.Run(); review = false; answer = -1 }, modifier = Modifier.fillMaxWidth()) { Text("Reiniciar gratis") }
+            OutlinedButton(onClick = { session.startMap(stage) }, modifier = Modifier.fillMaxWidth()) { Text("Reiniciar gratis") }
         }
     }
 }
