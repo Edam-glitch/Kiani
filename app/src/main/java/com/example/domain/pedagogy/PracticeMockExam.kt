@@ -13,6 +13,15 @@ internal class PracticeMockExam(course: PracticeCourse) {
     private fun complete(results: String) =
         results.length == exercises.size && results.all { it == '0' || it == '1' }
 
+    fun guidance(results: String): String? {
+        if (!complete(results)) return null
+        val decision = KalePracticeEvaluator.decide(
+            results.count { it == '1' }, exercises.size, KaleMethod.RECUPERACION
+        )
+        val method = decision.recommendedMethod
+        return "Mochi recomienda ${method.label}. ${KalePracticeEvaluator.reason(method) ?: decision.message}"
+    }
+
     fun reviewIndices(results: String, onlyMissed: Boolean): List<Int> {
         if (!complete(results)) return emptyList()
         return exercises.indices.filter { !onlyMissed || results[it] == '0' }

@@ -78,6 +78,8 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                     val summarySuffix = if (initial.isEmpty()) "" else
                         " · Resueltas tras repasar: ${results.count { it == '1' }} de ${exam.exercises.size}"
                     Text(score + summarySuffix, modifier = Modifier.testTag("mock_result"))
+                    val guidance = requireNotNull(exam.guidance(results))
+                    Text(guidance, modifier = Modifier.testTag("mock_guidance"))
                     if ('0' in results) {
                         TextButton(onClick = { onlyMissed = !onlyMissed },
                             modifier = Modifier.testTag("mock_filter_errors")) {
@@ -94,7 +96,7 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                         }
                     }
                     val summary = buildString {
-                        append(score + summarySuffix)
+                        append(score + summarySuffix).append(". ").append(guidance.trimEnd('.'))
                         visible.forEach { i ->
                             append(". Pregunta ${i + 1}. ")
                             append(requireNotNull(exam.feedback(results, i)).text)

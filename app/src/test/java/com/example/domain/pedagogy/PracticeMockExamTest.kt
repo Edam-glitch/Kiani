@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeMockExamTest {
+    @Test fun guidanceReflectsOnlyCompletedAttempts() {
+        val exam = PracticeMockExam(PracticeCourse.PERCENTAGE)
+        for (state in listOf("", "01", "10x", exam.retry("110"))) assertNull(exam.guidance(state))
+        for ((state, method) in listOf(
+            "000" to KaleMethod.DOMINIO, "010" to KaleMethod.DOMINIO,
+            "110" to KaleMethod.RECUPERACION, "111" to KaleMethod.ESPACIADA
+        )) {
+            assertTrue(requireNotNull(exam.guidance(state)).contains(method.label))
+        }
+    }
+
     @Test fun filteredReviewKeepsQuestionNumbersAndReadsThePromptOnlyAfterCompletion() {
         for (course in PracticeCourse.entries) {
             val exam = PracticeMockExam(course)

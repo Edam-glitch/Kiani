@@ -1781,3 +1781,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51168555732 aprobada. El filtro y la posición de desplazamiento se conservan fuera de la vista que el lector reemplaza. El filtro cambia con el intento y la posición se reinicia al cambiar de pregunta.
 - Pasaron 12 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. La prueba Compose activa el filtro antes de abrir la lectura, restaura la pantalla y verifica las explicaciones tras volver dos veces.
 - Siguiente tarea. Confirmar en CI el retorno al resumen y revisar la integración de la recomendación de Mochi al finalizar el simulacro sin modificar notas ni recompensas. Sin APK.
+
+### Orientación de Mochi al cerrar el simulacro · base 3b69798
+- CI 51170727569 aprobada. El resumen visual y narrado usa KALE para recomendar una metodología según las respuestas actuales al completar cada intento, sin alterar notas ni recompensas.
+- Pasaron 21 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Se añadieron comprobaciones Compose para el cambio de recuperación a repetición espaciada.
+- Siguiente tarea. Verificar Compose en CI y facilitar la apertura de la práctica recomendada desde el resumen conservando el resultado. Sin APK.

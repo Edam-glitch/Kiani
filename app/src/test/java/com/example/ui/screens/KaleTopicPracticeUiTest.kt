@@ -78,6 +78,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("offline_option_0").assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
+        compose.onNodeWithTag("mock_guidance").assertTextContains("Práctica de recuperación", substring = true)
         compose.onNodeWithTag("mock_filter_errors").assertTextContains("Mostrar todas las preguntas")
         compose.onNodeWithTag("mock_explanation_0").assertDoesNotExist()
         compose.onNodeWithTag("mock_explanation_2").assertExists()
@@ -94,6 +95,7 @@ class KaleTopicPracticeUiTest {
         next()
         compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
             .assertTextContains("3 de 3", substring = true)
+        compose.onNodeWithTag("mock_guidance").assertTextContains("Repetición espaciada", substring = true)
         compose.onNodeWithTag("mock_filter_errors").assertDoesNotExist()
         compose.onNodeWithTag("mock_explanation_0").assertExists()
         compose.runOnIdle { owner = "luz" }
