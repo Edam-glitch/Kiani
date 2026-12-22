@@ -868,3 +868,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51138928694 aprobada. Mochi ofrece seis casos sin nota sobre presupuesto, ahorro, seguridad digital, ciudadanía, primeros auxilios y resolución de problemas. La solución solo se muestra y se incluye en la narración al pedirla.
 - Pasaron 25 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. La nueva prueba Compose resuelve dos retos de presupuesto, abre y oculta la solución y comprueba la nota.
 - Siguiente tarea. Confirmar CI y probar la narración del caso antes y después de revelar la solución. Sin APK.
+
+### Lectura de casos cotidianos · base 0e6f32c
+- CI 51141121558 aprobada. El resumen anuncia que el caso no tiene nota. Al consultar la solución, el control lee solo el caso y la explicación. Al ocultarla vuelve al resumen sin solución.
+- Pasaron 26 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se comprobaron los textos de todos los cursos con resultados de 0 a 3 aciertos. Se ampliaron las comprobaciones de etiqueta en VerifiedMathPracticeUiTest.
+- Siguiente tarea. Confirmar CI y revisar el enlace desde los casos de finanzas hacia las prácticas de presupuesto y ahorro. Sin prueba de altavoz ni APK.

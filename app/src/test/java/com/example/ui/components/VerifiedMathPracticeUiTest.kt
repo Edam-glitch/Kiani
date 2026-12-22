@@ -229,9 +229,12 @@ class VerifiedMathPracticeUiTest {
             click("verified_math_next")
         }
         compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar resultado y caso", substring = true)
         click("kale_case_toggle")
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar caso y solución", substring = true)
         compose.onNodeWithTag("kale_case_solution").assertTextContains("Faltan 20", substring = true)
         click("kale_case_toggle")
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar resultado y caso", substring = true)
         compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
         compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
     }

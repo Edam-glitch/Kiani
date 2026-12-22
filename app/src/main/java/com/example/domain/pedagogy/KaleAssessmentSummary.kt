@@ -56,6 +56,19 @@ internal data class KaleAssessmentSummary(
             "Reto $number. ${item.prompt} Corrección. ${item.explanation}"
         }.forPracticeSpeech()
 
+    fun resultNarration(course: PracticeCourse, view: AssessmentView): PracticeNarration {
+        val scenario = course.everydayCase()
+        if (scenario == null) return PracticeNarration(
+            "Escuchar resultado y próximo paso", spokenSummary(course).forPracticeSpeech()
+        )
+        val prompt = "Caso cotidiano sin nota. ${scenario.question}"
+        return if (view == AssessmentView.APPLICATION) {
+            PracticeNarration("Escuchar caso y solución", "$prompt Solución. ${scenario.explanation}".forPracticeSpeech())
+        } else {
+            PracticeNarration("Escuchar resultado y caso", "${spokenSummary(course)} $prompt".forPracticeSpeech())
+        }
+    }
+
     fun spokenSummary(course: PracticeCourse): String =
         "Acertaste $correct de $total. $percent por ciento. ${traditionalBand.label}. " +
             "${decision.message} ${guidanceFor(course).replace(" · ", ". ")}"

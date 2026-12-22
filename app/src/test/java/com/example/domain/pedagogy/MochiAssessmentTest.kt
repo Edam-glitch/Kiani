@@ -6,6 +6,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun solutionPlaybackRequiresAnOpenCaseAndDoesNotRepeatTheScore() {
+        for (course in PracticeCourse.entries) for (score in 0..3) {
+            val summary = MochiAssessment.summarize(score, 3, KaleMethod.DOMINIO)
+            val initial = summary.resultNarration(course, AssessmentView.SUMMARY)
+            val opened = summary.resultNarration(course, AssessmentView.APPLICATION)
+            val scenario = course.everydayCase()
+            if (scenario == null) {
+                assertEquals(initial, opened)
+                continue
+            }
+            assertTrue(initial.text.contains(scenario.question.forPracticeSpeech()))
+            assertFalse(initial.text.contains(scenario.explanation.forPracticeSpeech()))
+            assertTrue(opened.text.endsWith(scenario.explanation.forPracticeSpeech()))
+            assertFalse(opened.text.contains("Acertaste"))
+            assertEquals(initial, summary.resultNarration(course,
+                AssessmentView.APPLICATION.toggle(AssessmentView.APPLICATION)))
+        }
+    }
+
     @Test fun everydayCasesAreDistinctAndSolutionsCanBeHiddenAgain() {
         val cases = PracticeCourse.entries.mapNotNull { it.everydayCase() }
         assertEquals(6, cases.map { it.question }.distinct().size)

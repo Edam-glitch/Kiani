@@ -70,6 +70,7 @@ import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
+import com.example.domain.pedagogy.PracticeNarration
 import com.example.domain.pedagogy.everydayCase
 import com.example.domain.pedagogy.forPracticeSpeech
 import com.example.domain.pedagogy.MathAnswer
@@ -711,19 +712,16 @@ internal fun VerifiedMathPractice(
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
                 }
-                val readingCorrections = correctionsExpanded && missed.isNotEmpty()
-                NarrationControl(
-                    text = if (readingCorrections) assessment.spokenCorrections(sessionResults(), ::exerciseAt)
-                        else (explanation ?: listOfNotNull(assessment.spokenSummary(course), scenario?.question, solution)
-                            .joinToString(" ")).forPracticeSpeech(),
-                    speedState = narrationSpeed,
-                    label = when {
-                        readingCorrections -> "Escuchar correcciones"
-                        explanation != null -> "Escuchar el ejemplo y la regla"
-                        scenario != null -> "Escuchar resultado y caso"
-                        else -> "Escuchar resultado y próximo paso"
-                    }
-                )
+                val speech = when {
+                    correctionsExpanded && missed.isNotEmpty() -> PracticeNarration(
+                        "Escuchar correcciones", assessment.spokenCorrections(sessionResults(), ::exerciseAt)
+                    )
+                    explanation != null -> PracticeNarration(
+                        "Escuchar el ejemplo y la regla", explanation.forPracticeSpeech()
+                    )
+                    else -> assessment.resultNarration(course, assessmentView)
+                }
+                NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
                 Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",
