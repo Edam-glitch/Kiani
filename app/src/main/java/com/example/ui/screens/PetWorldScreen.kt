@@ -1082,13 +1082,15 @@ private fun TiendaRoomSection(
                 }
                 if (wish != null) {
                     Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
-                    if (wish.consumable || quantity(wish) == 0L) {
+                    stockByProfile.goalProgress(wish, eduCoins)?.let { fraction ->
                         LinearProgressIndicator(
-                            progress = { (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() },
+                            progress = { fraction },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     Text(stockByProfile.goalStatus(wish, eduCoins))
+                    TextButton(onClick = { detailId = wish.catalogId },
+                        modifier = Modifier.testTag("shop_goal_detail")) { Text("Ver mi objetivo") }
                     TextButton(onClick = { wishId = goal.select(null) }) { Text("Quitar objetivo") }
                 }
                 Row(

@@ -25,6 +25,24 @@ class ShopStockTest {
         }
     }
 
+    @Test fun savedGoalStopsShowingSavingsAndBlocksConfirmationWhenStockFills() {
+        var saved: String? = null
+        val goal = ShopGoal("a", { saved }, { _, value -> saved = value })
+        goal.select("fruta_lulo")
+        val item = requireNotNull(ShopCatalog.byId(requireNotNull(goal.current())))
+        fun stock(count: Long) = ShopStock("a", listOf(InventoryItem(
+            userId = "a", catalogId = item.catalogId, category = item.category.key, quantity = count
+        )))
+        assertEquals(1f, stock(998).goalProgress(item, item.price))
+        val request = ShopConfirmation(item)
+        val full = stock(999)
+        assertEquals(null, full.goalProgress(item, item.price))
+        assertEquals(null, full.goalProgress(item, 0))
+        request.confirm(full.purchaseBlock(item, item.price) == null) { error("Compra con inventario lleno") }
+        assertEquals(item.catalogId, goal.current())
+        assertEquals(0f, stock(998).goalProgress(item, 0))
+    }
+
     @Test fun onlyMatchingOwnerAndCategoryCountAcrossTheCatalog() {
         for (item in ShopCatalog.items) {
             val row = InventoryItem(userId = "a", catalogId = item.catalogId, category = item.category.key, quantity = 2L)

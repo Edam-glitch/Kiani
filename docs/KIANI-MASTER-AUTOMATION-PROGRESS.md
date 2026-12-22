@@ -466,3 +466,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50957538388 correcta. PetWorldScreen.kt usa ShopGoalPreferences.kt para ignorar valores de tipo incorrecto y borrar solo la clave del perfil activo.
 - Adaptador compilado contra android.jar y cinco pruebas JVM de ShopGoal y ShopConfirmation correctas. ShopGoalPreferencesTest.kt añade dos pruebas Robolectric pendientes de CI. Sin APK.
 - Siguiente paso: confirmar esas pruebas en CI y comprobar el recorrido de compra del artículo marcado cuando ya se alcanza el límite de inventario.
+
+### Objetivo con inventario lleno · base 17cbab1
+- CI 50959227905 correcta. PetWorldScreen.kt abre la ficha desde el objetivo aunque haya filtros. ShopStock.kt oculta el ahorro cuando el artículo ya no admite compras.
+- ShopStockTest.kt comprueba el cambio de 998 a 999 durante la confirmación y la vuelta a 998. Ocho pruebas JVM correctas con InventoryItem extraído sin anotaciones ni fechas Firebase. Falta CI Android.
+- Siguiente paso: verificar CI y probar en Compose el acceso al objetivo con filtros activos y compra deshabilitada. Sin APK.
