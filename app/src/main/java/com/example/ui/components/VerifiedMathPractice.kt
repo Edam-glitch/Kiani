@@ -102,7 +102,7 @@ internal fun VerifiedMathPractice(
     val bestKey = "$scope:best"
     var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
     var dueDay by rememberSaveable(scope) { mutableStateOf(PracticeSchedule.day(preferences.all[dueKey])) }
-    var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
+    var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(PracticeSchedule.level(preferences.all[levelKey])) }
     var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
     var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
     val hasManga = onOpenManga != null

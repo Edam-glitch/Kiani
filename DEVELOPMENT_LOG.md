@@ -1432,3 +1432,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50994289035 correcta. Inicio y VerifiedMathPractice actualizan el día UTC al reanudar. Mochi consulta el día al comenzar y calificar, incluso si la sesión cruza medianoche.
 - 21 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. Nueva prueba Compose de pausa y reanudación con cambio de día en IntegratedProfileTest pendiente de CI.
 - Siguiente tarea: comprobar de extremo a extremo que al completar un repaso vencido desde Inicio se reprograma y desaparece de pendientes al regresar. Sin APK.
+
+### Reprogramación desde Inicio · base 9fbde3d
+- CI 50995579272 correcta. PracticeSchedule y VerifiedMathPractice recuperan el nivel inicial ante tipos o valores inválidos para evitar errores al abrir el repaso.
+- 22 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. Se comprobó la reprogramación a 3 y 7 días sin retirar otros cursos. IntegratedProfileTest añade el recorrido desde Inicio con nivel dañado, dos aciertos, retorno y reapertura. Pendiente CI Android.
+- Siguiente tarea: verificar el recorrido Android en CI y comprobar que una evaluación incompleta de un repaso vencido devuelve el nivel a cero y mantiene disponible el refuerzo inmediato. Sin APK.

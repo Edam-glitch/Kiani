@@ -215,6 +215,50 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun overduePracticeFromHomeAdvancesScheduleAndSurvivesReopening() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            val prefs = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+            val key = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, id)
+            prefs.edit().putLong(key, 1L).putString("$id:level", "invalid").apply()
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_due_percent"))
+            click("home_due_percent")
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            val start = PracticeSchedule.today()
+            // Level zero asks for 20% of 70, followed by the discounted price.
+            for (response in listOf("14", "102")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+            val due = prefs.getLong(key, 0L)
+            assertTrue(due in (start + 3)..(PracticeSchedule.today() + 3))
+            assertEquals(1, prefs.getInt("$id:level", -1))
+            assertTrue(PracticeSchedule.dueCourses(id, prefs.all, PracticeSchedule.today(), emptySet()).isEmpty())
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            repeat(2) { pass ->
+                if (pass == 1) {
+                    unmount()
+                    fx.reopen()
+                    mount(fx)
+                }
+                find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+                find("home_review_date").assertTextEquals(requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today())))
+                ui.onNodeWithTag("home_due_percent").assertDoesNotExist()
+            }
+            unmount()
+        }
+    }
+
     @Test fun privatePracticeUpdatesHomeAndRecommendsReviewWithoutRestart() {
         ProfileRoomFixture().use { fx ->
             host(fx)

@@ -19,6 +19,23 @@ class PracticeScheduleTest {
         }
     }
 
+    @Test fun completingOverdueReviewReplacesOnlyThatReminder() {
+        val key = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "ana")
+        val stored = mutableMapOf(key to 9L, PracticeSchedule.dueKey(PracticeCourse.WATER, "ana") to 10L)
+        for (bad in listOf(null, -1, 3, Int.MAX_VALUE, "2", 2L)) {
+            assertEquals(0, PracticeSchedule.level(bad))
+        }
+        for (level in 0..2) {
+            val previous = MathReview(9L, PracticeSchedule.level(level))
+            val next = requireNotNull(VerifiedMathTutor.nextReview(previous, 10L, true))
+            assertEquals(if (level == 0) 13L else 17L, next.dueDay)
+            stored[key] = next.dueDay
+            assertEquals(listOf(PracticeCourse.WATER), PracticeSchedule.dueCourses("ana", stored, 10L, emptySet()))
+            assertEquals(listOf(PracticeCourse.WATER, PracticeCourse.PERCENTAGE),
+                PracticeSchedule.dueCourses("ana", stored, next.dueDay, emptySet()))
+        }
+    }
+
     @Test fun existingKeysStaySeparateByCourseAndStudent() {
         assertEquals("ana:due", PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "ana"))
         val keys = listOf("ana", "luz").flatMap { owner ->

@@ -15,6 +15,8 @@ internal object PracticeSchedule {
 
     fun day(value: Any?): Long = (value as? Long)?.takeIf { it in 1L..(Long.MAX_VALUE / DAY_MS) } ?: 0L
 
+    fun level(value: Any?): Int = (value as? Int)?.takeIf { it in 0..2 } ?: 0
+
     fun dueCourses(owner: String, stored: Map<String, *>, today: Long, shown: Set<String>): List<PracticeCourse> {
         if (owner.isBlank() || stored.isEmpty()) return emptyList()
         return PracticeCourse.entries.mapNotNull { course ->
