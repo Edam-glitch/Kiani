@@ -29,3 +29,36 @@ test('el control detecta doble acierto, denominador nulo y clave equivocada',()=
   }
   assert.throws(()=>verify({...q,answer:['X']},half));
 });
+
+import { compileLesson } from './compile.mjs';
+
+test('el compilador rechaza claves y explicaciones incoherentes en cada reto', () => {
+  for (const index of [0, 1, 2]) {
+    const lesson = structuredClone(source);
+    const q = lesson.scene.content.questions[index];
+    q.options.reverse();
+    assert.doesNotThrow(() => compileLesson(lesson));
+    const key = q.answer;
+    q.answer = [q.options.find(o => o.value !== key[0]).value];
+    assert.throws(() => compileLesson(lesson), /Invalid fraction answer/);
+    q.answer = key;
+    q.analysis = 'El resultado es cero.';
+    assert.throws(() => compileLesson(lesson), /Inconsistent fraction explanation/);
+  }
+});
+
+test('el compilador detecta duplicados aritméticos, divisores nulos y factores cambiados', () => {
+  const lesson = structuredClone(source);
+  const [half, scale] = lesson.scene.content.questions;
+  half.options[0].label = '4/8';
+  assert.throws(() => compileLesson(lesson), /Invalid fraction answer/);
+  half.options[0].label = '1/0';
+  assert.throws(() => compileLesson(lesson), /Invalid fraction/);
+  half.options[0].label = '1/4';
+  scale.question = scale.question.replace('por 3', 'por 4');
+  assert.throws(() => compileLesson(lesson), /Invalid fraction answer/);
+  scale.options[3].label = '8/12';
+  assert.throws(() => compileLesson(lesson), /Inconsistent fraction explanation/);
+  scale.analysis = '2 × 4 = 8 y 3 × 4 = 12. La cantidad representada se conserva.';
+  assert.doesNotThrow(() => compileLesson(lesson));
+});

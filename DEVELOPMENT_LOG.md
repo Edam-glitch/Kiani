@@ -1836,3 +1836,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51199879603 aprobada. compileLesson valida las tres plantillas revisadas de ecuaciones antes de generar Kotlin. Comprueba el despeje en ambos lados, la sustitución decimal exacta y el coste de dos cuadernos con un solo envío. Otras redacciones requieren revisión.
 - En tools/kale-openmaic, node compile.mjs --check reprodujo 10 escenas y node --test *.test.mjs aprobó 16 pruebas sin omisiones, incluidas claves incorrectas, soluciones equivalentes y opciones reordenadas.
 - Siguiente tarea. Integrar las comprobaciones de fracciones en compileLesson y comprobar la coherencia de las explicaciones matemáticas con sus enunciados. Sin APK.
+
+### Validación de fracciones al generar lecciones · base 4ee45a4
+- CI 51201634054 aprobada. compileLesson verifica las claves y explicaciones de las tres plantillas revisadas de fracciones. Usa aritmética entera exacta y rechaza doble solución, denominador cero y factores incompatibles con la explicación.
+- En tools/kale-openmaic, node compile.mjs --check reprodujo las 10 escenas y node --test *.test.mjs aprobó 18 pruebas sin omisiones. Las pruebas generales de superíndices usan ahora la escena de ahorro para aislarlas del validador de fracciones.
+- Siguiente tarea. Verificar las explicaciones de ecuaciones y ajustar la prueba decimal para exigir coherencia de los pasos. Sin APK.
