@@ -595,6 +595,13 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                if (onOpenManga != null && reinforcement != null && KaleMediaMode.MANGA in reinforcement.available) {
+                    TextButton(
+                        enabled = !pendingSave,
+                        onClick = onOpenManga,
+                        modifier = Modifier.testTag("kale_review_manga")
+                    ) { Text("Repasar con el manga El viaje de una gota") }
+                }
                 if (reinforcement != null && KaleMediaMode.EXAMPLE in reinforcement.available) {
                     TextButton(onClick = { reviewExample = !reviewExample },
                         modifier = Modifier.testTag("kale_review_example_toggle")) {

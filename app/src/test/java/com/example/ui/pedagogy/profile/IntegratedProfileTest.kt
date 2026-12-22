@@ -329,6 +329,44 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun waterComicReturnsToSavedAssessmentWithoutAnotherAttempt() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
+            find("home_topic_search").performTextReplacement("Ciclo del agua")
+            click("home_practice_water")
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            for (choice in listOf(1, 0)) {
+                click("verified_choice_$choice")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            fun savedAttempt() = runBlocking {
+                KianiEducationRepository(fx.db).learning(id).second.single {
+                    it.topicId == "verified_water" && it.userId == id
+                }.id
+            }
+            val attempt = savedAttempt()
+            click("kale_review_example_toggle")
+            click("kale_review_manga")
+            find("manga_next").performClick()
+            ui.onNodeWithText("Viñeta 2 de 3").assertIsDisplayed()
+            ui.onNodeWithText("Volver").performClick()
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            find("kale_review_example").assertExists()
+            assertEquals(attempt, savedAttempt())
+            unmount()
+        }
+    }
+
     @Test fun privateHomeSearchOpensMatchingPracticeWithConfirmedProfile() {
         ProfileRoomFixture().use { fx ->
             host(fx)

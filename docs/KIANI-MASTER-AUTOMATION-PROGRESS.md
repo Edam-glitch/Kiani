@@ -604,3 +604,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51009284002 correcta. VerifiedMathPractice permite alternar el resultado con la regla y el ejemplo del curso cuando KALE recomienda práctica o refuerzo. Reutiliza KaleMediaPlanner y NarrationControl con velocidad compartida.
 - Comprobación JVM local de 300 combinaciones de curso, método y preferencia (automática o ejemplo narrado), todas con regla y ejemplo. IntegratedProfileTest comprueba apertura y cierre. Pendientes CI Android y reproducción en dispositivo.
 - Siguiente tarea: conectar el manga del ciclo del agua al refuerzo conservando el resultado al volver. Sin APK.
+
+### Manga desde el refuerzo de Ciencias · base ee75bee
+- CI 51011138674 correcta. Mochi Evaluador ofrece El viaje de una gota al recomendar práctica o refuerzo del ciclo del agua. Usa el lector y el estado guardado de LearnScreen. Mientras falte confirmar el guardado, el acceso queda deshabilitado.
+- 28 pruebas JVM de catálogo, evaluación y decisiones correctas con los módulos compilados locales. IntegratedProfileTest abre la segunda viñeta y comprueba al volver la puntuación, el ejemplo expandido y el identificador único del intento. Pendiente CI Android.
+- Siguiente tarea: verificar el recorrido en CI y enlazar desde el refuerzo otras lecciones interactivas compatibles del catálogo de práctica. Sin APK.
