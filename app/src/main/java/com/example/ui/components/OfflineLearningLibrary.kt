@@ -16,6 +16,16 @@ internal object OfflineLearningLibrary {
         fun retryOrder(missed: IntArray): IntArray =
             questions.indices.filter { it in missed }.toIntArray()
 
+        fun retrySummary(initial: IntArray, remaining: IntArray): String {
+            val original = retryOrder(initial)
+            val corrected = original.filterNot { it in remaining }
+            val resolved = questions.size - original.size + corrected.size
+            val progress = "Retos resueltos desde el inicio: $resolved de ${questions.size}."
+            if (corrected.isEmpty()) return progress
+            val numbers = corrected.joinToString(", ") { (it + 1).toString() }
+            return "$progress Retos corregidos en los repasos: $numbers."
+        }
+
         init { require(questions.size in 2..5 && intro.isNotBlank() && example.isNotBlank()) }
     }
     val cards = listOf(

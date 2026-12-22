@@ -59,7 +59,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var correct by rememberSaveable(id) { mutableIntStateOf(0) }
     var missed by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
     var order by rememberSaveable(id) { mutableStateOf(IntArray(lesson.questions.size) { it }) }
-    var retrying by rememberSaveable(id) { mutableStateOf(false) }
+    var initialMisses by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
+    val retrying = initialMisses.isNotEmpty()
     val total = order.size
     val leave = if (stage >= total) onCompletedExit else onExit
     if (returnLabel != null) BackHandler(onBack = leave)
@@ -109,6 +110,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 stage < total -> {
                     val q = lesson.questions[order[stage]]
                     Text("Reto ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
+                    if (retrying) {
+                        Text("Reto original ${order[stage] + 1}", style = MaterialTheme.typography.bodySmall)
+                    }
                     if (checked) {
                         Text(
                             if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto",
@@ -168,6 +172,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 else -> {
                     Text(if (retrying) "Repaso completado" else "Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
+                    if (retrying) {
+                        Text(lesson.retrySummary(initialMisses, missed),
+                            modifier = Modifier.testTag("lesson_retry_progress"))
+                    }
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
                         Button(
@@ -175,7 +183,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 order = lesson.retryOrder(missed)
                                 missed = intArrayOf()
                                 correct = 0
-                                retrying = true
+                                if (!retrying) initialMisses = order
                                 stage = 0
                             },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_retry_missed")
@@ -192,7 +200,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     for (index in missed) {
                         val question = lesson.questions.getOrNull(index) ?: continue
-                        Text("Repasa el reto ${order.indexOf(index) + 1}", style = MaterialTheme.typography.titleMedium)
+                        Text("Repasa el reto ${index + 1}", style = MaterialTheme.typography.titleMedium)
                         question.passage?.let { Text(it) }
                         Text(question.prompt)
                         Text("Respuesta correcta: ${question.choices[question.correctIndex]}")

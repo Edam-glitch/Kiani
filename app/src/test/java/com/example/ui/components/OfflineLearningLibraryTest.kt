@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OfflineLearningLibraryTest {
+    @Test fun cumulativeProgressCountsEachOriginalChallengeOnlyOnce() {
+        for (card in OfflineLearningLibrary.cards) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
+            val initial = intArrayOf(0, 2)
+            assertEquals("Retos resueltos desde el inicio: 1 de 3.", lesson.retrySummary(initial, initial))
+            assertEquals("Retos resueltos desde el inicio: 2 de 3. Retos corregidos en los repasos: 3.",
+                lesson.retrySummary(initial, intArrayOf(0)))
+            assertEquals("Retos resueltos desde el inicio: 3 de 3. Retos corregidos en los repasos: 1, 3.",
+                lesson.retrySummary(initial, intArrayOf()))
+        }
+    }
+
     @Test fun retryKeepsOriginalIndicesAcrossRoundsForEveryLesson() {
         for (card in OfflineLearningLibrary.cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))

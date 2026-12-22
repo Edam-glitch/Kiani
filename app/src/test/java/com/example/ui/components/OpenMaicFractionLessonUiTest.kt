@@ -129,6 +129,9 @@ class OpenMaicFractionLessonUiTest {
             repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         }
         compose.onNodeWithText("2 de 2 respuestas correctas").performScrollTo().assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Retos resueltos desde el inicio: 3 de 3. Retos corregidos en los repasos: 1, 3.")
+            .performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
     }
 

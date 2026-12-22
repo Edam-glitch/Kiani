@@ -699,3 +699,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51046179282 correcta. El lector permite repetir solo las preguntas falladas. Cada ronda conserva los índices originales, reinicia su marcador y ofrece otro repaso si quedan errores. Sin notas ni Koins.
 - Cinco pruebas JVM correctas de catálogo y asociaciones. OpenMaicFractionLessonUiTest añade restauración entre las dos preguntas repetidas y comprueba el resultado perfecto sin botón de reintento. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y permitir revisar el progreso entre rondas sin alterar el historial de evaluaciones. Sin APK.
+
+### Progreso acumulado en el repaso · base 79ab224
+- CI 51048235393 correcta. El lector identifica el reto original y muestra el total resuelto desde el inicio junto con los números de los retos corregidos. Guarda el conjunto inicial de errores en la sesión sin modificar evaluaciones ni Koins.
+- Seis pruebas JVM correctas, incluida la progresión sin mejoras, parcial y completa en las diez lecciones. OpenMaicFractionLessonUiTest comprueba el resumen tras restaurar la pantalla. Pendiente CI Android.
+- Siguiente tarea: incorporar narración accesible del resultado y del avance acumulado sin leer soluciones de otros retos. Sin APK.
