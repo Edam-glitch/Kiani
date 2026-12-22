@@ -549,3 +549,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50981460524 correcta. NarrationControl y LocalVoiceSelection prueban las voces locales elegibles de mayor a menor prioridad. Si falla el inicio o pasan diez segundos sin respuesta, ofrecen el guion desplazable. Cambiar de recurso cierra el texto anterior.
 - Siete pruebas JVM correctas de LocalVoiceSelectionTest y PracticeNarrationTest. NarrationFallbackUiTest pendiente de CI. No se probó un motor de voz físico.
 - Siguiente tarea: confirmar CI y probar el ciclo de inicio, pausa y respuesta tardía del motor en Android. Sin APK.
+
+### Inicio y cancelación de la narración · base f213629
+- CI 50983051674 correcta. NarrationStartup y NarrationControl descartan respuestas tardías tras pausa, sustitución o vencimiento. Los fallos de configuración y reproducción liberan el motor para el siguiente intento y ofrecen el guion.
+- Diez pruebas JVM correctas de NarrationStartupTest, LocalVoiceSelectionTest y PracticeNarrationTest. NarrationStartupAndroidTest usa el reloj de Robolectric y respuestas simuladas, pendiente de CI. Sin prueba física ni APK.
+- Siguiente tarea: verificar CI y comprobar que solo se reproduzca una narración a la vez cuando coincidan varios controles de repaso.

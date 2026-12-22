@@ -68,9 +68,10 @@ internal object NarrationPolicy {
 
 private class NarrationSession(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
-    private val initTimeout = Runnable {
-        if (!closed && preparing) unavailable()
-    }
+    private val startup = NarrationStartup(
+        schedule = { timer, delay -> main.postDelayed(timer, delay) },
+        remove = { main.removeCallbacks(it) }
+    )
     private var engine: TextToSpeech? = null
     private var ready = false
     private var closed = false
@@ -92,11 +93,10 @@ private class NarrationSession(private val context: Context) {
         if (ready) startPending()
         else {
             preparing = true
-            val initializationId = request
-            main.postDelayed(initTimeout, 10_000L)
+            val accept = startup.begin(::unavailable, ::initialized)
             try {
                 engine = TextToSpeech(context) { status -> main.post {
-                    if (!closed && preparing && initializationId == request) initialized(status)
+                    accept(status)
                 } }
             } catch (_: RuntimeException) {
                 unavailable()
@@ -105,17 +105,20 @@ private class NarrationSession(private val context: Context) {
     }
 
     private fun initialized(status: Int) {
-        main.removeCallbacks(initTimeout)
+        try {
+            configure(status)
+        } catch (_: RuntimeException) {
+            unavailable()
+        }
+    }
+
+    private fun configure(status: Int) {
         val tts = engine
         if (status != TextToSpeech.SUCCESS || tts == null) {
             unavailable(); return
         }
-        val activated = try {
-            selectLocalVoice(tts.voices.orEmpty(), NarrationPolicy::rank) {
-                tts.setVoice(it) == TextToSpeech.SUCCESS
-            }
-        } catch (_: RuntimeException) {
-            false
+        val activated = selectLocalVoice(tts.voices.orEmpty(), NarrationPolicy::rank) {
+            tts.setVoice(it) == TextToSpeech.SUCCESS
         }
         if (!activated) {
             unavailable(); return
@@ -131,7 +134,7 @@ private class NarrationSession(private val context: Context) {
             @Deprecated("Required by Android TTS")
             override fun onError(utteranceId: String?) { main.post {
                 if (!closed && utteranceId?.startsWith("kiani-$request-") == true) {
-                    stop(); message = "No se pudo reproducir la narración."
+                    playbackFailed()
                 }
             } }
         })
@@ -141,6 +144,20 @@ private class NarrationSession(private val context: Context) {
     }
 
     private fun startPending() {
+        try {
+            enqueue()
+        } catch (_: RuntimeException) {
+            playbackFailed()
+        }
+    }
+
+    private fun playbackFailed() {
+        stop()
+        releaseEngine()
+        message = "No se pudo reproducir la narración. Puedes leer el texto o volver a intentarlo."
+    }
+
+    private fun enqueue() {
         val (text, speed) = pending ?: return
         pending = null
         val tts = engine ?: return
@@ -155,41 +172,41 @@ private class NarrationSession(private val context: Context) {
             val status = tts.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
                 Bundle(), "kiani-$id-$index")
             if (status != TextToSpeech.SUCCESS) {
-                stop(); message = "No se pudo reproducir la narración."; break
+                playbackFailed(); break
             }
         }
     }
 
-    private fun unavailable() {
-        main.removeCallbacks(initTimeout)
-        runCatching { engine?.shutdown() }
+    private fun releaseEngine() {
+        val previous = engine
         engine = null
         ready = false
+        runCatching { previous?.shutdown() }
+    }
+
+    private fun unavailable() {
+        startup.cancel()
+        releaseEngine()
         preparing = false
         pending = null
         message = "No se pudo activar una voz local en español. Puedes revisar los ajustes de voz de Android o leer el texto aquí."
     }
 
     fun stop() {
-        main.removeCallbacks(initTimeout)
+        startup.cancel()
         request++
         pending = null
         finalId = ""
         playing = false
-        if (preparing) {
-            engine?.shutdown()
-            engine = null
-            ready = false
-        } else engine?.stop()
+        if (preparing) releaseEngine()
+        else if (runCatching { engine?.stop() }.getOrNull() != TextToSpeech.SUCCESS) releaseEngine()
         preparing = false
     }
 
     fun close() {
         closed = true
         stop()
-        engine?.shutdown()
-        engine = null
-        ready = false
+        releaseEngine()
     }
 }
 
