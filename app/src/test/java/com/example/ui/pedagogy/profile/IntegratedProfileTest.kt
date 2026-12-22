@@ -54,6 +54,18 @@ class IntegratedProfileTest {
     private val model get() = requireNotNull(mounted)
     private val navigation get() = requireNotNull(model.education)
 
+    @Test fun reviewBecomesAvailableWhileScreenStaysOpen() {
+        var utcDay = 20000L
+        ui.setContent {
+            val day = currentReviewDay(untilMidnight = { 1000L }) { utcDay }
+            androidx.compose.material3.Text(requireNotNull(PracticeSchedule.notice(20001L, day)))
+        }
+        ui.onNodeWithText("Próximo repaso sugerido", substring = true).assertExists()
+        ui.runOnIdle { utcDay++ }
+        ui.mainClock.advanceTimeBy(1100L)
+        ui.onNodeWithText("Tu repaso está disponible.").assertExists()
+    }
+
     @Test fun reviewBecomesAvailableAfterResumeWithoutRemounting() {
         val screen = object : LifecycleOwner {
             override val lifecycle = LifecycleRegistry(this)

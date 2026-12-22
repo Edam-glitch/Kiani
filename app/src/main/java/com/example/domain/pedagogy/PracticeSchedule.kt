@@ -16,6 +16,9 @@ internal object PracticeSchedule {
     const val PREFERENCES = "kiani_math_review"
     private const val DAY_MS = 86_400_000L
 
+    fun millisUntilNextDay(now: Long = System.currentTimeMillis()): Long =
+        DAY_MS - Math.floorMod(now, DAY_MS)
+
     fun today() = System.currentTimeMillis() / DAY_MS
 
     fun dueKey(course: PracticeCourse, owner: String) = "${course.progressScope(owner)}:due"

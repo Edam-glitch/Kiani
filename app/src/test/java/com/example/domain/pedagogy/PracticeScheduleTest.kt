@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun midnightMovesFutureReviewsToHomeWithoutDuplicatingCards() {
+        val midnight = 20001L * 86_400_000L
+        assertEquals(1L, PracticeSchedule.millisUntilNextDay(midnight - 1))
+        assertEquals(86_400_000L, PracticeSchedule.millisUntilNextDay(midnight))
+        assertEquals(86_399_999L, PracticeSchedule.millisUntilNextDay(midnight + 1))
+        val courses = listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS)
+        val dates = courses.associate { PracticeSchedule.dueKey(it, "ana") to 20001L }
+        val cards = setOf(PracticeCourse.BUDGET.id)
+        assertEquals(PracticeSchedule.HomeReviews(emptySet(), emptyList()),
+            PracticeSchedule.homeReviews("ana", dates, 20000L, cards))
+        assertEquals(PracticeSchedule.HomeReviews(setOf(PracticeCourse.BUDGET), listOf(PracticeCourse.SAVINGS)),
+            PracticeSchedule.homeReviews("ana", dates, 20001L, cards))
+    }
+
     @Test fun financeCoursesShareTheNextDateThenMoveToPendingTogether() {
         val finance = listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS)
         val stored = mapOf(

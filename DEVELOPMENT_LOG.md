@@ -1736,3 +1736,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51149690998 aprobada. Aprende muestra las fechas posteriores junto a los cursos sin duplicar la fecha más próxima ni incluir repasos vencidos.
 - Pasaron 10 pruebas JVM de PracticeScheduleTest. La nueva prueba Compose termina presupuesto, vuelve a Aprende y compara la fecha del resultado con la próxima fecha y el aviso posterior de ahorro.
 - Siguiente tarea. Confirmar el recorrido en CI y revisar el acceso al repaso desde Inicio al cambiar de día. Sin APK.
+
+### Repasos al cambiar de día · base b5155ed
+- CI 51151915342 aprobada. Inicio, Aprende y la práctica comparten la actualización de fecha al reanudar y a medianoche UTC con la pantalla abierta. La espera se cancela al salir del estado activo.
+- Pasaron 11 pruebas JVM de PracticeScheduleTest, incluidos los límites de medianoche y la distribución de repasos entre tarjetas y pendientes. IntegratedProfileTest incorpora un cambio de día con reloj virtual sin reanudar la pantalla.
+- Siguiente tarea. Verificar CI de Compose y comprobar la continuidad de las prácticas iniciadas antes del cambio de día. Sin APK.
