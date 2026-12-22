@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "En un simulacro de emergencia, ¿qué observarías antes de acercarte y qué comunicarías al pedir ayuda?",
+    "hint": "Imagina que quien atiende la llamada no puede ver la escena. ¿Qué necesita saber para enviar ayuda?"
+  },
   "card": {
     "id": "first_aid",
     "area": "Conocimientos para la vida",

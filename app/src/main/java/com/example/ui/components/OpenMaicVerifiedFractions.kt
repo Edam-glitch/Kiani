@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedFractions {
-    val card = OfflineLearningLibrary.Card("fractions", "Matemáticas", "Fracciones equivalentes", "Descubre cómo distintas fracciones representan la misma cantidad.")
+    val card = OfflineLearningLibrary.Card("fractions", "Matemáticas", "Fracciones equivalentes", "Descubre cómo distintas fracciones representan la misma cantidad.",
+        com.example.domain.pedagogy.LessonRecall("¿Cómo demostrarías que dos fracciones con denominadores distintos representan la misma cantidad?", "Imagina dos hojas del mismo tamaño y divídelas en cantidades distintas de partes iguales."))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

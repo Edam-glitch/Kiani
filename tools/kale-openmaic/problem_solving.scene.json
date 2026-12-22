@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Una ruta es más rápida y otra cuesta menos. ¿Cómo elegirías si tienes una hora límite y poco dinero?",
+    "hint": "Piensa en qué opciones son viables y qué podrías hacer si falla tu primera elección."
+  },
   "card": {
     "id": "problem_solving",
     "area": "Conocimientos para la vida",

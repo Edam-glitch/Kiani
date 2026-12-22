@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedDigitalSafety {
-    val card = OfflineLearningLibrary.Card("digital_safety", "Conocimientos para la vida", "Protección de cuentas", "Reconoce mensajes engañosos, verifica avisos por un canal independiente y reporta intentos de fraude.")
+    val card = OfflineLearningLibrary.Card("digital_safety", "Conocimientos para la vida", "Protección de cuentas", "Reconoce mensajes engañosos, verifica avisos por un canal independiente y reporta intentos de fraude.",
+        com.example.domain.pedagogy.LessonRecall("Recibes un mensaje urgente que pide actualizar tus datos bancarios. ¿Cómo comprobarías si es auténtico?", "¿Qué canal conocías para comunicarte con el banco antes de recibir el mensaje?"))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

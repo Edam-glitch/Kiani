@@ -43,11 +43,15 @@ const lessons = new Map([
 
 export function compileLesson(authoring) {
   const withPassage = ['main-idea', 'ecosystem'].includes(authoring?.card?.id);
-  exactKeys(authoring, ['card', 'intro', 'example', 'scene', ...(withPassage ? ['passage'] : [])], 'authoring');
-  const { card, intro, example, scene } = authoring;
+  exactKeys(authoring, ['card', 'intro', 'example', 'recall', 'scene', ...(withPassage ? ['passage'] : [])], 'authoring');
+  const { card, intro, example, recall, scene } = authoring;
   exactKeys(card, ['id', 'area', 'title', 'summary'], 'card');
   token(card.id);
   for (const field of ['area', 'title', 'summary']) plain(card[field], 240, field);
+  exactKeys(recall, ['question', 'hint'], 'recall');
+  plain(recall.question, 320, 'recall question');
+  plain(recall.hint, 320, 'recall hint');
+  if (!recall.question.endsWith('?') || recall.question === recall.hint) fail('Invalid recall prompt');
   plain(intro, 1600, 'intro');
   plain(example, 1200, 'example');
 
@@ -101,7 +105,8 @@ export function compileLesson(authoring) {
     '',
     'internal object ' + lessons.get(card.id) + ' {',
     '    val card = OfflineLearningLibrary.Card(' +
-      [card.id, card.area, card.title, card.summary].map(quote).join(', ') + ')',
+      [card.id, card.area, card.title, card.summary].map(quote).join(', ') + ',',
+    '        com.example.domain.pedagogy.LessonRecall(' + quote(recall.question) + ', ' + quote(recall.hint) + '))',
     '',
     '    fun lesson() = OfflineLearningLibrary.Lesson(',
     '        card,',

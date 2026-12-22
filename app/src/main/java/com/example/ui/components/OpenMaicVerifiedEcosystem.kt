@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedEcosystem {
-    val card = OfflineLearningLibrary.Card("ecosystem", "Ciencias naturales", "Energía en un ecosistema", "Comprende cómo pasa la energía de los productores a los consumidores.")
+    val card = OfflineLearningLibrary.Card("ecosystem", "Ciencias naturales", "Energía en un ecosistema", "Comprende cómo pasa la energía de los productores a los consumidores.",
+        com.example.domain.pedagogy.LessonRecall("Una oruga come una hoja y un ave se come la oruga. ¿De dónde viene la energía que recibe el ave?", "Retrocede en la cadena hasta la planta. ¿Qué necesitó para producir su alimento?"))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

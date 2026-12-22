@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedFirstAid {
-    val card = OfflineLearningLibrary.Card("first_aid", "Conocimientos para la vida", "Respuesta segura a emergencias", "Identifica peligros y comunica la ubicación a los servicios de emergencia.")
+    val card = OfflineLearningLibrary.Card("first_aid", "Conocimientos para la vida", "Respuesta segura a emergencias", "Identifica peligros y comunica la ubicación a los servicios de emergencia.",
+        com.example.domain.pedagogy.LessonRecall("En un simulacro de emergencia, ¿qué observarías antes de acercarte y qué comunicarías al pedir ayuda?", "Imagina que quien atiende la llamada no puede ver la escena. ¿Qué necesita saber para enviar ayuda?"))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

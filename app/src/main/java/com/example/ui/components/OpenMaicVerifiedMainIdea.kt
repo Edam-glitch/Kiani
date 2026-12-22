@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedMainIdea {
-    val card = OfflineLearningLibrary.Card("main-idea", "Lenguaje", "La idea principal", "Identifica qué quiere comunicar un texto, más allá de sus detalles.")
+    val card = OfflineLearningLibrary.Card("main-idea", "Lenguaje", "La idea principal", "Identifica qué quiere comunicar un texto, más allá de sus detalles.",
+        com.example.domain.pedagogy.LessonRecall("¿Cómo distinguirías la idea principal de un detalle llamativo en una noticia?", "Si solo pudieras contar una frase, ¿cuál ayudaría a entender el resto del texto?"))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "En una reunión vecinal hay dos propuestas incompatibles. ¿Cómo organizarías una decisión justa?",
+    "hint": "Piensa en quienes todavía no han hablado y en cómo acordar las reglas de la decisión."
+  },
   "card": {
     "id": "citizenship",
     "area": "Conocimientos para la vida",

@@ -3,7 +3,8 @@ package com.example.ui.components
 /** Original, short, ungraded content. No network, profile, personal data or reward writes. */
 internal object OfflineLearningLibrary {
     const val VERSION = 1
-    data class Card(val id: String, val area: String, val title: String, val summary: String)
+    data class Card(val id: String, val area: String, val title: String, val summary: String,
+        val recall: com.example.domain.pedagogy.LessonRecall)
     data class Question(val prompt: String, val choices: List<String>, val correctIndex: Int, val explanation: String,
         val passage: String? = null
     ) {

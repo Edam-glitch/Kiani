@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedCitizenship {
-    val card = OfflineLearningLibrary.Card("citizenship", "Conocimientos para la vida", "Derechos y deberes", "Aprende a participar en decisiones comunitarias respetando las voces de quienes discrepan.")
+    val card = OfflineLearningLibrary.Card("citizenship", "Conocimientos para la vida", "Derechos y deberes", "Aprende a participar en decisiones comunitarias respetando las voces de quienes discrepan.",
+        com.example.domain.pedagogy.LessonRecall("En una reunión vecinal hay dos propuestas incompatibles. ¿Cómo organizarías una decisión justa?", "Piensa en quienes todavía no han hablado y en cómo acordar las reglas de la decisión."))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

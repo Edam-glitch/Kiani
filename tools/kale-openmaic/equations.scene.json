@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Si a un número le sumas siete y obtienes doce, ¿cómo hallarías el número y comprobarías el resultado?",
+    "hint": "Imagina una balanza. ¿Qué tendría que pasar en ambos lados para mantener el equilibrio?"
+  },
   "card": {
     "id": "equations",
     "area": "Matemáticas",

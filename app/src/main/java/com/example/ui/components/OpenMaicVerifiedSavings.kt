@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedSavings {
-    val card = OfflineLearningLibrary.Card("savings", "Finanzas para la vida", "Plan de ahorro", "Calcula cuánto falta para tu meta y ajusta el plazo cuando cambian tus gastos.")
+    val card = OfflineLearningLibrary.Card("savings", "Finanzas para la vida", "Plan de ahorro", "Calcula cuánto falta para tu meta y ajusta el plazo cuando cambian tus gastos.",
+        com.example.domain.pedagogy.LessonRecall("Si este mes solo puedes ahorrar la mitad de lo previsto, ¿cómo revisarías la fecha de tu meta?", "Piensa en lo que ya tienes y en cuánto puedes reservar cada mes sin descuidar gastos necesarios."))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

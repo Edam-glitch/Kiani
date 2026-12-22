@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Recibes un mensaje urgente que pide actualizar tus datos bancarios. ¿Cómo comprobarías si es auténtico?",
+    "hint": "¿Qué canal conocías para comunicarte con el banco antes de recibir el mensaje?"
+  },
   "card": {
     "id": "digital_safety",
     "area": "Conocimientos para la vida",

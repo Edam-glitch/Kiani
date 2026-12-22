@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Antes de aceptar una cuota mensual nueva, ¿cómo comprobarías si cabe en tu presupuesto?",
+    "hint": "Recuerda qué dinero está comprometido y qué harías si apareciera un gasto inesperado."
+  },
   "card": {
     "id": "budget",
     "area": "Finanzas para la vida",

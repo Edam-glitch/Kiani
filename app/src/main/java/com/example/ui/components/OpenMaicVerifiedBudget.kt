@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedBudget {
-    val card = OfflineLearningLibrary.Card("budget", "Finanzas para la vida", "Presupuesto mensual", "Calcula cuánto queda después de cubrir gastos y reservar dinero para imprevistos.")
+    val card = OfflineLearningLibrary.Card("budget", "Finanzas para la vida", "Presupuesto mensual", "Calcula cuánto queda después de cubrir gastos y reservar dinero para imprevistos.",
+        com.example.domain.pedagogy.LessonRecall("Antes de aceptar una cuota mensual nueva, ¿cómo comprobarías si cabe en tu presupuesto?", "Recuerda qué dinero está comprometido y qué harías si apareciera un gasto inesperado."))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

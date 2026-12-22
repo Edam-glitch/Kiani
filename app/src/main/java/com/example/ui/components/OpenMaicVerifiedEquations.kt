@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedEquations {
-    val card = OfflineLearningLibrary.Card("equations", "Matemáticas", "Ecuaciones de primer grado", "Despeja la incógnita y comprueba tu solución en la igualdad original.")
+    val card = OfflineLearningLibrary.Card("equations", "Matemáticas", "Ecuaciones de primer grado", "Despeja la incógnita y comprueba tu solución en la igualdad original.",
+        com.example.domain.pedagogy.LessonRecall("Si a un número le sumas siete y obtienes doce, ¿cómo hallarías el número y comprobarías el resultado?", "Imagina una balanza. ¿Qué tendría que pasar en ambos lados para mantener el equilibrio?"))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

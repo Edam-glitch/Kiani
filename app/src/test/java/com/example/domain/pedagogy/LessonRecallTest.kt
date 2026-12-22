@@ -2,8 +2,20 @@ package com.example.domain.pedagogy
 
 import org.junit.Assert.*
 import org.junit.Test
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.ui.components.optionalReview
 
 class LessonRecallTest {
+    private fun PracticeCourse.lessonRecall(): LessonRecall {
+        val id = requireNotNull(optionalReview()).lessonId
+        val card = OfflineLearningLibrary.cards.single { it.id == id }
+        val lesson = requireNotNull(OfflineLearningLibrary.open(id))
+        assertEquals(card, lesson.card)
+        assertNotEquals(lesson.example, card.recall.hint)
+        assertNotEquals(lesson.intro, card.recall.hint)
+        return card.recall
+    }
+
     @Test fun eachCourseHasItsOwnQuestionAndOptionalSpokenHint() {
         val prompts = PracticeCourse.entries.map { it.lessonRecall() }
         assertEquals(prompts.size, prompts.map { it.question }.distinct().size)

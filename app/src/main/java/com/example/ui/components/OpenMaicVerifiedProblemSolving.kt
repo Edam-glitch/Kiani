@@ -2,7 +2,8 @@
 package com.example.ui.components
 
 internal object OpenMaicVerifiedProblemSolving {
-    val card = OfflineLearningLibrary.Card("problem_solving", "Conocimientos para la vida", "Solución de problemas", "Compara alternativas con límites de tiempo y costo y prepara un plan de respaldo.")
+    val card = OfflineLearningLibrary.Card("problem_solving", "Conocimientos para la vida", "Solución de problemas", "Compara alternativas con límites de tiempo y costo y prepara un plan de respaldo.",
+        com.example.domain.pedagogy.LessonRecall("Una ruta es más rápida y otra cuesta menos. ¿Cómo elegirías si tienes una hora límite y poco dinero?", "Piensa en qué opciones son viables y qué podrías hacer si falla tu primera elección."))
 
     fun lesson() = OfflineLearningLibrary.Lesson(
         card,

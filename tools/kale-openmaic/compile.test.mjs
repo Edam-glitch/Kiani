@@ -70,3 +70,15 @@ for (const id of ['main-idea', 'ecosystem']) {
     assert.throws(() => compileLesson(lesson), /question order/);
   });
 }
+
+test('recall belongs to the generated card and accepts bounded plain text only', () => {
+  const original = source();
+  const kotlin = compileLesson(original);
+  assert.ok(kotlin.includes('LessonRecall(' + JSON.stringify(original.recall.question) +
+    ', ' + JSON.stringify(original.recall.hint) + ')'));
+  for (const recall of [undefined, {}, { ...original.recall, hint: '<script>' },
+    { ...original.recall, hint: 'a'.repeat(321) }, { ...original.recall, question: 'Sin pregunta' },
+    { ...original.recall, hint: original.recall.question }, { ...original.recall, points: 1 }]) {
+    assert.throws(() => compileLesson({ ...original, recall }));
+  }
+});

@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "¿Cómo distinguirías la idea principal de un detalle llamativo en una noticia?",
+    "hint": "Si solo pudieras contar una frase, ¿cuál ayudaría a entender el resto del texto?"
+  },
   "card": {
     "id": "main-idea",
     "area": "Lenguaje",

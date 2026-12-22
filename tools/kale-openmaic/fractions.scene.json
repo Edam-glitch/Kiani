@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "¿Cómo demostrarías que dos fracciones con denominadores distintos representan la misma cantidad?",
+    "hint": "Imagina dos hojas del mismo tamaño y divídelas en cantidades distintas de partes iguales."
+  },
   "card": {
     "id": "fractions",
     "area": "Matemáticas",

@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Una oruga come una hoja y un ave se come la oruga. ¿De dónde viene la energía que recibe el ave?",
+    "hint": "Retrocede en la cadena hasta la planta. ¿Qué necesitó para producir su alimento?"
+  },
   "card": {
     "id": "ecosystem",
     "area": "Ciencias naturales",

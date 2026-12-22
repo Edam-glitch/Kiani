@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
-import com.example.domain.pedagogy.LessonRecall
 import com.example.domain.pedagogy.KaleMediaMode
 import com.example.domain.pedagogy.KaleProfileAdvice
 import kotlinx.coroutines.CancellationException
@@ -51,7 +50,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     onCompletedExit: () -> Unit = onExit,
     preferredMedia: KaleMediaMode? = null,
     narrationSpeed: MutableState<Float>? = null,
-    recallPrompt: LessonRecall? = null,
+    recallFirst: Boolean = false,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
@@ -62,8 +61,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var missed by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
     var order by rememberSaveable(id) { mutableStateOf(IntArray(lesson.questions.size) { it }) }
     var initialMisses by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
-    var revealed by rememberSaveable(id, recallPrompt) { mutableStateOf(false) }
-    val recalling = recallPrompt != null && stage < 0 && !revealed
+    var revealed by rememberSaveable(id, recallFirst) { mutableStateOf(false) }
+    val recalling = recallFirst && stage < 0 && !revealed
     val retrying = initialMisses.isNotEmpty()
     val total = order.size
     val leave = if (stage >= total) onCompletedExit else onExit
@@ -84,7 +83,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         LaunchedEffect(id, stage, checked, recalling) { scroll.scrollTo(0) }
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
-                recalling && recallPrompt != null -> {
+                recalling -> {
+                    val recallPrompt = lesson.card.recall
                     var showHint by rememberSaveable(id) { mutableStateOf(false) }
                     Text(recallPrompt.question, modifier = Modifier.testTag("lesson_recall"))
                     Text("Puedes pensarlo o decirlo en voz alta. No se registra ni se califica.")

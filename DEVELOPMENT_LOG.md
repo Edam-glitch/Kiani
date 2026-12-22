@@ -1612,3 +1612,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51080577571 correcta. El repaso de KALE en el lector OpenMAIC presenta una situación propia de cada lección. La pista es opcional y la narración la incluye solo mientras está visible.
 - LessonRecallTest pasó 2 pruebas JVM contra el catálogo local. ExpeditionPauseUiTest añade mostrar y ocultar la pista de energía antes de revelar el ejemplo. Pendiente CI Android.
 - Siguiente tarea: verificar CI y vincular las preguntas a las lecciones en las pruebas del catálogo para detectar cambios de correspondencia entre curso y recurso. Sin APK.
+
+### Preguntas vinculadas a la fuente OpenMAIC · base 12496b6
+- CI 51082749579 correcta. Cada una de las diez fuentes revisadas incluye su pregunta y pista en los metadatos de autoría. El compilador valida texto y longitud y genera la tarjeta que usa el lector, sin una segunda tabla de preguntas por curso.
+- node compile.mjs --check reprodujo 10 lecciones. Pasaron 11 pruebas Node y 4 JVM de LessonRecallTest y PracticeReviewTest con las tarjetas regeneradas y el catálogo local. Pendiente CI Android.
+- Siguiente tarea: verificar CI y usar el repaso activo de las tarjetas en las sesiones de repetición espaciada que ya vencieron. Sin APK.

@@ -58,7 +58,6 @@ import com.example.domain.pedagogy.LinearEquationExercise
 import com.example.domain.pedagogy.KaleMediaMode
 import com.example.domain.pedagogy.reviewFormat
 import com.example.domain.pedagogy.promptsRecall
-import com.example.domain.pedagogy.lessonRecall
 import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
@@ -274,7 +273,7 @@ internal fun VerifiedMathPractice(
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
-                recallPrompt = if (recall) course.lessonRecall() else null,
+                recallFirst = recall,
                 preferredMedia = mediaPlan.reviewFormat(reviewDecision, if (methodChosenByLearner) mediaPlan.primary else suggestion),
                 narrationSpeed = narrationSpeed,
                 onExit = { reviewingLesson = false },

@@ -1,4 +1,8 @@
 {
+  "recall": {
+    "question": "Si este mes solo puedes ahorrar la mitad de lo previsto, ¿cómo revisarías la fecha de tu meta?",
+    "hint": "Piensa en lo que ya tienes y en cuánto puedes reservar cada mes sin descuidar gastos necesarios."
+  },
   "card": {
     "id": "savings",
     "area": "Finanzas para la vida",
