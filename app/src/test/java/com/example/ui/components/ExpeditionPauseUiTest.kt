@@ -71,8 +71,37 @@ class ExpeditionPauseUiTest {
         compose.runOnIdle { assertEquals(1, attempts.size) }
     }
 
+    @Test fun arcadeRestoresOnlyTheActiveProfilesExpeditionAfterChangingRooms() {
+        val owner = mutableStateOf("ana")
+        val inRoom = mutableStateOf(true)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val sessions = rememberSaveableStateHolder()
+            if (inRoom.value) Column(Modifier.verticalScroll(rememberScrollState())) {
+                MochiArcadeSection(5L, 4L, owner.value, sessions)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("arcade_expedition")
+        click("expedition_tile_1")
+        click("expedition_tile_6")
+        compose.onNodeWithText("Pausar").performClick()
+        compose.runOnIdle { inRoom.value = false }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { owner.value = "luz"; inRoom.value = true }
+        click("arcade_expedition")
+        compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♥", substring = true)
+        compose.runOnIdle { owner.value = "ana" }
+        compose.onNodeWithTag("expedition_lives").assertDoesNotExist()
+        compose.onNodeWithTag("arcade_expedition").assertTextContains("Reanudar", substring = true)
+        click("arcade_expedition")
+        compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♡", substring = true)
+        compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
+    }
+
     @Test fun pausedReviewResumesAndCorrectAnswerRestoresLives() {
-        compose.setContent {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 MochiArcadeSection(5L, 4L, "student")
             }
@@ -85,6 +114,7 @@ class ExpeditionPauseUiTest {
         choose("Ave")
         compose.onNodeWithText("Recuperar 3 vidas").assertDoesNotExist()
         choose("Pausar")
+        restoration.emulateSavedInstanceStateRestore()
         click("arcade_expedition")
         compose.onNodeWithText("Revisa la explicación y vuelve a elegir.").performScrollTo().assertIsDisplayed()
         choose("Planta")

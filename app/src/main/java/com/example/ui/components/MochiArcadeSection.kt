@@ -10,6 +10,9 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,8 +23,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 @Composable
-internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String) {
-    val expedition = remember(profileId) { ExpeditionSession() }
+internal fun MochiArcadeSection(
+    lessons: Long,
+    level: Long,
+    profileId: String,
+    sessions: SaveableStateHolder = rememberSaveableStateHolder()
+) {
+    sessions.SaveableStateProvider(profileId) {
+        ArcadeMenu(lessons, level, profileId)
+    }
+}
+
+@Composable
+private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
+    val expedition = rememberSaveable(profileId, saver = ExpeditionSession.saver) { ExpeditionSession() }
     var game by remember(profileId) { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -41,7 +56,13 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(item.title, fontWeight = FontWeight.Bold)
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
-                        Text(if (unlocked) "Jugar" else item.unlockText, style = MaterialTheme.typography.labelMedium)
+                        val action = when {
+                            !unlocked -> item.unlockText
+                            item == MochiArcade.Game.EXPEDITION &&
+                                MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value) -> "Reanudar"
+                            else -> "Jugar"
+                        }
+                        Text(action, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -49,7 +70,7 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String) {
         Text("Clases completadas: $lessons · Nivel $level", style = MaterialTheme.typography.labelMedium)
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
-    game?.let { selected ->
+    game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
         ArcadeGameDialog(selected, expedition) { game = null }
     }
 }

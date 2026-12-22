@@ -97,6 +97,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,6 +162,7 @@ fun PetWorldScreen(
 
     var walletOpen by rememberSaveable { mutableStateOf(false) }
     if (walletOpen) KoinsWalletDialog(profile.eduCoins) { walletOpen = false }
+    val arcadeSessions = rememberSaveableStateHolder()
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
     var selectedShopFilter by rememberSaveable(profile.userId) { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
@@ -312,6 +314,7 @@ fun PetWorldScreen(
                     }
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         MochiArcadeSection(
+                            sessions = arcadeSessions,
                             profileId = profile.userId,
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level

@@ -1567,3 +1567,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51055891955 correcta. La práctica conserva el mapa, posición, vidas, estrellas y reto de recuperación en el estado restaurable de Compose por perfil, curso e intento. Descarta datos inválidos.
 - Nueve pruebas JVM de arcade y Expedición correctas. ExpeditionPauseUiTest añade el regreso desde el manga y la recreación antes de consultar la lección. Pendiente CI Android.
 - Siguiente tarea: verificar CI y extender la restauración de Expedición al arcade de la mascota con aislamiento entre perfiles. Sin APK.
+
+### Expedición por perfil en la sala de juegos · base 999938f
+- CI 51057930979 correcta, incluido el regreso del manga en Ciencias. PetWorldScreen conserva el estado restaurable del arcade por perfil al cambiar de sala. MochiArcadeSection ofrece reanudar Expedición respetando el desbloqueo.
+- Nueve pruebas JVM correctas de arcade y Expedición. ExpeditionPauseUiTest añade cambio de sala, recreación, aislamiento entre perfiles y recuperación del reto de vidas. Pendiente CI Android.
+- Siguiente tarea: verificar CI y extender la pausa y reanudación al Taller cromático con validación del tablero y aislamiento entre perfiles. Sin APK.
