@@ -27,6 +27,13 @@ internal object PracticeSchedule {
         }.sortedBy { it.second }.map { it.first }
     }
 
+    data class HomeReviews(val onCards: Set<PracticeCourse>, val pending: List<PracticeCourse>)
+
+    fun homeReviews(owner: String, stored: Map<String, *>, today: Long, cards: Set<String>): HomeReviews {
+        val (visible, pending) = dueCourses(owner, stored, today, emptySet()).partition { it.id in cards }
+        return HomeReviews(visible.toSet(), pending)
+    }
+
     fun notice(due: Long, today: Long): String? {
         if (day(due) == 0L) return null
         if (isDue(due, today)) return "Tu repaso está disponible."

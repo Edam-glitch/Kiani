@@ -70,4 +70,18 @@ class PracticeScheduleTest {
         assertTrue(PracticeSchedule.dueCourses("ana", stored, 10, setOf("percent", "water")).isEmpty())
         assertTrue(PracticeSchedule.dueCourses("", stored, 10, emptySet()).isEmpty())
     }
+
+    @Test fun homeShowsEachDueCourseOnceAndMovesItWhenCardsChange() {
+        val courses = listOf(PracticeCourse.WATER, PracticeCourse.EQUATIONS, PracticeCourse.FIRST_AID)
+        val dates = courses.mapIndexed { i, course ->
+            PracticeSchedule.dueKey(course, "ana") to (i + 1L)
+        }.toMap()
+        val cards = courses.take(2).map { it.id }.toSet()
+        val home = PracticeSchedule.homeReviews("ana", dates, 3L, cards)
+        assertEquals(courses.take(2).toSet(), home.onCards)
+        assertEquals(courses.drop(2), home.pending)
+        assertEquals(courses, PracticeSchedule.homeReviews("ana", dates, 3L, emptySet()).pending)
+        assertEquals(setOf(courses.first()), PracticeSchedule.homeReviews("ana", dates, 1L, cards).onCards)
+        assertTrue(PracticeSchedule.homeReviews("luz", dates, 3L, cards).onCards.isEmpty())
+    }
 }

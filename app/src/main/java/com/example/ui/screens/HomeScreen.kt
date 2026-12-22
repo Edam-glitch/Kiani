@@ -117,8 +117,10 @@ internal fun HomeScreen(
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
         LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE).all
     val reviewDay = currentReviewDay()
-    val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule, reviewDay,
+    val reminders = PracticeSchedule.homeReviews(profile.userId, schedule, reviewDay,
         setOfNotNull(recent?.topicId?.removePrefix("verified_"), review?.course?.id))
+    val dueCourses = reminders.pending
+    val openReminder = onOpenScheduledReview ?: onOpenPractice
     val focusManager = LocalFocusManager.current
     val pet = data.pet
     var topicsInput by rememberSaveable { mutableStateOf("") }
@@ -291,6 +293,9 @@ internal fun HomeScreen(
                             Text(if (recent.correct < recent.total && practice?.additionalReview == null)
                                 "Repasar ${course.title} con Mochi" else "Volver a practicar con Mochi")
                         }
+                        if (course in reminders.onCards && openReminder != null) {
+                            ScheduledReviewButton(course, openReminder)
+                        }
                         if (recent.correct < recent.total) {
                             HomeReviewLesson(course) { reviewCourseId = course.id }
                         }
@@ -311,20 +316,20 @@ internal fun HomeScreen(
                             modifier = Modifier.testTag("home_review_${review.course.id}")) {
                             Text("Empezar repaso")
                         }
+                        if (review.course in reminders.onCards && openReminder != null) {
+                            ScheduledReviewButton(review.course, openReminder)
+                        }
                         HomeReviewLesson(review.course) { reviewCourseId = review.course.id }
                     }
                 }
             }
         }
 
-        if (onOpenPractice != null && dueCourses.isNotEmpty()) {
+        if (openReminder != null && dueCourses.isNotEmpty()) {
             item { Text("Repasos pendientes", style = MaterialTheme.typography.titleMedium) }
             dueCourses.forEach { course ->
                 item(key = "home_due_${course.id}") {
-                    TextButton(onClick = { (onOpenScheduledReview ?: onOpenPractice)(course.id) },
-                        modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
-                        Text("Repasar ${course.title}")
-                    }
+                    ScheduledReviewButton(course, openReminder)
                 }
             }
         }
@@ -875,5 +880,13 @@ private fun HomeReviewLesson(course: PracticeCourse, open: () -> Unit) {
     val lesson = course.optionalReview() ?: return
     TextButton(onClick = open, modifier = Modifier.testTag("home_reinforce_${course.id}")) {
         Text(lesson.button)
+    }
+}
+
+@Composable
+private fun ScheduledReviewButton(course: PracticeCourse, open: (String) -> Unit) {
+    TextButton(onClick = { open(course.id) },
+        modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
+        Text("Recordar ${course.title} sin calificación")
     }
 }

@@ -1632,3 +1632,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51089754953 correcta. Inicio distingue el recordatorio vencido del acceso ordinario y transmite a Aprende la intención de abrir la pregunta del curso. La práctica comprueba la fecha al abrir y permite volver al curso seleccionado.
 - Pasaron 11 pruebas JVM de PracticeScheduleTest, PracticeReviewTest y LessonRecallTest. IntegratedProfileTest añade pregunta, pista, regreso sin alterar la fecha y repetición ordinaria tras reabrir. Pendiente CI Android.
 - Siguiente tarea: revisar CI y permitir abrir el repaso activo desde la tarjeta de progreso reciente cuando su curso vence y queda excluido de la lista de pendientes para evitar duplicados. Sin APK.
+
+### Repasos vencidos en las tarjetas de Inicio · base 9644a76
+- CI 51091885125 correcta. La última práctica y el tema recomendado ofrecen recuperación activa cuando vence el plazo. Los otros pendientes conservan el orden por fecha. El acceso ordinario queda separado.
+- PracticeScheduleTest pasó 8 pruebas JVM, incluida la redistribución sin duplicados. IntegratedProfileTest añade dos tarjetas vencidas y un pendiente independiente, con apertura ordinaria y activa de Ciencias. Pendiente CI Android.
+- Siguiente tarea: verificar CI y conectar el repaso espaciado de los temas escolares ya vinculados a prácticas verificadas con la ruta nativa de KALE, sin generar clases remotas duplicadas. Sin APK.
