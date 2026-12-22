@@ -77,6 +77,7 @@ import com.example.domain.pedagogy.MochiAssessment
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.VerifiedMathTutor
 import com.example.domain.pedagogy.PracticeSchedule
+import com.example.domain.pedagogy.PracticeEntry
 import java.util.UUID
 
 @Composable
@@ -90,7 +91,7 @@ internal fun VerifiedMathPractice(
     recommendationNotice: String? = null,
     preferredMedia: KaleMediaMode? = null,
     practiceGame: MochiArcade.Game? = null,
-    openScheduledReview: Boolean = false,
+    entry: PracticeEntry = PracticeEntry.PRACTICE,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -263,18 +264,19 @@ internal fun VerifiedMathPractice(
         rememberSaveable(saver = ExpeditionSession.saver) { ExpeditionSession() }
     }
     var reviewingLesson by rememberSaveable(scope) {
-        mutableStateOf(openScheduledReview && stage == 0 && PracticeSchedule.isDue(dueDay, today))
+        mutableStateOf(stage == 0 && entry.opensReader(dueDay, today))
     }
     var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
-    val scheduledRecall = stage == 0 && PracticeSchedule.isDue(dueDay, today)
-    val scheduledKey = "$scope:scheduled:$dueDay"
+    var manualRecall by rememberSaveable(scope) { mutableStateOf(entry == PracticeEntry.TOPIC_REVIEW) }
+    val recallBeforePractice = stage == 0 && (manualRecall || PracticeSchedule.isDue(dueDay, today))
+    val recallKey = "$scope:scheduled:$dueDay"
     if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
         } else null
-        val recall = scheduledRecall || reviewDecision?.promptsRecall == true
-        val reviewKey = if (scheduledRecall) scheduledKey else "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
+        val recall = recallBeforePractice || reviewDecision?.promptsRecall == true
+        val reviewKey = if (recallBeforePractice) recallKey else "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
@@ -451,7 +453,7 @@ internal fun VerifiedMathPractice(
                     )
                 }
                 PracticeSchedule.notice(dueDay, today)?.let { Text(it) }
-                if (scheduledRecall && reviewLesson != null) {
+                if (recallBeforePractice && reviewLesson != null) {
                     TextButton(onClick = { reviewingLesson = true },
                         modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
                         Text("Recordar antes de ver el ejemplo · sin calificación")
@@ -459,7 +461,7 @@ internal fun VerifiedMathPractice(
                 }
                 val revealInitially = presentationPlan.revealRuleInitially ||
                     (!method.recallFirst && !opening.recallFirst)
-                if (showExample || (!scheduledRecall && revealInitially)) {
+                if (showExample || (!recallBeforePractice && revealInitially)) {
                     val includeExample = !method.splitExample || showExample
                     val narration = mediaPlan.explanation(course, includeExample).forPracticeSpeech()
                     if (mediaPlan.voiceFirst) {
@@ -480,7 +482,7 @@ internal fun VerifiedMathPractice(
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
                 }
-                if (reviewLesson != null && !scheduledRecall) {
+                if (reviewLesson != null && !recallBeforePractice) {
                     Text(reviewLesson.introduction)
                     TextButton(onClick = { reviewingLesson = true },
                         modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
@@ -489,7 +491,8 @@ internal fun VerifiedMathPractice(
                 }
                 Button(onClick = {
                     sessionReviewLevel = reviewLevel.takeIf { PracticeSchedule.isDue(dueDay, PracticeSchedule.today()) }
-                    if (scheduledRecall) reviewState.removeState(scheduledKey)
+                    if (recallBeforePractice) reviewState.removeState(recallKey)
+                    manualRecall = false
                     if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()
                     evidenceStatus = "idle"
                     stage = 1

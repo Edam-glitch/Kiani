@@ -76,6 +76,12 @@ class KaleTopicPracticeUiTest {
                 )
             }
         }
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_review_button_water"))
+        compose.onNodeWithTag("topic_review_button_water").performClick()
+        compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_verified_practice_water"))
         compose.onNodeWithTag("topic_verified_practice_water").performClick()
         compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()

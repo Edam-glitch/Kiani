@@ -4,6 +4,13 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 
+internal enum class PracticeEntry {
+    PRACTICE, REMINDER, TOPIC_REVIEW;
+
+    fun opensReader(due: Long, today: Long) =
+        this == TOPIC_REVIEW || (this == REMINDER && PracticeSchedule.isDue(due, today))
+}
+
 /** The existing spaced-review timestamps count UTC days since the epoch. */
 internal object PracticeSchedule {
     const val PREFERENCES = "kiani_math_review"

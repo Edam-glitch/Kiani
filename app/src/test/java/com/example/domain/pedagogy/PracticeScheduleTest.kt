@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun explicitTopicReviewCanOpenEarlyButStaleRemindersCannot() {
+        for (due in listOf(0L, 9L, 10L, 11L)) {
+            assertTrue(PracticeEntry.TOPIC_REVIEW.opensReader(due, 10L))
+            assertFalse(PracticeEntry.PRACTICE.opensReader(due, 10L))
+            assertEquals(due in 1L..10L, PracticeEntry.REMINDER.opensReader(due, 10L))
+        }
+    }
+
     @Test fun recallStartsOnTheDueDayAndIgnoresInvalidDates() {
         for (due in listOf(-1L, 0L, 101L, Long.MAX_VALUE)) assertFalse(PracticeSchedule.isDue(due, 100L))
         assertTrue(PracticeSchedule.isDue(100L, 100L))

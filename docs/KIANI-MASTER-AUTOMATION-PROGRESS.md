@@ -794,3 +794,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51091885125 correcta. La última práctica y el tema recomendado ofrecen recuperación activa cuando vence el plazo. Los otros pendientes conservan el orden por fecha. El acceso ordinario queda separado.
 - PracticeScheduleTest pasó 8 pruebas JVM, incluida la redistribución sin duplicados. IntegratedProfileTest añade dos tarjetas vencidas y un pendiente independiente, con apertura ordinaria y activa de Ciencias. Pendiente CI Android.
 - Siguiente tarea: verificar CI y conectar el repaso espaciado de los temas escolares ya vinculados a prácticas verificadas con la ruta nativa de KALE, sin generar clases remotas duplicadas. Sin APK.
+
+### Repaso manual de temas vinculados · base c92882f
+- CI 51094180986 correcta. En Aprende, Repaso con Mochi abre la tarjeta local de recuperación del curso verificado aunque aún no venza. Se conserva la ruta anterior para temas sin correspondencia y la validación de fecha para recordatorios.
+- PracticeScheduleTest pasó 9 pruebas JVM. Pendiente CI de KaleTopicPracticeUiTest con repaso de agua, retorno y práctica ordinaria sin solicitudes remotas.
+- Siguiente tarea: verificar CI y revisar la ruta de examen de los temas vinculados para reutilizar los ejercicios verificados sin confundir la práctica voluntaria con una evaluación oficial. Sin APK.

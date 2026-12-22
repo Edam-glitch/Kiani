@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.example.domain.pedagogy.PracticeSchedule
+import com.example.domain.pedagogy.PracticeEntry
 import com.example.ui.components.currentReviewDay
 
 import com.example.domain.pedagogy.kaleSnapshot
@@ -95,7 +96,7 @@ internal fun LearnScreen(
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
     var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
-    var scheduledCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
+    var entry by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(PracticeEntry.PRACTICE) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     LaunchedEffect(requestedPractice, requestedRecall) {
@@ -103,7 +104,7 @@ internal fun LearnScreen(
         if (PracticeCourse.entries.any { it.id == id }) {
             libraryOpen = false
             mangaOpen = false
-            scheduledCourse = id.takeIf { requestedRecall }
+            entry = if (requestedRecall) PracticeEntry.REMINDER else PracticeEntry.PRACTICE
             selectedCourse = id
         }
         onPracticeConsumed()
@@ -180,7 +181,7 @@ internal fun LearnScreen(
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Preparando tu práctica con Mochi…")
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                OutlinedButton(onClick = { scheduledCourse = null; selectedCourse = null }) { Text("Volver") }
+                OutlinedButton(onClick = { entry = PracticeEntry.PRACTICE; selectedCourse = null }) { Text("Volver") }
             }
             return
         }
@@ -192,7 +193,7 @@ internal fun LearnScreen(
                 pet = data.pet,
                 onExit = {
                     practiceState.removeState(stateKey)
-                    scheduledCourse = null
+                    entry = PracticeEntry.PRACTICE
                     selectedCourse = null
                 },
                 course = course,
@@ -201,7 +202,7 @@ internal fun LearnScreen(
                 recommendationNotice = recommendationNotice,
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
-                openScheduledReview = scheduledCourse == course.id,
+                entry = entry,
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }
@@ -273,7 +274,7 @@ internal fun LearnScreen(
             items(dueCourses, key = { "scheduled_${it.id}" }) { due ->
                 OutlinedButton(
                     onClick = {
-                        scheduledCourse = due.id
+                        entry = PracticeEntry.REMINDER
                         selectedCourse = due.id
                     },
                     modifier = Modifier.fillMaxWidth().testTag("learn_due_${due.id}")
@@ -404,7 +405,10 @@ internal fun LearnScreen(
                     onStartMinigame = onStartMinigame,
                     onDelete = { onDeleteTopic(topic.id) },
                     onOpenVerifiedPractice = verifiedCourse?.let { matched ->
-                        { selectedCourse = matched.id }
+                        { mode ->
+                            entry = mode
+                            selectedCourse = matched.id
+                        }
                     }
                 )
             }
@@ -422,7 +426,7 @@ private fun TopicPathCard(
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
     onDelete: () -> Unit,
-    onOpenVerifiedPractice: (() -> Unit)? = null
+    onOpenVerifiedPractice: ((PracticeEntry) -> Unit)? = null
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -474,7 +478,7 @@ private fun TopicPathCard(
 
             if (onOpenVerifiedPractice != null) {
                 OutlinedButton(
-                    onClick = onOpenVerifiedPractice,
+                    onClick = { onOpenVerifiedPractice(PracticeEntry.PRACTICE) },
                     modifier = Modifier.fillMaxWidth().testTag("topic_verified_practice_${topic.id}")
                 ) { Text("Practicar con Mochi · contenido verificado") }
                 Text(
@@ -583,13 +587,16 @@ private fun TopicPathCard(
                     Text("Examen")
                 }
                 OutlinedButton(
-                    onClick = { onStartLesson(topic, 0, EvaluationType.REPASO_ESPACIADO) },
+                    onClick = {
+                        if (onOpenVerifiedPractice != null) onOpenVerifiedPractice(PracticeEntry.TOPIC_REVIEW)
+                        else onStartLesson(topic, 0, EvaluationType.REPASO_ESPACIADO)
+                    },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.testTag("topic_review_button_${topic.id}")
                 ) {
                     Icon(imageVector = Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Repaso IA")
+                    Text(if (onOpenVerifiedPractice != null) "Repaso con Mochi" else "Repaso IA")
                 }
                 Button(
                     onClick = { onStartMinigame(topic) },
