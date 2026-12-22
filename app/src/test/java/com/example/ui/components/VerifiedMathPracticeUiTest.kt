@@ -5,6 +5,8 @@ import com.example.data.preferences.ThemeMode
 import com.example.ui.theme.MentiTheme
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,6 +43,39 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_pace_picker").performScrollTo().performClick()
         compose.onNodeWithText("Breve").performClick()
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun returningLearnerCanRestoreCompletedMethodWithoutOverridingNewSuggestion() {
+        val owner = mutableStateOf<String?>("returning-learner")
+        val strategy = mutableStateOf(PedagogicalStrategy.CARGA_COGNITIVA)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                owner.value?.let { id ->
+                    VerifiedMathPractice(id, strategy.value, null, { owner.value = null })
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("verified_math_start")
+        for (answer in listOf("15", "102")) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(answer)
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithText("Terminar").performScrollTo().performClick()
+        compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+        compose.runOnIdle {
+            strategy.value = PedagogicalStrategy.APRENDIZAJE_DOMINIO
+            owner.value = "another-learner"
+        }
+        compose.onNodeWithTag("kale_previous_method").assertDoesNotExist()
+        click("verified_math_exit")
+        compose.onNodeWithTag("kale_method_picker").assertDoesNotExist()
+        compose.runOnIdle { owner.value = "returning-learner" }
+        compose.onNodeWithTag("kale_method_picker").assertTextContains("Aprendizaje por dominio")
+        click("kale_previous_method")
+        compose.onNodeWithTag("kale_method_picker").assertTextContains("Microaprendizaje")
+        compose.onNodeWithTag("kale_previous_method").assertDoesNotExist()
     }
 
     @Test fun shortPracticeEndsAfterTwoChallengesWithoutPauseOrOpenResponse() {

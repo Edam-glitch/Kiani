@@ -35,12 +35,27 @@ jobs:
       - name: Compilar y ejecutar pruebas
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/kiani-gradle.log" || {
-            status=$?
-            grep -E '^e: .*\.kt:|^> Task :app:.* FAILED$' "$RUNNER_TEMP/kiani-gradle.log" |
+          log="$RUNNER_TEMP/kiani-gradle.log"
+          for attempt in 1 2; do
+            if gradle :app:testDebugUnitTest --stacktrace 2>&1 | tee "$log"; then
+              break
+            else
+              status=$?
+            fi
+            if [[ $attempt == 1 ]] && grep -Eq 'Could not (GET|HEAD|download)' "$log" &&
+               grep -Eqi 'status code (429|50[0234])|timed out|connection reset|temporary failure in name resolution' "$log" &&
+               ! grep -q '^> Task :app:testDebugUnitTest' "$log"; then
+              echo "::warning::Descarga transitoria de Gradle. Se reintentará una vez."
+              sleep 15
+              continue
+            fi
+            grep -E '^e: .*\.kt:|^> Task :app:.* FAILED$' "$log" |
               head -15 | sed 's/^/::error::/' || true
+            if grep -Eq 'Could not (GET|HEAD|download|resolve)' "$log"; then
+              echo "::error::Gradle no pudo resolver o descargar dependencias."
+            fi
             exit "$status"
-          }
+          done
       - name: Resumen de pruebas
         if: always()
         run: |

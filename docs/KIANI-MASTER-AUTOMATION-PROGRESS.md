@@ -386,3 +386,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50932390725 correcta. VerifiedMathPractice.kt guarda la clave exacta del método al completar la sesión por perfil y curso. Permite recuperarlo voluntariamente si difiere del actual. KaleMethod.kt descarta claves desconocidas y recursos no disponibles.
 - KaleMethodTest.kt pasó 4 pruebas locales Kotlin/JUnit, incluidos los 15 métodos con y sin manga en cada curso. Pendiente CI Compose. Sin APK.
 - Siguiente paso: comprobar CI y probar el recorrido de completar, salir y volver a elegir el método anterior en Compose.
+
+### Reapertura y aislamiento · base 9e7a69d
+- CI 50933987153 falló en Gradle tras 26 segundos sin resultados JUnit. Causa sin confirmar. kiani-master-tests.yml reintenta una vez ante señales de descarga transitoria antes de ejecutar pruebas. Cinco simulaciones Bash correctas, incluidas recuperación y conservación del código de fallo.
+- VerifiedMathPracticeUiTest.kt añade el recorrido de completar, salir, comprobar otro perfil y recuperar voluntariamente Microaprendizaje al volver. Pendiente ejecución de Compose en CI, sin APK.
+- Siguiente paso: revisar CI y avanzar en la integración de contenidos OpenMAIC con las actividades de KALE.
