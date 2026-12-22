@@ -1756,3 +1756,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51158071499 aprobada. El lector respeta la recuperación de la metodología cuando el ejemplo está oculto. El estado de las pistas se separa de la lectura normal y del repaso programado.
 - En tools/kale-openmaic, node compile.mjs --check reprodujo 10 escenas y node --test *.test.mjs aprobó 11 pruebas sin omisiones. Es integración selectiva del DSL. Sin servidor ni inferencia nueva.
 - Siguiente tarea. Confirmar en CI el recorrido Compose de presupuesto con pista, ejemplo y retorno. Revisar la cobertura de escenas para los cursos restantes de KALE. Sin APK.
+
+### Retorno del lector y cobertura OpenMAIC · base c0e09c0
+- CI 51160196923 registró 1 fallo entre 489 pruebas en VerifiedMathPracticeUiTest.kt:172. Los dos trabajos de emuladores pasaron. La prueba aplicaba performScrollTo al botón fijo de la cabecera. Ahora verifica su visibilidad y pulsa directamente en ambos retornos.
+- Pasaron 4 pruebas JVM de PracticeReviewTest y LessonRecallTest y 11 pruebas Node. El compilador reprodujo las 10 escenas. Los 10 cursos tienen correspondencia y se actualizó el README.
+- Siguiente tarea. Confirmar en CI el recorrido Compose corregido antes de cerrar el fallo. Revisar el paso de la lección al simulacro de KALE. Sin APK.
