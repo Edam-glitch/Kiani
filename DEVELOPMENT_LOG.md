@@ -1330,3 +1330,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - KaleVerifiedEvidenceSnapshot.kt y LearnScreen.kt muestran la puntuación del intento que motivó el repaso. KaleTopicPracticeUiTest.kt simula la llegada de resultados perfectos al panel, comprueba apertura, cambio de tema y retirada de la sugerencia.
 - Nueve pruebas JVM de KaleVerifiedEvidenceSnapshotTest.kt correctas. Compose pendiente de CI. Sin APK.
 - Siguiente tarea: comprobar la nueva CI y verificar el flujo de guardado real desde la práctica hasta el panel de Aprender.
+
+### Consejo de Mochi al repasar en Aprender · base 5666dab
+- CI 50965184266 correcta. KaleEvaluation.kt conserva la estrategia de cada intento en HomeScreen, LearnScreen y ProgressScreen. KaleVerifiedEvidenceSnapshot devuelve el consejo del intento seleccionado solo cuando la estrategia permite deducirlo sin ambigüedad.
+- Diez pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. KianiDatabaseTest amplía la prueba Room de registro y reapertura para comprobar perfil, estrategia y retirada del repaso tras el acierto perfecto. Pendiente CI Android.
+- Siguiente tarea: verificar CI y probar el guardado desde VerifiedMathPractice ante interrupción y reintento sin duplicar evidencias. Sin APK.

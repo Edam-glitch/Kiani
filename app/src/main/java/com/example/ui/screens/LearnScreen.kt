@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.domain.pedagogy.kaleSnapshot
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,14 +107,7 @@ internal fun LearnScreen(
     }
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
     val verifiedEvidence = remember(data.evaluations, profile.userId) {
-        data.evaluations.map {
-            KaleVerifiedEvidenceSnapshot(
-                userId = it.userId,
-                topicId = it.topicId,
-                correct = it.correctCount,
-                total = it.totalCount
-            )
-        }
+        data.evaluations.map { it.kaleSnapshot() }
     }
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
@@ -252,6 +246,7 @@ internal fun LearnScreen(
                 if (review != null) {
                     Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
                         style = MaterialTheme.typography.bodySmall)
+                    review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     OutlinedButton(
                         onClick = { selectedCourse = review.course.id },
                         modifier = Modifier.fillMaxWidth().testTag("learn_review_verified")

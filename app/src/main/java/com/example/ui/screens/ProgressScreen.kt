@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.domain.pedagogy.kaleSnapshot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BadgesCatalog
 import com.example.data.model.EvaluationType
-import com.example.data.model.EvaluationRecord
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.LearningApproach
@@ -60,10 +60,9 @@ fun ProgressScreen(
     val profile = data.profile ?: return
     val catalog = remember { PracticeCourse.entries.associateBy { it.id } }
     val (academic, practice) = remember(profile.userId, data.evaluations) {
-        fun EvaluationRecord.snapshot() = KaleVerifiedEvidenceSnapshot(userId, topicId, correctCount, totalCount)
-        val grades = data.evaluations.filter { it.snapshot().isAcademicFor(profile.userId) }
+        val grades = data.evaluations.filter { it.kaleSnapshot().isAcademicFor(profile.userId) }
         grades to KaleVerifiedEvidenceSnapshot.progress(
-            profile.userId, data.evaluations.asSequence().map { it.snapshot() }, catalog.keys
+            profile.userId, data.evaluations.asSequence().map { it.kaleSnapshot() }, catalog.keys
         )
     }
     val averageGrade = remember(academic) { academic.takeIf { it.isNotEmpty() }?.map { it.grade }?.average() }

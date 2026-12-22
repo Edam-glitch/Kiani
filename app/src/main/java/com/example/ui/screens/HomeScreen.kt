@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.domain.pedagogy.kaleSnapshot
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -96,9 +97,7 @@ fun HomeScreen(
     val recent = remember(profile.userId, data.evaluations, onOpenPractice != null) {
         if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.latest(
             profile.userId,
-            data.evaluations.asSequence().map {
-                KaleVerifiedEvidenceSnapshot(it.userId, it.topicId, it.correctCount, it.totalCount, it.strategyUsed)
-            },
+            data.evaluations.asSequence().map { it.kaleSnapshot() },
             coursesById.keys
         )
     }

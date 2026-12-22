@@ -80,4 +80,12 @@ class KaleVerifiedEvidenceSnapshotTest {
         assertNull(KaleVerifiedEvidenceSnapshot.nextReview("ana", rows))
         assertNull(KaleVerifiedEvidenceSnapshot.nextReview("", listOf(last)))
     }
+
+    @Test fun reviewCarriesAdviceFromTheSelectedAttemptOnly() {
+        val attempt = last.copy(strategyKey = KaleMethod.DOMINIO.strategy.key)
+        val review = requireNotNull(KaleVerifiedEvidenceSnapshot.nextReview("ana", listOf(older, attempt)))
+        assertEquals(MochiAssessment.summarize(0, 3, KaleMethod.DOMINIO).guidanceFor(PracticeCourse.FIRST_AID),
+            review.guidance)
+        assertNull(KaleVerifiedEvidenceSnapshot.nextReview("ana", listOf(last))?.guidance)
+    }
 }

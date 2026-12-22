@@ -28,7 +28,7 @@ internal data class KaleVerifiedEvidenceSnapshot(
 
     data class CourseProgress(val latest: KaleVerifiedEvidenceSnapshot, val attempts: Int)
 
-    data class Review(val course: PracticeCourse, val correct: Long, val total: Long)
+    data class Review(val course: PracticeCourse, val correct: Long, val total: Long, val guidance: String? = null)
 
     companion object {
         /** Keep the first (newest) result per course, in recency order. */
@@ -55,7 +55,9 @@ internal data class KaleVerifiedEvidenceSnapshot(
                 .filter { it.value.latest.run { correct < total } }
                 .minByOrNull { it.value.latest.run { correct.toDouble() / total } }
             return weakest?.let { (id, result) ->
-                Review(courses.getValue(id), result.latest.correct, result.latest.total)
+                val course = courses.getValue(id)
+                Review(course, result.latest.correct, result.latest.total,
+                    result.latest.guidanceFor(ownerId, course))
             }
         }
 

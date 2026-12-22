@@ -1,7 +1,9 @@
 package com.example.data.local
 
+import com.example.domain.pedagogy.kaleSnapshot
 import android.content.Context
 import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PracticeCourse
 import androidx.room.Room
@@ -46,6 +48,12 @@ class KianiDatabaseTest {
                 "00000000-0000-4000-8000-000000000002")
             val second = first.copy(correct = 3, attemptId = "00000000-0000-4000-8000-000000000001")
             repo.recordVerified(owner, first)
+            val attempts = repo.learning(owner).second.map { it.kaleSnapshot() }
+            assertEquals(first.method.strategy.key, attempts.single().strategyKey)
+            val review = requireNotNull(KaleVerifiedEvidenceSnapshot.nextReview(owner, attempts))
+            assertEquals(first.course, review.course)
+            assertEquals(1L, review.correct)
+            assertNull(KaleVerifiedEvidenceSnapshot.nextReview("otro", attempts))
             repo.recordVerified(owner, second)
             val reopened = KianiEducationRepository(db)
             reopened.recordVerified(owner, first)
@@ -53,6 +61,7 @@ class KianiDatabaseTest {
             assertTrue(runCatching { reopened.recordVerified(owner, first.copy(method = KaleMethod.EXPERIENCIAL)) }.isFailure)
             assertTrue(runCatching { reopened.recordVerified("otro", first) }.isFailure)
             val results = reopened.learning(owner).second
+            assertNull(KaleVerifiedEvidenceSnapshot.nextReview(owner, results.map { it.kaleSnapshot() }))
             assertEquals(listOf(second.documentId, first.documentId), results.map { it.id })
             assertEquals(listOf(3L, 1L), results.map { it.correctCount })
             assertTrue(results.all { it.topicId == "verified_percent" && it.userId == owner })
