@@ -79,3 +79,12 @@ internal object KaleMediaPlanner {
         return KaleMediaPlan(primary, available, reason)
     }
 }
+
+/** The review reader supports text, example order and narration. */
+internal fun KaleMediaPlan.reviewFormat(decision: KaleEvaluationDecision?, preferred: KaleMediaMode?): KaleMediaMode {
+    if (decision == null || decision.action == KaleNextAction.ADVANCE) return primary
+    if (preferred == KaleMediaMode.TEXT || primary == KaleMediaMode.MANGA) return primary
+    if (decision.recommendedMethod != KaleMethod.DOMINIO) return primary
+    val example = if (voiceFirst) KaleMediaMode.NARRATED_EXAMPLE else KaleMediaMode.EXAMPLE
+    return if (example in available) example else primary
+}

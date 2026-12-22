@@ -338,6 +338,7 @@ class KaleVerifiedEvidenceUiTest {
         click("arcade_check")
         compose.onNodeWithText("Pausar").performScrollTo().performClick()
         click("kale_result_review_fractions")
+        compose.onNodeWithText("Ver primero el concepto").performScrollTo().assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("kale_practice_game").assertTextContains("explicación del reto 1", substring = true)

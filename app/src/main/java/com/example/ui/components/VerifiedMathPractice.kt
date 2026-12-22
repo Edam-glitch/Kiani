@@ -56,6 +56,7 @@ import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.LinearEquationExercise
 import com.example.domain.pedagogy.KaleMediaMode
+import com.example.domain.pedagogy.reviewFormat
 import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
@@ -264,10 +265,13 @@ internal fun VerifiedMathPractice(
     val reviewState = rememberSaveableStateHolder()
     if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
         val reviewKey = "$scope:${reviewLesson.lessonId}"
+        val reviewDecision = if (stage > sessionPlan.maxStage) {
+            MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
+        } else null
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
-                preferredMedia = mediaPlan.primary,
+                preferredMedia = mediaPlan.reviewFormat(reviewDecision, if (methodChosenByLearner) mediaPlan.primary else suggestion),
                 narrationSpeed = narrationSpeed,
                 onExit = { reviewingLesson = false },
                 modifier = Modifier.fillMaxSize(),

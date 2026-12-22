@@ -754,3 +754,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51074061787 correcta. En resultados, Patrones e Ingenio indican el reto pendiente, su explicación o el resultado final. El diálogo se vincula al intento actual.
 - MochiArcadeTest pasó 8 pruebas JVM. KaleVerifiedEvidenceUiTest añade repaso de fracciones, recreación, regreso a la explicación y segundo intento sin selección previa, con dos registros distintos. Pendiente CI Android.
 - Siguiente tarea: verificar CI y priorizar la integración educativa pendiente de KALE y OpenMAIC según el plan rector. Sin APK.
+
+### Repaso OpenMAIC según evaluación KALE · base a9ea0d9
+- CI 51076312977 correcta. El lector de lecciones revisadas abre primero el ejemplo disponible cuando la evaluación recomienda dominio. Conserva la narración y respeta la lectura explícita, el manga y el cambio manual del orden.
+- KaleReviewFormatTest pasó 2 pruebas JVM con el catálogo local y el enum Preference extraído del código. Pendiente CI de la comprobación Compose del orden al repasar fracciones.
+- Siguiente tarea: verificar CI y adaptar el repaso de recuperación activa para permitir recordar la regla antes de revelar el ejemplo en el lector. Sin APK.
