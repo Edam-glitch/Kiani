@@ -978,3 +978,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51185002152 aprobada. Tras guardar la práctica, si falla la recarga se puede elegir Actualizar o cerrar el aviso. Cada acción consume una solicitud del perfil y grado actuales. El reintento llama a refresh sin volver a registrar la práctica.
 - Pasaron 13 pruebas JVM de LocalPracticeCommitTest y KaleEvidenceSaveTest, incluidas cancelación, cambio de perfil y segunda lectura fallida.
 - Siguiente tarea. Confirmar CI y probar en Compose la acción Actualizar y el cierre del aviso. Sin APK.
+
+### Aviso de recarga del perfil en Compose · base f120340
+- CI 51186855645 aprobada. PrivateEntry usa PracticeReloadNotice y reinicia el efecto al cambiar el anfitrión del aviso, la solicitud, la cuenta o el grado.
+- Pasaron 7 pruebas JVM de LocalPracticeCommitTest. Se añadieron tres casos Compose en PracticeReloadNoticeTest para actualizar una vez, cerrar sin recargar y retirar la acción al cambiar de grado. Pendientes de CI.
+- Siguiente tarea. Verificar estos casos en CI y retomar el plan rector para priorizar la siguiente integración pendiente de KALE y OpenMAIC. Sin APK.

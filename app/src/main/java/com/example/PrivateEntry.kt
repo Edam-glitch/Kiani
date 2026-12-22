@@ -20,6 +20,7 @@ import com.example.ui.screens.LearningTestScreen
 import com.example.ui.viewmodel.LocalMentiViewModel
 import com.example.ui.pedagogy.profile.ProfileHost
 import com.example.ui.pedagogy.profile.ProfileOwner
+import com.example.ui.viewmodel.PracticeReload
 import com.example.ui.pedagogy.profile.ProfileRoute
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,17 +83,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val data = dashboard
     val profile = data?.profile
     val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingReload, profile?.userId, profile?.grade) {
-        val request = pendingReload ?: return@LaunchedEffect
-        val sameProfile = request.owner.account == profile?.userId && request.owner.grade == profile?.grade
-        val retry = sameProfile && snackbar.showSnackbar(
-            message = "Práctica guardada. El perfil aún no se ha actualizado.",
-            actionLabel = "Actualizar",
-            withDismissAction = true,
-            duration = SnackbarDuration.Indefinite
-        ) == SnackbarResult.ActionPerformed
-        model.resolvePracticeReload(request, retry)
-    }
+    PracticeReloadNotice(snackbar, pendingReload, profile?.userId, profile?.grade, model::resolvePracticeReload)
     var showSync by remember { mutableStateOf(false) }
     if(allowRecovery && showSync) { KianiSyncPanel(model,profile!=null,onClose={showSync=false},onLegacyAccess=onLegacyAccess);return }
     if (profile == null) {
@@ -235,5 +226,26 @@ internal fun KianiRegistrationForm(busy:Boolean,error:String?,onRegister:(String
             modifier=Modifier.fillMaxWidth().testTag("local_register")) {Text("Continuar al diagnóstico")}
         if (onRecover != null) TextButton(onClick=onRecover,enabled=!busy){Text("Recuperar cuenta Kiani")}
         TextButton(onClick=onBack,enabled=!busy){Text("Volver")}
+    }
+}
+
+@Composable
+internal fun PracticeReloadNotice(
+    snackbar: SnackbarHostState,
+    pendingReload: PracticeReload<ProfileOwner>?,
+    account: String?,
+    grade: String?,
+    resolve: (PracticeReload<ProfileOwner>, Boolean) -> Unit
+) {
+    LaunchedEffect(snackbar, pendingReload, account, grade) {
+        val request = pendingReload ?: return@LaunchedEffect
+        val sameProfile = request.owner.account == account && request.owner.grade == grade
+        val retry = sameProfile && snackbar.showSnackbar(
+            message = "Práctica guardada. El perfil aún no se ha actualizado.",
+            actionLabel = "Actualizar",
+            withDismissAction = true,
+            duration = SnackbarDuration.Indefinite
+        ) == SnackbarResult.ActionPerformed
+        resolve(request, retry)
     }
 }
