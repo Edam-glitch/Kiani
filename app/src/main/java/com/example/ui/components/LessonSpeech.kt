@@ -12,6 +12,17 @@ private val fractionNames = mapOf(
 )
 private val fraction = Regex("""\b\d+/\d+\b""")
 
+internal fun lessonOrder(preference: KaleMediaMode?, exampleFirst: Boolean?): KaleMediaMode? {
+    if (exampleFirst == null) return preference
+    val reading = preference == KaleMediaMode.TEXT || preference == KaleMediaMode.EXAMPLE
+    return when {
+        reading && exampleFirst -> KaleMediaMode.EXAMPLE
+        reading -> KaleMediaMode.TEXT
+        exampleFirst -> KaleMediaMode.NARRATED_EXAMPLE
+        else -> KaleMediaMode.VOICE
+    }
+}
+
 internal fun OfflineLearningLibrary.Lesson.sections(media: KaleMediaMode?): List<Pair<String, String>> {
     val concept = "El concepto" to intro
     val sample = "Un ejemplo cercano" to example

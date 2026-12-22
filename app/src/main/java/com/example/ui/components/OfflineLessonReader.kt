@@ -78,12 +78,21 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
+                    var manualOrder by rememberSaveable(id) { mutableStateOf<Boolean?>(null) }
+                    val format = lessonOrder(preferredMedia, manualOrder)
+                    val exampleFirst = format == KaleMediaMode.EXAMPLE || format == KaleMediaMode.NARRATED_EXAMPLE
+                    TextButton(
+                        onClick = { manualOrder = !exampleFirst },
+                        modifier = Modifier.testTag("lesson_swap_order")
+                    ) {
+                        Text(if (exampleFirst) "Ver primero el concepto" else "Ver primero el ejemplo")
+                    }
                     val narration: @Composable () -> Unit = {
-                        NarrationControl(text = lesson.speech(preferredMedia), label = "Escuchar clase", speedState = speed)
+                        NarrationControl(text = lesson.speech(format), label = "Escuchar clase", speedState = speed)
                     }
                     val readFirst = preferredMedia == KaleMediaMode.TEXT || preferredMedia == KaleMediaMode.EXAMPLE
                     if (!readFirst) narration()
-                    for ((title, content) in lesson.sections(preferredMedia)) {
+                    for ((title, content) in lesson.sections(format)) {
                         val color = if (content == lesson.example) MaterialTheme.colorScheme.secondaryContainer
                             else MaterialTheme.colorScheme.surfaceVariant
                         Surface(shape = RoundedCornerShape(22.dp), color = color) {

@@ -28,6 +28,22 @@ import org.robolectric.annotation.Config
 class OpenMaicFractionLessonUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun manualOrderSurvivesRestorationAndCanBeReversed() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize(),
+                    preferredMedia = KaleMediaMode.TEXT)
+            }
+        }
+        fun top(label: String) = compose.onNodeWithText(label).getUnclippedBoundsInRoot().top
+        compose.onNodeWithTag("lesson_swap_order").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        assertTrue(top("Un ejemplo cercano") < top("El concepto"))
+        compose.onNodeWithTag("lesson_swap_order").performClick()
+        assertTrue(top("El concepto") < top("Un ejemplo cercano"))
+    }
+
     @Test fun unavailableAdviceDoesNotReuseAnotherCoursesExamplePreference() {
         val course = mutableStateOf("percent")
         compose.setContent {

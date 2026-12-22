@@ -5,6 +5,17 @@ import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun manualOrderKeepsTheAudioPlacementAndOverridesLateAdvice() {
+        for (mode in KaleMediaMode.entries + listOf(null)) {
+            assertEquals(mode, lessonOrder(mode, null))
+            val reading = mode == KaleMediaMode.EXAMPLE || mode == KaleMediaMode.TEXT
+            assertEquals(if (reading) KaleMediaMode.EXAMPLE else KaleMediaMode.NARRATED_EXAMPLE,
+                lessonOrder(mode, true))
+            assertEquals(if (reading) KaleMediaMode.TEXT else KaleMediaMode.VOICE,
+                lessonOrder(mode, false))
+        }
+    }
+
     @Test fun preferredOrderMatchesSpeechForAllLessons() {
         for (card in OfflineLearningLibrary.cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))

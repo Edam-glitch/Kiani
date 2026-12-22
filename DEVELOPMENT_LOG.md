@@ -1527,3 +1527,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51040440390 correcta, incluido el orden y velocidad del refuerzo. Inicio y biblioteca comparten la consulta de formato por curso. Inicio separa la sesión por perfil, nivel y lección. La preferencia consultada no se persiste.
 - 15 pruebas JVM correctas de narración, catálogo y refuerzo. OpenMaicFractionLessonUiTest comprueba el retorno al orden predeterminado si falla la consulta tras cambiar de curso. Pendiente CI Android.
 - Siguiente tarea: verificar CI y permitir cambiar manualmente el orden de lectura dentro del lector sin modificar el perfil. Sin APK.
+
+### Orden manual de lectura · base cfa3603
+- CI 51042400307 correcta. El lector permite comenzar por el concepto o el ejemplo. Texto y narración comparten la elección local de la lección sin escribir en el perfil.
+- 16 pruebas JVM correctas de catálogo, refuerzo y narración. OpenMaicFractionLessonUiTest añade restauración y reversión del orden. Pendiente CI Android.
+- Siguiente tarea: verificar CI y habilitar la revisión del concepto durante los retos sin perder respuestas ni revelar la solución. Sin APK.
