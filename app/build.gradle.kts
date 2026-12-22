@@ -176,3 +176,10 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
+
+// Robolectric retains Android resources across classes in the same test JVM.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  maxHeapSize = "2g"
+  forkEvery = 40L
+  maxParallelForks = 1
+}
