@@ -42,6 +42,17 @@ class LessonSpeechTest {
             assertFalse(q.speech(checked).contains('/'))
     }
 
+    @Test fun equationsReadCoefficientsGroupingAndSubtractionWithoutGivingAwayTheSolution() {
+        val lesson = requireNotNull(OfflineLearningLibrary.open("equations"))
+        assertTrue(lesson.speech().contains("3 por equis más 6 igual a 30"))
+        val question = lesson.questions[1]
+        assertTrue(question.speech(false).contains("4 por equis menos 3 igual a 17"))
+        assertTrue(question.speech(false).contains("3 coma 5"))
+        assertFalse(question.speech(false).contains("4 por 5 menos 3"))
+        assertTrue(question.speech(true).contains("4 por 5 menos 3 igual a 17"))
+        assertTrue(lesson.questions[2].speech(false).contains("2 por abre paréntesis 9 más 4 cierra paréntesis igual a 26"))
+    }
+
     @Test fun answerKeyIsOnlySpokenAfterChecking() {
         for (card in OfflineLearningLibrary.cards) {
             for (q in requireNotNull(OfflineLearningLibrary.open(card.id)).questions) {

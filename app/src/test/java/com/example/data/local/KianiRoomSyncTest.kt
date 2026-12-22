@@ -57,7 +57,7 @@ class KianiRoomSyncTest {
             assertNotNull(second.records().get(other,"profile","student"))
             assertNull(target.wallet(id))
             assertEquals(raw,target.snapshot(id))
-            assertEquals(1,KianiEducationRepository(second).learning(id).first.size)
+            assertEquals(setOf("fractions", "equations"), KianiEducationRepository(second).learning(id).first.map { it.id }.toSet())
             KianiEducationRepository(second).updateSettings(id,"Nuevo apodo","autodidacta",2,3.0)
             assertTrue(runCatching { target.restore(raw,b) }.exceptionOrNull() is SyncConflict)
             assertEquals("Nuevo apodo",KianiEducationRepository(second).dashboard(id).first.nickname)

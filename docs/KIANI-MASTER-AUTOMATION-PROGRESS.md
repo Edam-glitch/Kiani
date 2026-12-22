@@ -619,3 +619,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51014902536 correcta. Nueva escena OpenMAIC de ecuaciones con ejemplo de entradas y tres preguntas explicadas. Integrada en la biblioteca y en el refuerzo de Mochi sin calificación.
 - Cuatro escenas reproducibles con node compile.mjs --check. Diez pruebas Node y tres JVM (PracticeReviewTest y OfflineLearningLibraryTest) correctas. IntegratedProfileTest añade apertura desde la búsqueda y retorno a Mochi. Pendiente CI Android.
 - Siguiente tarea: verificar CI y adaptar la lectura en voz de los símbolos algebraicos sin revelar respuestas. Sin APK.
+
+### Narración algebraica y catálogo de Matemáticas · base 15ea8b1
+- CI 51016799289 falló en KianiDatabaseTest y KianiRoomSyncTest. Ambas pruebas suponían un único tema de Matemáticas. Ahora comprueban los identificadores de ambos temas, intentos separados y ocultación individual.
+- OfflineLessonReader usa el guion hablado en la introducción y el ejemplo. PracticeNarration y LessonSpeech verbalizan la resta y los paréntesis del ejercicio. Pasaron 12 pruebas JVM de PracticeNarrationTest, LessonSpeechTest y OfflineLearningLibraryTest, incluida la ocultación de la solución.
+- Siguiente tarea: verificar Room en CI y ampliar el catálogo de conocimientos para la vida con presupuesto personal. Pendiente escuchar la voz en dispositivo. Sin APK.

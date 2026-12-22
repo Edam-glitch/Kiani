@@ -52,7 +52,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
-                    NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase", speedState = speed)
+                    NarrationControl(text = lesson.speech(), label = "Escuchar clase", speedState = speed)
                     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("El concepto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

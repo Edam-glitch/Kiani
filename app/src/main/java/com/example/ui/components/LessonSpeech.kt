@@ -11,6 +11,9 @@ private val fractionNames = mapOf(
 )
 private val fraction = Regex("""\b\d+/\d+\b""")
 
+internal fun OfflineLearningLibrary.Lesson.speech(): String =
+    (intro + "\n" + example).forPracticeSpeech()
+
 internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
     val script = buildString {
         if (checked) {
@@ -25,6 +28,7 @@ internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
             }
         }
     }
-    return fraction.replace(script) { fractionNames[it.value] ?: it.value.replace("/", " sobre ") }
+    val grouped = script.replace("× (", "× abre paréntesis ").replace(") =", " cierra paréntesis =")
+    return fraction.replace(grouped) { fractionNames[it.value] ?: it.value.replace("/", " sobre ") }
         .forPracticeSpeech()
 }

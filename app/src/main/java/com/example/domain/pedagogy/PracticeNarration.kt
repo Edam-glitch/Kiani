@@ -19,6 +19,7 @@ internal fun String.forPracticeSpeech(): String = replace(coefficientX, " por eq
     .replace(" ÷ ", " dividido entre ")
     .replace(" + ", " más ")
     .replace(" − ", " menos ")
+    .replace(" - ", " menos ")
     .replace(" = ", " igual a ")
 
 internal fun CheckedPracticeExercise.narration(result: MathAnswer?): PracticeNarration {
