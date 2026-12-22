@@ -39,6 +39,26 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
     }
 
+    @Test fun incorrectAnswerBringsSpokenFeedbackIntoViewAndNextQuestionStartsAtTop() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        val questions = OpenMaicVerifiedFractions.lesson().questions
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("offline_option_3").performScrollTo().performClick()
+        compose.onNodeWithText(questions.first().explanation).assertDoesNotExist()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithText("Revisemos el concepto").assertIsDisplayed()
+        compose.onNodeWithText("Escuchar explicación", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(questions.first().explanation).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("offline_option_3").performScrollTo()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithText(questions[1].prompt).assertIsDisplayed()
+        compose.onNodeWithText("Escuchar explicación", substring = true).assertDoesNotExist()
+    }
+
     @Test fun validatedGeneratedContentUsesExistingReaderAndNativeCorrectAnswers() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

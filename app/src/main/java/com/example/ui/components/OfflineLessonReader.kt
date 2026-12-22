@@ -14,6 +14,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -39,7 +42,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total }, modifier = Modifier.fillMaxWidth())
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(id, stage, checked) { scroll.scrollTo(0) }
+        Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
                     NarrationControl(text = lesson.intro + "\n" + lesson.example, label = "Escuchar clase", speedState = speed)
@@ -59,9 +64,21 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 stage < total -> {
                     val q = lesson.questions[stage]
                     Text("Reto ${stage + 1} de $total", style = MaterialTheme.typography.labelLarge)
-                    Text(q.prompt, style = MaterialTheme.typography.titleLarge)
+                    if (checked) {
+                        Text(
+                            if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    } else {
+                        Text(q.prompt, style = MaterialTheme.typography.titleLarge)
+                    }
                     NarrationControl(text = q.speech(checked), speedState = speed,
                         label = if (checked) "Escuchar explicación" else "Escuchar reto")
+                    if (checked) {
+                        Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
+                        Text(q.prompt, style = MaterialTheme.typography.titleLarge)
+                    }
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
@@ -81,10 +98,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                     }
-                    if (checked) {
-                        Text(if (selected == q.correctIndex) "¡Bien hecho!" else "Revisemos el concepto", style = MaterialTheme.typography.titleMedium)
-                        Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
-                    }
+
                 }
                 else -> {
                     Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)

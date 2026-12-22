@@ -1244,3 +1244,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50937238603 correcta. OfflineLessonReader.kt conserva la velocidad entre clase y retos. LessonSpeech.kt numera opciones, verbaliza fracciones sin simplificarlas y ofrece la solución explicada después de comprobar.
 - LessonSpeechTest.kt pasó dos pruebas Kotlin/JUnit locales con contenido generado de OpenMAIC y el catálogo del lector. Sin síntesis física ni APK.
 - Siguiente paso: comprobar CI y revisar el acceso a la explicación narrada en Compose tras una respuesta incorrecta.
+
+### Acceso a la explicación · base 449a7de
+- CI 50938894126 correcta. OfflineLessonReader.kt muestra al principio el resultado, el control de voz y la explicación tras comprobar. Reinicia el desplazamiento al cambiar de reto y anuncia el resultado mediante una región accesible.
+- Dos pruebas locales LessonSpeechTest y ocho Node de OpenMAIC correctas. Generación reproducible confirmada. OpenMaicFractionLessonUiTest.kt añade un error en la última opción y verifica visibilidad sin desplazamiento manual. Pendiente de CI Compose, sin APK.
+- Siguiente paso: verificar CI y revisar si el repaso conserva el avance al recrear la actividad y al volver al curso.
