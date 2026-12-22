@@ -436,14 +436,12 @@ internal fun VerifiedMathPractice(
                     (!method.recallFirst && !opening.recallFirst) || showExample
                 ) {
                     val includeExample = !method.splitExample || showExample
-                    val narration = when {
-                        mediaPlan.primary == KaleMediaMode.EXAMPLE -> "${course.exampleExplanation} ${course.rule}"
-                        includeExample -> "${course.rule} ${course.exampleExplanation}"
-                        else -> course.rule
-                    }.forPracticeSpeech()
-                    if (mediaPlan.primary == KaleMediaMode.VOICE)
-                        NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar antes de leer")
-                    if (mediaPlan.primary == KaleMediaMode.EXAMPLE) {
+                    val narration = mediaPlan.explanation(course, includeExample).forPracticeSpeech()
+                    if (mediaPlan.voiceFirst) {
+                        val label = if (mediaPlan.exampleFirst) "Escuchar ejemplo y regla" else "Escuchar antes de leer"
+                        NarrationControl(text = narration, speedState = narrationSpeed, label = label)
+                    }
+                    if (mediaPlan.exampleFirst) {
                         Text(course.exampleExplanation, modifier = Modifier.testTag("kale_leading_example"))
                         Text(course.rule)
                     } else {
@@ -451,7 +449,7 @@ internal fun VerifiedMathPractice(
                         if (includeExample) Text(course.exampleExplanation)
                         else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
                     }
-                    if (mediaPlan.primary != KaleMediaMode.VOICE)
+                    if (!mediaPlan.voiceFirst)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar explicación")
                 } else {
                     TextButton(onClick = { showExample = true },

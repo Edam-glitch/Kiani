@@ -28,6 +28,22 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun narratedExampleKeepsTheRecommendedMethodAndOffersVisibleText() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("voice-example", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, {}, course = PracticeCourse.BUDGET,
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.NARRATED_EXAMPLE)
+            }
+        }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
+        compose.onNodeWithText("Escuchar ejemplo y regla", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_leading_example").performScrollTo()
+            .assertTextContains(PracticeCourse.BUDGET.exampleExplanation)
+        compose.onNodeWithText("Escuchar explicación", substring = true).assertDoesNotExist()
+    }
+
     @Test fun preferredExampleIsVisibleBeforePracticeAndCanBeOverridden() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

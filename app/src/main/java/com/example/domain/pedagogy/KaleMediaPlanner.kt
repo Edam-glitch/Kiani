@@ -9,6 +9,7 @@ internal enum class KaleMediaMode(val label: String) {
     TEXT("Texto y lectura"),
     VOICE("Voz y audio"),
     EXAMPLE("Ejemplo práctico"),
+    NARRATED_EXAMPLE("Ejemplo narrado"),
     MANGA("Manga visual"),
     INTERACTIVE("Actividad interactiva")
 }
@@ -17,15 +18,24 @@ internal data class KaleMediaPlan(
     val primary: KaleMediaMode,
     val available: Set<KaleMediaMode>,
     val reason: String
-)
+) {
+    val voiceFirst get() = primary == KaleMediaMode.VOICE || primary == KaleMediaMode.NARRATED_EXAMPLE
+    val exampleFirst get() = primary == KaleMediaMode.EXAMPLE || primary == KaleMediaMode.NARRATED_EXAMPLE
+
+    fun explanation(course: PracticeCourse, includeExample: Boolean): String = when {
+        exampleFirst -> "${course.exampleExplanation} ${course.rule}"
+        includeExample -> "${course.rule} ${course.exampleExplanation}"
+        else -> course.rule
+    }
+}
 
 /**
  * Selects a presentation route from real packaged resources only.
  * It never claims video, simulation or 3D when those resources are absent.
  */
 internal object KaleMediaPlanner {
-    fun preferred(course: PracticeCourse, preferences: Set<Preference>): KaleMediaMode? =
-        preferences.mapNotNull {
+    fun preferred(course: PracticeCourse, preferences: Set<Preference>): KaleMediaMode? {
+        val formats = preferences.mapNotNull {
             when (it) {
                 Preference.AUDIO -> KaleMediaMode.VOICE
                 Preference.EXAMPLE -> KaleMediaMode.EXAMPLE
@@ -33,14 +43,21 @@ internal object KaleMediaPlanner {
                 Preference.STORY, Preference.VISUAL -> KaleMediaMode.MANGA.takeIf { course == PracticeCourse.WATER }
                 else -> null
             }
-        }.distinct().singleOrNull()
+        }.toSet()
+        return if (formats == setOf(KaleMediaMode.VOICE, KaleMediaMode.EXAMPLE))
+            KaleMediaMode.NARRATED_EXAMPLE
+        else formats.singleOrNull()
+    }
 
     fun plan(course: PracticeCourse, method: KaleMethod, hasManga: Boolean,
              preferred: KaleMediaMode? = null): KaleMediaPlan {
         val available = buildSet {
             add(KaleMediaMode.TEXT)
             add(KaleMediaMode.VOICE)
-            if (course.exampleExplanation.isNotBlank()) add(KaleMediaMode.EXAMPLE)
+            if (course.exampleExplanation.isNotBlank()) {
+                add(KaleMediaMode.EXAMPLE)
+                add(KaleMediaMode.NARRATED_EXAMPLE)
+            }
             add(KaleMediaMode.INTERACTIVE)
             if (course == PracticeCourse.WATER && hasManga) add(KaleMediaMode.MANGA)
         }
@@ -53,6 +70,7 @@ internal object KaleMediaPlanner {
         val primary = preferred?.takeIf { it in available } ?: requested.takeIf { it in available } ?: KaleMediaMode.TEXT
         val reason = when (primary) {
             KaleMediaMode.TEXT -> "Usaremos texto claro y ejemplos revisados; puedes escuchar el mismo contenido."
+            KaleMediaMode.NARRATED_EXAMPLE -> "Escucha el ejemplo y luego la regla. También puedes seguir ambos en el texto."
             KaleMediaMode.EXAMPLE -> "Compara el ejemplo con la regla y explica qué harías en una situación parecida."
             KaleMediaMode.VOICE -> "La voz del dispositivo acompaña el texto accesible; no reemplaza la lectura."
             KaleMediaMode.MANGA -> "El manga revisado acompaña la explicación y los retos objetivos."

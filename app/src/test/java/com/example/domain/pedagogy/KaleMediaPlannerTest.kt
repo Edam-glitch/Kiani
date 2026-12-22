@@ -54,22 +54,40 @@ class KaleMediaPlannerTest {
         }
     }
 
-    @Test fun completedDiagnosticProjectsRealExamplePreferenceForEveryCourse() {
+    private fun completedPreferences(vararg choices: Preference): Set<Preference> {
         var checkpoint = ProfileCheckpoint("secundaria")
         val first = requireNotNull(ProfileEngine.resume(checkpoint).next)
-        val choice = first.options.indexOf(Preference.EXAMPLE.description)
-        checkpoint = ProfileEngine.submit(checkpoint, Response(0, first.id, listOf(choice)))
+        val selected = choices.map { first.options.indexOf(it.description) }.sorted()
+        checkpoint = ProfileEngine.submit(checkpoint, Response(0, first.id, selected))
         assertTrue(runCatching { LearningProfileOutput.project(checkpoint) }.isFailure)
         while (true) {
             val prompt = ProfileEngine.resume(checkpoint).next ?: break
             checkpoint = ProfileEngine.submit(checkpoint, Response(checkpoint.responses.size, prompt.id, listOf(0)))
         }
-        val brief = LearningProfileOutput.project(checkpoint).forLesson(LessonSource.PRELOADED, Skill.APPLICATION)
+        return LearningProfileOutput.project(checkpoint).forLesson(LessonSource.PRELOADED, Skill.APPLICATION).preferences
+    }
+
+    @Test fun completedDiagnosticProjectsRealExamplePreferenceForEveryCourse() {
+        val preferences = completedPreferences(Preference.EXAMPLE)
         for (course in PracticeCourse.entries) {
-            val preferred = KaleMediaPlanner.preferred(course, brief.preferences)
+            val preferred = KaleMediaPlanner.preferred(course, preferences)
             val plan = KaleMediaPlanner.plan(course, KaleMethod.DOMINIO, false, preferred)
             assertEquals(KaleMediaMode.EXAMPLE, plan.primary)
             assertTrue(course.exampleExplanation.isNotBlank())
+        }
+    }
+
+    @Test fun audioAndExampleFromOneProfileUseOneScriptEvenWhenExamplesAreNormallySplit() {
+        val preferences = completedPreferences(Preference.EXAMPLE, Preference.AUDIO)
+        for (course in PracticeCourse.entries) {
+            val preferred = KaleMediaPlanner.preferred(course, preferences)
+            assertEquals(KaleMediaMode.NARRATED_EXAMPLE, preferred)
+            val plan = KaleMediaPlanner.plan(course, KaleMethod.MICROAPRENDIZAJE, false, preferred)
+            assertTrue(plan.voiceFirst && plan.exampleFirst)
+            assertEquals("${course.exampleExplanation} ${course.rule}", plan.explanation(course, false))
+            val manual = KaleMediaPlanner.plan(course, KaleMethod.MICROAPRENDIZAJE, false)
+            assertEquals(course.rule, manual.explanation(course, false))
+            assertFalse(manual.voiceFirst || manual.exampleFirst)
         }
     }
 }

@@ -1382,3 +1382,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50978666829 correcta. KaleMediaPlanner y VerifiedMathPractice priorizan el ejemplo antes de la regla en pantalla y narración cuando el perfil lo recomienda. Se conserva la recuperación previa y la elección manual de método.
 - Cinco pruebas JVM de KaleMediaPlannerTest correctas, incluida la proyección de un diagnóstico completo y el rechazo de uno incompleto. RoomProfileStoreTest añade aislamiento por perfil y nivel, reapertura con borrador y cambio de manga a voz al confirmar. VerifiedMathPracticeUiTest comprueba el ejemplo y el cambio manual. Pendiente CI Android.
 - Siguiente tarea: revisar CI y verificar que las preferencias de ejemplo y audio seleccionadas juntas se complementen sin alterar el método. Sin APK.
+
+### Ejemplo narrado con preferencias combinadas · base 2d3fab9
+- CI 50980102865 correcta. KaleMediaPlanner y VerifiedMathPractice combinan audio y ejemplo en un único control. La narración y el texto presentan primero el ejemplo y luego la regla. Se conserva el método y la posibilidad de cambiarlo.
+- Seis pruebas JVM de KaleMediaPlannerTest correctas, con diagnóstico multiselección y comprobación del guion en los diez cursos. VerifiedMathPracticeUiTest comprueba el control único y el texto visible. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y revisar la recuperación de la narración cuando el dispositivo no tiene voz en español, con acceso al texto de cada recurso. Sin APK.
