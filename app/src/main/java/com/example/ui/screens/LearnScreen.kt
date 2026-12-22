@@ -86,6 +86,7 @@ internal fun LearnScreen(
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
     requestedPractice: String? = null,
+    requestedRecall: Boolean = false,
     onPracticeConsumed: () -> Unit = {},
     connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
@@ -97,12 +98,12 @@ internal fun LearnScreen(
     var scheduledCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
-    LaunchedEffect(requestedPractice) {
+    LaunchedEffect(requestedPractice, requestedRecall) {
         val id = requestedPractice ?: return@LaunchedEffect
         if (PracticeCourse.entries.any { it.id == id }) {
             libraryOpen = false
             mangaOpen = false
-            scheduledCourse = null
+            scheduledCourse = id.takeIf { requestedRecall }
             selectedCourse = id
         }
         onPracticeConsumed()

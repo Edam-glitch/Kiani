@@ -602,6 +602,7 @@ internal fun KianiMainShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
+    var requestedRecall by rememberSaveable(profile?.userId, profile?.grade) { mutableStateOf(false) }
     var requestedPractice by rememberSaveable(profile?.userId, profile?.grade) { mutableStateOf<String?>(null) }
     var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigateToTab(route: String) {
@@ -702,7 +703,13 @@ internal fun KianiMainShell(
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
                                     lessonAdvice = connectedRecommendation.takeIf { privateProfile && data.hasEducationalProfile },
+                                    onOpenScheduledReview = if (privateProfile) ({ id ->
+                                        requestedRecall = true
+                                        requestedPractice = id
+                                        navigateToTab(ROUTE_LEARN)
+                                    }) else null,
                                     onOpenPractice = if (privateProfile) ({ id ->
+                                        requestedRecall = false
                                         requestedPractice = id
                                         navigateToTab(ROUTE_LEARN)
                                     }) else null,
@@ -732,7 +739,11 @@ internal fun KianiMainShell(
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
                                     requestedPractice = requestedPractice,
-                                    onPracticeConsumed = { requestedPractice = null },
+                                    requestedRecall = requestedRecall,
+                                    onPracticeConsumed = {
+                                        requestedPractice = null
+                                        requestedRecall = false
+                                    },
                                     connectedRecommendation = connectedRecommendation,
                                     onRecordVerifiedPractice = onRecordVerifiedPractice
                                 )

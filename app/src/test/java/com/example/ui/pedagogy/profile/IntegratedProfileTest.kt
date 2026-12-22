@@ -227,6 +227,11 @@ class IntegratedProfileTest {
             finish()
             find("home_scroll").performScrollToNode(hasTestTag("home_due_percent"))
             click("home_due_percent")
+            find("lesson_recall").assertTextContains("fracciones", substring = true)
+            click("lesson_toggle_hint")
+            find("lesson_hint").assertTextContains("hojas", substring = true)
+            find("lesson_return").performClick()
+            assertEquals(1L, prefs.getLong(key, 0L))
             click("kale_pace_picker")
             ui.onNodeWithText("Breve").performClick()
             click("verified_math_start")
@@ -255,6 +260,9 @@ class IntegratedProfileTest {
                 find("home_review_date").assertTextEquals(requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today())))
                 ui.onNodeWithTag("home_due_percent").assertDoesNotExist()
             }
+            click("home_repeat_percent")
+            find("verified_math_start").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithTag("lesson_recall").assertDoesNotExist()
             unmount()
         }
     }

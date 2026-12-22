@@ -102,6 +102,7 @@ internal fun HomeScreen(
     onPostponeSurprise: () -> Unit,
     onRetrySync: () -> Unit = {},
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
+    onOpenScheduledReview: ((String) -> Unit)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
@@ -320,7 +321,7 @@ internal fun HomeScreen(
             item { Text("Repasos pendientes", style = MaterialTheme.typography.titleMedium) }
             dueCourses.forEach { course ->
                 item(key = "home_due_${course.id}") {
-                    TextButton(onClick = { onOpenPractice(course.id) },
+                    TextButton(onClick = { (onOpenScheduledReview ?: onOpenPractice)(course.id) },
                         modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
                         Text("Repasar ${course.title}")
                     }

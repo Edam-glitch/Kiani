@@ -1627,3 +1627,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51087295650 correcta. Aprende usa PracticeSchedule para ordenar por vencimiento los cursos del perfil. El acceso directo vuelve a comprobar la fecha, abre la pregunta de la lección y permite regresar a la práctica elegida. El acceso normal sigue disponible.
 - PracticeScheduleTest pasó 7 pruebas JVM. Pendiente CI Android de KaleTopicPracticeUiTest con dos cursos vencidos, selección de Ciencias, retorno y conservación de la fecha.
 - Siguiente tarea: comprobar CI y conectar los recordatorios de Inicio con la misma ruta de recuperación, manteniendo separados los accesos de progreso y repaso. Sin APK.
+
+### Repaso activo desde Inicio · base 930d47f
+- CI 51089754953 correcta. Inicio distingue el recordatorio vencido del acceso ordinario y transmite a Aprende la intención de abrir la pregunta del curso. La práctica comprueba la fecha al abrir y permite volver al curso seleccionado.
+- Pasaron 11 pruebas JVM de PracticeScheduleTest, PracticeReviewTest y LessonRecallTest. IntegratedProfileTest añade pregunta, pista, regreso sin alterar la fecha y repetición ordinaria tras reabrir. Pendiente CI Android.
+- Siguiente tarea: revisar CI y permitir abrir el repaso activo desde la tarjeta de progreso reciente cuando su curso vence y queda excluido de la lista de pendientes para evitar duplicados. Sin APK.
