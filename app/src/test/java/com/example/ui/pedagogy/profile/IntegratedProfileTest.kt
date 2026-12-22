@@ -6,6 +6,11 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.ui.components.currentReviewDay
 import androidx.lifecycle.ViewModelStore
 import com.example.KianiAccessContent
 import com.example.resolveKianiAccessRoute
@@ -48,6 +53,27 @@ class IntegratedProfileTest {
     private lateinit var back: OnBackPressedDispatcher
     private val model get() = requireNotNull(mounted)
     private val navigation get() = requireNotNull(model.education)
+
+    @Test fun reviewBecomesAvailableAfterResumeWithoutRemounting() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        var utcDay = 20000L
+        ui.runOnIdle { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+        ui.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                val day = currentReviewDay { utcDay }
+                androidx.compose.material3.Text(requireNotNull(PracticeSchedule.notice(20001L, day)))
+            }
+        }
+        ui.onNodeWithText("Próximo repaso sugerido", substring = true).assertExists()
+        ui.runOnIdle {
+            screen.lifecycle.currentState = Lifecycle.State.STARTED
+            utcDay++
+            screen.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        ui.onNodeWithText("Tu repaso está disponible.").assertExists()
+    }
 
     private fun host(fx: ProfileRoomFixture) {
         val prefs = AccessibilityPreferences(fx.context)

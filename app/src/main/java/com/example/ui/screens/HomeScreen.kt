@@ -68,6 +68,7 @@ import com.example.ui.components.OfflineLearningLibrary
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.example.domain.pedagogy.PracticeSchedule
+import com.example.ui.components.currentReviewDay
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import java.text.Normalizer
@@ -106,7 +107,7 @@ fun HomeScreen(
     val review = practice?.additionalReview
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
         LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE).all
-    val reviewDay = PracticeSchedule.today()
+    val reviewDay = currentReviewDay()
     val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule, reviewDay,
         setOfNotNull(recent?.topicId?.removePrefix("verified_"), review?.course?.id))
     val focusManager = LocalFocusManager.current

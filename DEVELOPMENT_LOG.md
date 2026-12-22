@@ -1427,3 +1427,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50992460059 correcta. PracticeSchedule recupera los cursos del perfil con fecha vencida o de hoy, desde el más antiguo. HomeScreen permite abrirlos sin repetir la última práctica ni el refuerzo de Mochi.
 - 21 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. IntegratedProfileTest comprueba la aparición de primeros auxilios al reabrir. Pendiente CI Android.
 - Siguiente tarea: actualizar la agenda al reanudar Inicio tras un cambio de día UTC. Sin APK.
+
+### Repasos al reanudar Android · base ae428f6
+- CI 50994289035 correcta. Inicio y VerifiedMathPractice actualizan el día UTC al reanudar. Mochi consulta el día al comenzar y calificar, incluso si la sesión cruza medianoche.
+- 21 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. Nueva prueba Compose de pausa y reanudación con cambio de día en IntegratedProfileTest pendiente de CI.
+- Siguiente tarea: comprobar de extremo a extremo que al completar un repaso vencido desde Inicio se reprograma y desaparece de pendientes al regresar. Sin APK.

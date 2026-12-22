@@ -91,7 +91,7 @@ internal fun VerifiedMathPractice(
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
-    val today = PracticeSchedule.today()
+    val today = currentReviewDay()
     val scope = course.progressScope(profileId)
     val narrationSpeed = rememberSaveable(scope) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
@@ -217,7 +217,7 @@ internal fun VerifiedMathPractice(
                 .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
                 .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
-            val review = VerifiedMathTutor.nextReview(previous, today, currentScore == sessionPlan.maxStage)
+            val review = VerifiedMathTutor.nextReview(previous, PracticeSchedule.today(), currentScore == sessionPlan.maxStage)
             if (review != null) {
                 dueDay = review.dueDay
                 reviewLevel = review.level
@@ -459,7 +459,7 @@ internal fun VerifiedMathPractice(
                     }
                 }
                 Button(onClick = {
-                    sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..today }
+                    sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..PracticeSchedule.today() }
                     if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()
                     evidenceStatus = "idle"
                     stage = 1
