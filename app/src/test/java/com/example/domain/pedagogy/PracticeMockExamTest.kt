@@ -87,6 +87,17 @@ class PracticeMockExamTest {
         }
     }
 
+    @Test fun retryRestoresOnlySequentialMissesAndKeepsTheInitialScore() {
+        val exam = PracticeMockExam(PracticeCourse.EQUATIONS)
+        assertNull(MockProgress.restore(exam, listOf("?10", "010", "")))
+        for (state in listOf("?1?", "01?", "11?", "110", "111")) {
+            val progress = MockProgress(state, "010")
+            val restored = requireNotNull(MockProgress.restore(exam, progress.save(exam)))
+            assertEquals(progress, restored)
+            assertEquals(exam.reviewIndices(state, true), exam.reviewIndices(restored.results, true))
+        }
+    }
+
     @Test fun restoresNumericDraftAndRetryWithoutSavingArbitraryInput() {
         val exam = PracticeMockExam(PracticeCourse.EQUATIONS)
         val draft = MockProgress("11?", "010", "-3,")

@@ -948,3 +948,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51172844849 aprobada. El botón del resumen abre VerifiedMathPractice con el método de Mochi y el mismo perfil y curso. El simulacro mantiene su estado mientras se practica. Solo la práctica verificada usa el registro habitual de evidencias.
 - Pasaron 21 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Prueba Compose ampliada para abrir repetición espaciada y volver a ambos resultados.
 - Siguiente tarea. Confirmar la navegación en CI y probar restauración durante la práctica y retorno al filtro de errores. Sin APK.
+
+### Restauración del repaso recomendado · base ebde859
+- CI 51175019614 aprobada. La práctica explica cómo volver al resultado. MockProgress rechaza reintentos con errores respondidos después de una posición aún pendiente.
+- Pasaron 22 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest y KalePracticeEvaluatorTest. Se amplió Compose para restaurar la práctica y comprobar el filtro y las explicaciones al regresar.
+- Siguiente tarea. Confirmar la CI de restauración y comprobar el registro de evidencias al completar una práctica desde el simulacro. Sin APK.

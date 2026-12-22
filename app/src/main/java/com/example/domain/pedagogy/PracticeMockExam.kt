@@ -71,6 +71,8 @@ internal data class MockProgress(val results: String = "", val initial: String =
                 if ('?' in results) return null
             } else {
                 if (initial.length != size || results.length != size || '0' !in initial) return null
+                // Retries reopen every miss and answer pending positions in order.
+                if (results.indexOf('?') in 0 until results.lastIndexOf('0')) return null
                 if (initial.any { it !in "01" }) return null
                 if (initial.indices.any { initial[it] == '1' && results[it] != '1' }) return null
             }
