@@ -6,6 +6,12 @@ internal enum class AssessmentView {
     fun toggle(target: AssessmentView): AssessmentView = if (this == target) SUMMARY else target
 }
 
+internal fun PracticeCourse.relatedFinancePractice(): PracticeCourse? = when (this) {
+    PracticeCourse.BUDGET -> PracticeCourse.SAVINGS
+    PracticeCourse.SAVINGS -> PracticeCourse.BUDGET
+    else -> null
+}
+
 internal data class EverydayCase(val question: String, val explanation: String)
 
 internal fun PracticeCourse.everydayCase(): EverydayCase? = when (this) {

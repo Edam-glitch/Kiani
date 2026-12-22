@@ -71,6 +71,7 @@ import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.PracticeNarration
+import com.example.domain.pedagogy.relatedFinancePractice
 import com.example.domain.pedagogy.everydayCase
 import com.example.domain.pedagogy.forPracticeSpeech
 import com.example.domain.pedagogy.MathAnswer
@@ -95,6 +96,7 @@ internal fun VerifiedMathPractice(
     preferredMedia: KaleMediaMode? = null,
     practiceGame: MochiArcade.Game? = null,
     entry: PracticeEntry = PracticeEntry.PRACTICE,
+    onRelatedPractice: ((PracticeCourse) -> Unit)? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -711,6 +713,14 @@ internal fun VerifiedMathPractice(
                         Text(if (solution == null) "Comparar mi idea" else "Ocultar solución")
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
+                    val related = course.relatedFinancePractice()
+                    if (related != null && onRelatedPractice != null) {
+                        TextButton(
+                            enabled = onRecordEvidence == null || evidenceStatus == "saved",
+                            onClick = { onRelatedPractice(related) },
+                            modifier = Modifier.testTag("kale_related_practice")
+                        ) { Text("Practicar otro tema · ${related.title}") }
+                    }
                 }
                 val speech = when {
                     correctionsExpanded && missed.isNotEmpty() -> PracticeNarration(

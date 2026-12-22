@@ -207,6 +207,11 @@ internal fun LearnScreen(
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
                 entry = entry,
+                onRelatedPractice = { next ->
+                    practiceState.removeState(stateKey)
+                    entry = PracticeEntry.PRACTICE
+                    selectedCourse = next.id
+                },
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }

@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun onlyFinanceCasesLinkToEachOther() {
+        val linked = PracticeCourse.entries.filter { it.relatedFinancePractice() != null }
+        assertEquals(setOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS), linked.toSet())
+        for (course in linked) {
+            val target = requireNotNull(course.relatedFinancePractice())
+            assertTrue(target != course && target.everydayCase() != null)
+            assertEquals(course, target.relatedFinancePractice())
+        }
+    }
+
     @Test fun solutionPlaybackRequiresAnOpenCaseAndDoesNotRepeatTheScore() {
         for (course in PracticeCourse.entries) for (score in 0..3) {
             val summary = MochiAssessment.summarize(score, 3, KaleMethod.DOMINIO)

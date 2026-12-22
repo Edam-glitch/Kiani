@@ -216,9 +216,11 @@ class VerifiedMathPracticeUiTest {
     }
 
     @Test fun budgetCaseDoesNotChangeTheCompletedScore() {
+        val active = mutableStateOf(PracticeCourse.BUDGET)
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice("budget-case", PedagogicalStrategy.CARGA_COGNITIVA, null, {}, PracticeCourse.BUDGET)
+                VerifiedMathPractice("budget-case", PedagogicalStrategy.CARGA_COGNITIVA, null, {}, active.value,
+                    onRelatedPractice = { active.value = it })
             }
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -237,6 +239,10 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("narration_control").assertTextContains("Escuchar resultado y caso", substring = true)
         compose.onNodeWithTag("kale_case_solution").assertDoesNotExist()
         compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+        click("kale_related_practice")
+        compose.runOnIdle { assertEquals(PracticeCourse.SAVINGS, active.value) }
+        compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun newResultUpdatesMochiAdviceOnlyForTheCompletedCourse() {

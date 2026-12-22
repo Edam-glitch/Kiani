@@ -873,3 +873,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51141121558 aprobada. El resumen anuncia que el caso no tiene nota. Al consultar la solución, el control lee solo el caso y la explicación. Al ocultarla vuelve al resumen sin solución.
 - Pasaron 26 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se comprobaron los textos de todos los cursos con resultados de 0 a 3 aciertos. Se ampliaron las comprobaciones de etiqueta en VerifiedMathPracticeUiTest.
 - Siguiente tarea. Confirmar CI y revisar el enlace desde los casos de finanzas hacia las prácticas de presupuesto y ahorro. Sin prueba de altavoz ni APK.
+
+### Prácticas relacionadas de finanzas · base f8a751e
+- CI 51143106521 aprobada. Desde el caso final de presupuesto se puede abrir ahorro y viceversa. Aprende reinicia la práctica para el curso elegido. Cuando hay registro de evidencia se exige guardado confirmado antes de cambiar.
+- Pasaron 27 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para abrir ahorro desde presupuesto y comprobar el inicio del nuevo curso.
+- Siguiente tarea. Verificar CI y cubrir el bloqueo y reintento ante un fallo de guardado en esta transición. Sin APK.
