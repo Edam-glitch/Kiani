@@ -4,6 +4,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeMockExamTest {
+    @Test fun filteredReviewKeepsQuestionNumbersAndReadsThePromptOnlyAfterCompletion() {
+        for (course in PracticeCourse.entries) {
+            val exam = PracticeMockExam(course)
+            for (partial in listOf("", "01", "1?1", "10x")) {
+                assertTrue(exam.reviewIndices(partial, false).isEmpty())
+                assertTrue(exam.reviewIndices(partial, true).isEmpty())
+            }
+            assertEquals(listOf(0, 2), exam.reviewIndices("010", true))
+            assertEquals(listOf(0, 1, 2), exam.reviewIndices("010", false))
+            assertTrue(exam.reviewIndices("111", true).isEmpty())
+            exam.exercises.forEachIndexed { i, item ->
+                val spoken = requireNotNull(exam.feedback("010", i)).text
+                assertTrue(spoken.startsWith(item.prompt.forPracticeSpeech()))
+                assertTrue(spoken.endsWith(item.explanation.forPracticeSpeech()))
+            }
+        }
+    }
+
     @Test fun everyCourseHasThreeDifferentReviewedItems() {
         for (course in PracticeCourse.entries) {
             val exam = PracticeMockExam(course)

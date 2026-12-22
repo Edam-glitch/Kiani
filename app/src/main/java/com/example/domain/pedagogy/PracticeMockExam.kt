@@ -13,10 +13,17 @@ internal class PracticeMockExam(course: PracticeCourse) {
     private fun complete(results: String) =
         results.length == exercises.size && results.all { it == '0' || it == '1' }
 
+    fun reviewIndices(results: String, onlyMissed: Boolean): List<Int> {
+        if (!complete(results)) return emptyList()
+        return exercises.indices.filter { !onlyMissed || results[it] == '0' }
+    }
+
     fun feedback(results: String, index: Int): PracticeNarration? {
         if (!complete(results) || index !in exercises.indices) return null
         val verdict = if (results[index] == '1') MathAnswer.CORRECT else MathAnswer.INCORRECT
-        return exercises[index].narration(verdict)
+        val exercise = exercises[index]
+        val feedback = exercise.narration(verdict)
+        return feedback.copy(text = "${exercise.prompt.forPracticeSpeech()} ${feedback.text}")
     }
 
     fun submit(results: String, answer: String): String {

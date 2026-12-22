@@ -70,11 +70,17 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (item == null) {
+                    var onlyMissed by rememberSaveable(results) { mutableStateOf(false) }
+                    val visible = exam.reviewIndices(results, onlyMissed)
                     val score = "Aciertos iniciales: ${initial.ifEmpty { results }.count { it == '1' }} de ${exam.exercises.size}"
                     val summarySuffix = if (initial.isEmpty()) "" else
                         " · Resueltas tras repasar: ${results.count { it == '1' }} de ${exam.exercises.size}"
                     Text(score + summarySuffix, modifier = Modifier.testTag("mock_result"))
                     if ('0' in results) {
+                        TextButton(onClick = { onlyMissed = !onlyMissed },
+                            modifier = Modifier.testTag("mock_filter_errors")) {
+                            Text(if (onlyMissed) "Mostrar todas las preguntas" else "Ver solo los errores")
+                        }
                         Button(onClick = {
                             progress = MockProgress(exam.retry(results), initial.ifEmpty { results })
                         }, modifier = Modifier.testTag("mock_retry")) { Text("Repetir solo los errores") }
@@ -87,17 +93,18 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
                     }
                     val summary = buildString {
                         append(score + summarySuffix)
-                        exam.exercises.indices.forEach { i ->
+                        visible.forEach { i ->
                             append(". Pregunta ${i + 1}. ")
                             append(requireNotNull(exam.feedback(results, i)).text)
                         }
                     }
                     NarrationControl(summary, Modifier.testTag("mock_feedback_audio"),
-                        "Escuchar resultado y explicaciones", speed)
-                    exam.exercises.forEachIndexed { i, exercise ->
+                        if (onlyMissed) "Escuchar resultado y errores" else "Escuchar resultado y explicaciones", speed)
+                    visible.forEach { i ->
+                        val exercise = exam.exercises[i]
                         val status = if (results[i] == '1') "Correcta" else "Para repasar"
                         Text("${i + 1}. $status · ${exercise.prompt}", style = MaterialTheme.typography.titleSmall)
-                        Text(exercise.explanation)
+                        Text(exercise.explanation, modifier = Modifier.testTag("mock_explanation_$i"))
                     }
                 } else {
                     val pending = results.count { it == '?' }

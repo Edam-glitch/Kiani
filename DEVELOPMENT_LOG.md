@@ -1771,3 +1771,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51164524048 registró 1 fallo de 490 en KaleTopicPracticeUiTest.kt:107 al buscar en la lista. Ambos trabajos de emuladores pasaron. El catálogo incluido ahora se muestra durante la lectura asíncrona del banco. Se mantiene la espera para restaurar formatos y actividades dependientes de ese banco.
 - La prueba espera cada lista y simula restaurar el borrador numérico en el simulacro abierto desde fracciones. Pasaron 10 pruebas JVM de PracticeReviewTest, LessonRecallTest y PracticeMockExamTest.
 - Siguiente tarea. Confirmar en CI el recorrido Compose y revisar el registro si persiste el fallo. Sin APK.
+
+### Repaso selectivo del simulacro · base 0698022
+- CI 51166472328 aprobada en los tres trabajos, incluido el recorrido desde biblioteca con restauración del borrador.
+- El resumen permite mostrar y escuchar solo los errores sin iniciar un reintento. La narración conserva el número y lee el enunciado antes de explicar. No se ofrecen correcciones en intentos incompletos.
+- Pasaron 12 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Siguiente tarea. Confirmar el filtro y su reinicio tras corregir en CI Compose. Revisar continuidad del filtro al consultar el lector. Sin APK.
