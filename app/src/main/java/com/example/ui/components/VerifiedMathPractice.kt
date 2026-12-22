@@ -104,7 +104,7 @@ internal fun VerifiedMathPractice(
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"
-    val nextMethodKey = "$scope:next_method"
+    val nextMethodKey = KalePracticeEvaluator.suggestionKey(course, profileId)
     var nextMethod by remember(scope) { mutableStateOf(preferences.all[nextMethodKey] as? String) }
     val lastMethodKey = "$scope:last_method"
     var lastMethod by remember(scope) { mutableStateOf(preferences.getString(lastMethodKey, null)) }
@@ -344,6 +344,9 @@ internal fun VerifiedMathPractice(
                 }
                 val suggested = KalePracticeEvaluator.savedSuggestion(nextMethod, course, hasManga, method)
                 if (suggested != null) {
+                    KalePracticeEvaluator.reason(suggested)?.let { reason ->
+                        Text(reason, modifier = Modifier.testTag("kale_next_method_reason"))
+                    }
                     TextButton(onClick = { selectMethod(suggested) },
                         modifier = Modifier.testTag("kale_next_method")) {
                         Text("Seguir la recomendación de Mochi · ${suggested.label}")

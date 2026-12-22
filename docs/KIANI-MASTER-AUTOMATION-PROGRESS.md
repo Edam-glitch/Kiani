@@ -848,3 +848,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51114631152 aprobada. Al terminar se guarda la clave del método recomendado por perfil y curso. Al volver se puede seleccionarlo sin reemplazar la propuesta del perfil ni duplicar el botón del método anterior.
 - Pasaron 21 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para cambiar de perfil y recuperar la repetición espaciada al volver.
 - Siguiente tarea. Confirmar la prueba Compose en CI y comprobar que una nueva práctica de refuerzo sustituya la recomendación anterior sin alterar otros cursos. Sin APK.
+
+### Motivo de la recomendación de Mochi · base f1e54dd
+- CI 51116834574 aprobada. KALE explica el repaso espaciado, la recuperación o el refuerzo al ofrecer el método guardado. Se conserva la clave de almacenamiento por curso y perfil.
+- Pasaron 22 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se comprobó en memoria la sustitución de una recomendación sin cambiar otros cursos. La nueva prueba Compose completa dos sesiones de porcentajes y visita presupuesto entre ambas.
+- Siguiente tarea. Confirmar en CI la persistencia real de ese recorrido y conectar la explicación con la narración de inicio de clase. Sin APK.

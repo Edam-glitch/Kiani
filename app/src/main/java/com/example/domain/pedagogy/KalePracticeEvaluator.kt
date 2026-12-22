@@ -13,9 +13,19 @@ internal data class KaleEvaluationDecision(
 )
 
 internal object KalePracticeEvaluator {
+    private val reasons = mapOf(
+        KaleMethod.ESPACIADA to "Acertaste todos los retos. Repasa después de una pausa para recordar lo aprendido.",
+        KaleMethod.RECUPERACION to "Ya resolviste parte de los retos. Intenta recordar la regla antes de mirar el ejemplo.",
+        KaleMethod.DOMINIO to "Afianza la base paso a paso. Revisa un ejemplo y luego intenta resolver otro sin ayuda."
+    )
+
+    fun suggestionKey(course: PracticeCourse, profileId: String) = "${course.progressScope(profileId)}:next_method"
+
+    fun reason(method: KaleMethod): String? = reasons[method]
+
     fun savedSuggestion(key: String?, course: PracticeCourse, hasManga: Boolean, selected: KaleMethod): KaleMethod? =
         KaleMethod.previous(key, course, hasManga)?.takeIf {
-            it != selected && it in setOf(KaleMethod.ESPACIADA, KaleMethod.RECUPERACION, KaleMethod.DOMINIO)
+            it != selected && it in reasons
         }
 
 

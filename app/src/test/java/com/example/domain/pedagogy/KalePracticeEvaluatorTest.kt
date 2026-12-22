@@ -6,6 +6,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KalePracticeEvaluatorTest {
+    @Test fun reinforcementReplacesOnlyTheCompletedCourseRecommendation() {
+        val saved = PracticeCourse.entries.associate {
+            KalePracticeEvaluator.suggestionKey(it, "student") to KaleMethod.ESPACIADA.key
+        }.toMutableMap()
+        assertEquals(PracticeCourse.entries.size, saved.size)
+        val course = PracticeCourse.PERCENTAGE
+        val key = KalePracticeEvaluator.suggestionKey(course, "student")
+        assertEquals("student:next_method", key)
+        saved[key] = KalePracticeEvaluator.decide(0, 2, KaleMethod.ESPACIADA).recommendedMethod.key
+        for (item in PracticeCourse.entries) {
+            val stored = saved[KalePracticeEvaluator.suggestionKey(item, "student")]
+            val next = KalePracticeEvaluator.savedSuggestion(stored, item, false, KaleMethod.EXPERIENCIAL)
+            assertEquals(if (item == course) KaleMethod.DOMINIO else KaleMethod.ESPACIADA, next)
+            assertFalse(saved.containsKey(KalePracticeEvaluator.suggestionKey(item, "other")))
+        }
+    }
+
     @Test fun savedSuggestionsMatchCompletedSessionsAndSkipTheSelectedMethod() {
         for (course in PracticeCourse.entries) {
             val selected = KaleMethod.EXPERIENCIAL
@@ -14,6 +31,7 @@ class KalePracticeEvaluatorTest {
             }
             for (total in 2..3) for (score in 0..total) {
                 val next = KalePracticeEvaluator.decide(score, total, selected).recommendedMethod
+                assertTrue(!KalePracticeEvaluator.reason(next).isNullOrBlank())
                 org.junit.Assert.assertEquals(next, KalePracticeEvaluator.savedSuggestion(next.key, course, false, selected))
                 org.junit.Assert.assertNull(KalePracticeEvaluator.savedSuggestion(next.key, course, false, next))
             }

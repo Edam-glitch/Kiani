@@ -200,6 +200,40 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun newResultUpdatesMochiAdviceOnlyForTheCompletedCourse() {
+        val active = mutableStateOf<PracticeCourse?>(PracticeCourse.PERCENTAGE)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                active.value?.let { course ->
+                    VerifiedMathPractice("course-advice", PedagogicalStrategy.CARGA_COGNITIVA,
+                        null, { active.value = null }, course = course)
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun finish(first: String, second: String) {
+            click("verified_math_start")
+            for (answer in listOf(first, second)) {
+                compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(answer)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.onNodeWithText("Terminar").performScrollTo().performClick()
+            compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+        }
+        finish("15", "102")
+        compose.runOnIdle { active.value = PracticeCourse.BUDGET }
+        compose.onNodeWithTag("kale_next_method").assertDoesNotExist()
+        click("verified_math_exit")
+        compose.runOnIdle { active.value = PracticeCourse.PERCENTAGE }
+        compose.onNodeWithTag("kale_next_method_reason").assertTextContains("Acertaste todos", substring = true)
+        finish("999", "999")
+        compose.runOnIdle { active.value = PracticeCourse.PERCENTAGE }
+        compose.onNodeWithTag("kale_next_method_reason").assertTextContains("Afianza la base", substring = true)
+        click("kale_next_method")
+        compose.onNodeWithTag("kale_method_picker").assertTextContains("Aprendizaje por dominio")
+    }
+
     @Test fun returningLearnerCanRestoreCompletedMethodWithoutOverridingNewSuggestion() {
         val owner = mutableStateOf<String?>("returning-learner")
         val strategy = mutableStateOf(PedagogicalStrategy.CARGA_COGNITIVA)
