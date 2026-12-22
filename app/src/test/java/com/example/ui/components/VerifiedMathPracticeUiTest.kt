@@ -59,6 +59,21 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_leading_example").assertDoesNotExist()
     }
 
+    @Test fun budgetOpensMonthlyReviewAndReturnsWithoutRecordingAnAttempt() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("budget-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, course = PracticeCourse.BUDGET,
+                    onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        compose.onNodeWithTag("kale_review_budget").performScrollTo().performClick()
+        compose.onNodeWithText("Presupuesto mensual").assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun waterOpensEcosystemReviewAndReturnsWithoutRecordingAnAttempt() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

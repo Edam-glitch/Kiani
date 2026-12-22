@@ -10,6 +10,11 @@ internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
         "Practica cómo mantener la igualdad y comprobar el valor de la incógnita.",
         "Repasar ecuaciones sin calificación"
     )
+    PracticeCourse.BUDGET -> PracticeReview(
+        OpenMaicVerifiedBudget.card.id,
+        "Organiza los gastos del mes y ajusta una compra ante un imprevisto.",
+        "Repasar el presupuesto mensual sin calificación"
+    )
     PracticeCourse.PERCENTAGE -> PracticeReview(
         OpenMaicVerifiedFractions.card.id,
         "Una mitad equivale a 50 de cada 100, es decir, al 50 %. Puedes repasar esta relación antes de empezar.",

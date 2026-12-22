@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "budget",
+    "area": "Finanzas para la vida",
+    "title": "Presupuesto mensual",
+    "summary": "Calcula cuánto queda después de cubrir gastos y reservar dinero para imprevistos."
+  },
+  "intro": "Anota los ingresos del mes y separa los gastos necesarios de los opcionales. Resta los gastos y el dinero que quieras reservar para saber cuánto puedes gastar todavía. El crédito disponible es dinero prestado que tendrás que devolver.",
+  "example": "Este mes recibes 900. Destinas 400 a vivienda, 200 a comida y 80 a transporte. Tras cubrir esos 680 quedan 220. Si apartas 70 para imprevistos, puedes gastar hasta 150 sin tocar la reserva.",
+  "scene": {
+    "id": "budget-quiz",
+    "stageId": "budget",
+    "title": "Presupuesto mensual",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "Recibes 800 de salario y tienes un límite de crédito de 300. ¿Cuánto puedes contar como ingreso del mes?",
+          "options": [
+            {
+              "label": "1100",
+              "value": "A"
+            },
+            {
+              "label": "500",
+              "value": "B"
+            },
+            {
+              "label": "800",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "El salario aporta 800. Usar la tarjeta crea una deuda y no aumenta tu ingreso."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "Con ingresos de 800, gastos de 620 y una reserva de 50, ¿cuánto queda para otros gastos?",
+          "options": [
+            {
+              "label": "130",
+              "value": "A"
+            },
+            {
+              "label": "180",
+              "value": "B"
+            },
+            {
+              "label": "230",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "Tras pagar 620 quedan 180. Al separar 50 para la reserva quedan 130 disponibles."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "Tienes 130 disponibles y planeas una compra de 120. Aparece un gasto necesario de 40. ¿Qué ajuste evita endeudarte y mantiene intacta la reserva?",
+          "options": [
+            {
+              "label": "Comprar por 120 y pedir prestados 30",
+              "value": "A"
+            },
+            {
+              "label": "Reducir la compra a 90",
+              "value": "B"
+            },
+            {
+              "label": "Sacar 30 de la reserva",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "Después de cubrir los 40 quedan 90. Al reducir la compra en 30 se cubren ambos gastos sin usar crédito ni tocar la reserva."
+        }
+      ]
+    }
+  }
+}

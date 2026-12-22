@@ -1467,3 +1467,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51016799289 falló en KianiDatabaseTest y KianiRoomSyncTest. Ambas pruebas suponían un único tema de Matemáticas. Ahora comprueban los identificadores de ambos temas, intentos separados y ocultación individual.
 - OfflineLessonReader usa el guion hablado en la introducción y el ejemplo. PracticeNarration y LessonSpeech verbalizan la resta y los paréntesis del ejercicio. Pasaron 12 pruebas JVM de PracticeNarrationTest, LessonSpeechTest y OfflineLearningLibraryTest, incluida la ocultación de la solución.
 - Siguiente tarea: verificar Room en CI y ampliar el catálogo de conocimientos para la vida con presupuesto personal. Pendiente escuchar la voz en dispositivo. Sin APK.
+
+### Presupuesto mensual · base 8e275ac
+- CI 51018728139 correcta, incluidas ambas pruebas de Room. Nueva lección OpenMAIC en Finanzas para la vida y refuerzo de Mochi. Tres decisiones con explicaciones sobre crédito, saldo y gastos imprevistos.
+- Cinco escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest añade entrada y regreso desde presupuesto. Pendiente CI Android.
+- Siguiente tarea: verificar CI y ampliar el refuerzo de ahorro con metas y plazos realistas. Sin APK.
