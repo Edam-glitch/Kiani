@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -58,7 +58,12 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_mock_linear"))
             compose.onNodeWithTag("topic_mock_linear").performClick()
         }
-        fun enter(text: String) = compose.onNodeWithTag("mock_answer").performScrollTo().performTextReplacement(text)
+        fun enter(text: String) {
+            compose.onNodeWithTag("learn_scroll").assertDoesNotExist()
+            compose.onNodeWithTag("mock_answer").performScrollTo()
+                .performTextInput(text)
+            compose.onNodeWithTag("mock_answer").assertTextContains(text)
+        }
         fun next() = compose.onNodeWithTag("mock_next").performScrollTo().performClick()
         openMock()
         for (value in listOf("4", "4", "0")) {

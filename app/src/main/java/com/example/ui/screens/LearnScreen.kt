@@ -217,6 +217,7 @@ internal fun LearnScreen(
         androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
             TopicMockExam(active) { mockCourse = null }
         }
+        return
     }
     val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
     val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule.all, currentReviewDay(), emptySet())

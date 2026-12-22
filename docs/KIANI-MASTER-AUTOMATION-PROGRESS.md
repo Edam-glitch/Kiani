@@ -820,3 +820,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Al finalizar la ronda se puede abrir la lección OpenMAIC vinculada, conservar la velocidad y regresar al resultado para repetir errores. Se conserva la posición del lector mientras el simulacro siga abierto.
 - Pasaron 15 pruebas JVM de PracticeMockExamTest, PracticeNarrationTest, PracticeReviewTest y LessonRecallTest. Pendiente CI Compose de recreación dentro del lector, retorno y corrección de ecuaciones.
 - Siguiente tarea: comprobar las dos revisiones en CI y resolver cualquier fallo residual antes de avanzar en la integración. Sin APK.
+
+### Entrada numérica del simulacro · base 66b8c81
+- CI 51105510166 y 51105772847 sin agotamiento de memoria. Ambas registraron un fallo de 468 pruebas, AppNotIdleException en KaleTopicPracticeUiTest.kt:61 al introducir respuestas. El flujo de juegos 51105510203 mostró el mismo fallo.
+- Simulacro y lector pasan a ocupar Aprende sin un diálogo sobre la lista. Se respeta el espacio del teclado, se libera el foco al avanzar y Atrás vuelve del lector o cierra el simulacro. La prueba introduce y verifica cada respuesta antes de continuar.
+- Pasaron 15 pruebas JVM de simulacro, narración, catálogo y recuperación. Pendiente verificar el recorrido Compose en CI. Si persiste, revisar la línea exacta en el registro de unit-tests antes de continuar con la integración. Sin APK.
