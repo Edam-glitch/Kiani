@@ -10,6 +10,7 @@ class PracticeReviewTest {
             PracticeCourse.READING to "main-idea",
             PracticeCourse.PERCENTAGE to "fractions",
             PracticeCourse.EQUATIONS to "equations",
+            PracticeCourse.SAVINGS to "savings",
             PracticeCourse.BUDGET to "budget",
             PracticeCourse.WATER to "ecosystem"
         )

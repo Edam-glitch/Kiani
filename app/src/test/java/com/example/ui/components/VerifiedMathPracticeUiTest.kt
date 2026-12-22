@@ -60,15 +60,23 @@ class VerifiedMathPracticeUiTest {
     }
 
     @Test fun budgetOpensMonthlyReviewAndReturnsWithoutRecordingAnAttempt() {
+        checkFinanceReview(PracticeCourse.BUDGET, "Presupuesto mensual")
+    }
+
+    @Test fun savingsReviewReturnsWithoutRecordingAnAttempt() {
+        checkFinanceReview(PracticeCourse.SAVINGS, "Plan de ahorro")
+    }
+
+    private fun checkFinanceReview(course: PracticeCourse, title: String) {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice("budget-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
-                    null, { error("Unexpected exit") }, course = PracticeCourse.BUDGET,
+                VerifiedMathPractice("${course.id}-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, course = course,
                     onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
             }
         }
-        compose.onNodeWithTag("kale_review_budget").performScrollTo().performClick()
-        compose.onNodeWithText("Presupuesto mensual").assertIsDisplayed()
+        compose.onNodeWithTag("kale_review_${course.id}").performScrollTo().performClick()
+        compose.onNodeWithText(title).assertIsDisplayed()
         compose.onNodeWithTag("offline_next").performClick()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()

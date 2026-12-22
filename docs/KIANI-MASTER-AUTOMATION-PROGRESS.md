@@ -629,3 +629,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51018728139 correcta, incluidas ambas pruebas de Room. Nueva lección OpenMAIC en Finanzas para la vida y refuerzo de Mochi. Tres decisiones con explicaciones sobre crédito, saldo y gastos imprevistos.
 - Cinco escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest añade entrada y regreso desde presupuesto. Pendiente CI Android.
 - Siguiente tarea: verificar CI y ampliar el refuerzo de ahorro con metas y plazos realistas. Sin APK.
+
+### Plan de ahorro · base bb3c0c0
+- CI 51020725781 correcta. Nueva lección OpenMAIC en Finanzas para la vida y refuerzo de Mochi con cálculo del importe pendiente, semanas completas y ajuste del plazo ante un gasto necesario.
+- Seis escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest comparte el recorrido de entrada y regreso de ambas lecciones financieras. Pendiente CI Android.
+- Siguiente tarea: verificar CI e integrar una lección de seguridad digital sobre cómo reconocer y reportar mensajes engañosos. Sin APK.

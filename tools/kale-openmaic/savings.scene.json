@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "savings",
+    "area": "Finanzas para la vida",
+    "title": "Plan de ahorro",
+    "summary": "Calcula cuánto falta para tu meta y ajusta el plazo cuando cambian tus gastos."
+  },
+  "intro": "Elige una meta y resta lo que ya tienes ahorrado. Divide lo que falta entre el aporte que puedes hacer al final de cada semana después de cubrir tus necesidades. Si queda un resto, necesitas una semana más. Si no sobra dinero, pausa los aportes y revisa el plazo.",
+  "example": "Necesitas 200 para reparar una bicicleta y ya tienes 70. Faltan 130. Si puedes apartar hasta 30 por semana, en cuatro semanas reunirás 120 más. En la quinta semana basta con aportar los 10 restantes. El cálculo supone que el precio se mantiene y que el ahorro no genera intereses.",
+  "scene": {
+    "id": "savings-quiz",
+    "stageId": "savings",
+    "title": "Plan de ahorro",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "Para comprar herramientas de 260 ya guardaste 85. ¿Cuánto te falta?",
+          "options": [
+            {
+              "label": "175",
+              "value": "A"
+            },
+            {
+              "label": "260",
+              "value": "B"
+            },
+            {
+              "label": "345",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "Resta los 85 que ya tienes de los 260 que cuestan las herramientas. Faltan 175."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "Te faltan 175. Si guardas hasta 40 al final de cada semana, sin intereses, ¿cuál es el plazo mínimo?",
+          "options": [
+            {
+              "label": "4 semanas",
+              "value": "A"
+            },
+            {
+              "label": "5 semanas",
+              "value": "B"
+            },
+            {
+              "label": "6 semanas",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "Cuatro aportes de 40 suman 160. Necesitas una quinta semana para guardar los 15 que faltan."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "Te faltan 90 y quedan tres semanas. Un gasto necesario reduce tu aporte máximo a 20 por semana. Sin intereses ni préstamos, ¿qué ajuste te permite llegar a la meta?",
+          "options": [
+            {
+              "label": "Mantener tres semanas y aportar 20 cada semana",
+              "value": "A"
+            },
+            {
+              "label": "Aportar 30 por semana durante tres semanas",
+              "value": "B"
+            },
+            {
+              "label": "Ampliar el plazo a cinco semanas",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "En tres semanas solo reunirías 60. En cuatro llegarías a 80 y en la quinta podrías aportar los 10 restantes sin descuidar el gasto necesario."
+        }
+      ]
+    }
+  }
+}
