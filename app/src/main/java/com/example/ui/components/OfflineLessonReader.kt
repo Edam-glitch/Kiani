@@ -18,7 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier,
+    returnLabel: String? = null
+) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
@@ -28,7 +30,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Disponible sin internet", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            if (returnLabel != null) {
+                TextButton(onClick = onExit, modifier = Modifier.testTag("lesson_return")) { Text(returnLabel) }
+            } else {
+                Text("Clase de la biblioteca", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
         }
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total }, modifier = Modifier.fillMaxWidth())
@@ -99,7 +105,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         ) {
             Text(when {
                 stage < 0 -> "Comenzar práctica"
-                stage >= total -> "Volver a biblioteca"
+                stage >= total -> returnLabel ?: "Volver a biblioteca"
                 checked -> "Continuar"
                 else -> "Comprobar"
             })

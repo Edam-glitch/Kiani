@@ -231,6 +231,18 @@ internal fun VerifiedMathPractice(
         stage++
     }
 
+    var reviewingFractions by rememberSaveable(scope) { mutableStateOf(false) }
+    if (reviewingFractions && stage == 0 && course == PracticeCourse.PERCENTAGE) {
+        BackHandler { reviewingFractions = false }
+        OfflineLessonReader(
+            id = OpenMaicVerifiedFractions.card.id,
+            onExit = { reviewingFractions = false },
+            modifier = Modifier.fillMaxSize(),
+            returnLabel = "Volver a porcentajes"
+        )
+        return
+    }
+
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(presentationPlan.spacingDp.dp)
@@ -404,6 +416,13 @@ internal fun VerifiedMathPractice(
                 } else {
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
+                }
+                if (course == PracticeCourse.PERCENTAGE) {
+                    Text("Una mitad equivale a 50 de cada 100, es decir, al 50 %. Puedes repasar esta relación antes de empezar.")
+                    TextButton(onClick = { reviewingFractions = true },
+                        modifier = Modifier.testTag("kale_review_fractions")) {
+                        Text("Repasar fracciones equivalentes sin calificación")
+                    }
                 }
                 Button(onClick = {
                     sessionReviewLevel = reviewLevel.takeIf { dueDay in 1L..today }

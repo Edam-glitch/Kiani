@@ -391,3 +391,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50933987153 falló en Gradle tras 26 segundos sin resultados JUnit. Causa sin confirmar. kiani-master-tests.yml reintenta una vez ante señales de descarga transitoria antes de ejecutar pruebas. Cinco simulaciones Bash correctas, incluidas recuperación y conservación del código de fallo.
 - VerifiedMathPracticeUiTest.kt añade el recorrido de completar, salir, comprobar otro perfil y recuperar voluntariamente Microaprendizaje al volver. Pendiente ejecución de Compose en CI, sin APK.
 - Siguiente paso: revisar CI y avanzar en la integración de contenidos OpenMAIC con las actividades de KALE.
+
+### OpenMAIC selectivo en porcentajes · base a5ac5a4
+- CI 50935528141 correcta. VerifiedMathPractice.kt ofrece repaso opcional de fracciones equivalentes antes de porcentajes. OfflineLessonReader.kt reutiliza la escena validada, permite volver sin calificar ni crear un intento y elimina el aviso de acceso sin internet.
+- Ocho pruebas Node de compile.test.mjs y fractions.test.mjs superadas. compile.mjs --check confirmó generación reproducible. OpenMaicFractionLessonUiTest.kt añade recorrido Compose pendiente de CI. Sin APK.
+- Siguiente paso: verificar CI y revisar la narración de las fracciones y opciones del lector. Integración limitada a contenido validado mediante el SDK DSL.

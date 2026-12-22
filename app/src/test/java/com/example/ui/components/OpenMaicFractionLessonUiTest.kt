@@ -22,6 +22,23 @@ import org.robolectric.annotation.Config
 class OpenMaicFractionLessonUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun fractionsAreOptionalAndReturnToTheSamePracticeWithoutGrading() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("fraction-review", com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        compose.onNodeWithTag("kale_review_fractions").performScrollTo().performClick()
+        compose.onNodeWithText("Fracciones equivalentes").assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("offline_option_1").performScrollTo().performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+    }
+
     @Test fun validatedGeneratedContentUsesExistingReaderAndNativeCorrectAnswers() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
