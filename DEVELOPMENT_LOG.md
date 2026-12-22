@@ -1602,3 +1602,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51076312977 correcta. El lector de lecciones revisadas abre primero el ejemplo disponible cuando la evaluación recomienda dominio. Conserva la narración y respeta la lectura explícita, el manga y el cambio manual del orden.
 - KaleReviewFormatTest pasó 2 pruebas JVM con el catálogo local y el enum Preference extraído del código. Pendiente CI de la comprobación Compose del orden al repasar fracciones.
 - Siguiente tarea: verificar CI y adaptar el repaso de recuperación activa para permitir recordar la regla antes de revelar el ejemplo en el lector. Sin APK.
+
+### Recuperación activa en el lector OpenMAIC · base 474af7d
+- CI 51078591935 correcta. Cuando KALE recomienda recuperar la regla tras un resultado parcial, el lector ofrece una pregunta narrable antes de mostrar concepto y ejemplo. No recoge respuesta ni cambia la nota. El estado queda separado por intento.
+- KaleReviewFormatTest pasó 3 pruebas JVM con el catálogo local y Preference extraído del código. ExpeditionPauseUiTest añade al recorrido de Ciencias la revelación del ejemplo y la recreación del lector. Pendiente CI Android.
+- Siguiente tarea: verificar CI y personalizar la pregunta de recuperación con una pista específica por lección revisada, sin revelar la respuesta. Sin APK.

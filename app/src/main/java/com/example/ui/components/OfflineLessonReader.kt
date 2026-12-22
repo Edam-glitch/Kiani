@@ -50,6 +50,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     onCompletedExit: () -> Unit = onExit,
     preferredMedia: KaleMediaMode? = null,
     narrationSpeed: MutableState<Float>? = null,
+    recallFirst: Boolean = false,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
@@ -60,6 +61,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var missed by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
     var order by rememberSaveable(id) { mutableStateOf(IntArray(lesson.questions.size) { it }) }
     var initialMisses by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
+    var revealed by rememberSaveable(id, recallFirst) { mutableStateOf(false) }
+    val recalling = recallFirst && stage < 0 && !revealed
     val retrying = initialMisses.isNotEmpty()
     val total = order.size
     val leave = if (stage >= total) onCompletedExit else onExit
@@ -77,9 +80,16 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Text(lesson.card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         LinearProgressIndicator(progress = { stage.coerceIn(0, total).toFloat() / total }, modifier = Modifier.fillMaxWidth())
         val scroll = rememberScrollState()
-        LaunchedEffect(id, stage, checked) { scroll.scrollTo(0) }
+        LaunchedEffect(id, stage, checked, recalling) { scroll.scrollTo(0) }
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
+                recalling -> {
+                    val prompt = "Sin mirar el ejemplo, ¿qué regla recuerdas sobre «${lesson.card.title}»? " +
+                        "Explícala con tus palabras y piensa en un caso donde la usarías."
+                    Text(prompt, modifier = Modifier.testTag("lesson_recall"))
+                    Text("Puedes pensarlo o decirlo en voz alta. No se registra ni se califica.")
+                    NarrationControl(text = prompt, label = "Escuchar pregunta", speedState = speed)
+                }
                 stage < 0 -> {
                     var manualOrder by rememberSaveable(id) { mutableStateOf<Boolean?>(null) }
                     val format = lessonOrder(preferredMedia, manualOrder)
@@ -220,6 +230,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Button(
             onClick = {
                 when {
+                    recalling -> revealed = true
                     stage < 0 -> stage = 0
                     stage >= total -> leave()
                     !checked && selected >= 0 -> {
@@ -234,6 +245,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("offline_next")
         ) {
             Text(when {
+                recalling -> "Ver concepto y ejemplo"
                 stage < 0 -> "Comenzar práctica"
                 stage >= total -> returnLabel ?: "Volver a biblioteca"
                 checked -> "Continuar"

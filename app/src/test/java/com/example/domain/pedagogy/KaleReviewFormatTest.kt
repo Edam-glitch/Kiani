@@ -25,4 +25,12 @@ class KaleReviewFormatTest {
             assertEquals(plan.primary, plan.reviewFormat(decision, null))
         }
     }
+
+    @Test fun onlyPartialResultsWithRecoveryAskForRecall() {
+        for (total in 2..3) for (correct in 0..total) {
+            val decision = KalePracticeEvaluator.decide(correct, total, KaleMethod.AUDITIVO)
+            assertEquals(correct < total && correct * 2 >= total, decision.promptsRecall)
+            assertEquals(false, KalePracticeEvaluator.decide(correct, total, KaleMethod.DOMINIO).promptsRecall)
+        }
+    }
 }

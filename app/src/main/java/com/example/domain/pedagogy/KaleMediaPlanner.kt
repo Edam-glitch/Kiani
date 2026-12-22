@@ -88,3 +88,6 @@ internal fun KaleMediaPlan.reviewFormat(decision: KaleEvaluationDecision?, prefe
     val example = if (voiceFirst) KaleMediaMode.NARRATED_EXAMPLE else KaleMediaMode.EXAMPLE
     return if (example in available) example else primary
 }
+
+internal val KaleEvaluationDecision.promptsRecall: Boolean
+    get() = action == KaleNextAction.PRACTICE && recommendedMethod == KaleMethod.RECUPERACION

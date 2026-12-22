@@ -57,6 +57,7 @@ import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.LinearEquationExercise
 import com.example.domain.pedagogy.KaleMediaMode
 import com.example.domain.pedagogy.reviewFormat
+import com.example.domain.pedagogy.promptsRecall
 import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.KaleNextAction
@@ -264,13 +265,15 @@ internal fun VerifiedMathPractice(
     var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
     if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
-        val reviewKey = "$scope:${reviewLesson.lessonId}"
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
         } else null
+        val recall = reviewDecision?.promptsRecall == true
+        val reviewKey = "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = reviewLesson.lessonId,
+                recallFirst = recall,
                 preferredMedia = mediaPlan.reviewFormat(reviewDecision, if (methodChosenByLearner) mediaPlan.primary else suggestion),
                 narrationSpeed = narrationSpeed,
                 onExit = { reviewingLesson = false },
@@ -670,6 +673,7 @@ internal fun VerifiedMathPractice(
                         methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key
                         strategyKey = decision.recommendedMethod.strategy.key
+                        reviewLesson?.let { reviewState.removeState("$scope:${it.lessonId}:recall:$attemptId") }
                         attemptId = ""
                         evidenceStatus = "idle"
                         paused = false
