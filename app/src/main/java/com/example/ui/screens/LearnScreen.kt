@@ -105,21 +105,21 @@ internal fun LearnScreen(
         return
     }
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
+    val verifiedEvidence = remember(data.evaluations, profile.userId) {
+        data.evaluations.map {
+            KaleVerifiedEvidenceSnapshot(
+                userId = it.userId,
+                topicId = it.topicId,
+                correct = it.correctCount,
+                total = it.totalCount
+            )
+        }
+    }
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
         // Only the method key arrives here; raw evidence never enters the UI.
         // The private P1 can be complete without a legacy diagnostic.
         val needsCheck = data.hasEducationalProfile && connectedRecommendation != null
-        val verifiedEvidence = remember(data.evaluations, profile.userId) {
-            data.evaluations.map {
-                KaleVerifiedEvidenceSnapshot(
-                    userId = it.userId,
-                    topicId = it.topicId,
-                    correct = it.correctCount,
-                    total = it.totalCount
-                )
-            }
-        }
         val profileFallback = if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
             else KaleVerifiedPractice.recommendation(course, profile)
         val initialDecision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
@@ -246,6 +246,17 @@ internal fun LearnScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Práctica con Mochi", style = MaterialTheme.typography.titleMedium)
+                val review = remember(profile.userId, verifiedEvidence) {
+                    KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
+                }
+                if (review != null) {
+                    Text("Mochi comparó tu último intento en cada tema. Aquí tuviste el menor porcentaje de aciertos.",
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(
+                        onClick = { selectedCourse = review.id },
+                        modifier = Modifier.fillMaxWidth().testTag("learn_review_verified")
+                    ) { Text("Repasar ${review.title}") }
+                }
                 PracticeCourse.entries.forEach { course ->
                     OutlinedButton(
                         onClick = { selectedCourse = course.id },

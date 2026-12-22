@@ -476,3 +476,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50960584095 correcta. PetWorldScreen.kt permite limpiar búsqueda, categoría, página y filtros cuando no hay resultados. ShopGoalUiTest.kt abre el objetivo excluido por filtros, comprueba el bloqueo con 999 unidades y conserva el objetivo al limpiar.
 - Ocho pruebas JVM correctas con InventoryItem sin anotaciones ni fechas Firebase. Compose pendiente de CI por falta de Gradle local. Sin APK.
 - Siguiente tarea: revisar el resultado de Compose y retomar la integración de evidencias KALE con el perfil educativo para elegir el siguiente refuerzo sin repetir prácticas dominadas.
+
+### Repaso personalizado de KALE · base c228b18
+- CI 50962071170 correcta. LearnScreen.kt permite abrir con un toque el repaso que sugiere KaleVerifiedEvidenceSnapshot.kt. Compara el último intento válido de cada curso del perfil por porcentaje, prioriza el más reciente en empates y omite los resultados perfectos. Mantiene el selector de métodos y el catálogo completo.
+- Nueve pruebas JVM de KaleVerifiedEvidenceSnapshotTest.kt correctas con catálogo y evaluación locales. Confirmado el orden descendente de Room en KianiEducationRepository.kt. Compose pendiente de CI. Sin APK.
+- Siguiente tarea: verificar en Compose que la sugerencia abre el curso previsto y se actualiza al guardar un intento perfecto.

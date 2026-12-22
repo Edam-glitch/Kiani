@@ -62,4 +62,22 @@ class KaleVerifiedEvidenceSnapshotTest {
         assertEquals(2, progress.getValue("first_aid").attempts)
         assertEquals(1, progress.getValue("water").attempts)
     }
+
+    @Test fun reviewUsesLatestPerCourseAndComparesFractionsWithoutRepeatingPerfectResults() {
+        val water = older.copy(correct = 2, total = 6)
+        val aid = last.copy(correct = 1, total = 2)
+        fun review(vararg rows: KaleVerifiedEvidenceSnapshot) =
+            KaleVerifiedEvidenceSnapshot.nextReview("ana", rows.toList())
+        assertEquals(PracticeCourse.WATER, review(aid, water, last))
+        assertEquals(PracticeCourse.FIRST_AID, review(aid, older, water))
+        assertNull(review(older, water, last.copy(correct = 3), last))
+        assertEquals(PracticeCourse.WATER, review(water, last.copy(correct = 1)))
+    }
+
+    @Test fun reviewIgnoresOtherProfilesUnknownCoursesAndInvalidScores() {
+        val rows = listOf(last.copy(userId = "otro"), last.copy(topicId = "verified_unknown"),
+            last.copy(total = 0), last.copy(topicId = "first_aid"))
+        assertNull(KaleVerifiedEvidenceSnapshot.nextReview("ana", rows))
+        assertNull(KaleVerifiedEvidenceSnapshot.nextReview("", listOf(last)))
+    }
 }

@@ -45,6 +45,16 @@ internal data class KaleVerifiedEvidenceSnapshot(
             return courses
         }
 
+        /** Lowest latest accuracy first. Linked map order breaks ties by recency. */
+        fun nextReview(ownerId: String, attempts: List<KaleVerifiedEvidenceSnapshot>): PracticeCourse? {
+            val courses = PracticeCourse.entries.associateBy { it.id }
+            val results = progress(ownerId, attempts.asSequence(), courses.keys)
+            val weakest = results.entries
+                .filter { it.value.latest.run { correct < total } }
+                .minByOrNull { it.value.latest.run { correct.toDouble() / total } }
+            return weakest?.let { courses[it.key] }
+        }
+
         /** Room supplies immutable attempts newest first. Never infer a course from display text. */
         fun latest(
             ownerId: String,
