@@ -64,6 +64,11 @@ import com.example.data.model.EvaluationType
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.MentiCard
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.ui.components.OfflineLessonReader
+import com.example.ui.components.optionalReview
 import com.example.ui.components.OfflineLearningLibrary
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
@@ -136,6 +141,32 @@ fun HomeScreen(
     val surpriseCandidate = remember(data.topics, surpriseDismissed, specialMission) {
         if (surpriseDismissed) null else data.topics.firstOrNull { it.completedLessons > 0L }
             ?: data.topics.firstOrNull().takeIf { specialMission }
+    }
+
+    var reviewCourseId by rememberSaveable(profile.userId) { mutableStateOf<String?>(null) }
+    val lessonStates = rememberSaveableStateHolder()
+    val activeCourse = reviewCourseId?.let { coursesById[it] }
+    val lesson = activeCourse?.optionalReview()
+    if (onOpenPractice != null && activeCourse != null && lesson != null) {
+        val lessonKey = activeCourse.progressScope(profile.userId) + ":" + lesson.lessonId
+        Dialog(
+            onDismissRequest = { reviewCourseId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(Modifier.fillMaxSize()) {
+                lessonStates.SaveableStateProvider(lessonKey) {
+                    OfflineLessonReader(
+                        id = lesson.lessonId,
+                        onExit = { reviewCourseId = null },
+                        returnLabel = "Volver a Inicio",
+                        onCompletedExit = {
+                            lessonStates.removeState(lessonKey)
+                            reviewCourseId = null
+                        }
+                    )
+                }
+            }
+        }
     }
 
     LazyColumn(
@@ -254,6 +285,9 @@ fun HomeScreen(
                             Text(if (recent.correct < recent.total && practice?.additionalReview == null)
                                 "Repasar ${course.title} con Mochi" else "Volver a practicar con Mochi")
                         }
+                        if (recent.correct < recent.total) {
+                            HomeReviewLesson(course) { reviewCourseId = course.id }
+                        }
                     }
                 }
             }
@@ -271,6 +305,7 @@ fun HomeScreen(
                             modifier = Modifier.testTag("home_review_${review.course.id}")) {
                             Text("Empezar repaso")
                         }
+                        HomeReviewLesson(review.course) { reviewCourseId = review.course.id }
                     }
                 }
             }
@@ -826,5 +861,13 @@ private fun PrivateTopicPicker(owner: String, openPractice: (String) -> Unit, ad
             }
             if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("Ver todos los temas") }
         }
+    }
+}
+
+@Composable
+private fun HomeReviewLesson(course: PracticeCourse, open: () -> Unit) {
+    val lesson = course.optionalReview() ?: return
+    TextButton(onClick = open, modifier = Modifier.testTag("home_reinforce_${course.id}")) {
+        Text(lesson.button)
     }
 }

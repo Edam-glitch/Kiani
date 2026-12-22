@@ -644,3 +644,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51024723582 correcta. Integradas tres lecciones OpenMAIC sobre participación comunitaria, seguridad al pedir ayuda en emergencias y decisiones de transporte con límites de tiempo y costo. Nueve preguntas nuevas con explicaciones.
 - Diez escenas reproducibles. Pasaron diez pruebas Node y trece JVM de catálogo, refuerzo y narración. PracticeReviewTest exige cobertura de todos los cursos. Pendiente CI Android para los tres recorridos de entrada y regreso.
 - Siguiente tarea: verificar CI e integrar el acceso a la lección de refuerzo desde la recomendación de Inicio sin perder el contexto del curso. Sin APK.
+
+### Refuerzo directo desde Inicio · base 872c191
+- CI 51026718237 correcta. HomeScreen abre el lector sin calificación sobre Inicio desde el último intento con errores o la recomendación adicional. Separa el estado por perfil y curso y lo descarta al salir tras completar el repaso.
+- 15 pruebas JVM correctas de catálogo, asociación de lecciones y evidencia KALE. IntegratedProfileTest añade el regreso desde ecuaciones y la reapertura en la primera pregunta. Pendiente CI Android.
+- Siguiente tarea: verificar CI y ofrecer el acceso a práctica con Mochi desde el cierre del refuerzo de Inicio, conservando el curso. Sin APK.
