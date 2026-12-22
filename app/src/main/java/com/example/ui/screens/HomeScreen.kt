@@ -159,6 +159,7 @@ fun HomeScreen(
                         id = lesson.lessonId,
                         onExit = { reviewCourseId = null },
                         returnLabel = "Volver a Inicio",
+                        onPracticeWithMochi = { onOpenPractice(activeCourse.id) },
                         onCompletedExit = {
                             lessonStates.removeState(lessonKey)
                             reviewCourseId = null

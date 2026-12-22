@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier,
     returnLabel: String? = null,
-    onCompletedExit: () -> Unit = onExit
+    onCompletedExit: () -> Unit = onExit,
+    onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
@@ -115,6 +116,15 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
+                    if (onPracticeWithMochi != null) {
+                        Button(
+                            onClick = {
+                                onCompletedExit()
+                                onPracticeWithMochi()
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("lesson_practice_mochi")
+                        ) { Text("Practicar con Mochi") }
+                    }
                     for (index in missed) {
                         val question = lesson.questions.getOrNull(index) ?: continue
                         Text("Repasa el reto ${index + 1}", style = MaterialTheme.typography.titleMedium)

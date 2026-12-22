@@ -419,7 +419,19 @@ class IntegratedProfileTest {
             find("home_review_score").assertTextEquals("En tu último intento acertaste 1 de 3.")
             click("home_reinforce_equations")
             find("offline_option_0").assertExists()
-            find("lesson_return").performClick()
+            ui.onNodeWithTag("lesson_practice_mochi").assertDoesNotExist()
+            for (choice in listOf(1, 2, 0)) {
+                click("offline_option_$choice")
+                find("offline_next").performClick()
+                find("offline_next").performClick()
+            }
+            click("lesson_practice_mochi")
+            find("verified_math_start")
+            ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
+            val history = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(1, history.count { it.topicId == "verified_equations" })
+            click("verified_math_exit")
+            find("nav_tab_home").performClick()
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")
             find("verified_math_start")

@@ -1492,3 +1492,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51026718237 correcta. HomeScreen abre el lector sin calificación sobre Inicio desde el último intento con errores o la recomendación adicional. Separa el estado por perfil y curso y lo descarta al salir tras completar el repaso.
 - 15 pruebas JVM correctas de catálogo, asociación de lecciones y evidencia KALE. IntegratedProfileTest añade el regreso desde ecuaciones y la reapertura en la primera pregunta. Pendiente CI Android.
 - Siguiente tarea: verificar CI y ofrecer el acceso a práctica con Mochi desde el cierre del refuerzo de Inicio, conservando el curso. Sin APK.
+
+### De la lección de Inicio a la práctica de Mochi · base d811599
+- CI 51028540730 correcta, incluida la reanudación del lector. Al completar el refuerzo desde Inicio se puede practicar con Mochi en el curso original o volver a Inicio. El lector descarta la sesión completada en ambos casos.
+- 15 pruebas JVM correctas de catálogo, asociación de lecciones y evidencia KALE. IntegratedProfileTest amplía el recorrido de ecuaciones para comprobar que la acción aparece al terminar y no duplica el intento. Pendiente CI Android.
+- Siguiente tarea: verificar CI y conectar las recomendaciones de repaso con la práctica del curso desde la biblioteca general cuando exista correspondencia. Sin APK.
