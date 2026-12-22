@@ -20,6 +20,9 @@ class PracticeReviewTest {
         )
         assertEquals(PracticeCourse.entries.toSet(), expected.keys)
         assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet())
+        assertNull(practiceForLesson("unknown"))
+        assertNull(practiceForLesson("percent"))
+        for ((course, lessonId) in expected) assertEquals(course, practiceForLesson(lessonId))
         for (course in PracticeCourse.entries) {
             val review = course.optionalReview()
             assertEquals(expected[course], review?.lessonId)

@@ -102,7 +102,12 @@ internal fun LearnScreen(
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },
             profileId = profile.userId,
-            openWaterComic = mangaOpen
+            openWaterComic = mangaOpen,
+            onPractice = { courseId ->
+                selectedCourse = courseId
+                libraryOpen = false
+                mangaOpen = false
+            }
         )
         return
     }

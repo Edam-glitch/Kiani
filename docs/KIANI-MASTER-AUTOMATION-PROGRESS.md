@@ -654,3 +654,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51028540730 correcta, incluida la reanudación del lector. Al completar el refuerzo desde Inicio se puede practicar con Mochi en el curso original o volver a Inicio. El lector descarta la sesión completada en ambos casos.
 - 15 pruebas JVM correctas de catálogo, asociación de lecciones y evidencia KALE. IntegratedProfileTest amplía el recorrido de ecuaciones para comprobar que la acción aparece al terminar y no duplica el intento. Pendiente CI Android.
 - Siguiente tarea: verificar CI y conectar las recomendaciones de repaso con la práctica del curso desde la biblioteca general cuando exista correspondencia. Sin APK.
+
+### De la biblioteca de Aprender a Mochi · base 7b30899
+- CI 51030535035 correcta, incluido el recorrido desde Inicio. Al finalizar una lección en la biblioteca de Aprender, el lector ofrece practicar con Mochi si existe una correspondencia única. Reutiliza las asociaciones de refuerzo y la selección de curso de LearnScreen.
+- 15 pruebas JVM correctas de catálogo, asociaciones y evidencia KALE, incluidas las diez correspondencias y el rechazo de identificadores desconocidos. IntegratedProfileTest añade fracciones a porcentajes. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y añadir el acceso equivalente a práctica tras completar el manga del ciclo del agua desde la biblioteca de Aprender. Sin APK.

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.components.AdaptiveBankReader
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
+import com.example.ui.components.practiceForLesson
 import com.example.ui.components.MangaDiagnosticReader
 import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
@@ -35,9 +36,11 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null) {
+fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
+    onPractice: ((String) -> Unit)? = null
+) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, onPractice)
     }
 }
 
@@ -47,7 +50,8 @@ private fun PracticeLibrary(
     profileId: String,
     openWaterComic: Boolean,
     persistReading: Boolean,
-    educationGrade: String?
+    educationGrade: String?,
+    onPractice: ((String) -> Unit)?
 ) {
     val context = LocalContext.current
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
@@ -95,7 +99,15 @@ private fun PracticeLibrary(
         }
         val localId = offlineLessonId
         if (localId != null) {
-            OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
+            val course = remember(localId) { practiceForLesson(localId) }
+            OfflineLessonReader(
+                id = localId,
+                onExit = { offlineLessonId = null },
+                modifier = Modifier.weight(1f),
+                onPracticeWithMochi = if (course != null && onPractice != null) {
+                    { onPractice(course.id) }
+                } else null
+            )
         } else if (comicOpen && comicAnswer == null) {
             val position = remember(bookmark, attempt) {
                 ComicBookmark.restore(savedReading()[bookmark], comic.panels.size)

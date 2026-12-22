@@ -390,6 +390,20 @@ class IntegratedProfileTest {
             find("verified_math_start")
             ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
             click("verified_math_exit")
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_open_practice_library"))
+            click("learn_open_practice_library")
+            find("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_fractions"))
+            click("offline_lesson_fractions")
+            find("offline_next").performClick()
+            repeat(3) {
+                click("offline_option_0")
+                find("offline_next").performClick()
+                find("offline_next").performClick()
+            }
+            click("lesson_practice_mochi")
+            find("verified_math_start")
+            ui.onNodeWithText("Porcentajes con Mochi").assertExists()
+            click("verified_math_exit")
             find("learn_scroll").assertIsDisplayed()
             unmount()
             runBlocking {
