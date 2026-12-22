@@ -1801,3 +1801,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51176877592 aprobada. La pantalla aclara que el simulacro no afecta la nota y la práctica se evalúa por separado.
 - Pasaron 10 pruebas JVM de KaleEvidenceSaveTest y KaleSessionPolicyTest. La prueba Compose usa un registrador de prueba y exige cero escrituras del simulacro y una sola de la práctica tras restaurar, con curso, método, tres retos e identificador.
 - Siguiente tarea. Verificar en CI el recorrido ampliado y cubrir el reintento de guardado desde el simulacro ante un fallo de conexión. Sin APK.
+
+### Reintento de guardado desde el simulacro · base 71a4dfd
+- CI 51179048827 aprobada. Ante IOException se sugiere revisar internet y guardar de nuevo sin repetir la práctica. Se conserva la confirmación de salida y se propaga la cancelación.
+- Pasaron 5 pruebas JVM de KaleEvidenceSaveTest. Compose simula un tiempo de espera agotado y exige dos llamadas idénticas con el mismo intento y puntuación, sin otra escritura tras restaurar.
+- Siguiente tarea. Confirmar CI y comprobar cómo el repositorio transmite errores de conectividad al evaluador, distinguiendo fallos locales de red. Sin APK.

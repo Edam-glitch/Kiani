@@ -8,18 +8,24 @@ import org.junit.Test
 class KaleEvidenceSaveTest {
     @Test fun shortPracticeRequiresConfirmationUntilRetrySucceeds() = runBlocking {
         val firstSaved = saveKaleEvidence { Result.failure(IllegalStateException()) }
-        assertTrue(needsEvidenceConfirmation(3, 2, true, if (firstSaved) "saved" else "error"))
+        assertTrue(needsEvidenceConfirmation(3, 2, true, firstSaved))
         assertTrue(needsEvidenceConfirmation(3, 2, true, "saving"))
         val saved = saveKaleEvidence { Result.success(Unit) }
-        assertFalse(needsEvidenceConfirmation(3, 2, true, if (saved) "saved" else "error"))
+        assertFalse(needsEvidenceConfirmation(3, 2, true, saved))
     }
 
     @Test fun failedWritesNeedExplicitRetry() = runBlocking {
         var calls = 0
-        assertFalse(saveKaleEvidence { calls++; error("write failed") })
+        assertEquals("error", saveKaleEvidence { calls++; error("write failed") })
         assertEquals(1, calls)
-        assertFalse(saveKaleEvidence { Result.failure(IllegalStateException()) })
-        assertTrue(saveKaleEvidence { Result.success(Unit) })
+        assertEquals("error", saveKaleEvidence { Result.failure(IllegalStateException()) })
+        assertEquals("saved", saveKaleEvidence { Result.success(Unit) })
+    }
+
+    @Test fun connectionFailuresAllowRetryWithoutRepeatingPractice() = runBlocking {
+        assertEquals("io_error", saveKaleEvidence { throw java.net.SocketTimeoutException() })
+        assertEquals("io_error", saveKaleEvidence { Result.failure(java.net.UnknownHostException()) })
+        assertEquals("saved", saveKaleEvidence { Result.success(Unit) })
     }
 
     @Test fun cancellationIsNeverShownAsStorageFailure() = runBlocking {
@@ -29,7 +35,7 @@ class KaleEvidenceSaveTest {
     }
 
     @Test fun onlyCompletedUnconfirmedWritesNeedAnExitWarning() {
-        for (state in listOf("idle", "saving", "error")) {
+        for (state in listOf("idle", "saving", "error", "io_error")) {
             assertTrue(needsEvidenceConfirmation(4, 3, true, state))
             assertFalse(needsEvidenceConfirmation(3, 3, true, state))
             assertFalse(needsEvidenceConfirmation(4, 3, false, state))

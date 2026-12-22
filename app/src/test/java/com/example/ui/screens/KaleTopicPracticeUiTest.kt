@@ -51,9 +51,10 @@ class KaleTopicPracticeUiTest {
                         topics = listOf(LearningTopic(id = "linear", title = "Ecuaciones de primer grado",
                             subject = "Álgebra", totalLessons = 1))
                     ),
-                    onRecordVerifiedPractice = { course, method, _, total, id ->
-                        writes.add("${course.id}/${method.key}/$total/$id")
-                        Result.success(Unit)
+                    onRecordVerifiedPractice = { course, method, score, total, id ->
+                        writes.add("${course.id}/${method.key}/$total/$score/$id")
+                        if (writes.size == 1) Result.failure(java.net.SocketTimeoutException())
+                        else Result.success(Unit)
                     },
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
@@ -124,12 +125,17 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
             compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         }
+        compose.onNodeWithTag("kale_evidence_connection").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_evidence_saved").assertDoesNotExist()
+        compose.onNodeWithTag("kale_evidence_retry").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_evidence_connection").assertDoesNotExist()
         compose.onNodeWithTag("kale_evidence_saved").assertExists()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("kale_evidence_saved").assertExists()
         compose.runOnIdle {
-            val record = writes.single()
-            assertEquals("${PracticeCourse.EQUATIONS.id}/repeticion_espaciada/3", record.substringBeforeLast('/'))
+            assertEquals(2, writes.size)
+            val record = writes.distinct().single()
+            assertEquals("${PracticeCourse.EQUATIONS.id}/repeticion_espaciada/3", record.substringBeforeLast('/').substringBeforeLast('/'))
             check(record.substringAfterLast('/').isNotBlank())
         }
         compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
