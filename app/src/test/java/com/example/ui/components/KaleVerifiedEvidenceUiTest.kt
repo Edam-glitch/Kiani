@@ -66,6 +66,12 @@ class KaleVerifiedEvidenceUiTest {
         submit("verified_open_answer", "Solo conozco el precio inicial.")
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_next_class").performScrollTo().assertTextContains("aprendizaje por dominio", substring = true)
+        compose.onNodeWithTag("kale_toggle_corrections").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_correction_1").assertDoesNotExist()
+        compose.onNodeWithTag("kale_correction_2").assertDoesNotExist()
+        compose.onNodeWithTag("kale_correction_3").performScrollTo().assertTextContains("Reto 3", substring = true)
+        compose.onNodeWithTag("kale_toggle_corrections").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_correction_3").assertDoesNotExist()
         compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().performClick()
         compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Aprendizaje por dominio")
     }

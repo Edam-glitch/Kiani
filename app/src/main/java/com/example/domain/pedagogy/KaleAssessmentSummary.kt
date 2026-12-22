@@ -15,6 +15,11 @@ internal data class KaleAssessmentSummary(
     val nextClass: String,
     val grantsReward: Boolean = false
 ) {
+    fun missedStages(results: List<Boolean>): List<Int> {
+        require(results.size == total && results.count { it } == correct)
+        return results.mapIndexedNotNull { index, passed -> if (passed) null else index + 1 }
+    }
+
     fun spokenSummary(course: PracticeCourse): String =
         "Acertaste $correct de $total. $percent por ciento. ${traditionalBand.label}. " +
             "${decision.message} ${guidanceFor(course).replace(" · ", ". ")}"

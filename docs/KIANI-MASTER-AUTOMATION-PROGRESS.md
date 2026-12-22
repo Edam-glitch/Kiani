@@ -825,3 +825,9 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51105510166 y 51105772847 sin agotamiento de memoria. Ambas registraron un fallo de 468 pruebas, AppNotIdleException en KaleTopicPracticeUiTest.kt:61 al introducir respuestas. El flujo de juegos 51105510203 mostró el mismo fallo.
 - Simulacro y lector pasan a ocupar Aprende sin un diálogo sobre la lista. Se respeta el espacio del teclado, se libera el foco al avanzar y Atrás vuelve del lector o cierra el simulacro. La prueba introduce y verifica cada respuesta antes de continuar.
 - Pasaron 15 pruebas JVM de simulacro, narración, catálogo y recuperación. Pendiente verificar el recorrido Compose en CI. Si persiste, revisar la línea exacta en el registro de unit-tests antes de continuar con la integración. Sin APK.
+
+### Mochi Evaluador · correcciones por reto · base f0170a8
+- CI 51107977818 correcta con 468 pruebas sin omisiones y ambos trabajos de emuladores aprobados.
+- «Revisar mis errores» muestra el enunciado y la explicación de cada fallo con su número original. Reutiliza la selección adaptativa de la sesión sin almacenar respuestas ni cambiar la puntuación.
+- Pasaron 13 pruebas JVM de MochiAssessmentTest y KalePracticeEvaluatorTest, incluidas las 12 combinaciones de resultados. Se amplió KaleVerifiedEvidenceUiTest para abrir y cerrar las correcciones antes de reintentar.
+- Siguiente tarea pendiente de CI Android. Verificar ese recorrido y añadir lectura en voz alta de las correcciones. Sin APK.

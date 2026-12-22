@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun correctionsKeepOriginalNumbersAndSkipUnplayedStages() {
+        for (total in 2..3) for (mask in 0 until (1 shl total)) {
+            val results = List(total) { mask and (1 shl it) != 0 }
+            val summary = MochiAssessment.summarize(mask.countOneBits(), total, KaleMethod.DOMINIO)
+            assertEquals((1..total).filter { !results[it - 1] }, summary.missedStages(results))
+        }
+    }
+
     @Test fun speechIncludesScoreAndCourseGuidanceForBothSessionLengths() {
         for (course in PracticeCourse.entries) for (total in 2..3) for (score in 0..total) {
             val summary = MochiAssessment.summarize(score, total, KaleMethod.DOMINIO)

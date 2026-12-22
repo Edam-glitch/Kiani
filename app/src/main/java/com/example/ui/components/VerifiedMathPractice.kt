@@ -176,11 +176,12 @@ internal fun VerifiedMathPractice(
     val opening = course.opening(strategy)
     val result = resultName?.let(MathAnswer::valueOf)
     val teacherCue = kaleTeacherCue(stage, sessionPlan.maxStage, result, paused)
-    val exercise = when (stage) {
+    fun exerciseAt(number: Int) = when (number) {
         1 -> sessionPlan.first(course, sessionReviewLevel)
         2 -> sessionPlan.followUp(course, firstCorrect)
         else -> course.openResponse()
     }
+    val exercise = exerciseAt(stage)
     // Free text must stay out of Android saved instance state.
     var answer by if (exercise is ReviewedOpenResponse) {
         remember(scope, stage) { mutableStateOf("") }
@@ -188,8 +189,8 @@ internal fun VerifiedMathPractice(
         rememberSaveable(scope) { mutableStateOf("") }
     }
     val practice = stage in 1..sessionPlan.maxStage
-    fun sessionScore(): Int =
-        listOf(firstCorrect, secondCorrect, openCorrect).take(sessionPlan.maxStage).count { it }
+    fun sessionResults() = listOf(firstCorrect, secondCorrect, openCorrect).take(sessionPlan.maxStage)
+    fun sessionScore() = sessionResults().count { it }
     val tooLong = exercise is ReviewedOpenResponse && answer.length > ReviewedOpenResponse.MAX_LENGTH
     val canCheck = !tooLong && !paused && practice && result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT && answer.isNotBlank()
     val scroll = rememberScrollState()
@@ -627,6 +628,21 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                val missed = assessment.missedStages(sessionResults())
+                if (missed.isNotEmpty()) {
+                    var expanded by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.testTag("kale_toggle_corrections")
+                    ) { Text(if (expanded) "Ocultar correcciones" else "Revisar mis errores") }
+                    if (expanded) for (number in missed) {
+                        val item = exerciseAt(number)
+                        Text(
+                            "Reto $number · ${item.prompt}\n${item.explanation}",
+                            modifier = Modifier.testTag("kale_correction_$number")
+                        )
+                    }
+                }
                 if (reinforcement != null && reviewLesson != null) {
                     TextButton(
                         enabled = !pendingSave,
