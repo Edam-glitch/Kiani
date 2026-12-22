@@ -1,9 +1,8 @@
 package com.example.ui.components
 
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.OnBackPressedDispatcherOwner
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -35,7 +34,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleVerifiedEvidenceUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun acceptedMasteryRetrySurvivesAnUpdatedProfileRecommendation() {
         var recommendation by mutableStateOf(PedagogicalStrategy.APRENDIZAJE_DOMINIO)
@@ -236,7 +235,6 @@ class KaleVerifiedEvidenceUiTest {
     @Test fun systemBackRequiresExplicitExitAfterFailure() = restoreEvidence(false, exitEarly = true)
 
     private fun restoreEvidence(interrupted: Boolean, exitEarly: Boolean = false) {
-        val back = OnBackPressedDispatcher()
         var exits = 0
         val calls = AtomicInteger()
         val attempts = mutableListOf<String>()
@@ -244,35 +242,26 @@ class KaleVerifiedEvidenceUiTest {
         var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            val host = requireNotNull(LocalOnBackPressedDispatcherOwner.current)
-            val owner = androidx.compose.runtime.remember(host) {
-                object : OnBackPressedDispatcherOwner {
-                    override val lifecycle = host.lifecycle
-                    override val onBackPressedDispatcher = back
-                }
-            }
-            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) {
-                MentiTheme(accessibility = AccessibilitySettings()) {
-                    VerifiedMathPractice(
-                        profileId = "verified-evidence-process-restore-$interrupted-$exitEarly",
-                        recommendedStrategy = recommendation,
-                        pet = null,
-                        onExit = { exits++ },
-                        onRecordEvidence = { _, method, correct, total, attemptId ->
-                            methods += method
-                            attempts += attemptId
-                            assertEquals(1, correct)
-                            assertEquals(3, total)
-                            UUID.fromString(attemptId)
-                            if (calls.incrementAndGet() == 1) {
-                                if (interrupted) kotlinx.coroutines.awaitCancellation()
-                                Result.failure(IllegalStateException("offline"))
-                            } else {
-                                Result.success(Unit)
-                            }
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(
+                    profileId = "verified-evidence-process-restore-$interrupted-$exitEarly",
+                    recommendedStrategy = recommendation,
+                    pet = null,
+                    onExit = { exits++ },
+                    onRecordEvidence = { _, method, correct, total, attemptId ->
+                        methods += method
+                        attempts += attemptId
+                        assertEquals(1, correct)
+                        assertEquals(3, total)
+                        UUID.fromString(attemptId)
+                        if (calls.incrementAndGet() == 1) {
+                            if (interrupted) kotlinx.coroutines.awaitCancellation()
+                            Result.failure(IllegalStateException("offline"))
+                        } else {
+                            Result.success(Unit)
                         }
-                    )
-                }
+                    }
+                )
             }
         }
 
@@ -292,9 +281,10 @@ class KaleVerifiedEvidenceUiTest {
         compose.waitUntil(5_000) { calls.get() == 1 }
         compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().assertIsNotEnabled()
         if (exitEarly) {
-            compose.runOnIdle { back.onBackPressed() }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.runOnIdle { assertEquals(0, exits) }
-            compose.onNodeWithText("Salir de todos modos").performClick()
+            compose.onNodeWithText("Salir de todos modos").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnClick)
             compose.runOnIdle { assertEquals(1, exits) }
             return
         }

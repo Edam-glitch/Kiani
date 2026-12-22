@@ -28,6 +28,24 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun waterOpensEcosystemReviewAndReturnsWithoutRecordingAnAttempt() {
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("water-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, course = PracticeCourse.WATER,
+                    onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        compose.onNodeWithTag("kale_review_ecosystem").performScrollTo().performClick()
+        compose.onNodeWithText("Energía en un ecosistema").assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_passage").performScrollTo()
+            .assertTextContains("Una oruga", substring = true)
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+    }
+
     @Test fun readingReviewResumesWithoutStartingTheScoredPractice() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

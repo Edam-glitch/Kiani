@@ -237,7 +237,7 @@ internal fun VerifiedMathPractice(
     fun requestExit() {
         if (pendingSave) confirmExit = true else onExit()
     }
-    BackHandler(onBack = ::requestExit)
+    BackHandler(enabled = !pendingSave, onBack = onExit)
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
@@ -555,6 +555,7 @@ internal fun VerifiedMathPractice(
                 }
             }
             else -> {
+                BackHandler(enabled = pendingSave) { confirmExit = true }
                 val score = sessionScore()
                 val assessment = MochiAssessment.summarize(score, sessionPlan.maxStage, method)
                 val decision = assessment.decision

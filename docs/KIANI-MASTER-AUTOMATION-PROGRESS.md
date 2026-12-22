@@ -513,3 +513,9 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Diez pruebas Node correctas, generación reproducible y cinco pruebas JVM de narración y repaso correctas. Comparación JVM de las tres lecciones con b00c6dd idéntica en todos los campos.
 - CI 50971125439 señaló systemBackRequiresExplicitExitAfterFailure. KaleVerifiedEvidenceUiTest.kt aísla perfil y despachador de Atrás. Pendiente confirmar en CI Android. Sin APK.
 - Siguiente tarea: verificar CI y enlazar el repaso de ecosistemas con una práctica de ciencias compatible de KALE.
+
+### Energía solar y ciclo del agua en KALE · base c83d3af
+- PracticeReview.kt conecta la práctica del ciclo del agua con la clase OpenMAIC de ecosistemas sin calificación. PracticeReviewTest.kt comprueba la cobertura de la biblioteca y VerifiedMathPracticeUiTest.kt prueba abrir el pasaje y volver.
+- CI 50972597625 volvió a señalar systemBackRequiresExplicitExitAfterFailure. VerifiedMathPractice.kt separa el manejo de Atrás del evaluador con resultado pendiente. KaleVerifiedEvidenceUiTest.kt usa el despachador de ComponentActivity y comprueba el diálogo antes de confirmar la salida.
+- Ocho pruebas JVM correctas de narración, repaso y guardado. Pendiente CI de Compose. Sin APK.
+- Siguiente tarea: verificar la prueba de Atrás y el regreso desde ecosistemas. Revisar cómo se conserva el avance al alternar manga y repaso en ciencias.

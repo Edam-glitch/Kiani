@@ -6,7 +6,12 @@ import org.junit.Test
 
 class PracticeReviewTest {
     @Test fun reviewsUseExistingLessonsOnlyForMatchingCourses() {
-        val expected = mapOf(PracticeCourse.READING to "main-idea", PracticeCourse.PERCENTAGE to "fractions")
+        val expected = mapOf(
+            PracticeCourse.READING to "main-idea",
+            PracticeCourse.PERCENTAGE to "fractions",
+            PracticeCourse.WATER to "ecosystem"
+        )
+        assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet())
         for (course in PracticeCourse.entries) {
             val review = course.optionalReview()
             assertEquals(expected[course], review?.lessonId)

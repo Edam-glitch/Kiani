@@ -11,9 +11,14 @@ internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
         "Repasar fracciones equivalentes sin calificación"
     )
     PracticeCourse.READING -> PracticeReview(
-        "main-idea",
+        OpenMaicVerifiedMainIdea.card.id,
         "Antes de hacer una inferencia, identifica el mensaje central y busca detalles que apoyen tu interpretación.",
         "Repasar la idea principal sin calificación"
+    )
+    PracticeCourse.WATER -> PracticeReview(
+        OpenMaicVerifiedEcosystem.card.id,
+        "El Sol aporta energía para que el agua se evapore. Las plantas también usan la luz solar para producir azúcares a partir de agua y dióxido de carbono. Sigue esa energía en una cadena alimentaria.",
+        "Explorar la energía en un ecosistema sin calificación"
     )
     else -> null
 }
