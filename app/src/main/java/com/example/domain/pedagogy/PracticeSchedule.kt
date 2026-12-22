@@ -29,6 +29,9 @@ internal object PracticeSchedule {
 
     fun level(value: Any?): Int = (value as? Int)?.takeIf { it in 0..2 } ?: 0
 
+    fun startingLevel(due: Long, level: Int, startDay: Long): Int? =
+        level.takeIf { isDue(due, startDay) }
+
     /** The exercise set is fixed when practice begins, even across process restoration. */
     fun afterPractice(
         previous: MathReview?,

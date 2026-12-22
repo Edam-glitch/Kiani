@@ -7,7 +7,9 @@ class PracticeScheduleTest {
     @Test fun regularPracticeCannotConsumeAReviewThatBecameDueWhileOpen() {
         for (level in 0..2) for (mastered in listOf(false, true)) {
             val previous = MathReview(20001L, level)
-            val sessionLevel = level.takeIf { PracticeSchedule.isDue(previous.dueDay, 20000L) }
+            val sessionLevel = PracticeSchedule.startingLevel(previous.dueDay, level, 20000L)
+            assertNull(sessionLevel)
+            assertEquals(level, PracticeSchedule.startingLevel(previous.dueDay, level, 20001L))
             for (finish in listOf(20001L, 20003L)) {
                 val kept = PracticeSchedule.afterPractice(previous, sessionLevel, finish, mastered)
                 assertEquals(previous, kept)

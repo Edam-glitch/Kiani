@@ -97,12 +97,13 @@ internal fun VerifiedMathPractice(
     practiceGame: MochiArcade.Game? = null,
     entry: PracticeEntry = PracticeEntry.PRACTICE,
     onRelatedPractice: ((PracticeCourse) -> Unit)? = null,
+    readDay: () -> Long = PracticeSchedule::today,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
-    val today = currentReviewDay()
+    val today = currentReviewDay(readDay = readDay)
     val scope = course.progressScope(profileId)
     val narrationSpeed = rememberSaveable(scope) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
@@ -234,7 +235,7 @@ internal fun VerifiedMathPractice(
                 .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
-                previous, sessionReviewLevel, PracticeSchedule.today(), currentScore == sessionPlan.maxStage
+                previous, sessionReviewLevel, readDay(), currentScore == sessionPlan.maxStage
             )
             if (review != null) {
                 dueDay = review.dueDay
@@ -528,7 +529,7 @@ internal fun VerifiedMathPractice(
                     }
                 }
                 Button(onClick = {
-                    sessionReviewLevel = reviewLevel.takeIf { PracticeSchedule.isDue(dueDay, PracticeSchedule.today()) }
+                    sessionReviewLevel = PracticeSchedule.startingLevel(dueDay, reviewLevel, readDay())
                     if (recallBeforePractice) reviewState.removeState(recallKey)
                     manualRecall = false
                     if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()

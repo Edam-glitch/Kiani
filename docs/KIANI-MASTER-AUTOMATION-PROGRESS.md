@@ -903,3 +903,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51153979384 aprobada. El cierre consulta el nivel de repaso capturado al comenzar. Una práctica normal que cruza la fecha de un repaso conserva su fecha y nivel, incluso si se retoma días después. Un repaso iniciado como tal calcula el siguiente intervalo desde el cierre.
 - Pasaron 13 pruebas JVM de PracticeScheduleTest. Cubren los tres niveles, aciertos y errores, permanencia en Inicio y primer intento sin fecha previa.
 - Siguiente tarea. Confirmar CI y comprobar en Compose la restauración de una práctica que cruza medianoche con un reloj controlado. Sin APK.
+
+### Restauración entre días en presupuesto · base 428a79d
+- CI 51155905825 aprobada. La pantalla, la selección inicial del nivel y el cierre de práctica usan la misma fuente de fecha UTC, sustituible en pruebas.
+- Pasaron las 13 pruebas JVM de PracticeScheduleTest. VerifiedMathPracticeUiTest simula restaurar entre retos al cambiar de día y otra vez al terminar. Comprueba puntuación, aviso, fecha, nivel y contador sin duplicados. Pendiente de CI Compose.
+- Siguiente tarea. Verificar CI y retomar la integración de OpenMAIC con la ruta de repaso de KALE según el plan rector. Sin APK.

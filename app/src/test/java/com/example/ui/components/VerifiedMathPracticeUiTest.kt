@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import com.example.domain.pedagogy.PracticeSchedule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -215,6 +217,41 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_pace_picker").performScrollTo().performClick()
         compose.onNodeWithText("Breve").performClick()
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun restoringAnOrdinaryPracticeAfterMidnightPreservesThePendingReview() {
+        val owner = "budget-midnight"
+        val course = PracticeCourse.BUDGET
+        val scope = course.progressScope(owner)
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        var day = 20000L
+        prefs.edit().putLong("$scope:due", 20001L).putInt("$scope:level", 1).apply()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(owner, PedagogicalStrategy.CARGA_COGNITIVA, null, {}, course,
+                    readDay = { day })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(choice: Int) {
+            click("verified_choice_$choice")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        click("verified_math_start")
+        answer(1)
+        compose.runOnIdle { day++ }
+        restoration.emulateSavedInstanceStateRestore()
+        answer(2)
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+        compose.onNodeWithTag("kale_review_date").assertTextContains("Tu repaso está disponible.")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("mochi_evaluator").assertExists()
+        assertEquals(20001L, prefs.getLong("$scope:due", 0L))
+        assertEquals(1, prefs.getInt("$scope:level", 0))
+        assertEquals(1, prefs.getInt("$scope:completed", 0))
     }
 
     @Test fun budgetCaseDoesNotChangeTheCompletedScore() {
