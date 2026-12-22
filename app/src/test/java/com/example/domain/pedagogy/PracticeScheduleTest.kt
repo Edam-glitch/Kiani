@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun recallStartsOnTheDueDayAndIgnoresInvalidDates() {
+        for (due in listOf(-1L, 0L, 101L, Long.MAX_VALUE)) assertFalse(PracticeSchedule.isDue(due, 100L))
+        assertTrue(PracticeSchedule.isDue(100L, 100L))
+        assertTrue(PracticeSchedule.isDue(99L, 100L))
+    }
+
     @Test fun perfectReviewKeepsTheExistingDateUntilDue() {
         val first = requireNotNull(VerifiedMathTutor.nextReview(null, 20000, true))
         assertEquals(20001L, first.dueDay)

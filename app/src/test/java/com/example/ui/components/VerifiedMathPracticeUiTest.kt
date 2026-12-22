@@ -156,6 +156,33 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
     }
 
+    @Test fun scheduledRecallKeepsTheDueDateUntilPracticeIsCompleted() {
+        val owner = "scheduled-fractions"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
+        val scope = PracticeCourse.PERCENTAGE.progressScope(owner)
+        prefs.edit().putLong("$scope:due", 1L).putInt("$scope:completed", 2).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice(owner, PedagogicalStrategy.REPETICION_ESPACIADA, null, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithTag("kale_reveal_example").assertExists()
+        click("kale_review_fractions")
+        compose.onNodeWithTag("lesson_recall").assertTextContains("fracciones", substring = true)
+        click("lesson_toggle_hint")
+        compose.onNodeWithTag("lesson_return").performClick()
+        click("kale_review_fractions")
+        compose.onNodeWithTag("lesson_hint").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        click("kale_reveal_example")
+        click("verified_math_start")
+        compose.onNodeWithTag("verified_math_answer").assertExists()
+        assertEquals(1L, prefs.getLong("$scope:due", 0L))
+        assertEquals(2, prefs.getInt("$scope:completed", 0))
+    }
+
     @Test fun changingPaceShowsOnlyTheBestForThatLength() {
         val id = "pace-best-ui"
         val prefs = ApplicationProvider.getApplicationContext<Context>()

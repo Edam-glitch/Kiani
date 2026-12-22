@@ -1617,3 +1617,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51082749579 correcta. Cada una de las diez fuentes revisadas incluye su pregunta y pista en los metadatos de autoría. El compilador valida texto y longitud y genera la tarjeta que usa el lector, sin una segunda tabla de preguntas por curso.
 - node compile.mjs --check reprodujo 10 lecciones. Pasaron 11 pruebas Node y 4 JVM de LessonRecallTest y PracticeReviewTest con las tarjetas regeneradas y el catálogo local. Pendiente CI Android.
 - Siguiente tarea: verificar CI y usar el repaso activo de las tarjetas en las sesiones de repetición espaciada que ya vencieron. Sin APK.
+
+### Recuperación al vencer el repaso de KALE · base eef4596
+- CI 51085059260 correcta. En la fecha programada o después, la práctica ofrece recordar con la tarjeta OpenMAIC antes de mostrar regla y ejemplo. Se puede consultar la explicación o comenzar directamente. La lectura conserva la pista por perfil, curso y vencimiento hasta iniciar la práctica.
+- PracticeScheduleTest pasó 7 pruebas JVM. Pendiente CI del recorrido Compose de fracciones que comprueba la conservación de fecha y contador al consultar la pista e iniciar la práctica.
+- Siguiente tarea: verificar CI e integrar el acceso al repaso activo desde los recordatorios de Aprende, conservando el curso elegido. Sin APK.
