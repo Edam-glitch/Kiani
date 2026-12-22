@@ -1397,3 +1397,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50983051674 correcta. NarrationStartup y NarrationControl descartan respuestas tardías tras pausa, sustitución o vencimiento. Los fallos de configuración y reproducción liberan el motor para el siguiente intento y ofrecen el guion.
 - Diez pruebas JVM correctas de NarrationStartupTest, LocalVoiceSelectionTest y PracticeNarrationTest. NarrationStartupAndroidTest usa el reloj de Robolectric y respuestas simuladas, pendiente de CI. Sin prueba física ni APK.
 - Siguiente tarea: verificar CI y comprobar que solo se reproduzca una narración a la vez cuando coincidan varios controles de repaso.
+
+### Una narración activa entre controles · base d2fda5a
+- CI 50984640170 correcta. NarrationControl usa NarrationCoordinator para detener la reproducción o preparación anterior al iniciar otro recurso. Los eventos tardíos de un control antiguo no liberan la sesión nueva.
+- Trece pruebas JVM correctas de NarrationCoordinatorTest, NarrationStartupTest, LocalVoiceSelectionTest y PracticeNarrationTest. Sin motor físico ni APK.
+- Siguiente tarea: comprobar CI y revisar el recorrido educativo completo de una clase KALE con Mochi Evaluador, desde la práctica hasta la siguiente recomendación en el perfil privado.

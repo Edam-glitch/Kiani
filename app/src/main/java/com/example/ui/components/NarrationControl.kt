@@ -66,7 +66,10 @@ internal object NarrationPolicy {
     }
 }
 
+private val narrationCoordinator = NarrationCoordinator()
+
 private class NarrationSession(private val context: Context) {
+    private val stopSession: () -> Unit = ::stop
     private val main = Handler(Looper.getMainLooper())
     private val startup = NarrationStartup(
         schedule = { timer, delay -> main.postDelayed(timer, delay) },
@@ -88,6 +91,7 @@ private class NarrationSession(private val context: Context) {
     fun play(text: String, speed: Float) {
         if (closed || text.isBlank()) return
         stop()
+        narrationCoordinator.acquire(stopSession)
         message = null
         pending = text to speed
         if (ready) startPending()
@@ -129,11 +133,15 @@ private class NarrationSession(private val context: Context) {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) { main.post {
-                if (!closed && utteranceId == finalId) { playing = false; finalId = "" }
+                if (!closed && playing && utteranceId == finalId) {
+                    playing = false
+                    finalId = ""
+                    narrationCoordinator.release(stopSession)
+                }
             } }
             @Deprecated("Required by Android TTS")
             override fun onError(utteranceId: String?) { main.post {
-                if (!closed && utteranceId?.startsWith("kiani-$request-") == true) {
+                if (!closed && playing && utteranceId?.startsWith("kiani-$request-") == true) {
                     playbackFailed()
                 }
             } }
@@ -160,9 +168,9 @@ private class NarrationSession(private val context: Context) {
     private fun enqueue() {
         val (text, speed) = pending ?: return
         pending = null
-        val tts = engine ?: return
+        val tts = engine ?: return unavailable()
         val chunks = NarrationPolicy.chunks(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
-        if (chunks.isEmpty()) return
+        if (chunks.isEmpty()) return stop()
         tts.setSpeechRate(speed)
         tts.setPitch(1f)
         val id = ++request
@@ -185,6 +193,7 @@ private class NarrationSession(private val context: Context) {
     }
 
     private fun unavailable() {
+        narrationCoordinator.release(stopSession)
         startup.cancel()
         releaseEngine()
         preparing = false
@@ -193,13 +202,15 @@ private class NarrationSession(private val context: Context) {
     }
 
     fun stop() {
+        narrationCoordinator.release(stopSession)
         startup.cancel()
         request++
         pending = null
         finalId = ""
+        if (preparing || (playing && runCatching { engine?.stop() }.getOrNull() != TextToSpeech.SUCCESS)) {
+            releaseEngine()
+        }
         playing = false
-        if (preparing) releaseEngine()
-        else if (runCatching { engine?.stop() }.getOrNull() != TextToSpeech.SUCCESS) releaseEngine()
         preparing = false
     }
 
