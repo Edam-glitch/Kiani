@@ -225,7 +225,10 @@ internal fun LearnScreen(
         return
     }
     val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
-    val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule.all, currentReviewDay(), emptySet())
+    val today = currentReviewDay()
+    val stored = schedule.all
+    val dueCourses = PracticeSchedule.dueCourses(profile.userId, stored, today, emptySet())
+    val upcoming = PracticeSchedule.nextReview(profile.userId, stored, today)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("learn_scroll"),
@@ -294,6 +297,18 @@ internal fun LearnScreen(
                     },
                     modifier = Modifier.fillMaxWidth().testTag("learn_due_${due.id}")
                 ) { Text("Recordar ${due.title} sin calificación") }
+            }
+        }
+
+        if (upcoming != null) {
+            item(key = "upcoming_review") {
+                Column(Modifier.testTag("learn_upcoming_review")) {
+                    PracticeSchedule.notice(upcoming.date, today)?.let {
+                        Text(it, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Text(upcoming.courses.joinToString(" · ") { it.title },
+                        style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
 

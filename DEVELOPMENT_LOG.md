@@ -1726,3 +1726,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51145364547 aprobada. El enlace financiero se muestra junto al estado del guardado. Usa la misma condición de confirmación que repetir la práctica y la advertencia al salir.
 - Pasaron las cuatro pruebas JVM de KaleEvidenceSaveTest con Kotlin y JUnit. VerifiedMathPracticeUiTest simula un fallo inicial, exige el mismo identificador al reintentar y comprueba el desbloqueo del enlace a ahorro tras la confirmación.
 - Siguiente tarea. Confirmar en CI el recorrido Compose y revisar cómo Aprende presenta el siguiente repaso de finanzas después de completar ambos cursos. Sin APK.
+
+### Próximo repaso en Aprende · base 7fb43ee
+- CI 51147394437 aprobada. Aprende muestra la fecha futura más cercana y todos los cursos del perfil previstos para ese día. Los repasos vencidos conservan prioridad.
+- Pasaron 10 pruebas JVM de PracticeScheduleTest, incluida la transición conjunta de presupuesto y ahorro a pendientes, el avance a la fecha siguiente y el aislamiento por perfil.
+- Siguiente tarea. Comprobar CI y verificar en Compose que la fecha se actualiza al volver de una práctica. Sin APK.

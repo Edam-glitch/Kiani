@@ -34,6 +34,18 @@ internal object PracticeSchedule {
         }.sortedBy { it.second }.map { it.first }
     }
 
+    data class UpcomingReview(val date: Long, val courses: List<PracticeCourse>)
+
+    fun nextReview(owner: String, stored: Map<String, *>, today: Long): UpcomingReview? {
+        if (owner.isBlank()) return null
+        val future = PracticeCourse.entries.mapNotNull { course ->
+            val due = day(stored[dueKey(course, owner)])
+            if (due > 0 && due > today) course to due else null
+        }
+        val nearest = future.minOfOrNull { it.second } ?: return null
+        return UpcomingReview(nearest, future.filter { it.second == nearest }.map { it.first })
+    }
+
     data class HomeReviews(val onCards: Set<PracticeCourse>, val pending: List<PracticeCourse>)
 
     fun homeReviews(owner: String, stored: Map<String, *>, today: Long, cards: Set<String>): HomeReviews {

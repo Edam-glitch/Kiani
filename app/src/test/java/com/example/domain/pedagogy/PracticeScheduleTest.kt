@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun financeCoursesShareTheNextDateThenMoveToPendingTogether() {
+        val finance = listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS)
+        val stored = mapOf(
+            PracticeSchedule.dueKey(PracticeCourse.BUDGET, "ana") to 12L,
+            PracticeSchedule.dueKey(PracticeCourse.SAVINGS, "ana") to 12L,
+            PracticeSchedule.dueKey(PracticeCourse.WATER, "ana") to 15L,
+            PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, "ana") to Long.MAX_VALUE,
+            PracticeSchedule.dueKey(PracticeCourse.BUDGET, "luz") to 11L
+        )
+        assertEquals(PracticeSchedule.UpcomingReview(12L, finance), PracticeSchedule.nextReview("ana", stored, 10L))
+        assertEquals(finance, PracticeSchedule.dueCourses("ana", stored, 12L, emptySet()))
+        assertEquals(PracticeSchedule.UpcomingReview(15L, listOf(PracticeCourse.WATER)),
+            PracticeSchedule.nextReview("ana", stored, 12L))
+        assertNull(PracticeSchedule.nextReview("ana", stored, 15L))
+        assertNull(PracticeSchedule.nextReview("", stored, 10L))
+    }
+
     @Test fun explicitTopicReviewCanOpenEarlyButStaleRemindersCannot() {
         for (due in listOf(0L, 9L, 10L, 11L)) {
             assertTrue(PracticeEntry.TOPIC_REVIEW.opensReader(due, 10L))
