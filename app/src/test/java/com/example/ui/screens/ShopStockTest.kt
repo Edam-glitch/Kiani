@@ -6,6 +6,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShopStockTest {
+    @Test fun affordableItemsRespectBalanceOwnershipAndInventoryLimits() {
+        for (item in ShopCatalog.items) {
+            fun stock(count: Long) = ShopStock("a", listOf(InventoryItem(
+                userId = "a", catalogId = item.catalogId, category = item.category.key, quantity = count
+            )))
+            assertEquals(null, stock(0).purchaseBlock(item, item.price))
+            assertEquals("Te falta 1 Koin.", stock(0).purchaseBlock(item, item.price - 1))
+            assertEquals(item.consumable, stock(1).purchaseBlock(item, item.price) == null)
+            assertEquals(false, stock(999).purchaseBlock(item, item.price) == null)
+            assertEquals("Ya puedes comprar este artículo.", stock(0).goalStatus(item, item.price))
+            if (!item.consumable) {
+                assertEquals("Objetivo cumplido. Ya está en tu colección.", stock(1).goalStatus(item, 0))
+            } else {
+                assertEquals(null, stock(998).purchaseBlock(item, item.price))
+                assertEquals("Tu inventario está lleno para este objeto.", stock(999).goalStatus(item, item.price))
+            }
+        }
+    }
+
     @Test fun onlyMatchingOwnerAndCategoryCountAcrossTheCatalog() {
         for (item in ShopCatalog.items) {
             val row = InventoryItem(userId = "a", catalogId = item.catalogId, category = item.category.key, quantity = 2L)

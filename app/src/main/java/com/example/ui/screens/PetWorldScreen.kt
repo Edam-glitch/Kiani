@@ -1036,7 +1036,7 @@ private fun TiendaRoomSection(
     if (detail != null) {
         val stock = quantity(detail)
         val owned = !detail.consumable && stock > 0L
-        val eligibility = EduCoinLedgerGuard.validatePurchase(eduCoins, detail, stock)
+        val eligibility = stockByProfile.purchaseBlock(detail, eduCoins)
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
@@ -1080,8 +1080,13 @@ private fun TiendaRoomSection(
                 }
                 if (wish != null) {
                     Text("Mi objetivo: ${wish.name}", fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { if (wish.price <= 0L) 1f else (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() }, modifier = Modifier.fillMaxWidth())
-                    Text("Te faltan ${(wish.price - eduCoins).coerceAtLeast(0L)} Koins")
+                    if (wish.consumable || quantity(wish) == 0L) {
+                        LinearProgressIndicator(
+                            progress = { (eduCoins.toDouble() / wish.price).coerceIn(0.0, 1.0).toFloat() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Text(stockByProfile.goalStatus(wish, eduCoins))
                     TextButton(onClick = { wishId = null }) { Text("Quitar objetivo") }
                 }
                 Row(
@@ -1111,7 +1116,7 @@ private fun TiendaRoomSection(
             (selectedCategory == null || item.category == selectedCategory) &&
                 (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
                 (!onlyOwned || quantity(item) > 0L) &&
-                (!onlyAffordable || eduCoins >= item.price)
+                (!onlyAffordable || stockByProfile.purchaseBlock(item, eduCoins) == null)
         }
         if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
 

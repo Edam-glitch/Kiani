@@ -451,3 +451,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50953018286 correcta. EduCoinLedgerGuard.kt informa del importe faltante y bloquea valores negativos. PetWorldScreen.kt separa el diálogo para probar la actualización del saldo durante la confirmación.
 - Tres pruebas Kotlin/JUnit de ShopConfirmationTest.kt correctas. ShopConfirmationUiTest.kt comprueba bloqueo al reducir saldo, cancelación e invalidación de la solicitud. Pendiente CI Compose, sin APK.
 - Siguiente paso: comprobar CI y revisar si el filtro «A mi alcance» refleja los límites de compra y artículos únicos ya adquiridos.
+
+### Disponibilidad real en tienda · base f20b7d3
+- CI 50954493526 correcta. PetWorldScreen.kt y ShopStock.kt aplican las reglas de compra a «A mi alcance» y al detalle. El objetivo indica si el objeto único ya se adquirió, si falta saldo o si el inventario está lleno.
+- Cinco pruebas JVM de ShopStockTest.kt y ShopConfirmationTest.kt correctas sobre el catálogo real con InventoryItem sin campos Firebase. Pendiente CI Android. Sin APK.
+- Siguiente paso: comprobar CI y revisar la persistencia del objetivo de tienda por perfil al cambiar de sala.
