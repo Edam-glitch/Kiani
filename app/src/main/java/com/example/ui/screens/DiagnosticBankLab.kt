@@ -23,7 +23,7 @@ import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.practiceForLesson
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleProfileAdvice
-import com.example.domain.pedagogy.KaleMediaMode
+import com.example.ui.components.rememberLessonMedia
 import com.example.ui.components.MangaDiagnosticReader
 import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
@@ -110,20 +110,8 @@ private fun PracticeLibrary(
         val localId = offlineLessonId
         if (localId != null) {
             val course = remember(localId) { practiceForLesson(localId) }
-            var media by remember(localId, lessonAdvice != null) { mutableStateOf<KaleMediaMode?>(null) }
-            LaunchedEffect(localId, lessonAdvice != null) {
-                if (course != null && lessonAdvice != null) {
-                    media = try {
-                        lessonAdvice(course.id)?.media
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-            }
             OfflineLessonReader(
-                preferredMedia = media,
+                preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
                 id = localId,
                 onExit = { offlineLessonId = null },
                 modifier = Modifier.weight(1f),

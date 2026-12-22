@@ -69,6 +69,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.optionalReview
+import com.example.ui.components.rememberLessonMedia
+import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.ui.components.OfflineLearningLibrary
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
@@ -87,7 +89,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     data: DashboardData,
     generatingTopics: Boolean,
     surpriseDismissed: Boolean,
@@ -99,6 +101,7 @@ fun HomeScreen(
     onDismissEvolution: () -> Unit,
     onPostponeSurprise: () -> Unit,
     onRetrySync: () -> Unit = {},
+    lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
@@ -143,12 +146,12 @@ fun HomeScreen(
             ?: data.topics.firstOrNull().takeIf { specialMission }
     }
 
-    var reviewCourseId by rememberSaveable(profile.userId) { mutableStateOf<String?>(null) }
+    var reviewCourseId by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
     val lessonStates = rememberSaveableStateHolder()
     val activeCourse = reviewCourseId?.let { coursesById[it] }
     val lesson = activeCourse?.optionalReview()
     if (onOpenPractice != null && activeCourse != null && lesson != null) {
-        val lessonKey = activeCourse.progressScope(profile.userId) + ":" + lesson.lessonId
+        val lessonKey = activeCourse.progressScope(profile.userId) + ":" + profile.grade + ":" + lesson.lessonId
         Dialog(
             onDismissRequest = { reviewCourseId = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -157,6 +160,7 @@ fun HomeScreen(
                 lessonStates.SaveableStateProvider(lessonKey) {
                     OfflineLessonReader(
                         id = lesson.lessonId,
+                        preferredMedia = rememberLessonMedia(activeCourse.id, lessonAdvice),
                         onExit = { reviewCourseId = null },
                         returnLabel = "Volver a Inicio",
                         onPracticeWithMochi = { onOpenPractice(activeCourse.id) },

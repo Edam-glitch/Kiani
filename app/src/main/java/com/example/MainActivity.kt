@@ -701,6 +701,7 @@ internal fun KianiMainShell(
                                     data = data,
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
+                                    lessonAdvice = connectedRecommendation.takeIf { privateProfile && data.hasEducationalProfile },
                                     onOpenPractice = if (privateProfile) ({ id ->
                                         requestedPractice = id
                                         navigateToTab(ROUTE_LEARN)

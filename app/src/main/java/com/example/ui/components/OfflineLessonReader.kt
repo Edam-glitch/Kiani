@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
 import com.example.domain.pedagogy.KaleMediaMode
+import com.example.domain.pedagogy.KaleProfileAdvice
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +23,26 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+
+/** The caller scopes the reader to the active profile. Never persist profile advice. */
+@Composable
+internal fun rememberLessonMedia(
+    courseId: String?,
+    advice: (suspend (String) -> KaleProfileAdvice?)?
+): KaleMediaMode? {
+    if (courseId == null || advice == null) return null
+    var media by remember(courseId) { mutableStateOf<KaleMediaMode?>(null) }
+    LaunchedEffect(courseId) {
+        media = try {
+            advice(courseId)?.media
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+    return media
+}
 
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier,

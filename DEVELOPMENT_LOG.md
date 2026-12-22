@@ -1522,3 +1522,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51038591530 correcta. VerifiedMathPractice pasa el formato activo de KALE y la velocidad de voz al lector de refuerzo. Se respeta la elección manual y la velocidad se conserva en ambos sentidos.
 - 15 pruebas JVM correctas de narración, catálogo y refuerzo. VerifiedMathPracticeUiTest verifica en Compose el orden de ejemplo narrado y lectura manual y el cambio de velocidad al volver. Pendiente ejecutar en CI Android.
 - Siguiente tarea: revisar CI y extender la adaptación de formato al refuerzo directo de Inicio. Sin APK.
+
+### Preferencias de KALE desde Inicio · base e1d64b6
+- CI 51040440390 correcta, incluido el orden y velocidad del refuerzo. Inicio y biblioteca comparten la consulta de formato por curso. Inicio separa la sesión por perfil, nivel y lección. La preferencia consultada no se persiste.
+- 15 pruebas JVM correctas de narración, catálogo y refuerzo. OpenMaicFractionLessonUiTest comprueba el retorno al orden predeterminado si falla la consulta tras cambiar de curso. Pendiente CI Android.
+- Siguiente tarea: verificar CI y permitir cambiar manualmente el orden de lectura dentro del lector sin modificar el perfil. Sin APK.

@@ -3,6 +3,11 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import com.example.domain.pedagogy.KaleProfileAdvice
+import com.example.domain.pedagogy.KaleMediaMode
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -22,6 +27,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class OpenMaicFractionLessonUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun unavailableAdviceDoesNotReuseAnotherCoursesExamplePreference() {
+        val course = mutableStateOf("percent")
+        compose.setContent {
+            val media = rememberLessonMedia(course.value) { id ->
+                if (id == "percent") KaleProfileAdvice(null, KaleMediaMode.EXAMPLE)
+                else error("Profile unavailable")
+            }
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader(if (course.value == "percent") "fractions" else "equations",
+                    onExit = {}, modifier = Modifier.fillMaxSize(), preferredMedia = media)
+            }
+        }
+        fun top(label: String) = compose.onNodeWithText(label).getUnclippedBoundsInRoot().top
+        assertTrue(top("Un ejemplo cercano") < top("El concepto"))
+        compose.runOnIdle { course.value = "equations" }
+        assertTrue(top("El concepto") < top("Un ejemplo cercano"))
+    }
 
     @Test fun fractionsAreOptionalAndReturnToTheSamePracticeWithoutGrading() {
         val restoration = StateRestorationTester(compose)
