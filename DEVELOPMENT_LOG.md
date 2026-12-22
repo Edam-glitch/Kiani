@@ -1412,3 +1412,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50987616691 correcta. HomeScreen identifica el tema en el botón cuando la práctica reciente requiere repaso y no hay otra prioritaria. VerifiedMathPractice expone Terminar a la prueba de navegación.
 - IntegratedProfileTest completa el diagnóstico y una práctica breve de porcentajes mediante la interfaz, comprueba un único registro en Room y la recomendación al volver sin reiniciar. Ejecución pendiente de CI Android.
 - Seis pruebas JVM de KaleSessionPolicyTest y once de KaleVerifiedEvidenceSnapshotTest correctas. Siguiente tarea: revisar CI y comprobar la evolución de la recomendación tras resolver el repaso en la misma sesión. Sin APK.
+
+### Comparación tras el repaso de Mochi · base a71fe2b
+- CI 50989299200 correcta, incluido el primer intento desde el diagnóstico hasta Inicio. HomeScreen y KaleVerifiedEvidenceSnapshot muestran el resultado anterior del mismo perfil y tema junto al más reciente.
+- Doce pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. IntegratedProfileTest extiende la sesión con un segundo intento perfecto, comprueba dos registros distintos y la retirada de la sugerencia de refuerzo. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y revisar la coherencia entre el próximo repaso programado y la recomendación de Inicio después de un resultado perfecto. Sin APK.

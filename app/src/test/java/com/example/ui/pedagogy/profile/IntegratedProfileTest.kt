@@ -218,6 +218,25 @@ class IntegratedProfileTest {
             assertEquals(1, saved.count { it.topicId == "verified_percent" && it.userId == id })
             click("home_repeat_percent")
             find("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
+            click("verified_math_start")
+            // 25% of 60, then the price after a 15% discount on 120.
+            for (response in listOf("15", "102")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+            find("home_recent_score").assertTextEquals("Aciertos: 2 de 2")
+            find("home_previous_score").assertTextEquals("Intento anterior en este tema: 1 de 2")
+            find("home_repeat_percent").assertTextContains("Volver a practicar con Mochi")
+            val attempts = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+                .filter { it.topicId == "verified_percent" && it.userId == id }
+            assertEquals(listOf(2L, 1L), attempts.map { it.correctCount })
+            assertEquals(2, attempts.map { it.id }.distinct().size)
             unmount()
         }
     }

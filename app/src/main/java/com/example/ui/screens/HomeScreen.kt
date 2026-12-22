@@ -222,6 +222,11 @@ fun HomeScreen(
                         Text(course.title, style = MaterialTheme.typography.titleLarge)
                         Text("Aciertos: ${recent.correct} de ${recent.total}",
                             modifier = Modifier.testTag("home_recent_score"))
+                        practice?.previous?.let { previous ->
+                            Text("Intento anterior en este tema: ${previous.correct} de ${previous.total}",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag("home_previous_score"))
+                        }
                         recent.guidanceFor(profile.userId, course)?.let { guidance ->
                             Text(guidance.removePrefix("${course.title} · "),
                                 modifier = Modifier.testTag("home_recent_guidance"))

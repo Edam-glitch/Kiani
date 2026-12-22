@@ -26,11 +26,16 @@ internal data class KaleVerifiedEvidenceSnapshot(
         return topicId.removePrefix("verified_").takeIf { it in courseIds }
     }
 
-    data class CourseProgress(val latest: KaleVerifiedEvidenceSnapshot, val attempts: Int)
+    data class CourseProgress(
+        val latest: KaleVerifiedEvidenceSnapshot,
+        val attempts: Int,
+        val previous: KaleVerifiedEvidenceSnapshot? = null
+    )
 
     data class Review(val course: PracticeCourse, val correct: Long, val total: Long, val guidance: String? = null)
 
-    data class HomePractice(val recent: KaleVerifiedEvidenceSnapshot, val additionalReview: Review?)
+    data class HomePractice(val recent: KaleVerifiedEvidenceSnapshot, val additionalReview: Review?,
+                            val previous: KaleVerifiedEvidenceSnapshot?)
 
     companion object {
         fun homePractice(ownerId: String, attempts: Sequence<KaleVerifiedEvidenceSnapshot>): HomePractice? {
@@ -38,7 +43,7 @@ internal data class KaleVerifiedEvidenceSnapshot(
             val results = progress(ownerId, attempts, courses.keys)
             val recent = results.entries.firstOrNull() ?: return null
             val review = selectReview(ownerId, courses, results)
-            return HomePractice(recent.value.latest, review?.takeUnless { it.course.id == recent.key })
+            return HomePractice(recent.value.latest, review?.takeUnless { it.course.id == recent.key }, recent.value.previous)
         }
 
         /** Keep the first (newest) result per course, in recency order. */
@@ -52,7 +57,7 @@ internal data class KaleVerifiedEvidenceSnapshot(
                 val id = attempt.courseIdFor(ownerId, courseIds) ?: continue
                 val prior = courses[id]
                 courses[id] = if (prior == null) CourseProgress(attempt, 1)
-                    else prior.copy(attempts = prior.attempts + 1)
+                    else prior.copy(attempts = prior.attempts + 1, previous = prior.previous ?: attempt)
             }
             return courses
         }

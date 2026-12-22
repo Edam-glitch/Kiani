@@ -99,4 +99,15 @@ class KaleVerifiedEvidenceSnapshotTest {
         assertNull(home(older, last.copy(correct = 3), last)?.additionalReview)
         assertNull(home(last.copy(userId = "otro")))
     }
+
+    @Test fun comparisonUsesOnlyThePreviousValidAttemptOnThisCourseAndProfile() {
+        val perfect = last.copy(correct = 2, total = 2)
+        val prior = last.copy(correct = 1)
+        val rows = sequenceOf(perfect, older, last.copy(userId = "otro"), last.copy(total = 0), prior, last)
+        val home = requireNotNull(KaleVerifiedEvidenceSnapshot.homePractice("ana", rows))
+        assertEquals(perfect, home.recent)
+        assertEquals(prior, home.previous)
+        assertNull(home.additionalReview)
+        assertNull(KaleVerifiedEvidenceSnapshot.homePractice("ana", sequenceOf(perfect, older))?.previous)
+    }
 }
