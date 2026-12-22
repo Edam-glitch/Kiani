@@ -254,7 +254,9 @@ internal fun VerifiedMathPractice(
 
     val reviewLesson = remember(course) { course.optionalReview() }
     // Keep a paused game while the student consults the lesson for this attempt.
-    val expedition = remember(scope, attemptId) { ExpeditionSession() }
+    val expedition = androidx.compose.runtime.key(scope, attemptId) {
+        rememberSaveable(saver = ExpeditionSession.saver) { ExpeditionSession() }
+    }
     var reviewingLesson by rememberSaveable(scope) { mutableStateOf(false) }
     var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()

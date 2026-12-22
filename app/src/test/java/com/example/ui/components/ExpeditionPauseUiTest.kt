@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.example.ui.screens.DiagnosticBankLab
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import com.example.data.preferences.AccessibilitySettings
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
@@ -24,11 +28,20 @@ class ExpeditionPauseUiTest {
 
     @Test fun scienceResultKeepsPausedGameAcrossLessonWithoutSavingAnotherAttempt() {
         val attempts = mutableListOf<String>()
-        compose.setContent {
+        val manga = mutableStateOf(false)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice("expedition-review", PedagogicalStrategy.CARGA_COGNITIVA,
-                    null, {}, PracticeCourse.WATER, practiceGame = MochiArcade.Game.EXPEDITION,
-                    onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+                val holder = rememberSaveableStateHolder()
+                if (manga.value) {
+                    DiagnosticBankLab(onClose = { manga.value = false }, profileId = "expedition-review",
+                        openWaterComic = true, persistReading = false)
+                } else holder.SaveableStateProvider("science") {
+                    VerifiedMathPractice("expedition-review", PedagogicalStrategy.CARGA_COGNITIVA,
+                        null, {}, PracticeCourse.WATER, practiceGame = MochiArcade.Game.EXPEDITION,
+                        onOpenManga = { manga.value = true },
+                        onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+                }
             }
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -43,6 +56,10 @@ class ExpeditionPauseUiTest {
         click("expedition_tile_1")
         click("expedition_tile_6")
         compose.onNodeWithText("Pausar").performClick()
+        click("kale_review_manga")
+        compose.onNodeWithTag("manga_next").assertExists()
+        compose.onNodeWithText("Volver").performClick()
+        restoration.emulateSavedInstanceStateRestore()
         click("kale_result_review_ecosystem")
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)

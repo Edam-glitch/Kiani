@@ -719,3 +719,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51053887616 correcta. VerifiedMathPractice conserva la partida en memoria durante la consulta de la lección del mismo intento. Ofrece reanudar si hubo movimiento, cambio de mapa, estrellas o vidas perdidas.
 - Ocho pruebas JVM correctas de arcade y Expedición. ExpeditionPauseUiTest añade una pausa con dos vidas, consulta del ecosistema y regreso a la misma posición sin duplicar el intento. Pendiente CI Android.
 - Siguiente tarea: conservar la partida de Expedición al abrir el manga de Ciencias y al recrear la pantalla dentro del mismo intento. Sin APK.
+
+### Restauración de Expedición en Ciencias · base c67d5b0
+- CI 51055891955 correcta. La práctica conserva el mapa, posición, vidas, estrellas y reto de recuperación en el estado restaurable de Compose por perfil, curso e intento. Descarta datos inválidos.
+- Nueve pruebas JVM de arcade y Expedición correctas. ExpeditionPauseUiTest añade el regreso desde el manga y la recreación antes de consultar la lección. Pendiente CI Android.
+- Siguiente tarea: verificar CI y extender la restauración de Expedición al arcade de la mascota con aislamiento entre perfiles. Sin APK.

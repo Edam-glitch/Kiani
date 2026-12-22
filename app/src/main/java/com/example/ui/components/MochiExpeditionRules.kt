@@ -16,6 +16,23 @@ internal object MochiExpeditionRules {
     fun adjacent(from: Int, to: Int): Boolean = from in 0 until SIZE*SIZE && to in 0 until SIZE*SIZE &&
         kotlin.math.abs(from / SIZE - to / SIZE) + kotlin.math.abs(from % SIZE - to % SIZE) == 1
 
+    data class Checkpoint(val stage: Int, val run: Run, val review: Boolean, val answer: Int) {
+        fun encode() = intArrayOf(stage, run.position, run.lives, if (review) 1 else 0, answer,
+            *run.collected.toIntArray())
+    }
+
+    fun decode(data: IntArray): Checkpoint? {
+        if (data.size !in 5..8) return null
+        val (stage, position, lives, reviewing, answer) = data
+        val map = maps.getOrNull(stage) ?: return null
+        val stars = data.drop(5).toSet()
+        if (position !in 0..EXIT || position in map.hazards || lives !in 0..MAX_LIVES ||
+            stars.size != data.size - 5 || !map.stars.containsAll(stars) ||
+            reviewing !in 0..1 || (reviewing == 1 && lives != 0) ||
+            answer !in -1..3 || (reviewing == 0 && answer != -1)) return null
+        return Checkpoint(stage, Run(position, stars, lives), reviewing == 1, answer)
+    }
+
     fun hasProgress(stage: Int, run: Run): Boolean = stage > 0 || run != Run()
 
     fun won(map: Map, run: Run) = run.lives > 0 && run.position == EXIT && run.collected.containsAll(map.stars)

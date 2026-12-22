@@ -12,12 +12,31 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** Retained only while the same profile stays in the arcade room. */
+import androidx.compose.runtime.saveable.Saver
 internal class ExpeditionSession {
     val stage = mutableIntStateOf(0)
     val run = mutableStateOf(MochiExpeditionRules.Run())
     val review = mutableStateOf(false)
     val answer = mutableIntStateOf(-1)
+
+    companion object {
+        val saver = Saver<ExpeditionSession, IntArray>(
+            save = {
+                MochiExpeditionRules.Checkpoint(it.stage.intValue, it.run.value,
+                    it.review.value, it.answer.intValue).encode()
+            },
+            restore = { data ->
+                MochiExpeditionRules.decode(data)?.let { saved ->
+                    ExpeditionSession().apply {
+                        stage.intValue = saved.stage
+                        run.value = saved.run
+                        review.value = saved.review
+                        answer.intValue = saved.answer
+                    }
+                }
+            }
+        )
+    }
 
     fun startMap(index: Int) {
         stage.intValue = index

@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MochiExpeditionRulesTest {
+    @Test fun checkpointKeepsMapStarsAndReviewButRejectsInvalidState() {
+        for ((stage, map) in MochiExpeditionRules.maps.withIndex()) {
+            val saved = MochiExpeditionRules.Checkpoint(stage,
+                MochiExpeditionRules.Run(map.stars.first(), map.stars, 0), true, 1)
+            assertEquals(saved, MochiExpeditionRules.decode(saved.encode()))
+            assertNull(MochiExpeditionRules.decode(saved.encode().apply { this[1] = map.hazards.first() }))
+            assertNull(MochiExpeditionRules.decode(saved.encode().apply { this[2] = 3 }))
+            assertNull(MochiExpeditionRules.decode(saved.encode().apply { this[5] = 99 }))
+        }
+        assertNull(MochiExpeditionRules.decode(intArrayOf()))
+    }
+
     @Test fun resumeRecognizesMovementLostLivesCollectedStarsAndLaterMaps() {
         val start = MochiExpeditionRules.Run()
         assertFalse(MochiExpeditionRules.hasProgress(0, start))
