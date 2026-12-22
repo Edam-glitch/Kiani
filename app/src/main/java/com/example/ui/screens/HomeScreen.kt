@@ -65,6 +65,9 @@ import com.example.data.model.LearningApproach
 import com.example.data.model.LearningTopic
 import com.example.ui.components.MentiCard
 import com.example.ui.components.OfflineLearningLibrary
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.example.domain.pedagogy.PracticeSchedule
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import java.text.Normalizer
@@ -226,6 +229,15 @@ fun HomeScreen(
                             Text("Intento anterior en este tema: ${previous.correct} de ${previous.total}",
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.testTag("home_previous_score"))
+                        }
+                        if (recent.correct == recent.total) {
+                            val preferences = LocalContext.current.getSharedPreferences(
+                                PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE
+                            )
+                            val due = PracticeSchedule.day(preferences.all[PracticeSchedule.dueKey(course, profile.userId)])
+                            PracticeSchedule.notice(due, PracticeSchedule.today())?.let {
+                                Text(it, modifier = Modifier.testTag("home_review_date"))
+                            }
                         }
                         recent.guidanceFor(profile.userId, course)?.let { guidance ->
                             Text(guidance.removePrefix("${course.title} · "),

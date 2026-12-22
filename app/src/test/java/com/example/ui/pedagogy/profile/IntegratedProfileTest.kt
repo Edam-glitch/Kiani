@@ -227,10 +227,13 @@ class IntegratedProfileTest {
             }
             find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
             find("kale_traditional_result").assertTextContains("2 de 2", substring = true)
+            val schedule = find("kale_review_date").fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
             click("kale_finish")
             find("nav_tab_home").performClick()
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
             find("home_recent_score").assertTextEquals("Aciertos: 2 de 2")
+            find("home_review_date").assertTextEquals(schedule)
             find("home_previous_score").assertTextEquals("Intento anterior en este tema: 1 de 2")
             find("home_repeat_percent").assertTextContains("Volver a practicar con Mochi")
             val attempts = runBlocking { KianiEducationRepository(fx.db).learning(id).second }

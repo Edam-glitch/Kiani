@@ -1417,3 +1417,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50989299200 correcta, incluido el primer intento desde el diagnóstico hasta Inicio. HomeScreen y KaleVerifiedEvidenceSnapshot muestran el resultado anterior del mismo perfil y tema junto al más reciente.
 - Doce pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. IntegratedProfileTest extiende la sesión con un segundo intento perfecto, comprueba dos registros distintos y la retirada de la sugerencia de refuerzo. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y revisar la coherencia entre el próximo repaso programado y la recomendación de Inicio después de un resultado perfecto. Sin APK.
+
+### Fecha de repaso compartida · base b2edb70
+- CI 50990943000 correcta, incluido el segundo intento perfecto. PracticeSchedule conserva las claves y días UTC existentes. HomeScreen muestra el próximo repaso de la última práctica perfecta y VerifiedMathPractice usa el mismo aviso antes y después de los retos.
+- Ocho pruebas JVM de PracticeScheduleTest y VerifiedMathTutorTest correctas. IntegratedProfileTest compara el aviso de Mochi con Inicio. Pendiente CI Android.
+- Siguiente tarea: recuperar los repasos vencidos de otros cursos aunque ya no sean la última práctica, sin duplicar el refuerzo inmediato. Sin APK.

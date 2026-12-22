@@ -73,12 +73,8 @@ import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.MochiAssessment
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.VerifiedMathTutor
-import java.text.DateFormat
+import com.example.domain.pedagogy.PracticeSchedule
 import java.util.UUID
-import java.util.Date
-import java.util.TimeZone
-
-private const val DAY_MS = 86_400_000L
 
 @Composable
 internal fun VerifiedMathPractice(
@@ -94,18 +90,18 @@ internal fun VerifiedMathPractice(
 ) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
-    val today = System.currentTimeMillis() / DAY_MS
+    val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
+    val today = PracticeSchedule.today()
     val scope = course.progressScope(profileId)
     val narrationSpeed = rememberSaveable(scope) { mutableStateOf(.95f) }
-    val dueKey = "$scope:due"
+    val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"
     val lastMethodKey = "$scope:last_method"
     var lastMethod by remember(scope) { mutableStateOf(preferences.getString(lastMethodKey, null)) }
     val bestKey = "$scope:best"
     var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
-    var dueDay by rememberSaveable(scope) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
+    var dueDay by rememberSaveable(scope) { mutableStateOf(PracticeSchedule.day(preferences.all[dueKey])) }
     var reviewLevel by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(levelKey, 0)) }
     var sessionReviewLevel by rememberSaveable(scope) { mutableStateOf<Int?>(null) }
     var strategyKey by rememberSaveable(scope) { mutableStateOf(recommendedStrategy.key) }
@@ -431,7 +427,7 @@ internal fun VerifiedMathPractice(
                         modifier = Modifier.fillMaxWidth().testTag("kale_method_draft")
                     )
                 }
-                if (dueDay != 0L && dueDay <= today) Text("Tu repaso está disponible.")
+                PracticeSchedule.notice(dueDay, today)?.let { Text(it) }
                 if (presentationPlan.revealRuleInitially ||
                     (!method.recallFirst && !opening.recallFirst) || showExample
                 ) {
@@ -621,9 +617,8 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.bodyMedium)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
                 Text(course.rule)
-                if (dueDay > today) {
-                    val date = DateFormat.getDateInstance().apply { timeZone = TimeZone.getTimeZone("UTC") }
-                    Text("Próximo repaso sugerido: ${date.format(Date(dueDay * DAY_MS))}")
+                PracticeSchedule.notice(dueDay, today)?.let {
+                    Text(it, modifier = Modifier.testTag("kale_review_date"))
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
                     Button(enabled = onRecordEvidence == null || evidenceStatus == "saved", onClick = {
