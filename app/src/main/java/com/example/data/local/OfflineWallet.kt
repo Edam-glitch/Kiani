@@ -25,6 +25,8 @@ internal class OfflineWallet private constructor(
     }
 
     fun buy(item: String, operation: String) {
+        require(id.matches(operation) && !operation.startsWith("practice-"))
+        require((0 until history.length()).none { history.getJSONObject(it).getString("id") == operation })
         val offer = requireNotNull(ShopCatalog.byId(item))
         val count = quantity(item)
         require(balance >= offer.price)
@@ -41,7 +43,8 @@ internal class OfflineWallet private constructor(
     }
 
     fun reward(topic: String, amount: Long): Long {
-        if (rewards.has(topic) || balance + amount > maxBalance) return 0
+        require(id.matches(topic) && id.matches("practice-$topic") && amount in 1L..2500L)
+        if (rewards.has(topic) || rewards.length() >= 5000 || amount > maxBalance - balance) return 0
         rewards.put(topic, true)
         transact("practice-$topic", "earn", topic, amount)
         return amount

@@ -1279,3 +1279,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50948252517 correcta. PetWorldScreen.kt separa diálogos por perfil, filtra movimientos y espera que Mochi pertenezca al estudiante activo. ShopStock.kt unifica las cantidades de catálogo, filtros y confirmación por propietario, artículo y categoría.
 - ShopStockTest.kt pasó una prueba Kotlin/JUnit sobre todo ShopCatalog con filas ajenas, vacías y de categoría distinta. Prueba aislada con InventoryItem sin campos ni anotaciones Firebase, pendiente CI Android. Sin APK.
 - Siguiente paso: comprobar CI y verificar que la cartera privada asigne el propietario correcto a movimientos e inventario tras una compra.
+
+### Cartera privada · base 3561a42
+- CI 50949817164 correcta. OfflineWallet.kt rechaza identificadores de compra repetidos en el historial retenido y valida recompensas antes de modificar el saldo para conservar el formato de lectura.
+- OfflineWalletTest.kt pasó dos pruebas JVM aisladas con org.json 20240303 y modelos sin campos Firebase. Se verificaron compra, recarga, propietario, saldo, movimientos y rechazo sin mutación. KianiRoomSyncTest.kt añade comprobaciones de propietario y último gasto pendientes de CI Android. Sin APK.
+- Siguiente paso: comprobar CI y revisar cómo se evita procesar dos veces un toque repetido en la confirmación de compra.

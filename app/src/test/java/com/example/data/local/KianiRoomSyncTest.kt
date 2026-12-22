@@ -364,6 +364,11 @@ class KianiRoomSyncTest {
             val expectedWallet = repo.offlineWallet(id)
             val expectedLearning = repo.learning(id)
             assertEquals(25L, expectedWallet.balance)
+            assertTrue(expectedWallet.inventory.any { it.catalogId == "fruta_lulo" && it.userId == id })
+            assertTrue(expectedWallet.inventory.all { it.userId == id })
+            assertTrue(expectedWallet.transactions.all { it.userId == id })
+            assertEquals("ropa_basica", expectedWallet.transactions.first().referenceKey)
+            assertEquals(expectedWallet.balance, expectedWallet.transactions.first().balanceAfter)
 
             sourceSettings.setThemeMode(ThemeMode.DARK)
             sourceSettings.setFontStyle(FontStyleOption.READABLE)
