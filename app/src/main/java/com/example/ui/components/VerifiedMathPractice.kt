@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -75,7 +74,6 @@ import java.text.DateFormat
 import java.util.UUID
 import java.util.Date
 import java.util.TimeZone
-import kotlinx.coroutines.launch
 
 private const val DAY_MS = 86_400_000L
 
@@ -93,7 +91,6 @@ internal fun VerifiedMathPractice(
     BackHandler(onBack = onExit)
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    val retryScope = rememberCoroutineScope()
     val preferences = remember(context) { context.getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE) }
     val today = System.currentTimeMillis() / DAY_MS
     val scope = course.progressScope(profileId)
@@ -137,6 +134,7 @@ internal fun VerifiedMathPractice(
 
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
+    var retryNumber by remember(scope) { mutableIntStateOf(0) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -538,11 +536,14 @@ internal fun VerifiedMathPractice(
                 val score = sessionScore()
                 val assessment = MochiAssessment.summarize(score, sessionPlan.maxStage, method)
                 val decision = assessment.decision
-                LaunchedEffect(stage, attemptId) {
+                LaunchedEffect(scope, stage, attemptId, retryNumber, onRecordEvidence != null) {
                     val recorder = onRecordEvidence
                     if (recorder != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
-                        evidenceStatus = if (recorder(course, method, score, sessionPlan.maxStage, attemptId).isSuccess) "saved" else "error"
+                        val saved = saveKaleEvidence {
+                            recorder(course, method, score, sessionPlan.maxStage, attemptId)
+                        }
+                        evidenceStatus = if (saved) "saved" else "error"
                     }
                 }
                 Text(
@@ -569,22 +570,11 @@ internal fun VerifiedMathPractice(
                     "saving" -> Text("Guardando tu resultado…")
                     "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
                     "error" -> {
-                        Text("No pudimos guardar el resultado. La práctica sigue en este dispositivo.")
+                        Text("No se confirmó el guardado. Reintenta antes de salir para conservar el resultado en tu perfil.")
                         TextButton(onClick = {
-                            val recorder = onRecordEvidence
-                            if (recorder != null && attemptId.isNotBlank()) {
+                            if (evidenceStatus == "error" && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
-                                retryScope.launch {
-                                    evidenceStatus = if (
-                                        recorder(
-                                            course,
-                                            method,
-                                            score,
-                                            sessionPlan.maxStage,
-                                            attemptId
-                                        ).isSuccess
-                                    ) "saved" else "error"
-                                }
+                                retryNumber++
                             }
                         }, modifier = Modifier.testTag("kale_evidence_retry")) {
                             Text("Reintentar guardado")
@@ -600,7 +590,7 @@ internal fun VerifiedMathPractice(
                     Text("Próximo repaso sugerido: ${date.format(Date(dueDay * DAY_MS))}")
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
-                    Button(onClick = {
+                    Button(enabled = onRecordEvidence == null || evidenceStatus == "saved", onClick = {
                         // Accepting the proposed retry is an explicit choice, just like using the picker.
                         methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key

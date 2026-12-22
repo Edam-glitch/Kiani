@@ -492,3 +492,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50965184266 correcta. KaleEvaluation.kt conserva la estrategia de cada intento en HomeScreen, LearnScreen y ProgressScreen. KaleVerifiedEvidenceSnapshot devuelve el consejo del intento seleccionado solo cuando la estrategia permite deducirlo sin ambigüedad.
 - Diez pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. KianiDatabaseTest amplía la prueba Room de registro y reapertura para comprobar perfil, estrategia y retirada del repaso tras el acierto perfecto. Pendiente CI Android.
 - Siguiente tarea: verificar CI y probar el guardado desde VerifiedMathPractice ante interrupción y reintento sin duplicar evidencias. Sin APK.
+
+### Reintentos de guardado de KALE · base 6ed6dee
+- CI 50966647701 correcta. VerifiedMathPractice.kt usa el mismo efecto para guardar y reintentar, conserva el identificador y bloquea Practicar de nuevo hasta confirmar el guardado cuando hay registrador. Se puede salir sin confirmación.
+- Dos pruebas JVM de KaleEvidenceSaveTest.kt correctas para fallos y cancelación en KaleEvidenceSave.kt. KaleVerifiedEvidenceUiTest.kt simula recreación durante la escritura y tras la confirmación. Pendiente CI Android.
+- Siguiente tarea: verificar CI y proteger la salida voluntaria con resultado pendiente en Volver, Terminar y el botón atrás de Android. Sin APK.

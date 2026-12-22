@@ -224,7 +224,11 @@ class KaleVerifiedEvidenceUiTest {
     }
 
 
-    @Test fun processRecreationRetriesSameEvidenceWithoutChangingMethod() {
+    @Test fun processRecreationRetriesSameEvidenceWithoutChangingMethod() = restoreEvidence(false)
+
+    @Test fun recreationDuringWriteReusesAttemptAndDoesNotReplaySavedEvidence() = restoreEvidence(true)
+
+    private fun restoreEvidence(interrupted: Boolean) {
         val calls = AtomicInteger()
         val attempts = mutableListOf<String>()
         val methods = mutableListOf<KaleMethod>()
@@ -244,6 +248,7 @@ class KaleVerifiedEvidenceUiTest {
                         assertEquals(3, total)
                         UUID.fromString(attemptId)
                         if (calls.incrementAndGet() == 1) {
+                            if (interrupted) kotlinx.coroutines.awaitCancellation()
                             Result.failure(IllegalStateException("offline"))
                         } else {
                             Result.success(Unit)
@@ -267,11 +272,14 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
 
         compose.waitUntil(5_000) { calls.get() == 1 }
-        compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().assertIsNotEnabled()
+        if (!interrupted) compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed()
 
         restoration.emulateSavedInstanceStateRestore()
 
         compose.waitUntil(5_000) { calls.get() >= 2 }
+        compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(2, calls.get())
