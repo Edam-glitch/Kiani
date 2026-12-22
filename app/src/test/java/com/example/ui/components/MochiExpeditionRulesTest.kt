@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MochiExpeditionRulesTest {
+    @Test fun resumeRecognizesMovementLostLivesCollectedStarsAndLaterMaps() {
+        val start = MochiExpeditionRules.Run()
+        assertFalse(MochiExpeditionRules.hasProgress(0, start))
+        assertTrue(MochiExpeditionRules.hasProgress(1, start))
+        assertTrue(MochiExpeditionRules.hasProgress(0, start.copy(position = 1)))
+        assertTrue(MochiExpeditionRules.hasProgress(0, start.copy(lives = 2)))
+        assertTrue(MochiExpeditionRules.hasProgress(0, start.copy(collected = setOf(2))))
+    }
+
     @Test fun heartsLostOnlyOnHazardAndRecoverWithoutCurrency() {
         val map = MochiExpeditionRules.maps.first()
         val start = MochiExpeditionRules.Run()

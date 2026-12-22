@@ -714,3 +714,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51051987075 correcta. LearnScreen usa los mismos umbrales de clases y nivel que el arcade. Tras confirmar el guardado, Mochi ofrece patrones en porcentajes y ecuaciones, lógica en problemas cotidianos y expedición en ciclo del agua. Reutiliza el diálogo de juego sin premios ni notas.
 - Siete pruebas JVM de MochiArcadeTest y MochiExpeditionRulesTest correctas. VerifiedMathPracticeUiTest abre patrones y comprueba el resultado al salir. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y validar la pausa y reanudación de Expedición desde el resultado de Ciencias sin crear otro intento. Sin APK.
+
+### Expedición pausada durante el refuerzo de Ciencias · base 9478c39
+- CI 51053887616 correcta. VerifiedMathPractice conserva la partida en memoria durante la consulta de la lección del mismo intento. Ofrece reanudar si hubo movimiento, cambio de mapa, estrellas o vidas perdidas.
+- Ocho pruebas JVM correctas de arcade y Expedición. ExpeditionPauseUiTest añade una pausa con dos vidas, consulta del ecosistema y regreso a la misma posición sin duplicar el intento. Pendiente CI Android.
+- Siguiente tarea: conservar la partida de Expedición al abrir el manga de Ciencias y al recrear la pantalla dentro del mismo intento. Sin APK.

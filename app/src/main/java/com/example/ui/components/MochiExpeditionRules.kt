@@ -16,6 +16,8 @@ internal object MochiExpeditionRules {
     fun adjacent(from: Int, to: Int): Boolean = from in 0 until SIZE*SIZE && to in 0 until SIZE*SIZE &&
         kotlin.math.abs(from / SIZE - to / SIZE) + kotlin.math.abs(from % SIZE - to % SIZE) == 1
 
+    fun hasProgress(stage: Int, run: Run): Boolean = stage > 0 || run != Run()
+
     fun won(map: Map, run: Run) = run.lives > 0 && run.position == EXIT && run.collected.containsAll(map.stars)
 
     fun step(map: Map, run: Run, to: Int): Run {

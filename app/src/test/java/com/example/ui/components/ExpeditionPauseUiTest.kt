@@ -6,6 +6,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.data.preferences.AccessibilitySettings
+import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.ui.theme.MentiTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +21,38 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ExpeditionPauseUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun scienceResultKeepsPausedGameAcrossLessonWithoutSavingAnotherAttempt() {
+        val attempts = mutableListOf<String>()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("expedition-review", PedagogicalStrategy.CARGA_COGNITIVA,
+                    null, {}, PracticeCourse.WATER, practiceGame = MochiArcade.Game.EXPEDITION,
+                    onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("verified_math_start")
+        for (choice in listOf(1, 0)) {
+            click("verified_choice_$choice")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        click("kale_practice_game")
+        click("expedition_tile_1")
+        click("expedition_tile_6")
+        compose.onNodeWithText("Pausar").performClick()
+        click("kale_result_review_ecosystem")
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)
+        click("kale_practice_game")
+        compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♡", substring = true)
+        compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
+        compose.onNodeWithText("Pausar").performClick()
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+        compose.runOnIdle { assertEquals(1, attempts.size) }
+    }
 
     @Test fun pausedReviewResumesAndCorrectAnswerRestoresLives() {
         compose.setContent {
