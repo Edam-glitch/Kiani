@@ -441,3 +441,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50949817164 correcta. OfflineWallet.kt rechaza identificadores de compra repetidos en el historial retenido y valida recompensas antes de modificar el saldo para conservar el formato de lectura.
 - OfflineWalletTest.kt pasó dos pruebas JVM aisladas con org.json 20240303 y modelos sin campos Firebase. Se verificaron compra, recarga, propietario, saldo, movimientos y rechazo sin mutación. KianiRoomSyncTest.kt añade comprobaciones de propietario y último gasto pendientes de CI Android. Sin APK.
 - Siguiente paso: comprobar CI y revisar cómo se evita procesar dos veces un toque repetido en la confirmación de compra.
+
+### Confirmación única de compra · base f312a63
+- CI 50951431700 correcta. PetWorldScreen.kt presenta el saldo previsto o el motivo de bloqueo. ShopConfirmation.kt permite un solo envío por diálogo, incluso si la cartera termina antes del segundo toque. Una confirmación pendiente se descarta al recrear la pantalla.
+- ShopConfirmationTest.kt pasó dos pruebas Kotlin/JUnit locales con el catálogo real, incluidos toques repetidos y reentrantes, cancelación, bloqueo y una segunda compra deliberada. Pendiente CI Android. Sin APK.
+- Siguiente paso: verificar CI y probar el diálogo en Compose con saldo insuficiente y cancelación.

@@ -997,7 +997,7 @@ private fun TiendaRoomSection(
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
     var onlyAffordable by rememberSaveable { mutableStateOf(false) }
     var wishId by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingPurchase by remember(pet.userId) { mutableStateOf<ShopConfirmation?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
@@ -1017,19 +1017,36 @@ private fun TiendaRoomSection(
                 if (!owned && eligibility != null) Text(eligibility, style = MaterialTheme.typography.bodySmall)
             }
         }, confirmButton = { TextButton(enabled = eligibility == null, onClick = {
-            detailId = null; confirmId = detail.catalogId
+            if (detailId == detail.catalogId && pendingPurchase == null) {
+                detailId = null
+                pendingPurchase = ShopConfirmation(detail)
+            }
         }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
     val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
-    val confirmation = ShopCatalog.items.firstOrNull { it.catalogId == confirmId }
-    if (confirmation != null) {
-        val eligible = EduCoinLedgerGuard.validatePurchase(eduCoins, confirmation, quantity(confirmation)) == null
+    pendingPurchase?.let { request ->
+        val item = request.item
+        val reason = EduCoinLedgerGuard.validatePurchase(eduCoins, item, quantity(item))
+        fun dismiss() {
+            request.cancel()
+            if (pendingPurchase === request) pendingPurchase = null
+        }
         AlertDialog(
-            onDismissRequest = { confirmId = null },
+            onDismissRequest = { dismiss() },
             title = { Text("Confirmar compra") },
-            text = { Text("${confirmation.name} · ${confirmation.price} Koins. El saldo se actualizará cuando se confirme la operación.") },
-            confirmButton = { TextButton(enabled = eligible, onClick = { confirmId = null; onBuy(confirmation) }) { Text("Comprar") } },
-            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Cancelar") } }
+            text = {
+                Text("${item.name} · ${item.price} Koins. " +
+                    (reason ?: "Después de la compra te quedarían ${eduCoins - item.price} Koins."))
+            },
+            confirmButton = {
+                TextButton(enabled = reason == null, onClick = {
+                    request.confirm(reason == null && pendingPurchase === request) {
+                        pendingPurchase = null
+                        onBuy(it)
+                    }
+                }, modifier = Modifier.testTag("shop_confirm")) { Text("Comprar") }
+            },
+            dismissButton = { TextButton(onClick = { dismiss() }) { Text("Cancelar") } }
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
