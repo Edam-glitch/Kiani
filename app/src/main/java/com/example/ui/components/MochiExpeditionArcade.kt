@@ -66,11 +66,17 @@ internal fun MochiExpeditionArcade() {
             if(!review) Button(onClick = { review = true }, modifier = Modifier.fillMaxWidth()) { Text("Aprender y recuperar vidas") }
             else {
                 val q = requireNotNull(OfflineLearningLibrary.open("ecosystem")).questions[stage]
+                q.passage?.let { Text(it, modifier = Modifier.testTag("expedition_passage")) }
                 Text(q.prompt, style = MaterialTheme.typography.titleMedium)
+                NarrationControl(
+                    text = q.speech(checked = answer >= 0),
+                    label = if (answer < 0) "Escuchar reto" else "Escuchar explicación"
+                )
                 q.choices.forEachIndexed { i, choice ->
                     OutlinedButton(onClick = { answer = i }, modifier = Modifier.fillMaxWidth()) { Text(choice) }
                 }
                 if(answer >= 0) {
+                    Text(if (answer == q.correctIndex) "¡Bien hecho!" else "Revisa la explicación y vuelve a elegir.")
                     Text(q.explanation)
                     if(answer == q.correctIndex) Button(onClick = {
                         run = MochiExpeditionRules.restore(run); review = false; answer = -1

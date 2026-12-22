@@ -18,7 +18,7 @@ internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
             append(choices[correctIndex]).append(". ").append(explanation)
         } else {
             passage?.let { append(it).append(" ") }
-            append(prompt)
+            append(prompt.replace(" → ", ", luego "))
             choices.forEachIndexed { index, choice ->
                 append(" Opción ").append(index + 1).append(". ").append(choice)
                 if (choice.lastOrNull() !in listOf('.', '?', '!')) append('.')

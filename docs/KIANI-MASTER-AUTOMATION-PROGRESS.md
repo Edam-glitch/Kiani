@@ -421,3 +421,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50943687060 correcta. OfflineLearningLibrary.kt separa el relato del barrio de su interpretación. OfflineLessonReader.kt y LessonSpeech.kt muestran y narran el relato en los dos retos que lo requieren, sin adelantar la explicación.
 - Cuatro pruebas Kotlin/JUnit de LessonSpeechTest.kt y PracticeReviewTest.kt y ocho Node de OpenMAIC correctas. Generación reproducible confirmada. VerifiedMathPracticeUiTest.kt comprueba el acceso al relato, pendiente CI Compose.
 - Siguiente paso: verificar CI y revisar la conexión entre el ejemplo del ecosistema y los retos de ciencias. Sin APK.
+
+### Ecosistema en lectura y expedición · base 5e2c0b9
+- CI 50945147065 correcta. OfflineLearningLibrary.kt precisa la fotosíntesis y comparte el ejemplo del jardín en los dos retos que lo requieren. LessonSpeech.kt verbaliza la cadena alimentaria. MochiExpeditionArcade.kt ofrece narración del reto y explicación tras elegir, con reintento gratuito.
+- Cinco pruebas locales Kotlin/JUnit de LessonSpeechTest.kt y PracticeReviewTest.kt correctas. Pendiente CI Compose y escucha en Android. Sin APK.
+- Siguiente paso: comprobar CI y probar el recorrido de recuperación de vidas en la expedición, incluida la pausa al salir.

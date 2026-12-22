@@ -2,6 +2,7 @@ package com.example.ui.components
 
 /** Original, short, ungraded content. No network, profile, personal data or reward writes. */
 internal object OfflineLearningLibrary {
+    private const val GARDEN = "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga."
     private const val NEIGHBORHOOD = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."
     const val VERSION = 1
     data class Card(val id: String, val area: String, val title: String, val summary: String)
@@ -38,13 +39,13 @@ internal object OfflineLearningLibrary {
                         "Un buen resumen conserva lo esencial aunque omita ejemplos secundarios.")
                 ))
             "ecosystem" -> Lesson(card,
-                "Las plantas y otros productores capturan energía de su entorno y la transforman en materia orgánica. Los consumidores obtienen energía al alimentarse de otros organismos. En cada transferencia, parte de la energía se disipa como calor.",
-                "En un jardín, una planta recibe luz solar; una oruga come sus hojas y un ave se alimenta de la oruga. La energía fluye desde la planta hacia los consumidores.",
+                "Las plantas usan energía de la luz para producir azúcares a partir de agua y dióxido de carbono. Parte de esa energía queda almacenada en los azúcares. Los consumidores obtienen energía al alimentarse de otros organismos. En cada transferencia, parte de la energía se disipa como calor.",
+                "$GARDEN La energía fluye desde la planta hacia los consumidores.",
                 listOf(
                     Question("En la cadena planta → oruga → ave, ¿quién es productor?", listOf("Ave","Oruga","Planta"),2,
-                        "La planta produce materia orgánica mediante fotosíntesis."),
+                        "La planta produce materia orgánica mediante fotosíntesis.", passage = GARDEN),
                     Question("¿Cómo obtiene energía la oruga en el ejemplo?", listOf("Al comer hojas","Al fabricar luz solar","Al producir minerales"),0,
-                        "La oruga obtiene energía de la materia orgánica de las hojas."),
+                        "La oruga obtiene energía de la materia orgánica de las hojas.", passage = GARDEN),
                     Question("¿Qué ocurre con parte de la energía al pasar entre niveles?", listOf("Se multiplica indefinidamente","Se disipa como calor","Desaparece toda de inmediato"),1,
                         "Los organismos usan energía en sus procesos vitales y parte se disipa como calor.")
                 ))

@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun ecosystemChallengesShareTheGardenAndReadTheFoodChainInOrder() {
+        val lesson = requireNotNull(OfflineLearningLibrary.open("ecosystem"))
+        val passage = requireNotNull(lesson.questions.first().passage)
+        assertTrue(lesson.example.startsWith(passage))
+        assertTrue(lesson.questions.first().speech(false).contains("planta, luego oruga, luego ave"))
+        for (q in lesson.questions.take(2)) {
+            assertTrue(q.speech(false).startsWith(passage))
+            assertFalse(q.speech(false).contains(q.explanation))
+            assertTrue(q.speech(true).contains(q.explanation))
+        }
+        assertNull(lesson.questions.last().passage)
+    }
+
     @Test fun readingPromptsIncludeOnlyTheSourcePassageBeforeChecking() {
         val lesson = requireNotNull(OfflineLearningLibrary.open("main-idea"))
         for (q in lesson.questions.take(2)) {
