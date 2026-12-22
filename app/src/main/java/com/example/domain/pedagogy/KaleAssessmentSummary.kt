@@ -1,5 +1,11 @@
 package com.example.domain.pedagogy
 
+internal enum class AssessmentView {
+    SUMMARY, CORRECTIONS, EXAMPLE;
+
+    fun toggle(target: AssessmentView): AssessmentView = if (this == target) SUMMARY else target
+}
+
 internal enum class KaleTraditionalBand(val label: String) {
     MASTERED("Dominio comprobado"),
     DEVELOPING("En progreso"),

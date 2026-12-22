@@ -73,6 +73,7 @@ import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.forPracticeSpeech
 import com.example.domain.pedagogy.MathAnswer
 import com.example.domain.pedagogy.MathReview
+import com.example.domain.pedagogy.AssessmentView
 import com.example.domain.pedagogy.MochiAssessment
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.VerifiedMathTutor
@@ -267,8 +268,8 @@ internal fun VerifiedMathPractice(
     var reviewingLesson by rememberSaveable(scope) {
         mutableStateOf(stage == 0 && entry.opensReader(dueDay, today))
     }
-    var correctionsExpanded by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
-    var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
+    var assessmentView by rememberSaveable(scope, attemptId) { mutableStateOf(AssessmentView.SUMMARY) }
+    val correctionsExpanded = assessmentView == AssessmentView.CORRECTIONS
     val reviewState = rememberSaveableStateHolder()
     var manualRecall by rememberSaveable(scope) { mutableStateOf(entry == PracticeEntry.TOPIC_REVIEW) }
     val recallBeforePractice = stage == 0 && (manualRecall || PracticeSchedule.isDue(dueDay, today))
@@ -603,7 +604,7 @@ internal fun VerifiedMathPractice(
                     KaleMediaPlanner.plan(course, decision.recommendedMethod, hasManga, suggestion)
                 else null
                 val explanation = reinforcement?.takeIf {
-                    reviewExample && KaleMediaMode.EXAMPLE in it.available
+                    assessmentView == AssessmentView.EXAMPLE && KaleMediaMode.EXAMPLE in it.available
                 }?.explanation(course, includeExample = true)
                 suspend fun storeAttempt(id: String) {
                     val recorder = onRecordEvidence ?: return
@@ -633,8 +634,7 @@ internal fun VerifiedMathPractice(
                 if (missed.isNotEmpty()) {
                     TextButton(
                         onClick = {
-                            correctionsExpanded = !correctionsExpanded
-                            reviewExample = false
+                            assessmentView = assessmentView.toggle(AssessmentView.CORRECTIONS)
                         },
                         modifier = Modifier.testTag("kale_toggle_corrections")
                     ) { Text(if (correctionsExpanded) "Ocultar correcciones" else "Revisar mis errores") }
@@ -662,11 +662,10 @@ internal fun VerifiedMathPractice(
                 }
                 if (reinforcement != null && KaleMediaMode.EXAMPLE in reinforcement.available) {
                     TextButton(onClick = {
-                        reviewExample = !reviewExample
-                        correctionsExpanded = false
+                        assessmentView = assessmentView.toggle(AssessmentView.EXAMPLE)
                     },
                         modifier = Modifier.testTag("kale_review_example_toggle")) {
-                        Text(if (reviewExample) "Volver al resultado" else "Repasar con un ejemplo")
+                        Text(if (explanation != null) "Volver al resultado" else "Repasar con un ejemplo")
                     }
                     if (explanation != null) {
                         Text(explanation, modifier = Modifier.testTag("kale_review_example"))
@@ -717,6 +716,7 @@ internal fun VerifiedMathPractice(
                         methodKey = decision.recommendedMethod.key
                         strategyKey = decision.recommendedMethod.strategy.key
                         reviewLesson?.let { reviewState.removeState("$scope:${it.lessonId}:recall:$attemptId") }
+                        assessmentView = AssessmentView.SUMMARY
                         attemptId = ""
                         evidenceStatus = "idle"
                         paused = false

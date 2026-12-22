@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun reviewPanelsSwitchDirectlyAndCloseToSummary() {
+        val corrections = AssessmentView.SUMMARY.toggle(AssessmentView.CORRECTIONS)
+        assertEquals(AssessmentView.CORRECTIONS, corrections)
+        assertEquals(AssessmentView.SUMMARY, corrections.toggle(AssessmentView.CORRECTIONS))
+        val example = corrections.toggle(AssessmentView.EXAMPLE)
+        assertEquals(AssessmentView.EXAMPLE, example)
+        assertEquals(corrections, example.toggle(AssessmentView.CORRECTIONS))
+        assertEquals(AssessmentView.SUMMARY, example.toggle(AssessmentView.EXAMPLE))
+    }
+
     @Test fun correctionSpeechReadsOnlyMissedExercisesInOrder() {
         val summary = MochiAssessment.summarize(1, 3, KaleMethod.DOMINIO)
         val visited = mutableListOf<Int>()

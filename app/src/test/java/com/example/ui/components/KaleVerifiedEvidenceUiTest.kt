@@ -38,7 +38,9 @@ class KaleVerifiedEvidenceUiTest {
 
     @Test fun acceptedMasteryRetrySurvivesAnUpdatedProfileRecommendation() {
         var recommendation by mutableStateOf(PedagogicalStrategy.APRENDIZAJE_DOMINIO)
-        compose.setContent {
+        var writes = 0
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice(
                     profileId = "mastery-retry",
@@ -46,6 +48,7 @@ class KaleVerifiedEvidenceUiTest {
                     pet = null,
                     onExit = {},
                     onRecordEvidence = { _, method, correct, total, _ ->
+                        writes++
                         assertEquals(KaleMethod.DOMINIO, method)
                         assertEquals(2, correct)
                         assertEquals(3, total)
@@ -68,11 +71,17 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("kale_next_class").performScrollTo().assertTextContains("aprendizaje por dominio", substring = true)
         compose.onNodeWithTag("kale_toggle_corrections").performScrollTo().performClick()
         compose.onNodeWithTag("narration_control").assertTextContains("Escuchar correcciones", substring = true)
+        compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar correcciones", substring = true)
         compose.onNodeWithTag("kale_correction_1").assertDoesNotExist()
         compose.onNodeWithTag("kale_correction_2").assertDoesNotExist()
         compose.onNodeWithTag("kale_correction_3").performScrollTo().assertTextContains("Reto 3", substring = true)
         compose.onNodeWithTag("kale_toggle_corrections").performScrollTo().performClick()
         compose.onNodeWithTag("kale_correction_3").assertDoesNotExist()
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar resultado y próximo paso", substring = true)
+        compose.runOnIdle { assertEquals(1, writes) }
         compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().performClick()
         compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Aprendizaje por dominio")
     }

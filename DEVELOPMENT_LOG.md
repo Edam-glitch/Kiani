@@ -1680,3 +1680,9 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - Al desplegar los errores, el control de voz lee en orden los enunciados y explicaciones del catálogo con operadores en español. Conserva la velocidad elegida y alterna entre correcciones, ejemplo y resultado sin leer respuestas del estudiante.
 - Pasaron 19 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió KaleVerifiedEvidenceUiTest para verificar el cambio de etiqueta en Android.
 - Siguiente tarea pendiente de CI. Verificar la transición de vuelta al resumen y la restauración de la revisión tras rotación. Sin APK ni prueba de audio físico.
+
+### Mochi Evaluador · restauración de la revisión · base 8672845
+- CI 51112564119 aprobó unit-tests y los dos trabajos de emuladores.
+- Un único estado guardable selecciona resumen, correcciones o ejemplo. El reintento vuelve al resumen. KaleVerifiedEvidenceUiTest ahora simula restauración con correcciones abiertas, comprueba velocidad, retorno al resumen y una sola escritura.
+- Pasaron 20 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Falta ejecutar la ampliación Compose en CI. No se probó rotación física ni salida de audio.
+- Siguiente tarea tras verificar CI. Revisar el paso de la recomendación de Mochi Evaluador a la siguiente clase KALE y probar su continuidad entre sesiones. Sin APK.
