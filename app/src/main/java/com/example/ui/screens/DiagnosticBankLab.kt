@@ -167,7 +167,7 @@ private fun PracticeLibrary(
                     Text(if (openWaterComic) "Volver a Ciencias" else "Volver al catálogo")
                 }
             }
-        } else if (loading) {
+        } else if (loading && (selectedActivityId != null || selectedFormat != null)) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (activity != null && answer == null) {
             AdaptiveBankReader(
@@ -193,7 +193,8 @@ private fun PracticeLibrary(
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
-                    if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
+                    if (loading) Text("Cargando actividades del banco…")
+                    else if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
                 }
                 if (selectedFormat == null) {
                     item {

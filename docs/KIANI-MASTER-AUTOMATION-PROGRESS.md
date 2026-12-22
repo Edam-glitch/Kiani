@@ -923,3 +923,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51162356762 aprobada tras corregir el retorno fijo. Al completar una escena de la biblioteca de Aprende se puede iniciar el simulacro sin nota del curso asociado. No se habilita en el lector interno del simulacro.
 - Pasaron 10 pruebas JVM de PracticeReviewTest, LessonRecallTest y PracticeMockExamTest. La nueva prueba Compose completa fracciones, abre porcentajes en la primera pregunta y vuelve a Aprende.
 - Siguiente tarea. Confirmar el recorrido en CI y verificar la restauración al pasar de la biblioteca al simulacro. Sin APK.
+
+### Biblioteca durante la carga del banco · base 3ed40f3
+- CI 51164524048 registró 1 fallo de 490 en KaleTopicPracticeUiTest.kt:107 al buscar en la lista. Ambos trabajos de emuladores pasaron. El catálogo incluido ahora se muestra durante la lectura asíncrona del banco. Se mantiene la espera para restaurar formatos y actividades dependientes de ese banco.
+- La prueba espera cada lista y simula restaurar el borrador numérico en el simulacro abierto desde fracciones. Pasaron 10 pruebas JVM de PracticeReviewTest, LessonRecallTest y PracticeMockExamTest.
+- Siguiente tarea. Confirmar en CI el recorrido Compose y revisar el registro si persiste el fallo. Sin APK.

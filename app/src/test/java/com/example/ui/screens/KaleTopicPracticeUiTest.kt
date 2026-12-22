@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -93,7 +94,8 @@ class KaleTopicPracticeUiTest {
     }
 
     @Test fun completedFractionsLessonOpensFreshPercentageMock() {
-        compose.setContent {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
                     data = DashboardData(profile = StudentProfile(userId = "library-mock", testCompleted = true)),
@@ -104,6 +106,9 @@ class KaleTopicPracticeUiTest {
             }
         }
         fun open(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().size == 1
+            }
             compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
             compose.onNodeWithTag(tag).performClick()
         }
@@ -116,6 +121,10 @@ class KaleTopicPracticeUiTest {
             repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         }
         compose.onNodeWithTag("lesson_mock_exam").performScrollTo().performClick()
+        compose.onNodeWithTag("mock_answer").performScrollTo().performTextInput("12")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
+        compose.onNodeWithTag("mock_answer").assertTextContains("12")
         compose.onNodeWithText("Simulacro · ${PracticeCourse.PERCENTAGE.title}").assertExists()
         compose.onNodeWithText("Pregunta 1 de 3").assertExists()
         compose.onNodeWithTag("mock_close").performClick()
