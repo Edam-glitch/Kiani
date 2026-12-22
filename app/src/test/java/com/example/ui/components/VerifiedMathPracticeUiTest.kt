@@ -225,7 +225,14 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("kale_practice_game").performScrollTo().performClick()
         compose.onNodeWithText("Laboratorio de patrones").assertIsDisplayed()
-        compose.onNodeWithText("Salir").performClick()
+        compose.onNodeWithTag("arcade_choice_2").performScrollTo().performClick()
+        compose.onNodeWithTag("arcade_check").performScrollTo().performClick()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Cada número es el doble del anterior.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("arcade_check").performScrollTo().performClick()
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
         compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
     }
 

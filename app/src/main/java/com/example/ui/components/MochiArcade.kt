@@ -82,3 +82,35 @@ internal data class MemoryRun(
         }
     }
 }
+
+internal data class ReasoningRun(
+    val answers: List<Int> = emptyList(),
+    val selected: Int = -1,
+    val checked: Boolean = false
+) {
+    val started get() = answers.isNotEmpty() || selected >= 0
+
+    fun advance() = when {
+        selected < 0 -> this
+        checked -> ReasoningRun(answers + selected)
+        else -> copy(checked = true)
+    }
+
+    fun score(questions: List<MochiArcade.Challenge>) =
+        answers.indices.count { answers[it] == questions[it].answer }
+
+    fun save() = (listOf(selected, if (checked) 1 else 0) + answers).toIntArray()
+
+    companion object {
+        fun restore(game: MochiArcade.Game, data: IntArray): ReasoningRun? {
+            val questions = MochiArcade.challenges(game)
+            if (questions.isEmpty() || data.size !in 2..(questions.size + 2) || data[1] !in 0..1) return null
+            val answers = data.drop(2)
+            if (answers.indices.any { answers[it] !in questions[it].options.indices }) return null
+            val selected = data[0]
+            if (selected == -1 && data[1] == 1) return null
+            if (selected != -1 && questions.getOrNull(answers.size)?.options?.getOrNull(selected) == null) return null
+            return ReasoningRun(answers, selected, data[1] == 1)
+        }
+    }
+}

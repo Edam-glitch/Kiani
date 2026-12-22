@@ -193,4 +193,31 @@ class ExpeditionPauseUiTest {
         compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
         compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
     }
+
+    @Test fun logicAndPatternsRestoreSeparateProgress() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                MochiArcadeSection(8L, 5L, "ana")
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun pause() = compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        click("arcade_logic")
+        click("arcade_choice_0")
+        click("arcade_check")
+        pause()
+        click("arcade_pattern")
+        compose.onNodeWithTag("arcade_check").assertIsNotEnabled()
+        click("arcade_choice_1")
+        pause()
+        restoration.emulateSavedInstanceStateRestore()
+        click("arcade_logic")
+        compose.onNodeWithText(MochiArcade.challenges(MochiArcade.Game.LOGIC).first().explanation).assertExists()
+        click("arcade_check")
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+        pause()
+        click("arcade_pattern")
+        compose.onNodeWithTag("arcade_check").assertIsEnabled().assertTextContains("Comprobar")
+    }
 }

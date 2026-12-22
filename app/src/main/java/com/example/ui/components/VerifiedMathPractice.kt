@@ -254,6 +254,7 @@ internal fun VerifiedMathPractice(
 
     val reviewLesson = remember(course) { course.optionalReview() }
     // Keep a paused game while the student consults the lesson for this attempt.
+    val reasoning = androidx.compose.runtime.key(scope, attemptId) { rememberReasoningGames() }
     val colorRun = androidx.compose.runtime.key(scope, attemptId) { rememberColorRun() }
     val expedition = androidx.compose.runtime.key(scope, attemptId) {
         rememberSaveable(saver = ExpeditionSession.saver) { ExpeditionSession() }
@@ -683,12 +684,13 @@ internal fun VerifiedMathPractice(
                     var playing by remember(scope, practiceGame) { mutableStateOf(false) }
                     OutlinedButton(onClick = { playing = true },
                         modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {
-                        val resume = practiceGame == MochiArcade.Game.COLOR_SORT && colorRun.value.started ||
+                        val resume = reasoning[practiceGame]?.value?.started == true ||
+                            practiceGame == MochiArcade.Game.COLOR_SORT && colorRun.value.started ||
                             practiceGame == MochiArcade.Game.EXPEDITION &&
                             MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value)
                         Text(if (resume) "Reanudar ${practiceGame.title}" else "Descanso opcional · ${practiceGame.title}")
                     }
-                    if (playing) ArcadeGameDialog(practiceGame, expedition, colorRun) { playing = false }
+                    if (playing) ArcadeGameDialog(practiceGame, expedition, colorRun, reasoning) { playing = false }
                 }
                 Button(onClick = ::requestExit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("kale_finish")) {

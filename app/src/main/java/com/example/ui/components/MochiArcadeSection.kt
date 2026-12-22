@@ -36,6 +36,7 @@ internal fun MochiArcadeSection(
 
 @Composable
 private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
+    val reasoning = rememberReasoningGames()
     val memory = rememberMemoryRun()
     val colors = rememberColorRun()
     val expedition = rememberSaveable(profileId, saver = ExpeditionSession.saver) { ExpeditionSession() }
@@ -60,6 +61,7 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
                         val action = when {
                             !unlocked -> item.unlockText
+                            reasoning[item]?.value?.started == true -> "Reanudar"
                             item == MochiArcade.Game.MEMORY && memory.value.started -> "Reanudar"
                             item == MochiArcade.Game.COLOR_SORT && colors.value.started -> "Reanudar"
                             item == MochiArcade.Game.EXPEDITION &&
@@ -75,12 +77,13 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
-        ArcadeGameDialog(selected, expedition, colors, memory) { game = null }
+        ArcadeGameDialog(selected, expedition, colors, reasoning, memory) { game = null }
     }
 }
 
 @Composable
 internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, colors: MutableState<ColorRun>,
+    reasoning: Map<MochiArcade.Game, MutableState<ReasoningRun>>,
     memory: MutableState<MemoryRun> = rememberMemoryRun(), onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
@@ -89,14 +92,14 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                     TextButton(onClick = onDismiss) {
-                        Text(if (selected == MochiArcade.Game.MEMORY || selected == MochiArcade.Game.EXPEDITION || selected == MochiArcade.Game.COLOR_SORT) "Pausar" else "Salir")
+                        Text("Pausar")
                     }
                 }
                 when (selected) {
                     MochiArcade.Game.MEMORY -> MemoryArcade(memory)
                     MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
-                    else -> ReasoningArcade(selected)
+                    else -> ReasoningArcade(selected, reasoning.getValue(selected))
                 }
                 Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
             }
@@ -147,23 +150,35 @@ private fun MemoryArcade(session: MutableState<MemoryRun>) {
 }
 
 @Composable
-private fun ReasoningArcade(game: MochiArcade.Game) {
+internal fun rememberReasoningGames() = mapOf(
+    MochiArcade.Game.PATTERN to rememberReasoningRun(MochiArcade.Game.PATTERN),
+    MochiArcade.Game.LOGIC to rememberReasoningRun(MochiArcade.Game.LOGIC)
+)
+
+@Composable
+private fun rememberReasoningRun(game: MochiArcade.Game) = rememberSaveable(
+    stateSaver = androidx.compose.runtime.saveable.Saver<ReasoningRun, IntArray>(
+        save = { it.save() }, restore = { ReasoningRun.restore(game, it) }
+    )
+) { mutableStateOf(ReasoningRun()) }
+
+@Composable
+private fun ReasoningArcade(game: MochiArcade.Game, session: MutableState<ReasoningRun>) {
     val challenges = remember(game) { MochiArcade.challenges(game) }
-    var index by remember(game) { mutableIntStateOf(0) }
-    var selected by remember(game, index) { mutableIntStateOf(-1) }
-    var checked by remember(game, index) { mutableStateOf(false) }
-    var correct by remember(game) { mutableIntStateOf(0) }
+    val (answers, selected, checked) = session.value
+    val index = answers.size
+    val correct = session.value.score(challenges)
     if (index >= challenges.size) {
         Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
         Text("$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo.")
-        Button(onClick = { correct = 0; index = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
+        Button(onClick = { session.value = ReasoningRun() }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
         return
     }
     val q = challenges[index]
     Text("Reto ${index + 1} de ${challenges.size}", style = MaterialTheme.typography.labelLarge)
     Text(q.prompt, style = MaterialTheme.typography.titleMedium)
     q.options.forEachIndexed { i, choice ->
-        Surface(onClick = { selected = i }, enabled = !checked,
+        Surface(onClick = { session.value = session.value.copy(selected = i) }, enabled = !checked,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             color = when {
@@ -180,11 +195,7 @@ private fun ReasoningArcade(game: MochiArcade.Game) {
     }
     if (checked) Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
     Button(onClick = {
-        if (checked) index++
-        else if (selected >= 0) {
-            checked = true
-            if (selected == q.answer) correct++
-        }
+        session.value = session.value.advance()
     }, enabled = selected >= 0, modifier = Modifier.fillMaxWidth().testTag("arcade_check")) {
         Text(if (checked) "Continuar" else "Comprobar")
     }

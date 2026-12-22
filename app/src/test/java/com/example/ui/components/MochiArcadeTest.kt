@@ -60,4 +60,23 @@ class MochiArcadeTest {
         assertNull(MemoryRun.restore(run.reveal(1).reveal(7).copy(first = 1).save()))
         assertNull(MemoryRun.restore(IntArray(14)))
     }
+
+    @Test fun pausedFeedbackCountsEachAnswerOnce() {
+        for (game in listOf(MochiArcade.Game.PATTERN, MochiArcade.Game.LOGIC)) {
+            val questions = MochiArcade.challenges(game)
+            var run = ReasoningRun()
+            for (question in questions) {
+                val feedback = run.copy(selected = question.answer).advance()
+                val restored = requireNotNull(ReasoningRun.restore(game, feedback.save()))
+                assertEquals(feedback, restored)
+                run = restored.advance()
+                assertEquals(run, run.advance())
+            }
+            assertEquals(questions.size, run.score(questions))
+            assertEquals(run, ReasoningRun.restore(game, run.save()))
+            assertNull(ReasoningRun.restore(game, run.copy(selected = 0).save()))
+            assertNull(ReasoningRun.restore(game, intArrayOf(-1, 1)))
+            assertNull(ReasoningRun.restore(game, intArrayOf(-1, 0, 99)))
+        }
+    }
 }

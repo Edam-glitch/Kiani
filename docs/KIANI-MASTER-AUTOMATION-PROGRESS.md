@@ -744,3 +744,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51069822153 correcta para el Taller en Ciencias. Parejas conserva el orden, las parejas encontradas y las fichas visibles al pausar o salir de la sala. Se validan mazo, índices y coincidencias al restaurar.
 - MochiArcadeTest pasó 6 pruebas JVM. Se añadió prueba Compose de cambio de sala, recreación y separación entre perfiles, pendiente de CI Android.
 - Siguiente tarea: verificar CI y extender la pausa a Laboratorio de patrones y Misión ingenio sin perder la explicación de la respuesta. Sin APK.
+
+### Pausa de patrones e ingenio · base 8e301c6
+- CI 51072025708 correcta para Parejas. Laboratorio de patrones y Misión ingenio conservan por separado la selección, la explicación y las respuestas anteriores por perfil en la sala y por intento en la práctica. La puntuación se calcula a partir de las respuestas confirmadas.
+- MochiArcadeTest pasó 7 pruebas JVM. Pendiente CI de los recorridos Compose de recreación con dos juegos y regreso al resultado de Matemáticas.
+- Siguiente tarea: verificar CI y añadir reanudación de la partida desde la pantalla de resultados tras consultar una lección de Matemáticas, comprobando que un intento nuevo empieza sin respuestas previas. Sin APK.
