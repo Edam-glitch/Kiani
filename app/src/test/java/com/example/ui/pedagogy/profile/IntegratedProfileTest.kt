@@ -355,6 +355,12 @@ class IntegratedProfileTest {
             }
             val attempt = savedAttempt()
             click("kale_review_example_toggle")
+            click("kale_result_review_ecosystem")
+            find("offline_next").performClick()
+            find("lesson_return").performClick()
+            find("kale_review_example").assertExists()
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            assertEquals(attempt, savedAttempt())
             click("kale_review_manga")
             find("manga_next").performClick()
             ui.onNodeWithText("Viñeta 2 de 3").assertIsDisplayed()

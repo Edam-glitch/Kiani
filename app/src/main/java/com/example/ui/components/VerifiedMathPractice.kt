@@ -252,8 +252,9 @@ internal fun VerifiedMathPractice(
 
     val reviewLesson = remember(course) { course.optionalReview() }
     var reviewingLesson by rememberSaveable(scope) { mutableStateOf(false) }
+    var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
     val reviewState = rememberSaveableStateHolder()
-    if (reviewingLesson && stage == 0 && reviewLesson != null) {
+    if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
         val reviewKey = "$scope:${reviewLesson.lessonId}"
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
@@ -567,7 +568,6 @@ internal fun VerifiedMathPractice(
                 val reinforcement = if (decision.action != KaleNextAction.ADVANCE)
                     KaleMediaPlanner.plan(course, decision.recommendedMethod, hasManga, suggestion)
                 else null
-                var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
                 val explanation = reinforcement?.takeIf {
                     reviewExample && KaleMediaMode.EXAMPLE in it.available
                 }?.explanation(course, includeExample = true)
@@ -595,6 +595,13 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                if (reinforcement != null && reviewLesson != null) {
+                    TextButton(
+                        enabled = !pendingSave,
+                        onClick = { reviewingLesson = true },
+                        modifier = Modifier.testTag("kale_result_review_${reviewLesson.lessonId}")
+                    ) { Text(reviewLesson.button) }
+                }
                 if (onOpenManga != null && reinforcement != null && KaleMediaMode.MANGA in reinforcement.available) {
                     TextButton(
                         enabled = !pendingSave,

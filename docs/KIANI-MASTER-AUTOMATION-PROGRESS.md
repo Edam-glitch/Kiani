@@ -609,3 +609,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51011138674 correcta. Mochi Evaluador ofrece El viaje de una gota al recomendar práctica o refuerzo del ciclo del agua. Usa el lector y el estado guardado de LearnScreen. Mientras falte confirmar el guardado, el acceso queda deshabilitado.
 - 28 pruebas JVM de catálogo, evaluación y decisiones correctas con los módulos compilados locales. IntegratedProfileTest abre la segunda viñeta y comprueba al volver la puntuación, el ejemplo expandido y el identificador único del intento. Pendiente CI Android.
 - Siguiente tarea: verificar el recorrido en CI y enlazar desde el refuerzo otras lecciones interactivas compatibles del catálogo de práctica. Sin APK.
+
+### Lecciones interactivas de refuerzo · base 3b69279
+- CI 51013141882 correcta, incluido el regreso del manga sin duplicar evidencia. Mochi Evaluador permite abrir las lecciones OpenMAIC de fracciones, idea principal y ecosistema desde los resultados que requieren práctica o refuerzo. Respeta el guardado y conserva el ejemplo expandido.
+- Tres pruebas JVM correctas de PracticeReviewTest y OfflineLearningLibraryTest. IntegratedProfileTest añade el regreso del lector antes del manga con comprobación de puntuación e intento. Pendiente CI Android.
+- Siguiente tarea: ampliar el catálogo OpenMAIC con una lección revisada de ecuaciones y conectarla al refuerzo. Sin APK.
