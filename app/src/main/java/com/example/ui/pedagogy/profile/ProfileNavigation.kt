@@ -2,6 +2,7 @@ package com.example.ui.pedagogy.profile
 
 import androidx.annotation.MainThread
 import com.example.data.local.KianiDatabase
+import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.profile.LearningProfileOutput
 import kotlinx.coroutines.CoroutineScope
@@ -62,13 +63,17 @@ class ProfileNavigation(
     val route = current.asStateFlow()
 
     @MainThread
-    internal suspend fun recommendedMethodKey(owner: ProfileOwner, courseId: String): String? {
+    internal suspend fun recommendedMethodKey(owner: ProfileOwner, courseId: String): String? =
+        recommendedAdvice(owner, courseId)?.strategy?.key
+
+    @MainThread
+    internal suspend fun recommendedAdvice(owner: ProfileOwner, courseId: String): KaleProfileAdvice? {
         val lease = active ?: return null
         if (lease.owner != owner || current.value != ProfileRoute.Home || homeEntry?.p1Completed != true) return null
         val course = PracticeCourse.entries.firstOrNull { it.id == courseId } ?: return null
         val snapshot = store.read(lease)
         if (active !== lease || current.value != ProfileRoute.Home) return null
-        return snapshot.confirmedMethod(course)?.key
+        return snapshot.confirmedAdvice(course)
     }
 
     @MainThread fun open(

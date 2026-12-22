@@ -1,5 +1,9 @@
 package com.example.domain.pedagogy
 
+import com.example.domain.pedagogy.profile.Preference
+
+internal data class KaleProfileAdvice(val strategy: PedagogicalStrategy?, val media: KaleMediaMode? = null)
+
 /** Media that is actually available in the reviewed native practice. */
 internal enum class KaleMediaMode(val label: String) {
     TEXT("Texto y lectura"),
@@ -19,7 +23,18 @@ internal data class KaleMediaPlan(
  * It never claims video, simulation or 3D when those resources are absent.
  */
 internal object KaleMediaPlanner {
-    fun plan(course: PracticeCourse, method: KaleMethod, hasManga: Boolean): KaleMediaPlan {
+    fun preferred(course: PracticeCourse, preferences: Set<Preference>): KaleMediaMode? =
+        preferences.mapNotNull {
+            when (it) {
+                Preference.AUDIO -> KaleMediaMode.VOICE
+                Preference.READING -> KaleMediaMode.TEXT
+                Preference.STORY, Preference.VISUAL -> KaleMediaMode.MANGA.takeIf { course == PracticeCourse.WATER }
+                else -> null
+            }
+        }.distinct().singleOrNull()
+
+    fun plan(course: PracticeCourse, method: KaleMethod, hasManga: Boolean,
+             preferred: KaleMediaMode? = null): KaleMediaPlan {
         val available = buildSet {
             add(KaleMediaMode.TEXT)
             add(KaleMediaMode.VOICE)
@@ -32,7 +47,7 @@ internal object KaleMediaPlanner {
             KaleMethod.LECTURA_ESCRITURA, KaleMethod.SOCRATICO -> KaleMediaMode.TEXT
             else -> KaleMediaMode.INTERACTIVE
         }
-        val primary = requested.takeIf { it in available } ?: KaleMediaMode.TEXT
+        val primary = preferred?.takeIf { it in available } ?: requested.takeIf { it in available } ?: KaleMediaMode.TEXT
         val reason = when (primary) {
             KaleMediaMode.TEXT -> "Usaremos texto claro y ejemplos revisados; puedes escuchar el mismo contenido."
             KaleMediaMode.VOICE -> "La voz del dispositivo acompaña el texto accesible; no reemplaza la lectura."

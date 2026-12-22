@@ -83,6 +83,7 @@ import com.example.data.model.ShopItem
 import com.example.data.model.StudentProfile
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.KaleMethod
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
@@ -518,7 +519,7 @@ private fun AuthenticatedMentiApp(
                     val course = PracticeCourse.entries.firstOrNull { it.id == courseId }
                     if (profile == null || course == null || !profile.testCompleted || profile.userId != currentUserId) null
                     else ConnectedProfileAccess(context, currentUserId, profile.grade).use { access ->
-                        access.store.recommendedMethod(access.lease, course)?.key
+                        access.store.recommendedAdvice(access.lease, course)
                     }
                 },
                 onRecordVerifiedPractice = { course, method, correct, total, attemptId ->
@@ -593,7 +594,7 @@ internal fun KianiMainShell(
     enrollmentGrade: String? = null,
     privateProfile: Boolean = false,
     onOpenBackup: (() -> Unit)? = null,
-    connectedRecommendation: (suspend (String) -> String?)? = null,
+    connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile?.takeIf { it.onboardingCompleted }

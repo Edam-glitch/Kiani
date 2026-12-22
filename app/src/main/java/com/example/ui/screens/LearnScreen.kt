@@ -62,6 +62,7 @@ import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.KaleMethod
 import com.example.domain.pedagogy.PedagogicalStrategy
 import kotlinx.coroutines.CancellationException
@@ -79,7 +80,7 @@ internal fun LearnScreen(
     onGoHomeToAddTopics: () -> Unit,
     requestedPractice: String? = null,
     onPracticeConsumed: () -> Unit = {},
-    connectedRecommendation: (suspend (String) -> String?)? = null,
+    connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
@@ -111,7 +112,7 @@ internal fun LearnScreen(
     }
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
-        // Only the method key arrives here; raw evidence never enters the UI.
+        // Only method and media recommendations arrive here; raw evidence never enters the UI.
         // The private P1 can be complete without a legacy diagnostic.
         val needsCheck = data.hasEducationalProfile && connectedRecommendation != null
         val profileFallback = if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
@@ -119,6 +120,9 @@ internal fun LearnScreen(
         val initialDecision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
             course, profile.userId, verifiedEvidence, profileFallback
         )
+        var preferredMedia by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
+            mutableStateOf<com.example.domain.pedagogy.KaleMediaMode?>(null)
+        }
         var checking by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(needsCheck) }
         var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             mutableStateOf(initialDecision.strategy)
@@ -129,9 +133,9 @@ internal fun LearnScreen(
         LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             if (needsCheck) {
                 try {
-                    val key = connectedRecommendation?.invoke(course.id)
-                    val base = PedagogicalStrategy.entries.firstOrNull { it.key == key }
-                        ?: PedagogicalStrategy.CONSTRUCTIVISMO
+                    val advice = connectedRecommendation?.invoke(course.id)
+                    preferredMedia = advice?.media
+                    val base = advice?.strategy ?: PedagogicalStrategy.CONSTRUCTIVISMO
                     val decision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
                         course, profile.userId, verifiedEvidence, base
                     )
@@ -172,6 +176,7 @@ internal fun LearnScreen(
                 },
                 course = course,
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
+                preferredMedia = preferredMedia,
                 recommendationNotice = recommendationNotice,
                 onRecordEvidence = onRecordVerifiedPractice
             )

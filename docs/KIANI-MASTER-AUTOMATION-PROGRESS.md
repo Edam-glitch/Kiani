@@ -529,3 +529,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50975604844 correcta. DiagnosticBankLab.kt separa el estado de la biblioteca al cambiar de estudiante y evita guardar marcadores con perfil vacío. ComicBookmark.kt tolera indicadores de lectura dañados y prioriza el avance de la relectura.
 - Tres pruebas JVM de ComicBookmarkTest.kt correctas. ComicCompletionUiTest.kt comprueba en Compose la eliminación del marcador activo al responder, el avance del segundo perfil y el regreso a la primera viñeta. Pendiente CI Android.
 - Siguiente tarea: verificar CI y revisar la integración del diagnóstico educativo con la selección de recursos multimedia de KALE. Sin APK.
+
+### Formato multimedia desde el perfil confirmado
+- CI 50976963393 correcta. ConfirmedPracticeMethod, ProfileNavigation y ConnectedProfileStore proyectan método y formato en una sola lectura. PrivateEntry, MainActivity y LearnScreen transmiten la sugerencia sin respuestas individuales. VerifiedMathPractice prioriza la voz antes del texto cuando corresponde y respeta el cambio manual de método.
+- Cuatro pruebas JVM de KaleMediaPlannerTest correctas, incluidos los diez cursos y los conflictos entre preferencias. KaleTopicPracticeUiTest comprueba pasar de audio a lectura manual. Pendiente CI Android.
+- Siguiente tarea: revisar CI y comprobar la proyección desde un diagnóstico confirmado de Room, incluidos borradores y perfiles distintos. Sin APK.

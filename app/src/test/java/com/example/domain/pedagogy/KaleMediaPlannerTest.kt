@@ -1,5 +1,6 @@
 package com.example.domain.pedagogy
 
+import com.example.domain.pedagogy.profile.Preference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +29,28 @@ class KaleMediaPlannerTest {
         listOf(audio, text, activity).forEach {
             assertTrue(KaleMediaMode.TEXT in it.available)
             assertTrue(KaleMediaMode.VOICE in it.available)
+        }
+    }
+
+    @Test fun confirmedPreferencesDoNotInventMediaOrResolveConflictsArbitrarily() {
+        val course = PracticeCourse.WATER
+        val story = KaleMediaPlanner.preferred(course, setOf(Preference.STORY, Preference.VISUAL))
+        assertEquals(KaleMediaMode.MANGA, story)
+        assertEquals(null, KaleMediaPlanner.preferred(PracticeCourse.READING, setOf(Preference.STORY)))
+        assertEquals(null, KaleMediaPlanner.preferred(course, setOf(Preference.AUDIO, Preference.READING)))
+        assertEquals(KaleMediaMode.INTERACTIVE, KaleMediaPlanner.plan(course, KaleMethod.DOMINIO, false, story).primary)
+        assertEquals(KaleMediaMode.MANGA, KaleMediaPlanner.plan(course, KaleMethod.DOMINIO, true, story).primary)
+    }
+
+    @Test fun audioAndReadingCanAccompanyAnyPracticeWithoutChangingTheMethod() {
+        for (course in PracticeCourse.entries) {
+            for ((preference, expected) in mapOf(Preference.AUDIO to KaleMediaMode.VOICE,
+                Preference.READING to KaleMediaMode.TEXT)) {
+                val preferred = KaleMediaPlanner.preferred(course, setOf(preference))
+                val plan = KaleMediaPlanner.plan(course, KaleMethod.DOMINIO, false, preferred)
+                assertEquals(expected, plan.primary)
+                assertTrue(KaleMediaMode.INTERACTIVE in plan.available)
+            }
         }
     }
 }

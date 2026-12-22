@@ -184,7 +184,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
         onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
         connectedRecommendation = { courseId ->
-            navigation?.recommendedMethodKey(ProfileOwner(profile.userId, "student", profile.grade), courseId)
+            navigation?.recommendedAdvice(ProfileOwner(profile.userId, "student", profile.grade), courseId)
         },
         onRecordVerifiedPractice = model::recordVerifiedPractice,
         mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted

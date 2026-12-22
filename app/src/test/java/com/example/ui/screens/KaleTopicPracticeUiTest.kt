@@ -16,6 +16,7 @@ import com.example.data.model.EvaluationRecord
 import com.example.data.model.LearningTopic
 import com.example.data.model.StudentProfile
 import com.example.data.preferences.AccessibilitySettings
+import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
@@ -68,7 +69,7 @@ class KaleTopicPracticeUiTest {
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     connectedRecommendation = { course ->
                         courses.add(course)
-                        PedagogicalStrategy.APRENDIZAJE_DOMINIO.key
+                        KaleProfileAdvice(PedagogicalStrategy.APRENDIZAJE_DOMINIO, com.example.domain.pedagogy.KaleMediaMode.VOICE)
                     }
                 )
             }
@@ -76,6 +77,12 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_verified_math"))
         compose.onNodeWithTag("learn_open_verified_math").performClick()
         compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Aprendizaje por dominio")
+        compose.onNodeWithTag("kale_media_recommendation").performScrollTo()
+            .assertTextContains("Formato recomendado: Voz y audio")
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Lectura y escritura").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_media_recommendation").performScrollTo()
+            .assertTextContains("Formato recomendado: Texto y lectura")
         assertEquals(listOf("percent"), courses)
         assertEquals(0, requests)
     }
@@ -95,7 +102,7 @@ class KaleTopicPracticeUiTest {
                     data = dashboard,
                     onStartLesson = { _, _, _ -> },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    connectedRecommendation = { PedagogicalStrategy.RECUPERACION_ACTIVA.key }
+                    connectedRecommendation = { KaleProfileAdvice(PedagogicalStrategy.RECUPERACION_ACTIVA) }
                 )
             }
         }

@@ -89,6 +89,7 @@ internal fun VerifiedMathPractice(
     course: PracticeCourse = PracticeCourse.PERCENTAGE,
     onOpenManga: (() -> Unit)? = null,
     recommendationNotice: String? = null,
+    preferredMedia: KaleMediaMode? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -115,8 +116,9 @@ internal fun VerifiedMathPractice(
     }
     val method = KaleMethod.entries.firstOrNull { it.key == methodKey && it.available(course, hasManga) }
         ?: KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
-    val mediaPlan = remember(course, method, hasManga) {
-        KaleMediaPlanner.plan(course, method, hasManga)
+    val suggestion = preferredMedia.takeUnless { methodChosenByLearner }
+    val mediaPlan = remember(course, method, hasManga, suggestion) {
+        KaleMediaPlanner.plan(course, method, hasManga, suggestion)
     }
     // Scratch text is never persisted, logged, graded or sent anywhere.
     var draft by remember(scope, method.key) { mutableStateOf("") }
@@ -435,12 +437,12 @@ internal fun VerifiedMathPractice(
                 ) {
                     val includeExample = !method.splitExample || showExample
                     val narration = (if (includeExample) "${course.rule} ${course.exampleExplanation}" else course.rule).forPracticeSpeech()
-                    if (method == KaleMethod.AUDITIVO)
+                    if (mediaPlan.primary == KaleMediaMode.VOICE)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar antes de leer")
                     Text(course.rule)
                     if (includeExample) Text(course.exampleExplanation)
                     else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
-                    if (method != KaleMethod.AUDITIVO)
+                    if (mediaPlan.primary != KaleMediaMode.VOICE)
                         NarrationControl(text = narration, speedState = narrationSpeed, label = "Escuchar explicación")
                 } else {
                     TextButton(onClick = { showExample = true },
