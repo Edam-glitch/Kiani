@@ -564,3 +564,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50986059557 correcta. HomeScreen y KaleVerifiedEvidenceSnapshot conservan la última práctica y ofrecen el repaso de Aprender cuando corresponde a otro curso. Se usa el último resultado válido por tema del perfil activo.
 - Once pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. IntegratedProfileTest guarda dos resultados mediante el repositorio y comprueba ambas opciones tras reabrir Room. Pendiente CI Android.
 - Siguiente tarea: completar una práctica desde la interfaz privada con Mochi Evaluador y verificar que se actualiza Inicio sin reabrir Room ni insertar datos manualmente. Sin APK.
+
+### Del evaluador al repaso en Inicio · base c13f7f9
+- CI 50987616691 correcta. HomeScreen identifica el tema en el botón cuando la práctica reciente requiere repaso y no hay otra prioritaria. VerifiedMathPractice expone Terminar a la prueba de navegación.
+- IntegratedProfileTest completa el diagnóstico y una práctica breve de porcentajes mediante la interfaz, comprueba un único registro en Room y la recomendación al volver sin reiniciar. Ejecución pendiente de CI Android.
+- Seis pruebas JVM de KaleSessionPolicyTest y once de KaleVerifiedEvidenceSnapshotTest correctas. Siguiente tarea: revisar CI y comprobar la evolución de la recomendación tras resolver el repaso en la misma sesión. Sin APK.

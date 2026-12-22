@@ -645,7 +645,10 @@ internal fun VerifiedMathPractice(
                         Text("Practicar de nuevo")
                     }
                 }
-                Button(onClick = ::requestExit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Terminar") }
+                Button(onClick = ::requestExit,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("kale_finish")) {
+                    Text("Terminar")
+                }
             }
         }
     }

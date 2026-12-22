@@ -228,7 +228,8 @@ fun HomeScreen(
                         }
                         Button(onClick = { onOpenPractice(course.id) },
                             modifier = Modifier.testTag("home_repeat_${course.id}")) {
-                            Text("Volver a practicar con Mochi")
+                            Text(if (recent.correct < recent.total && practice?.additionalReview == null)
+                                "Repasar ${course.title} con Mochi" else "Volver a practicar con Mochi")
                         }
                     }
                 }

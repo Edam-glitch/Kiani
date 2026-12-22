@@ -188,6 +188,40 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun privatePracticeUpdatesHomeAndRecommendsReviewWithoutRestart() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
+            find("home_topic_search").performTextReplacement("Porcentajes")
+            click("home_practice_percent")
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            // Miss the opening question, then solve the adaptive 25% of 40.
+            for (response in listOf("0", "10")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+            find("home_recent_score").assertTextEquals("Aciertos: 1 de 2")
+            find("home_repeat_percent").assertTextContains("Repasar Porcentajes con Mochi")
+            val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(1, saved.count { it.topicId == "verified_percent" && it.userId == id })
+            click("home_repeat_percent")
+            find("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
+            unmount()
+        }
+    }
+
     @Test fun privateHomeSearchOpensMatchingPracticeWithConfirmedProfile() {
         ProfileRoomFixture().use { fx ->
             host(fx)
