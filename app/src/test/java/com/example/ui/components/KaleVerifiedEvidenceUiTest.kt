@@ -311,4 +311,47 @@ class KaleVerifiedEvidenceUiTest {
             .assertTextContains("Aprendizaje por dominio")
     }
 
+    @Test fun patternFeedbackSurvivesFractionsReviewButNotANewAttempt() {
+        val attempts = mutableListOf<String>()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("pattern-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    practiceGame = MochiArcade.Game.PATTERN,
+                    onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun finishPractice() {
+            click("verified_math_start")
+            for ((tag, answer) in listOf("verified_math_answer" to "15", "verified_math_answer" to "102",
+                "verified_open_answer" to "Solo conozco el precio inicial.")) {
+                compose.onNodeWithTag(tag).performScrollTo().performTextInput(answer)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        }
+        finishPractice()
+        click("kale_practice_game")
+        click("arcade_choice_2")
+        click("arcade_check")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        click("kale_result_review_fractions")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("kale_practice_game").assertTextContains("explicación del reto 1", substring = true)
+        click("kale_practice_game")
+        compose.onNodeWithText("Cada número es el doble del anterior.").assertExists()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, attempts.size) }
+        click("kale_adaptive_retry")
+        finishPractice()
+        click("kale_practice_game")
+        compose.onNodeWithTag("arcade_check").assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(2, attempts.size)
+            assertEquals(2, attempts.distinct().size)
+        }
+    }
 }

@@ -90,6 +90,14 @@ internal data class ReasoningRun(
 ) {
     val started get() = answers.isNotEmpty() || selected >= 0
 
+    fun resumeLabel(game: MochiArcade.Game): String? {
+        val total = MochiArcade.challenges(game).size
+        if (!started || total == 0) return null
+        if (answers.size == total) return "Ver resultado de ${game.title}"
+        val detail = if (checked) "explicación del reto" else "reto"
+        return "Reanudar ${game.title} · $detail ${answers.size + 1} de $total"
+    }
+
     fun advance() = when {
         selected < 0 -> this
         checked -> ReasoningRun(answers + selected)

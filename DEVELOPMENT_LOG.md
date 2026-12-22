@@ -1592,3 +1592,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51072025708 correcta para Parejas. Laboratorio de patrones y Misión ingenio conservan por separado la selección, la explicación y las respuestas anteriores por perfil en la sala y por intento en la práctica. La puntuación se calcula a partir de las respuestas confirmadas.
 - MochiArcadeTest pasó 7 pruebas JVM. Pendiente CI de los recorridos Compose de recreación con dos juegos y regreso al resultado de Matemáticas.
 - Siguiente tarea: verificar CI y añadir reanudación de la partida desde la pantalla de resultados tras consultar una lección de Matemáticas, comprobando que un intento nuevo empieza sin respuestas previas. Sin APK.
+
+### Retorno al juego tras repasar fracciones · base d238762
+- CI 51074061787 correcta. En resultados, Patrones e Ingenio indican el reto pendiente, su explicación o el resultado final. El diálogo se vincula al intento actual.
+- MochiArcadeTest pasó 8 pruebas JVM. KaleVerifiedEvidenceUiTest añade repaso de fracciones, recreación, regreso a la explicación y segundo intento sin selección previa, con dos registros distintos. Pendiente CI Android.
+- Siguiente tarea: verificar CI y priorizar la integración educativa pendiente de KALE y OpenMAIC según el plan rector. Sin APK.

@@ -79,4 +79,15 @@ class MochiArcadeTest {
             assertNull(ReasoningRun.restore(game, intArrayOf(-1, 0, 99)))
         }
     }
+
+    @Test fun resumeLabelDistinguishesSelectionFeedbackAndFinalScore() {
+        val game = MochiArcade.Game.PATTERN
+        val selected = ReasoningRun(listOf(2), 0)
+        assertNull(ReasoningRun().resumeLabel(game))
+        assertEquals("Reanudar Laboratorio de patrones · reto 2 de 3", selected.resumeLabel(game))
+        assertEquals("Reanudar Laboratorio de patrones · explicación del reto 2 de 3",
+            selected.advance().resumeLabel(game))
+        assertEquals("Ver resultado de Laboratorio de patrones",
+            ReasoningRun(listOf(2, 0, 1)).resumeLabel(game))
+    }
 }

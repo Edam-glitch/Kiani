@@ -681,14 +681,14 @@ internal fun VerifiedMathPractice(
                     }
                 }
                 if (practiceGame != null && !pendingSave) {
-                    var playing by remember(scope, practiceGame) { mutableStateOf(false) }
+                    var playing by remember(scope, attemptId, practiceGame) { mutableStateOf(false) }
                     OutlinedButton(onClick = { playing = true },
                         modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {
-                        val resume = reasoning[practiceGame]?.value?.started == true ||
-                            practiceGame == MochiArcade.Game.COLOR_SORT && colorRun.value.started ||
+                        val label = reasoning[practiceGame]?.value?.resumeLabel(practiceGame)
+                        val resume = practiceGame == MochiArcade.Game.COLOR_SORT && colorRun.value.started ||
                             practiceGame == MochiArcade.Game.EXPEDITION &&
                             MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value)
-                        Text(if (resume) "Reanudar ${practiceGame.title}" else "Descanso opcional · ${practiceGame.title}")
+                        Text(label ?: if (resume) "Reanudar ${practiceGame.title}" else "Descanso opcional · ${practiceGame.title}")
                     }
                     if (playing) ArcadeGameDialog(practiceGame, expedition, colorRun, reasoning) { playing = false }
                 }
