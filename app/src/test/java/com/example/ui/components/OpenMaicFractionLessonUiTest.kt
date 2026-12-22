@@ -56,6 +56,26 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithText("Comenzar práctica").assertIsDisplayed()
     }
 
+    @Test fun summaryRestoresOnlyMissedChallenges() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        compose.onNodeWithTag("offline_next").performClick()
+        for (answer in listOf(0, 3, 0)) {
+            compose.onNodeWithTag("offline_option_$answer").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("1 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
+        val questions = OpenMaicVerifiedFractions.lesson().questions
+        compose.onNodeWithText(questions[0].explanation).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(questions[1].explanation).assertDoesNotExist()
+        compose.onNodeWithText(questions[2].explanation).performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun incorrectAnswerBringsSpokenFeedbackIntoViewAndNextQuestionStartsAtTop() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

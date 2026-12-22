@@ -229,19 +229,24 @@ class KaleVerifiedEvidenceUiTest {
 
     @Test fun recreationDuringWriteReusesAttemptAndDoesNotReplaySavedEvidence() = restoreEvidence(true)
 
-    private fun restoreEvidence(interrupted: Boolean) {
+    @Test fun systemBackRequiresExplicitExitAfterFailure() = restoreEvidence(false, exitEarly = true)
+
+    private fun restoreEvidence(interrupted: Boolean, exitEarly: Boolean = false) {
+        lateinit var back: androidx.activity.OnBackPressedDispatcher
+        var exits = 0
         val calls = AtomicInteger()
         val attempts = mutableListOf<String>()
         val methods = mutableListOf<KaleMethod>()
         var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
+            back = requireNotNull(androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice(
                     profileId = "verified-evidence-process-restore",
                     recommendedStrategy = recommendation,
                     pet = null,
-                    onExit = {},
+                    onExit = { exits++ },
                     onRecordEvidence = { _, method, correct, total, attemptId ->
                         methods += method
                         attempts += attemptId
@@ -274,6 +279,13 @@ class KaleVerifiedEvidenceUiTest {
 
         compose.waitUntil(5_000) { calls.get() == 1 }
         compose.onNodeWithTag("kale_adaptive_retry").performScrollTo().assertIsNotEnabled()
+        if (exitEarly) {
+            compose.runOnIdle { back.onBackPressed() }
+            compose.runOnIdle { assertEquals(0, exits) }
+            compose.onNodeWithText("Salir de todos modos").performClick()
+            compose.runOnIdle { assertEquals(1, exits) }
+            return
+        }
         compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
         compose.onNodeWithText("Seguir aquí").performClick()
         compose.onNodeWithText("Terminar").performScrollTo().performClick()

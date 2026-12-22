@@ -502,3 +502,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50968094036 señaló failedSaveRetryKeepsAttemptIdAndMethodUntilEvidenceIsStored. VerifiedMathPractice.kt inicia el reintento directamente desde el botón, reutiliza la escritura inicial y descarta respuestas de otro intento. Volver, Terminar y Atrás requieren confirmación mientras el resultado esté pendiente.
 - Tres pruebas JVM correctas de KaleEvidenceSaveTest.kt y KaleEvidenceSave.kt. KaleVerifiedEvidenceUiTest.kt comprueba cancelar la salida desde ambos botones antes de restaurar la sesión. Corrección del reintento pendiente de confirmar en CI Android. Sin APK.
 - Siguiente tarea: revisar CI, comprobar Atrás de Android y la salida explícita sin guardar, y pasar al seguimiento de clases OpenMAIC.
+
+### Repaso narrado de errores en la biblioteca · base d2c67f3
+- CI 50969604261 correcta, incluido el reintento de KALE. OfflineLessonReader.kt conserva los índices de errores en el estado de la sesión y ofrece explicación y narración por reto fallado, sin modificar notas ni Koins.
+- Ocho pruebas Node de OpenMAIC y generación reproducible correctas. Cinco pruebas JVM de LessonSpeechTest y PracticeReviewTest correctas. Pendientes de CI OpenMaicFractionLessonUiTest (restauración y selección de errores) y KaleVerifiedEvidenceUiTest (Atrás y salida explícita).
+- Siguiente tarea: comprobar CI e integrar una segunda escena de autoría OpenMAIC aprovechando las preguntas existentes de idea principal y su texto compartido. Sin APK.

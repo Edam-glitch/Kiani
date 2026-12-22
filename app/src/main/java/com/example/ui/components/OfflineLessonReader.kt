@@ -31,6 +31,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
     var correct by rememberSaveable(id) { mutableIntStateOf(0) }
+    var missed by rememberSaveable(id) { mutableStateOf(intArrayOf()) }
     val total = lesson.questions.size
     val leave = if (stage >= total) onCompletedExit else onExit
     if (returnLabel != null) BackHandler(onBack = leave)
@@ -114,6 +115,16 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     Text("Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
+                    for (index in missed) {
+                        val question = lesson.questions.getOrNull(index) ?: continue
+                        Text("Repasa el reto ${index + 1}", style = MaterialTheme.typography.titleMedium)
+                        question.passage?.let { Text(it) }
+                        Text(question.prompt)
+                        Text("Respuesta correcta: ${question.choices[question.correctIndex]}")
+                        Text(question.explanation)
+                        NarrationControl(text = question.speech(false) + " " + question.speech(true),
+                            speedState = speed, label = "Escuchar repaso del reto ${index + 1}")
+                    }
                 }
             }
         }
@@ -122,7 +133,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 when {
                     stage < 0 -> stage = 0
                     stage >= total -> leave()
-                    !checked && selected >= 0 -> { checked = true; if (selected == lesson.questions[stage].correctIndex) correct++ }
+                    !checked && selected >= 0 -> {
+                        checked = true
+                        if (selected == lesson.questions[stage].correctIndex) correct++
+                        else missed = missed + stage
+                    }
                     checked -> stage++
                 }
             },
