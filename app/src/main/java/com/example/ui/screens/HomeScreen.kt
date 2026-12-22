@@ -103,6 +103,12 @@ fun HomeScreen(
         )
     }
     val recent = practice?.recent
+    val review = practice?.additionalReview
+    val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
+        LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE).all
+    val reviewDay = PracticeSchedule.today()
+    val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule, reviewDay,
+        setOfNotNull(recent?.topicId?.removePrefix("verified_"), review?.course?.id))
     val focusManager = LocalFocusManager.current
     val pet = data.pet
     var topicsInput by rememberSaveable { mutableStateOf("") }
@@ -231,11 +237,8 @@ fun HomeScreen(
                                 modifier = Modifier.testTag("home_previous_score"))
                         }
                         if (recent.correct == recent.total) {
-                            val preferences = LocalContext.current.getSharedPreferences(
-                                PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE
-                            )
-                            val due = PracticeSchedule.day(preferences.all[PracticeSchedule.dueKey(course, profile.userId)])
-                            PracticeSchedule.notice(due, PracticeSchedule.today())?.let {
+                            val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
+                            PracticeSchedule.notice(due, reviewDay)?.let {
                                 Text(it, modifier = Modifier.testTag("home_review_date"))
                             }
                         }
@@ -253,7 +256,6 @@ fun HomeScreen(
             }
         }
 
-        val review = practice?.additionalReview
         if (review != null && onOpenPractice != null) {
             item {
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -266,6 +268,18 @@ fun HomeScreen(
                             modifier = Modifier.testTag("home_review_${review.course.id}")) {
                             Text("Empezar repaso")
                         }
+                    }
+                }
+            }
+        }
+
+        if (onOpenPractice != null && dueCourses.isNotEmpty()) {
+            item { Text("Repasos pendientes", style = MaterialTheme.typography.titleMedium) }
+            dueCourses.forEach { course ->
+                item(key = "home_due_${course.id}") {
+                    TextButton(onClick = { onOpenPractice(course.id) },
+                        modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
+                        Text("Repasar ${course.title}")
                     }
                 }
             }

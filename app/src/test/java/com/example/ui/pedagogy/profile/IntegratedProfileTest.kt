@@ -12,6 +12,7 @@ import com.example.resolveKianiAccessRoute
 import com.example.data.local.KianiEducationRepository
 import com.example.data.repository.VerifiedPracticeEvidence
 import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeSchedule
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.preferences.AccessibilityPreferences
@@ -270,9 +271,14 @@ class IntegratedProfileTest {
                 ))
             }
             fx.reopen()
+            fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+                .edit().putLong(PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, id), 1L).apply()
             mount(fx)
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             find("home_recent_score").assertTextEquals("Aciertos: 2 de 3")
+            find("home_scroll").performScrollToNode(hasTestTag("home_review_equations"))
+            find("home_scroll").performScrollToNode(hasTestTag("home_due_first_aid"))
+            find("home_due_first_aid").assertIsDisplayed()
             find("home_scroll").performScrollToNode(hasTestTag("home_review_equations"))
             find("home_review_score").assertTextEquals("En tu último intento acertaste 1 de 3.")
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))

@@ -15,6 +15,14 @@ internal object PracticeSchedule {
 
     fun day(value: Any?): Long = (value as? Long)?.takeIf { it in 1L..(Long.MAX_VALUE / DAY_MS) } ?: 0L
 
+    fun dueCourses(owner: String, stored: Map<String, *>, today: Long, shown: Set<String>): List<PracticeCourse> {
+        if (owner.isBlank() || stored.isEmpty()) return emptyList()
+        return PracticeCourse.entries.mapNotNull { course ->
+            val due = day(stored[dueKey(course, owner)])
+            if (course.id !in shown && due in 1L..today) course to due else null
+        }.sortedBy { it.second }.map { it.first }
+    }
+
     fun notice(due: Long, today: Long): String? {
         if (day(due) == 0L) return null
         if (due <= today) return "Tu repaso está disponible."

@@ -1422,3 +1422,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50990943000 correcta, incluido el segundo intento perfecto. PracticeSchedule conserva las claves y días UTC existentes. HomeScreen muestra el próximo repaso de la última práctica perfecta y VerifiedMathPractice usa el mismo aviso antes y después de los retos.
 - Ocho pruebas JVM de PracticeScheduleTest y VerifiedMathTutorTest correctas. IntegratedProfileTest compara el aviso de Mochi con Inicio. Pendiente CI Android.
 - Siguiente tarea: recuperar los repasos vencidos de otros cursos aunque ya no sean la última práctica, sin duplicar el refuerzo inmediato. Sin APK.
+
+### Repasos pendientes en Inicio · base 3d61c61
+- CI 50992460059 correcta. PracticeSchedule recupera los cursos del perfil con fecha vencida o de hoy, desde el más antiguo. HomeScreen permite abrirlos sin repetir la última práctica ni el refuerzo de Mochi.
+- 21 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. IntegratedProfileTest comprueba la aparición de primeros auxilios al reabrir. Pendiente CI Android.
+- Siguiente tarea: actualizar la agenda al reanudar Inicio tras un cambio de día UTC. Sin APK.

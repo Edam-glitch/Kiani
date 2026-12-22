@@ -26,4 +26,18 @@ class PracticeScheduleTest {
         }
         assertEquals(keys.size, keys.distinct().size)
     }
+
+    @Test fun pendingReviewsAreOldestFirstAndExcludeVisibleCoursesAndOtherStudents() {
+        val stored = mapOf(
+            PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "ana") to 10L,
+            PracticeSchedule.dueKey(PracticeCourse.WATER, "ana") to 7L,
+            PracticeSchedule.dueKey(PracticeCourse.EQUATIONS, "ana") to 11L,
+            PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, "luz") to 1L,
+            PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, "ana") to "1"
+        )
+        assertEquals(listOf(PracticeCourse.WATER, PracticeCourse.PERCENTAGE),
+            PracticeSchedule.dueCourses("ana", stored, 10, emptySet()))
+        assertTrue(PracticeSchedule.dueCourses("ana", stored, 10, setOf("percent", "water")).isEmpty())
+        assertTrue(PracticeSchedule.dueCourses("", stored, 10, emptySet()).isEmpty())
+    }
 }
