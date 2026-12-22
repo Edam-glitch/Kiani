@@ -1304,3 +1304,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50956033716 correcta. PetWorldScreen.kt y ShopGoal.kt guardan en preferencias locales el identificador del artículo por perfil. Permiten sustituirlo o quitarlo y omiten artículos retirados. No se modifica la cartera.
 - Cinco pruebas JVM de ShopGoalTest.kt y ShopConfirmationTest.kt correctas con catálogo real y almacenamiento en memoria. Pendiente CI Android. Sin APK.
 - Siguiente paso: verificar CI y probar reapertura con SharedPreferences reales de Robolectric al cambiar de sala.
+
+### Reapertura de objetivos de tienda · base c0ddafc
+- CI 50957538388 correcta. PetWorldScreen.kt usa ShopGoalPreferences.kt para ignorar valores de tipo incorrecto y borrar solo la clave del perfil activo.
+- Adaptador compilado contra android.jar y cinco pruebas JVM de ShopGoal y ShopConfirmation correctas. ShopGoalPreferencesTest.kt añade dos pruebas Robolectric pendientes de CI. Sin APK.
+- Siguiente paso: confirmar esas pruebas en CI y comprobar el recorrido de compra del artículo marcado cuando ya se alcanza el límite de inventario.

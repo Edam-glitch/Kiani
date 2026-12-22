@@ -1026,13 +1026,7 @@ private fun TiendaRoomSection(
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
     var onlyAffordable by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
-    val goal = remember(context, pet.userId) {
-        val preferences = context.getSharedPreferences("kiani_shop_goals", android.content.Context.MODE_PRIVATE)
-        ShopGoal(pet.userId,
-            read = { preferences.getString(it, null) },
-            write = { key, value -> preferences.edit().putString(key, value).apply() }
-        )
-    }
+    val goal = remember(context, pet.userId) { context.shopGoal(pet.userId) }
     var wishId by remember(goal) { mutableStateOf(goal.current()) }
     var pendingPurchase by remember(pet.userId) { mutableStateOf<ShopConfirmation?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
