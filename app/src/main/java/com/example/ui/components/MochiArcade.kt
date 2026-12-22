@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.domain.pedagogy.PracticeCourse
+
 /** Local arcade access is based on milestones, never screen time or spending. */
 internal object MochiArcade {
     enum class Game(val title: String, val description: String, val unlockText: String) {
@@ -8,6 +10,16 @@ internal object MochiArcade {
         LOGIC("Misión ingenio", "Resuelve pequeñas situaciones con lógica.", "8 clases completadas o nivel 5"),
         COLOR_SORT("Taller cromático", "Clasifica pigmentos y completa los tubos de color.", "2 clases completadas o nivel 2"),
         EXPEDITION("Expedición de Mochi", "Explora mapas, recoge estrellas y protege tus tres corazones.", "5 clases completadas o nivel 4")
+    }
+
+    fun practiceGame(course: PracticeCourse, lessons: Long, level: Long): Game? {
+        val game = when (course) {
+            PracticeCourse.WATER -> Game.EXPEDITION
+            PracticeCourse.EQUATIONS, PracticeCourse.PERCENTAGE -> Game.PATTERN
+            PracticeCourse.PROBLEM_SOLVING -> Game.LOGIC
+            else -> return null
+        }
+        return game.takeIf { unlocked(it, lessons, level) }
     }
 
     fun unlocked(game: Game, lessons: Long, level: Long): Boolean = when (game) {

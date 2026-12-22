@@ -1,9 +1,19 @@
 package com.example.ui.components
 
 import org.junit.Assert.*
+import com.example.domain.pedagogy.PracticeCourse
 import org.junit.Test
 
 class MochiArcadeTest {
+    @Test fun resultsRespectArcadeMilestonesAndTopic() {
+        for (course in PracticeCourse.entries) assertNull(MochiArcade.practiceGame(course, 0, 1))
+        assertEquals(MochiArcade.Game.EXPEDITION, MochiArcade.practiceGame(PracticeCourse.WATER, 5, 1))
+        assertEquals(MochiArcade.Game.PATTERN, MochiArcade.practiceGame(PracticeCourse.EQUATIONS, 0, 3))
+        assertEquals(MochiArcade.Game.PATTERN, MochiArcade.practiceGame(PracticeCourse.PERCENTAGE, 3, 1))
+        assertEquals(MochiArcade.Game.LOGIC, MochiArcade.practiceGame(PracticeCourse.PROBLEM_SOLVING, 8, 1))
+        assertNull(MochiArcade.practiceGame(PracticeCourse.FIRST_AID, 20, 10))
+    }
+
     @Test fun milestonesUnlockWithoutTimeOrPurchases() {
         assertTrue(MochiArcade.unlocked(MochiArcade.Game.MEMORY, 0, 1))
         assertFalse(MochiArcade.unlocked(MochiArcade.Game.PATTERN, 2, 2))

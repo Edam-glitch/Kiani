@@ -27,6 +27,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,6 +87,7 @@ internal fun VerifiedMathPractice(
     onOpenManga: (() -> Unit)? = null,
     recommendationNotice: String? = null,
     preferredMedia: KaleMediaMode? = null,
+    practiceGame: MochiArcade.Game? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -671,6 +673,15 @@ internal fun VerifiedMathPractice(
                     }, modifier = Modifier.fillMaxWidth().testTag("kale_adaptive_retry")) {
                         Text("Practicar de nuevo")
                     }
+                }
+                if (practiceGame != null && !pendingSave) {
+                    val expedition = remember(scope) { ExpeditionSession() }
+                    var playing by remember(scope, practiceGame) { mutableStateOf(false) }
+                    OutlinedButton(onClick = { playing = true },
+                        modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {
+                        Text("Descanso opcional · ${practiceGame.title}")
+                    }
+                    if (playing) ArcadeGameDialog(practiceGame, expedition) { playing = false }
                 }
                 Button(onClick = ::requestExit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("kale_finish")) {

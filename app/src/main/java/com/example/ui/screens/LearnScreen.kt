@@ -61,6 +61,7 @@ import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
 import com.example.ui.components.optionalReview
+import com.example.ui.components.MochiArcade
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleVerifiedPractice
 import com.example.domain.pedagogy.KaleProfileAdvice
@@ -189,6 +190,8 @@ internal fun LearnScreen(
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
                 preferredMedia = preferredMedia,
                 recommendationNotice = recommendationNotice,
+                practiceGame = MochiArcade.practiceGame(course,
+                    data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }

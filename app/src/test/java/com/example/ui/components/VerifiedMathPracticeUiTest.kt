@@ -209,7 +209,8 @@ class VerifiedMathPracticeUiTest {
     @Test fun shortPracticeEndsAfterTwoChallengesWithoutPauseOrOpenResponse() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice("brief-finish", PedagogicalStrategy.CARGA_COGNITIVA, null, {})
+                VerifiedMathPractice("brief-finish", PedagogicalStrategy.CARGA_COGNITIVA, null, {},
+                    practiceGame = MochiArcade.Game.PATTERN)
             }
         }
         compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
@@ -222,6 +223,10 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("kale_teacher_pause").assertDoesNotExist()
         compose.onNodeWithTag("verified_open_answer").assertDoesNotExist()
         compose.onNodeWithTag("mochi_evaluator").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_practice_game").performScrollTo().performClick()
+        compose.onNodeWithText("Laboratorio de patrones").assertIsDisplayed()
+        compose.onNodeWithText("Salir").performClick()
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("2 de 2", substring = true)
     }
 
     @Test fun incorrectAnswerLeadsToReinforcementAndVerifiedReview() {

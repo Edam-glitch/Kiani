@@ -50,24 +50,29 @@ internal fun MochiArcadeSection(lessons: Long, level: Long, profileId: String) {
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.let { selected ->
-        Dialog(onDismissRequest = { game = null }) {
-            Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { game = null }) {
-                            Text(if (selected == MochiArcade.Game.EXPEDITION) "Pausar" else "Salir")
-                        }
+        ArcadeGameDialog(selected, expedition) { game = null }
+    }
+}
+
+@Composable
+internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(selected.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    TextButton(onClick = onDismiss) {
+                        Text(if (selected == MochiArcade.Game.EXPEDITION) "Pausar" else "Salir")
                     }
-                    when (selected) {
-                        MochiArcade.Game.MEMORY -> MemoryArcade()
-                        MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
-                        MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
-                        else -> ReasoningArcade(selected)
-                    }
-                    Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
                 }
+                when (selected) {
+                    MochiArcade.Game.MEMORY -> MemoryArcade()
+                    MochiArcade.Game.COLOR_SORT -> ColorSortArcade()
+                    MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
+                    else -> ReasoningArcade(selected)
+                }
+                Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

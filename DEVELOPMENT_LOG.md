@@ -1552,3 +1552,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51050106429 correcta. Las diez lecciones ofrecen escuchar el resultado de la ronda, el avance acumulado y los retos pendientes sin incluir soluciones. Se conserva la velocidad elegida y la reproducción es voluntaria.
 - 20 pruebas JVM correctas de catálogo, asociaciones y narración, con guiones exactos de primera ronda, mejora parcial y finalización. Pendiente validar el control restaurado en CI y la voz en dispositivo.
 - Siguiente tarea: verificar CI e integrar la navegación desde los resultados de Mochi a las actividades de juego que correspondan al tema practicado, sin premios automáticos. Sin APK.
+
+### Descanso opcional tras la evaluación · base e25e061
+- CI 51051987075 correcta. LearnScreen usa los mismos umbrales de clases y nivel que el arcade. Tras confirmar el guardado, Mochi ofrece patrones en porcentajes y ecuaciones, lógica en problemas cotidianos y expedición en ciclo del agua. Reutiliza el diálogo de juego sin premios ni notas.
+- Siete pruebas JVM de MochiArcadeTest y MochiExpeditionRulesTest correctas. VerifiedMathPracticeUiTest abre patrones y comprueba el resultado al salir. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y validar la pausa y reanudación de Expedición desde el resultado de Ciencias sin crear otro intento. Sin APK.
