@@ -27,6 +27,15 @@ class ExpeditionPauseUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun scienceResultKeepsPausedGameAcrossLessonWithoutSavingAnotherAttempt() {
+        checkScienceBreak(5)
+    }
+
+    @Test fun workshopResumesAfterMangaAndLessonWithOneAttempt() {
+        checkScienceBreak(2)
+    }
+
+    private fun checkScienceBreak(lessons: Long) {
+        val game = requireNotNull(MochiArcade.practiceGame(PracticeCourse.WATER, lessons, 1))
         val attempts = mutableListOf<String>()
         val manga = mutableStateOf(false)
         val restoration = StateRestorationTester(compose)
@@ -38,7 +47,7 @@ class ExpeditionPauseUiTest {
                         openWaterComic = true, persistReading = false)
                 } else holder.SaveableStateProvider("science") {
                     VerifiedMathPractice("expedition-review", PedagogicalStrategy.CARGA_COGNITIVA,
-                        null, {}, PracticeCourse.WATER, practiceGame = MochiArcade.Game.EXPEDITION,
+                        null, {}, PracticeCourse.WATER, practiceGame = game,
                         onOpenManga = { manga.value = true },
                         onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
                 }
@@ -53,8 +62,13 @@ class ExpeditionPauseUiTest {
         }
         compose.onNodeWithTag("kale_evidence_saved").assertExists()
         click("kale_practice_game")
-        click("expedition_tile_1")
-        click("expedition_tile_6")
+        if (game == MochiArcade.Game.COLOR_SORT) {
+            click("sort_tube_0")
+            click("sort_tube_2")
+        } else {
+            click("expedition_tile_1")
+            click("expedition_tile_6")
+        }
         compose.onNodeWithText("Pausar").performClick()
         click("kale_review_manga")
         compose.onNodeWithTag("manga_next").assertExists()
@@ -64,8 +78,14 @@ class ExpeditionPauseUiTest {
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)
         click("kale_practice_game")
-        compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♡", substring = true)
-        compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
+        if (game == MochiArcade.Game.COLOR_SORT) {
+            compose.onNodeWithContentDescription("Tubo 3, Naranja").assertExists()
+            compose.onNodeWithText("Deshacer").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
+        } else {
+            compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♡", substring = true)
+            compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
+        }
         compose.onNodeWithText("Pausar").performClick()
         compose.onNodeWithTag("kale_traditional_result").assertTextContains("1 de 2", substring = true)
         compose.runOnIdle { assertEquals(1, attempts.size) }

@@ -1577,3 +1577,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51060009422 correcta para Expedición. El Taller conserva nivel, tubos, movimientos y hasta 30 acciones para deshacer por perfil en el arcade y por intento en la práctica. Al restaurar comprueba capacidad, pigmentos y transiciones del historial.
 - DiscoveryAndColorSortTest pasó 5 pruebas JVM, incluidas restauración en tres niveles y partidas dañadas. Se agregó una prueba Compose de recreación, cambio de perfil y deshacer, pendiente de CI Android.
 - Siguiente tarea: revisar CI y probar la restauración del Taller al consultar la lección desde la práctica. Sin APK.
+
+### Descanso cromático en Ciencias del agua · base 2c06e7a
+- CI 51061843508 correcta. El selector de práctica aún no ofrecía el Taller. Ahora lo ofrece desde dos clases o nivel 2 hasta desbloquear Expedición, que mantiene prioridad.
+- Pasaron 9 pruebas JVM de MochiArcadeTest y DiscoveryAndColorSortTest. Se añadió el recorrido Compose por manga, recreación, lección y deshacer con un solo intento registrado. Pendiente CI Android.
+- Siguiente tarea: comprobar CI y conservar el tablero de Parejas de Mochi al pausar y cambiar de sala. Sin APK.

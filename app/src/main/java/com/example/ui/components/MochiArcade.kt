@@ -14,7 +14,7 @@ internal object MochiArcade {
 
     fun practiceGame(course: PracticeCourse, lessons: Long, level: Long): Game? {
         val game = when (course) {
-            PracticeCourse.WATER -> Game.EXPEDITION
+            PracticeCourse.WATER -> if (unlocked(Game.EXPEDITION, lessons, level)) Game.EXPEDITION else Game.COLOR_SORT
             PracticeCourse.EQUATIONS, PracticeCourse.PERCENTAGE -> Game.PATTERN
             PracticeCourse.PROBLEM_SOLVING -> Game.LOGIC
             else -> return null

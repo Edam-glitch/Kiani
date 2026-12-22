@@ -7,6 +7,10 @@ import org.junit.Test
 class MochiArcadeTest {
     @Test fun resultsRespectArcadeMilestonesAndTopic() {
         for (course in PracticeCourse.entries) assertNull(MochiArcade.practiceGame(course, 0, 1))
+        assertNull(MochiArcade.practiceGame(PracticeCourse.WATER, 1, 1))
+        assertEquals(MochiArcade.Game.COLOR_SORT, MochiArcade.practiceGame(PracticeCourse.WATER, 2, 1))
+        assertEquals(MochiArcade.Game.COLOR_SORT, MochiArcade.practiceGame(PracticeCourse.WATER, 0, 2))
+        assertEquals(MochiArcade.Game.EXPEDITION, MochiArcade.practiceGame(PracticeCourse.WATER, 0, 4))
         assertEquals(MochiArcade.Game.EXPEDITION, MochiArcade.practiceGame(PracticeCourse.WATER, 5, 1))
         assertEquals(MochiArcade.Game.PATTERN, MochiArcade.practiceGame(PracticeCourse.EQUATIONS, 0, 3))
         assertEquals(MochiArcade.Game.PATTERN, MochiArcade.practiceGame(PracticeCourse.PERCENTAGE, 3, 1))
