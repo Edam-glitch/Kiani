@@ -988,3 +988,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51188873899 aprobada. El compilador de escenas rechaza enunciados duplicados con identificadores distintos, controles invisibles y alteraciones de dirección. Conserva la distinción entre exponentes y dígitos.
 - En tools/kale-openmaic, node compile.mjs --check reprodujo las 10 escenas Kotlin y node --test *.test.mjs aprobó 13 pruebas sin omisiones. Se utilizó el DSL instalado, sin inferencia ni despliegue.
 - Siguiente tarea. Extender a ecuaciones la comprobación matemática de las claves de respuesta que ya se aplica a fracciones. Sin APK.
+
+### Claves matemáticas de ecuaciones en OpenMAIC · base 924d0cb
+- CI 51199879603 aprobada. compileLesson valida las tres plantillas revisadas de ecuaciones antes de generar Kotlin. Comprueba el despeje en ambos lados, la sustitución decimal exacta y el coste de dos cuadernos con un solo envío. Otras redacciones requieren revisión.
+- En tools/kale-openmaic, node compile.mjs --check reprodujo 10 escenas y node --test *.test.mjs aprobó 16 pruebas sin omisiones, incluidas claves incorrectas, soluciones equivalentes y opciones reordenadas.
+- Siguiente tarea. Integrar las comprobaciones de fracciones en compileLesson y comprobar la coherencia de las explicaciones matemáticas con sus enunciados. Sin APK.
