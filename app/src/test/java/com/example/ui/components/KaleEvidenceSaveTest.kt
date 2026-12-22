@@ -23,9 +23,16 @@ class KaleEvidenceSaveTest {
     }
 
     @Test fun connectionFailuresAllowRetryWithoutRepeatingPractice() = runBlocking {
-        assertEquals("io_error", saveKaleEvidence { throw java.net.SocketTimeoutException() })
-        assertEquals("io_error", saveKaleEvidence { Result.failure(java.net.UnknownHostException()) })
+        assertEquals("network_error", saveKaleEvidence { throw java.net.SocketTimeoutException() })
+        assertEquals("network_error", saveKaleEvidence { Result.failure(java.net.UnknownHostException()) })
         assertEquals("saved", saveKaleEvidence { Result.success(Unit) })
+    }
+
+    @Test fun storageAndUnclassifiedFailuresDoNotSuggestCheckingInternet() = runBlocking {
+        assertEquals("storage_full", saveKaleEvidence { Result.failure(PracticeStorageFull(Exception())) })
+        assertEquals("error", saveKaleEvidence { throw java.io.FileNotFoundException() })
+        assertEquals("error", saveKaleEvidence { Result.failure(java.io.IOException()) })
+        assertEquals("network_error", saveKaleEvidence { throw java.net.ConnectException() })
     }
 
     @Test fun cancellationIsNeverShownAsStorageFailure() = runBlocking {
@@ -35,7 +42,7 @@ class KaleEvidenceSaveTest {
     }
 
     @Test fun onlyCompletedUnconfirmedWritesNeedAnExitWarning() {
-        for (state in listOf("idle", "saving", "error", "io_error")) {
+        for (state in listOf("idle", "saving", "error", "network_error", "storage_full")) {
             assertTrue(needsEvidenceConfirmation(4, 3, true, state))
             assertFalse(needsEvidenceConfirmation(3, 3, true, state))
             assertFalse(needsEvidenceConfirmation(4, 3, false, state))

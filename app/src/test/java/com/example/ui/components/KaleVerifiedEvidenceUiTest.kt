@@ -205,7 +205,7 @@ class KaleVerifiedEvidenceUiTest {
                         assertEquals(3, total)
                         UUID.fromString(attemptId)
                         if (calls.incrementAndGet() == 1) {
-                            Result.failure(IllegalStateException("offline"))
+                            Result.failure(PracticeStorageFull(android.database.sqlite.SQLiteFullException()))
                         } else {
                             Result.success(Unit)
                         }
@@ -229,6 +229,8 @@ class KaleVerifiedEvidenceUiTest {
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
 
         compose.waitUntil(5_000) { calls.get() == 1 }
+        compose.onNodeWithTag("kale_evidence_storage").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("kale_evidence_connection").assertDoesNotExist()
         compose.onNodeWithTag("kale_evidence_retry").performScrollTo().assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { calls.get() >= 2 }
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()

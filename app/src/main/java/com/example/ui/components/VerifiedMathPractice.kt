@@ -735,13 +735,16 @@ internal fun VerifiedMathPractice(
                 when (evidenceStatus) {
                     "saving" -> Text("Guardando tu resultado…")
                     "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
-                    "error", "io_error" -> {
-                        if (evidenceStatus == "io_error") {
+                    "error", "network_error", "storage_full" -> {
+                        if (evidenceStatus == "storage_full") {
+                            Text("Falta espacio en el dispositivo. Libera espacio y vuelve a guardar sin repetir la práctica.",
+                                modifier = Modifier.testTag("kale_evidence_storage"))
+                        } else if (evidenceStatus == "network_error") {
                             Text("Comprueba tu conexión a internet y vuelve a guardar sin repetir la práctica.",
                                 modifier = Modifier.testTag("kale_evidence_connection"))
                         } else Text("No se confirmó el guardado. Reintenta para conservar tu resultado antes de repetir la práctica o cambiar de tema.")
                         TextButton(onClick = {
-                            if (evidenceStatus in listOf("error", "io_error") && onRecordEvidence != null && attemptId.isNotBlank()) {
+                            if (evidenceStatus in listOf("error", "network_error", "storage_full") && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
                                 val id = attemptId
                                 retryScope.launch { storeAttempt(id) }

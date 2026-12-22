@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import kotlin.coroutines.cancellation.CancellationException
 
+internal class PracticeStorageFull(cause: Throwable) : Exception(cause)
+
 /** Keep cancellation distinct from a recoverable storage failure. */
 internal suspend fun saveKaleEvidence(write: suspend () -> Result<Unit>): String {
     val failure = try {
@@ -12,7 +14,9 @@ internal suspend fun saveKaleEvidence(write: suspend () -> Result<Unit>): String
     return when (failure) {
         null -> "saved"
         is CancellationException -> throw failure
-        is java.io.IOException -> "io_error"
+        is PracticeStorageFull -> "storage_full"
+        is java.net.UnknownHostException, is java.net.SocketTimeoutException,
+        is java.net.SocketException -> "network_error"
         else -> "error"
     }
 }

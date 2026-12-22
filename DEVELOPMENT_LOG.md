@@ -1806,3 +1806,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51179048827 aprobada. Ante IOException se sugiere revisar internet y guardar de nuevo sin repetir la práctica. Se conserva la confirmación de salida y se propaga la cancelación.
 - Pasaron 5 pruebas JVM de KaleEvidenceSaveTest. Compose simula un tiempo de espera agotado y exige dos llamadas idénticas con el mismo intento y puntuación, sin otra escritura tras restaurar.
 - Siguiente tarea. Confirmar CI y comprobar cómo el repositorio transmite errores de conectividad al evaluador, distinguiendo fallos locales de red. Sin APK.
+
+### Guardado local y avisos de conectividad · base 41b7d7f
+- CI 51180888650 aprobada. PrivateEntry usa LocalMentiViewModel y recordVerified escribe en una transacción local. SQLiteFullException al registrar la práctica activa el aviso de espacio. Una IOException genérica ya no activa el consejo de revisar internet.
+- Pasaron 6 pruebas JVM de KaleEvidenceSaveTest. Compose simula falta de espacio y comprueba el reintento con el mismo identificador.
+- Siguiente tarea. Confirmar CI y revisar la recuperación si falla la actualización del perfil después de confirmar la transacción local. Sin APK.

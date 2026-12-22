@@ -474,7 +474,11 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         course: PracticeCourse, method: KaleMethod, correct: Int, total: Int, attemptId: String
     ): Result<Unit> = try {
         val owner = requireNotNull(currentOwner())
-        repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
+        try {
+            repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
+        } catch (full: android.database.sqlite.SQLiteFullException) {
+            throw com.example.ui.components.PracticeStorageFull(full)
+        }
         refresh()
         Result.success(Unit)
     } catch (cancelled: CancellationException) {
