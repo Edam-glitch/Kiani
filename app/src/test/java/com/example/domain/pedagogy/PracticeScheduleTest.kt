@@ -4,6 +4,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun regularPracticeCannotConsumeAReviewThatBecameDueWhileOpen() {
+        for (level in 0..2) for (mastered in listOf(false, true)) {
+            val previous = MathReview(20001L, level)
+            val sessionLevel = level.takeIf { PracticeSchedule.isDue(previous.dueDay, 20000L) }
+            for (finish in listOf(20001L, 20003L)) {
+                val kept = PracticeSchedule.afterPractice(previous, sessionLevel, finish, mastered)
+                assertEquals(previous, kept)
+                val dates = mapOf(PracticeSchedule.dueKey(PracticeCourse.BUDGET, "ana") to kept?.dueDay)
+                assertEquals(listOf(PracticeCourse.BUDGET),
+                    PracticeSchedule.homeReviews("ana", dates, finish, emptySet()).pending)
+            }
+        }
+    }
+
+    @Test fun scheduledPracticeUsesCompletionDayAndRecognizesLevelZero() {
+        val due = MathReview(20000L, 0)
+        assertEquals(MathReview(20004L, 1), PracticeSchedule.afterPractice(due, 0, 20001L, true))
+        assertEquals(MathReview(20002L, 0), PracticeSchedule.afterPractice(due, 0, 20001L, false))
+        assertEquals(MathReview(20002L, 0), PracticeSchedule.afterPractice(null, null, 20001L, true))
+        assertNull(PracticeSchedule.afterPractice(null, null, 20001L, false))
+    }
+
     @Test fun midnightMovesFutureReviewsToHomeWithoutDuplicatingCards() {
         val midnight = 20001L * 86_400_000L
         assertEquals(1L, PracticeSchedule.millisUntilNextDay(midnight - 1))

@@ -898,3 +898,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51151915342 aprobada. Inicio, Aprende y la práctica comparten la actualización de fecha al reanudar y a medianoche UTC con la pantalla abierta. La espera se cancela al salir del estado activo.
 - Pasaron 11 pruebas JVM de PracticeScheduleTest, incluidos los límites de medianoche y la distribución de repasos entre tarjetas y pendientes. IntegratedProfileTest incorpora un cambio de día con reloj virtual sin reanudar la pantalla.
 - Siguiente tarea. Verificar CI de Compose y comprobar la continuidad de las prácticas iniciadas antes del cambio de día. Sin APK.
+
+### Continuidad de prácticas al cambiar de día · base b41e603
+- CI 51153979384 aprobada. El cierre consulta el nivel de repaso capturado al comenzar. Una práctica normal que cruza la fecha de un repaso conserva su fecha y nivel, incluso si se retoma días después. Un repaso iniciado como tal calcula el siguiente intervalo desde el cierre.
+- Pasaron 13 pruebas JVM de PracticeScheduleTest. Cubren los tres niveles, aciertos y errores, permanencia en Inicio y primer intento sin fecha previa.
+- Siguiente tarea. Confirmar CI y comprobar en Compose la restauración de una práctica que cruza medianoche con un reloj controlado. Sin APK.

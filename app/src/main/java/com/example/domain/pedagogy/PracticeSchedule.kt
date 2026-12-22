@@ -29,6 +29,20 @@ internal object PracticeSchedule {
 
     fun level(value: Any?): Int = (value as? Int)?.takeIf { it in 0..2 } ?: 0
 
+    /** The exercise set is fixed when practice begins, even across process restoration. */
+    fun afterPractice(
+        previous: MathReview?,
+        sessionReviewLevel: Int?,
+        completedDay: Long,
+        mastered: Boolean
+    ): MathReview? {
+        if (previous != null && sessionReviewLevel == null && isDue(previous.dueDay, completedDay)) {
+            // A regular attempt cannot complete a review that only became due mid-session.
+            return previous
+        }
+        return VerifiedMathTutor.nextReview(previous, completedDay, mastered)
+    }
+
     fun dueCourses(owner: String, stored: Map<String, *>, today: Long, shown: Set<String>): List<PracticeCourse> {
         if (owner.isBlank() || stored.isEmpty()) return emptyList()
         return PracticeCourse.entries.mapNotNull { course ->

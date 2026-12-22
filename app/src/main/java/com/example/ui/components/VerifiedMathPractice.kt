@@ -233,7 +233,9 @@ internal fun VerifiedMathPractice(
                 .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
                 .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
-            val review = VerifiedMathTutor.nextReview(previous, PracticeSchedule.today(), currentScore == sessionPlan.maxStage)
+            val review = PracticeSchedule.afterPractice(
+                previous, sessionReviewLevel, PracticeSchedule.today(), currentScore == sessionPlan.maxStage
+            )
             if (review != null) {
                 dueDay = review.dueDay
                 reviewLevel = review.level
