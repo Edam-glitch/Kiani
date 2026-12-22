@@ -524,3 +524,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50974064391 correcta, incluidas la salida con Atrás y la clase de ecosistemas. ComicBookmark.kt y DiagnosticBankLab.kt conservan por perfil y versión la posición del reto sin persistir la opción elegida. MangaDiagnosticReader.kt permite revisar las viñetas en práctica libre.
 - Dos pruebas JVM de ComicBookmarkTest correctas para posiciones anteriores, reto y datos inválidos. KianiNavigationAndStateTest amplía el recorrido entre el manga y el repaso de ecosistemas. Pendiente CI Android.
 - Siguiente tarea: verificar CI y comprobar que completar el reto quita el marcador solo del perfil activo y permite releer desde el inicio. Sin APK.
+
+### Lectura y respuesta por perfil en ciencias · base f7b6031
+- CI 50975604844 correcta. DiagnosticBankLab.kt separa el estado de la biblioteca al cambiar de estudiante y evita guardar marcadores con perfil vacío. ComicBookmark.kt tolera indicadores de lectura dañados y prioriza el avance de la relectura.
+- Tres pruebas JVM de ComicBookmarkTest.kt correctas. ComicCompletionUiTest.kt comprueba en Compose la eliminación del marcador activo al responder, el avance del segundo perfil y el regreso a la primera viñeta. Pendiente CI Android.
+- Siguiente tarea: verificar CI y revisar la integración del diagnóstico educativo con la selección de recursos multimedia de KALE. Sin APK.

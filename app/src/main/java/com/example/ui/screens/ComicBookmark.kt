@@ -2,6 +2,13 @@ package com.example.ui.screens
 
 /** Legacy positions are zero-based panels. Only the reading position is stored. */
 internal data class ComicBookmark(val panel: Int, val question: Boolean) {
+    fun action(read: Any?): String = when {
+        question -> "Continuar reto"
+        panel > 0 -> "Continuar lectura"
+        read == true -> "Volver a leer"
+        else -> "Leer aventura"
+    }
+
     companion object {
         const val CHALLENGE = -1
 

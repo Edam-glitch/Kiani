@@ -36,13 +36,24 @@ import org.json.JSONObject
  */
 @Composable
 fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null) {
+    key(profileId, openWaterComic, persistReading, educationGrade) {
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade)
+    }
+}
+
+@Composable
+private fun PracticeLibrary(
+    onClose: () -> Unit,
+    profileId: String,
+    openWaterComic: Boolean,
+    persistReading: Boolean,
+    educationGrade: String?
+) {
     val context = LocalContext.current
     val reading = remember(context) { context.getSharedPreferences("kiani_manga_reading", Context.MODE_PRIVATE) }
     val comic = WaterJourneyComic.content
     val bookmark = "$profileId:${comic.activityId}:${comic.activityVersion}"
-    val position = ComicBookmark.restore(
-        if (persistReading) reading.all[bookmark] else null, comic.panels.size
-    )
+    fun savedReading() = if (persistReading) reading.all else emptyMap<String, Any>()
     var activities by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -86,6 +97,9 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
         if (localId != null) {
             OfflineLessonReader(id = localId, onExit = { offlineLessonId = null }, modifier = Modifier.weight(1f))
         } else if (comicOpen && comicAnswer == null) {
+            val position = remember(bookmark, attempt) {
+                ComicBookmark.restore(savedReading()[bookmark], comic.panels.size)
+            }
             MangaDiagnosticReader(
                 content = comic,
                 sessionId = "$bookmark:$attempt",
@@ -174,12 +188,9 @@ fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Bo
                             WaterJourneyArt(WaterJourneyComic.content.panels.first())
                             Text("El viaje de una gota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Cómic ilustrado · 3 viñetas · un reto", style = MaterialTheme.typography.bodyMedium)
-                            val action = when {
-                                position.question -> "Continuar reto"
-                                position.panel > 0 -> "Continuar lectura"
-                                persistReading && reading.getBoolean("$bookmark:read", false) -> "Volver a leer"
-                                else -> "Leer aventura"
-                            }
+                            val saved = savedReading()
+                            val action = ComicBookmark.restore(saved[bookmark], comic.panels.size)
+                                .action(saved["$bookmark:read"])
                             Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
