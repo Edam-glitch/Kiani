@@ -1324,3 +1324,9 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50962071170 correcta. LearnScreen.kt permite abrir con un toque el repaso que sugiere KaleVerifiedEvidenceSnapshot.kt. Compara el último intento válido de cada curso del perfil por porcentaje, prioriza el más reciente en empates y omite los resultados perfectos. Mantiene el selector de métodos y el catálogo completo.
 - Nueve pruebas JVM de KaleVerifiedEvidenceSnapshotTest.kt correctas con catálogo y evaluación locales. Confirmado el orden descendente de Room en KianiEducationRepository.kt. Compose pendiente de CI. Sin APK.
 - Siguiente tarea: verificar en Compose que la sugerencia abre el curso previsto y se actualiza al guardar un intento perfecto.
+
+### Aciertos en el repaso de KALE · base 74f2e8d
+- CI 50964444085 falló sin resultados JUnit ni causa en las anotaciones. Registro HTTP 403.
+- KaleVerifiedEvidenceSnapshot.kt y LearnScreen.kt muestran la puntuación del intento que motivó el repaso. KaleTopicPracticeUiTest.kt simula la llegada de resultados perfectos al panel, comprueba apertura, cambio de tema y retirada de la sugerencia.
+- Nueve pruebas JVM de KaleVerifiedEvidenceSnapshotTest.kt correctas. Compose pendiente de CI. Sin APK.
+- Siguiente tarea: comprobar la nueva CI y verificar el flujo de guardado real desde la práctica hasta el panel de Aprender.

@@ -250,12 +250,12 @@ internal fun LearnScreen(
                     KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
                 }
                 if (review != null) {
-                    Text("Mochi comparó tu último intento en cada tema. Aquí tuviste el menor porcentaje de aciertos.",
+                    Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
                         style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
-                        onClick = { selectedCourse = review.id },
+                        onClick = { selectedCourse = review.course.id },
                         modifier = Modifier.fillMaxWidth().testTag("learn_review_verified")
-                    ) { Text("Repasar ${review.title}") }
+                    ) { Text("Repasar ${review.course.title}") }
                 }
                 PracticeCourse.entries.forEach { course ->
                     OutlinedButton(

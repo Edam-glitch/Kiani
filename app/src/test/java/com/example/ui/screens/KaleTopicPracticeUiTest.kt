@@ -140,4 +140,33 @@ class KaleTopicPracticeUiTest {
         ).performScrollTo().assertIsDisplayed()
     }
 
+
+    @Test fun perfectResultMovesReviewToNextTopicAndClearsItWhenDone() {
+        val owner = "review-ui"
+        val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
+        val math = water.copy(topicId = "verified_percent", correctCount = 2)
+        var results by mutableStateOf(listOf(water, math))
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true),
+                        evaluations = results),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
+                )
+            }
+        }
+        val list = compose.onNodeWithTag("learn_scroll")
+        val review = compose.onNodeWithTag("learn_review_verified")
+        list.performScrollToNode(hasTestTag("learn_review_verified"))
+        review.assertTextContains("Repasar Ciclo del agua").performClick()
+        compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        compose.runOnIdle { results = listOf(water.copy(correctCount = 3)) + results }
+        compose.onNodeWithTag("verified_math_exit").performClick()
+        list.performScrollToNode(hasTestTag("learn_review_verified"))
+        review.assertTextContains("Repasar ${com.example.domain.pedagogy.PracticeCourse.PERCENTAGE.title}")
+        compose.runOnIdle { results = listOf(math.copy(correctCount = 3)) + results }
+        list.performScrollToNode(hasTestTag("learn_open_verified_math"))
+        review.assertDoesNotExist()
+    }
 }

@@ -28,6 +28,8 @@ internal data class KaleVerifiedEvidenceSnapshot(
 
     data class CourseProgress(val latest: KaleVerifiedEvidenceSnapshot, val attempts: Int)
 
+    data class Review(val course: PracticeCourse, val correct: Long, val total: Long)
+
     companion object {
         /** Keep the first (newest) result per course, in recency order. */
         fun progress(
@@ -46,13 +48,15 @@ internal data class KaleVerifiedEvidenceSnapshot(
         }
 
         /** Lowest latest accuracy first. Linked map order breaks ties by recency. */
-        fun nextReview(ownerId: String, attempts: List<KaleVerifiedEvidenceSnapshot>): PracticeCourse? {
+        fun nextReview(ownerId: String, attempts: List<KaleVerifiedEvidenceSnapshot>): Review? {
             val courses = PracticeCourse.entries.associateBy { it.id }
             val results = progress(ownerId, attempts.asSequence(), courses.keys)
             val weakest = results.entries
                 .filter { it.value.latest.run { correct < total } }
                 .minByOrNull { it.value.latest.run { correct.toDouble() / total } }
-            return weakest?.let { courses[it.key] }
+            return weakest?.let { (id, result) ->
+                Review(courses.getValue(id), result.latest.correct, result.latest.total)
+            }
         }
 
         /** Room supplies immutable attempts newest first. Never infer a course from display text. */

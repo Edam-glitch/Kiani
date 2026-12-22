@@ -68,10 +68,10 @@ class KaleVerifiedEvidenceSnapshotTest {
         val aid = last.copy(correct = 1, total = 2)
         fun review(vararg rows: KaleVerifiedEvidenceSnapshot) =
             KaleVerifiedEvidenceSnapshot.nextReview("ana", rows.toList())
-        assertEquals(PracticeCourse.WATER, review(aid, water, last))
-        assertEquals(PracticeCourse.FIRST_AID, review(aid, older, water))
+        assertEquals(KaleVerifiedEvidenceSnapshot.Review(PracticeCourse.WATER, 2, 6), review(aid, water, last))
+        assertEquals(PracticeCourse.FIRST_AID, review(aid, older, water)?.course)
         assertNull(review(older, water, last.copy(correct = 3), last))
-        assertEquals(PracticeCourse.WATER, review(water, last.copy(correct = 1)))
+        assertEquals(PracticeCourse.WATER, review(water, last.copy(correct = 1))?.course)
     }
 
     @Test fun reviewIgnoresOtherProfilesUnknownCoursesAndInvalidScores() {
