@@ -71,6 +71,18 @@ class VerifiedMathPracticeUiTest {
         checkLifeSkillsReview(PracticeCourse.DIGITAL_SAFETY, "Protección de cuentas")
     }
 
+    @Test fun citizenshipReviewReturnsWithoutRecordingAnAttempt() {
+        checkLifeSkillsReview(PracticeCourse.CITIZENSHIP, "Derechos y deberes")
+    }
+
+    @Test fun first_aidReviewReturnsWithoutRecordingAnAttempt() {
+        checkLifeSkillsReview(PracticeCourse.FIRST_AID, "Respuesta segura a emergencias")
+    }
+
+    @Test fun problem_solvingReviewReturnsWithoutRecordingAnAttempt() {
+        checkLifeSkillsReview(PracticeCourse.PROBLEM_SOLVING, "Solución de problemas")
+    }
+
     private fun checkLifeSkillsReview(course: PracticeCourse, title: String) {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

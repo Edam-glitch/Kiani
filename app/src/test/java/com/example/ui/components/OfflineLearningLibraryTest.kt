@@ -6,7 +6,7 @@ import org.junit.Test
 class OfflineLearningLibraryTest {
     @Test fun allPublishedCardsOpenWithValidObjectiveQuestions() {
         val cards = OfflineLearningLibrary.cards
-        assertEquals(7, cards.size)
+        assertEquals(10, cards.size)
         assertEquals(cards.size, cards.map { it.id }.distinct().size)
         for (card in cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
@@ -31,6 +31,9 @@ class OfflineLearningLibraryTest {
             "Abrir la aplicación oficial desde tu dispositivo",
             "Usar la opción de reportar fraude del correo"
         ), answers("digital_safety"))
+        assertEquals(listOf("Aceptar propuestas escritas antes de decidir", "Los registros de asistencia de varios sábados", "Escuchar sus razones y comparar alternativas"), answers("citizenship"))
+        assertEquals(listOf("Mantener distancia y pedir ayuda desde un lugar seguro", "La ubicación, una referencia y los peligros visibles", "Explicar que no puedes comprobarlo con seguridad"), answers("first_aid"))
+        assertEquals(listOf("Cuesta 8 y llega a las ocho y cuarenta", "La que llega a las ocho y veinte", "Verificar el costo total y la nueva hora de llegada"), answers("problem_solving"))
         assertEquals(listOf("800", "130", "Reducir la compra a 90"), answers("budget"))
         assertEquals(listOf("Planta", "Al comer hojas", "Se disipa como calor"), answers("ecosystem"))
     }

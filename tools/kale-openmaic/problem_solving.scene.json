@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "problem_solving",
+    "area": "Conocimientos para la vida",
+    "title": "Solución de problemas",
+    "summary": "Compara alternativas con límites de tiempo y costo y prepara un plan de respaldo."
+  },
+  "intro": "Define qué necesitas conseguir y cuáles son tus límites. Descarta las opciones que incumplen un requisito. Compara las alternativas restantes y comprueba el resultado si algo cambia.",
+  "example": "Para llegar antes de las nueve puedes gastar hasta 8. Una ruta de 6 llega a las ocho y media y otra de 7 llega a las ocho y cincuenta. Ambas cumplen, pero la primera deja más margen ante retrasos.",
+  "scene": {
+    "id": "problem_solving-quiz",
+    "stageId": "problem_solving",
+    "title": "Solución de problemas",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "Debes llegar antes de las nueve y gastar como máximo 8. ¿Qué ruta cumple ambos requisitos?",
+          "options": [
+            {
+              "label": "Cuesta 9 y llega a las ocho",
+              "value": "A"
+            },
+            {
+              "label": "Cuesta 5 y llega a las nueve",
+              "value": "B"
+            },
+            {
+              "label": "Cuesta 8 y llega a las ocho y cuarenta",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "La tercera opción respeta el límite de gasto y permite llegar veinte minutos antes."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "Si dos rutas cuestan lo mismo, ¿cuál deja más margen para llegar antes de las nueve?",
+          "options": [
+            {
+              "label": "La que llega a las ocho y veinte",
+              "value": "A"
+            },
+            {
+              "label": "La que llega a las ocho y cincuenta",
+              "value": "B"
+            },
+            {
+              "label": "La que llega a las ocho y cuarenta",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "La primera deja cuarenta minutos de margen frente a diez o veinte."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "Cancelan tu ruta. ¿Cómo compruebas si una alternativa sigue siendo viable?",
+          "options": [
+            {
+              "label": "Mirar solo el precio",
+              "value": "A"
+            },
+            {
+              "label": "Verificar el costo total y la nueva hora de llegada",
+              "value": "B"
+            },
+            {
+              "label": "Dar por hecho que tarda lo mismo",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "Los transbordos pueden cambiar el costo y la duración. Revisa ambos límites antes de elegir."
+        }
+      ]
+    }
+  }
+}

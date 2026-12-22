@@ -1,0 +1,91 @@
+{
+  "card": {
+    "id": "first_aid",
+    "area": "Conocimientos para la vida",
+    "title": "Respuesta segura a emergencias",
+    "summary": "Identifica peligros y comunica la ubicación a los servicios de emergencia."
+  },
+  "intro": "Antes de acercarte, comprueba si hay riesgos. Si hay peligro, mantén distancia y llama al servicio local de emergencias desde un lugar seguro. Sigue sus instrucciones y actúa dentro de tu formación.",
+  "example": "Tras una tormenta ves un cable caído junto a una persona en el suelo. Desde una zona segura avisas a emergencias, indicas la calle y un punto de referencia, describes el cable y adviertes a los demás que se mantengan lejos.",
+  "scene": {
+    "id": "first_aid-quiz",
+    "stageId": "first_aid",
+    "title": "Respuesta segura a emergencias",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "Ves un cable caído cerca de una persona. ¿Qué haces primero?",
+          "options": [
+            {
+              "label": "Tocar el cable para comprobarlo",
+              "value": "A"
+            },
+            {
+              "label": "Mantener distancia y pedir ayuda desde un lugar seguro",
+              "value": "B"
+            },
+            {
+              "label": "Acercarte para tomar una fotografía",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "B"
+          ],
+          "analysis": "El cable puede seguir energizado aunque no produzca chispas. Mantente lejos y alerta a emergencias."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "¿Qué información ayuda al equipo de emergencia a localizar el incidente?",
+          "options": [
+            {
+              "label": "Una suposición sobre la causa",
+              "value": "A"
+            },
+            {
+              "label": "La historia del barrio",
+              "value": "B"
+            },
+            {
+              "label": "La ubicación, una referencia y los peligros visibles",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "C"
+          ],
+          "analysis": "Indica dónde ocurrió y qué observas desde un lugar seguro. Responde las preguntas del operador."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "El operador pregunta algo que no puedes observar sin entrar en peligro. ¿Qué respondes?",
+          "options": [
+            {
+              "label": "Explicar que no puedes comprobarlo con seguridad",
+              "value": "A"
+            },
+            {
+              "label": "Inventar una respuesta aproximada",
+              "value": "B"
+            },
+            {
+              "label": "Entrar en la zona de riesgo",
+              "value": "C"
+            }
+          ],
+          "answer": [
+            "A"
+          ],
+          "analysis": "Comunica lo que sabes y lo que desconoces. Sigue las indicaciones del operador desde un lugar seguro."
+        }
+      ]
+    }
+  }
+}

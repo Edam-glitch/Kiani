@@ -639,3 +639,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51022710295 correcta. Nueva lección de seguridad digital en OpenMAIC, biblioteca y refuerzo de Mochi. Tres situaciones sobre solicitudes de códigos, verificación independiente y reporte de fraude sin difundir datos privados.
 - Siete escenas reproducibles, diez pruebas Node y trece JVM correctas de catálogo, refuerzo y narración. VerifiedMathPracticeUiTest incluye apertura y regreso sin registrar un intento. Pendiente CI Android.
 - Siguiente tarea: verificar CI y conectar la práctica de ciudadanía con una lección sobre participación responsable. Sin APK.
+
+### Refuerzo para los diez cursos · base bfb622f
+- CI 51024723582 correcta. Integradas tres lecciones OpenMAIC sobre participación comunitaria, seguridad al pedir ayuda en emergencias y decisiones de transporte con límites de tiempo y costo. Nueve preguntas nuevas con explicaciones.
+- Diez escenas reproducibles. Pasaron diez pruebas Node y trece JVM de catálogo, refuerzo y narración. PracticeReviewTest exige cobertura de todos los cursos. Pendiente CI Android para los tres recorridos de entrada y regreso.
+- Siguiente tarea: verificar CI e integrar el acceso a la lección de refuerzo desde la recomendación de Inicio sin perder el contexto del curso. Sin APK.

@@ -13,8 +13,12 @@ class PracticeReviewTest {
             PracticeCourse.SAVINGS to "savings",
             PracticeCourse.DIGITAL_SAFETY to "digital_safety",
             PracticeCourse.BUDGET to "budget",
+            PracticeCourse.CITIZENSHIP to "citizenship",
+            PracticeCourse.FIRST_AID to "first_aid",
+            PracticeCourse.PROBLEM_SOLVING to "problem_solving",
             PracticeCourse.WATER to "ecosystem"
         )
+        assertEquals(PracticeCourse.entries.toSet(), expected.keys)
         assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet())
         for (course in PracticeCourse.entries) {
             val review = course.optionalReview()

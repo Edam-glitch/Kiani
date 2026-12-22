@@ -40,5 +40,19 @@ internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
         "El Sol aporta energía para que el agua se evapore. Las plantas también usan la luz solar para producir azúcares a partir de agua y dióxido de carbono. Sigue esa energía en una cadena alimentaria.",
         "Explorar la energía en un ecosistema sin calificación"
     )
-    else -> null
+    PracticeCourse.CITIZENSHIP -> PracticeReview(
+        OpenMaicVerifiedCitizenship.card.id,
+        "Aprende a participar en decisiones comunitarias respetando las voces de quienes discrepan.",
+        "Repasar derechos y deberes sin calificación"
+    )
+    PracticeCourse.FIRST_AID -> PracticeReview(
+        OpenMaicVerifiedFirstAid.card.id,
+        "Identifica peligros y comunica la ubicación a los servicios de emergencia.",
+        "Repasar respuesta segura a emergencias sin calificación"
+    )
+    PracticeCourse.PROBLEM_SOLVING -> PracticeReview(
+        OpenMaicVerifiedProblemSolving.card.id,
+        "Compara alternativas con límites de tiempo y costo y prepara un plan de respaldo.",
+        "Repasar solución de problemas sin calificación"
+    )
 }

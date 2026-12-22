@@ -22,6 +22,9 @@ internal object OfflineLearningLibrary {
         OpenMaicVerifiedEquations.card,
         OpenMaicVerifiedBudget.card,
         OpenMaicVerifiedSavings.card,
+        OpenMaicVerifiedCitizenship.card,
+        OpenMaicVerifiedFirstAid.card,
+        OpenMaicVerifiedProblemSolving.card,
         OpenMaicVerifiedDigitalSafety.card
     )
 
@@ -31,6 +34,9 @@ internal object OfflineLearningLibrary {
             "equations" -> OpenMaicVerifiedEquations.lesson()
             "savings" -> OpenMaicVerifiedSavings.lesson()
             "digital_safety" -> OpenMaicVerifiedDigitalSafety.lesson()
+            "citizenship" -> OpenMaicVerifiedCitizenship.lesson()
+            "first_aid" -> OpenMaicVerifiedFirstAid.lesson()
+            "problem_solving" -> OpenMaicVerifiedProblemSolving.lesson()
             "budget" -> OpenMaicVerifiedBudget.lesson()
             "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> OpenMaicVerifiedMainIdea.lesson()

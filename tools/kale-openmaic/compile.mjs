@@ -29,6 +29,9 @@ function quote(value) {
  * native subset. No actions, score imports, URLs, HTML, agents or scripts cross.
  * Only reviewed authoring content is built; students cannot upload scenes. */
 const lessons = new Map([
+  ['citizenship', 'OpenMaicVerifiedCitizenship'],
+  ['first_aid', 'OpenMaicVerifiedFirstAid'],
+  ['problem_solving', 'OpenMaicVerifiedProblemSolving'],
   ['digital_safety', 'OpenMaicVerifiedDigitalSafety'],
   ['savings', 'OpenMaicVerifiedSavings'],
   ['budget', 'OpenMaicVerifiedBudget'],
