@@ -764,3 +764,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51078591935 correcta. Cuando KALE recomienda recuperar la regla tras un resultado parcial, el lector ofrece una pregunta narrable antes de mostrar concepto y ejemplo. No recoge respuesta ni cambia la nota. El estado queda separado por intento.
 - KaleReviewFormatTest pasó 3 pruebas JVM con el catálogo local y Preference extraído del código. ExpeditionPauseUiTest añade al recorrido de Ciencias la revelación del ejemplo y la recreación del lector. Pendiente CI Android.
 - Siguiente tarea: verificar CI y personalizar la pregunta de recuperación con una pista específica por lección revisada, sin revelar la respuesta. Sin APK.
+
+### Recuperación específica para diez lecciones · base 985d132
+- CI 51080577571 correcta. El repaso de KALE en el lector OpenMAIC presenta una situación propia de cada lección. La pista es opcional y la narración la incluye solo mientras está visible.
+- LessonRecallTest pasó 2 pruebas JVM contra el catálogo local. ExpeditionPauseUiTest añade mostrar y ocultar la pista de energía antes de revelar el ejemplo. Pendiente CI Android.
+- Siguiente tarea: verificar CI y vincular las preguntas a las lecciones en las pruebas del catálogo para detectar cambios de correspondencia entre curso y recurso. Sin APK.
