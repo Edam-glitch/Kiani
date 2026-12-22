@@ -799,3 +799,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51094180986 correcta. En Aprende, Repaso con Mochi abre la tarjeta local de recuperación del curso verificado aunque aún no venza. Se conserva la ruta anterior para temas sin correspondencia y la validación de fecha para recordatorios.
 - PracticeScheduleTest pasó 9 pruebas JVM. Pendiente CI de KaleTopicPracticeUiTest con repaso de agua, retorno y práctica ordinaria sin solicitudes remotas.
 - Siguiente tarea: verificar CI y revisar la ruta de examen de los temas vinculados para reutilizar los ejercicios verificados sin confundir la práctica voluntaria con una evaluación oficial. Sin APK.
+
+### Simulacro voluntario en temas verificados · base 29be01d
+- CI 51096423085 correcta. Aprende ofrece un simulacro junto al examen de tema. Reutiliza tres ejercicios de KALE por curso, muestra aciertos y explicaciones al terminar y no escribe notas, Koins ni evidencias. El examen original conserva su ruta.
+- PracticeMockExamTest pasó 2 pruebas JVM con los diez cursos, validación numérica y cierre de la secuencia. Pendiente CI Android del recorrido de Ciencias sin solicitudes remotas.
+- Siguiente tarea: verificar CI y añadir al simulacro revisión dirigida de errores y narración accesible sin anticipar soluciones. Sin APK.

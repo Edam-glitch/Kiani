@@ -76,6 +76,16 @@ class KaleTopicPracticeUiTest {
                 )
             }
         }
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_mock_water"))
+        compose.onNodeWithTag("topic_mock_water").performClick()
+        repeat(3) {
+            compose.onNodeWithTag("mock_result").assertDoesNotExist()
+            compose.onNodeWithTag("mock_option_0").performScrollTo().performClick()
+            compose.onNodeWithTag("mock_next").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("mock_result").assertTextContains("de 3", substring = true)
+        compose.onNodeWithTag("mock_close").performClick()
+        assertEquals(0, requests)
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_review_button_water"))
         compose.onNodeWithTag("topic_review_button_water").performClick()
         compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)

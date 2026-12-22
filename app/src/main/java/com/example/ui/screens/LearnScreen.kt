@@ -95,6 +95,7 @@ internal fun LearnScreen(
     val profile = data.profile ?: return
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
+    var mockCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<PracticeCourse?>(null) }
     var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     var entry by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(PracticeEntry.PRACTICE) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
@@ -102,6 +103,7 @@ internal fun LearnScreen(
     LaunchedEffect(requestedPractice, requestedRecall) {
         val id = requestedPractice ?: return@LaunchedEffect
         if (PracticeCourse.entries.any { it.id == id }) {
+            mockCourse = null
             libraryOpen = false
             mangaOpen = false
             entry = if (requestedRecall) PracticeEntry.REMINDER else PracticeEntry.PRACTICE
@@ -209,6 +211,7 @@ internal fun LearnScreen(
         return
     }
 
+    mockCourse?.let { TopicMockExam(it) { mockCourse = null } }
     val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
     val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule.all, currentReviewDay(), emptySet())
     LazyColumn(
@@ -400,6 +403,7 @@ internal fun LearnScreen(
                 val verifiedCourse = KaleVerifiedPractice.courseForTopic(topic.title, topic.subject)
                 TopicPathCard(
                     topic = topic,
+                    openMock = verifiedCourse?.let { matched -> { mockCourse = matched } },
                     passingGrade = profile.passingGrade,
                     onStartLesson = onStartLesson,
                     onStartMinigame = onStartMinigame,
@@ -421,6 +425,7 @@ internal fun LearnScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TopicPathCard(
+    openMock: (() -> Unit)?,
     topic: LearningTopic,
     passingGrade: Double,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
@@ -577,6 +582,12 @@ private fun TopicPathCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (openMock != null) {
+                    OutlinedButton(onClick = openMock,
+                        modifier = Modifier.testTag("topic_mock_${topic.id}")) {
+                        Text("Simulacro sin nota")
+                    }
+                }
                 OutlinedButton(
                     onClick = { onStartLesson(topic, 0, EvaluationType.EXAMEN_TEMA) },
                     shape = RoundedCornerShape(14.dp),
