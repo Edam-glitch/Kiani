@@ -9,6 +9,10 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -64,6 +68,9 @@ internal object NarrationPolicy {
 
 private class NarrationSession(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
+    private val initTimeout = Runnable {
+        if (!closed && preparing) unavailable()
+    }
     private var engine: TextToSpeech? = null
     private var ready = false
     private var closed = false
@@ -86,21 +93,31 @@ private class NarrationSession(private val context: Context) {
         else {
             preparing = true
             val initializationId = request
-            engine = TextToSpeech(context) { status -> main.post {
-                if (!closed && preparing && initializationId == request) initialized(status)
-            } }
+            main.postDelayed(initTimeout, 10_000L)
+            try {
+                engine = TextToSpeech(context) { status -> main.post {
+                    if (!closed && preparing && initializationId == request) initialized(status)
+                } }
+            } catch (_: RuntimeException) {
+                unavailable()
+            }
         }
     }
 
     private fun initialized(status: Int) {
+        main.removeCallbacks(initTimeout)
         val tts = engine
         if (status != TextToSpeech.SUCCESS || tts == null) {
             unavailable(); return
         }
-        val voice = runCatching {
-            tts.voices.orEmpty().filter { NarrationPolicy.rank(it) >= 0 }.maxByOrNull(NarrationPolicy::rank)
-        }.getOrNull()
-        if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
+        val activated = try {
+            selectLocalVoice(tts.voices.orEmpty(), NarrationPolicy::rank) {
+                tts.setVoice(it) == TextToSpeech.SUCCESS
+            }
+        } catch (_: RuntimeException) {
+            false
+        }
+        if (!activated) {
             unavailable(); return
         }
         tts.setAudioAttributes(AudioAttributes.Builder()
@@ -144,15 +161,17 @@ private class NarrationSession(private val context: Context) {
     }
 
     private fun unavailable() {
-        engine?.shutdown()
+        main.removeCallbacks(initTimeout)
+        runCatching { engine?.shutdown() }
         engine = null
         ready = false
         preparing = false
         pending = null
-        message = "No hay una voz española sin conexión instalada. Puedes descargar una en los ajustes de voz de Android."
+        message = "No se pudo activar una voz local en español. Puedes revisar los ajustes de voz de Android o leer el texto aquí."
     }
 
     fun stop() {
+        main.removeCallbacks(initTimeout)
         request++
         pending = null
         finalId = ""
@@ -209,6 +228,23 @@ internal fun NarrationControl(
                 speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }
-        session.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        session.message?.let { NarrationFallback(it, text) }
+    }
+}
+
+@Composable
+internal fun NarrationFallback(message: String, text: String) {
+    var open by remember(text) { mutableStateOf(false) }
+    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TextButton(onClick = { open = true }, modifier = Modifier.testTag("narration_read")) {
+        Text("Leer la narración")
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Texto de la narración") },
+            text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("narration_script")) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } }
+        )
     }
 }

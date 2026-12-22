@@ -1387,3 +1387,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50980102865 correcta. KaleMediaPlanner y VerifiedMathPractice combinan audio y ejemplo en un único control. La narración y el texto presentan primero el ejemplo y luego la regla. Se conserva el método y la posibilidad de cambiarlo.
 - Seis pruebas JVM de KaleMediaPlannerTest correctas, con diagnóstico multiselección y comprobación del guion en los diez cursos. VerifiedMathPracticeUiTest comprueba el control único y el texto visible. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y revisar la recuperación de la narración cuando el dispositivo no tiene voz en español, con acceso al texto de cada recurso. Sin APK.
+
+### Alternativa de lectura cuando falla la voz · base 47ff900
+- CI 50981460524 correcta. NarrationControl y LocalVoiceSelection prueban las voces locales elegibles de mayor a menor prioridad. Si falla el inicio o pasan diez segundos sin respuesta, ofrecen el guion desplazable. Cambiar de recurso cierra el texto anterior.
+- Siete pruebas JVM correctas de LocalVoiceSelectionTest y PracticeNarrationTest. NarrationFallbackUiTest pendiente de CI. No se probó un motor de voz físico.
+- Siguiente tarea: confirmar CI y probar el ciclo de inicio, pausa y respuesta tardía del motor en Android. Sin APK.
