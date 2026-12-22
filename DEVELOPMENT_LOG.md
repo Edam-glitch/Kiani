@@ -1652,3 +1652,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51098838696 correcta. Los diez cursos permiten repetir solo los errores y distinguir los aciertos iniciales del progreso posterior. El control de narración comparte velocidad entre preguntas y reserva las explicaciones hasta completar la ronda.
 - Pasaron 9 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Pendiente CI Compose de Ciencias con 1 de 3 inicial y dos correcciones. No se probó la reproducción en dispositivo.
 - Siguiente tarea: comprobar CI y validar la recreación del simulacro durante el repaso, incluida la entrada numérica y el aislamiento por perfil. Sin APK.
+
+### Restauración de simulacros por perfil y grado · base 615b85c
+- CI 51101109430 correcta. El simulacro conserva el resultado inicial, la ronda y la opción o borrador numérico al recrear la pantalla. Descarta texto libre y estados incompatibles. El curso abierto se valida por perfil y grado.
+- Pasaron 11 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Pendiente CI de KaleTopicPracticeUiTest con recreación en el repaso de ecuaciones y cambio de perfil.
+- Siguiente tarea: comprobar CI y conectar las explicaciones del simulacro con la lección revisada de OpenMAIC conservando el resultado al volver. Sin APK.

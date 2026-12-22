@@ -30,3 +30,33 @@ internal class PracticeMockExam(course: PracticeCourse) {
         return if (index == results.length) results + mark else results.replaceRange(index, index + 1, mark)
     }
 }
+
+internal data class MockProgress(val results: String = "", val initial: String = "", val answer: String = "") {
+    fun save(exam: PracticeMockExam): List<String> {
+        val item = exam.exercises.getOrNull(exam.nextIndex(results))
+        val draft = when (item) {
+            null -> ""
+            is ChoicePracticeExercise -> answer.takeIf { id -> item.options.any { it.id == id } }
+            else -> answer.takeIf { it.matches(Regex("-?[0-9]{0,7}([.,][0-9]{0,2})?")) }
+        }
+        return listOf(results, initial, draft.orEmpty())
+    }
+
+    companion object {
+        fun restore(exam: PracticeMockExam, data: List<String>): MockProgress? {
+            if (data.size != 3) return null
+            val (results, initial, answer) = data
+            val size = exam.exercises.size
+            if (results.length > size || results.any { it !in "01?" }) return null
+            if (initial.isEmpty()) {
+                if ('?' in results) return null
+            } else {
+                if (initial.length != size || results.length != size || '0' !in initial) return null
+                if (initial.any { it !in "01" }) return null
+                if (initial.indices.any { initial[it] == '1' && results[it] != '1' }) return null
+            }
+            val progress = MockProgress(results, initial, answer)
+            return progress.takeIf { it.save(exam) == data }
+        }
+    }
+}

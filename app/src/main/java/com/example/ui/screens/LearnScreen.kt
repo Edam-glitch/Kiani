@@ -95,7 +95,9 @@ internal fun LearnScreen(
     val profile = data.profile ?: return
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
-    var mockCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<PracticeCourse?>(null) }
+    var mockCourse by rememberSaveable(profile.userId, profile.grade,
+        saver = mockCourseSaver(profile.userId, profile.grade)
+    ) { mutableStateOf<PracticeCourse?>(null) }
     var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     var entry by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(PracticeEntry.PRACTICE) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
@@ -211,7 +213,11 @@ internal fun LearnScreen(
         return
     }
 
-    mockCourse?.let { TopicMockExam(it) { mockCourse = null } }
+    mockCourse?.let { active ->
+        androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
+            TopicMockExam(active) { mockCourse = null }
+        }
+    }
     val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
     val dueCourses = PracticeSchedule.dueCourses(profile.userId, schedule.all, currentReviewDay(), emptySet())
     LazyColumn(

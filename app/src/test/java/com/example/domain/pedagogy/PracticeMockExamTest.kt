@@ -56,4 +56,23 @@ class PracticeMockExamTest {
             }
         }
     }
+
+    @Test fun restoresNumericDraftAndRetryWithoutSavingArbitraryInput() {
+        val exam = PracticeMockExam(PracticeCourse.EQUATIONS)
+        val draft = MockProgress("11?", "010", "-3,")
+        assertEquals(draft, MockProgress.restore(exam, draft.save(exam)))
+        for (text in listOf("nombre", "123456789", "a@b.org")) {
+            assertEquals("", draft.copy(answer = text).save(exam).last())
+        }
+        assertNull(MockProgress.restore(exam, listOf("?0?", "010", "")))
+        assertNull(MockProgress.restore(exam, listOf("1?", "", "4")))
+        assertNull(MockProgress.restore(exam, listOf("111", "", "5")))
+    }
+
+    @Test fun onlyExistingChoicesCanBeRestored() {
+        val exam = PracticeMockExam(PracticeCourse.WATER)
+        val draft = MockProgress("0", "", "2")
+        assertEquals(draft, MockProgress.restore(exam, draft.save(exam)))
+        assertNull(MockProgress.restore(exam, listOf("0", "", "99")))
+    }
 }

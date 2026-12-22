@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +37,46 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun mockRetryRestoresNumericDraftOnlyForTheSameProfile() {
+        var owner by mutableStateOf("ana")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(
+                        profile = StudentProfile(userId = owner, testCompleted = true),
+                        topics = listOf(LearningTopic(id = "linear", title = "Ecuaciones de primer grado",
+                            subject = "Álgebra", totalLessons = 1))
+                    ),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
+                )
+            }
+        }
+        fun openMock() {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_mock_linear"))
+            compose.onNodeWithTag("topic_mock_linear").performClick()
+        }
+        fun enter(text: String) = compose.onNodeWithTag("mock_answer").performScrollTo().performTextReplacement(text)
+        fun next() = compose.onNodeWithTag("mock_next").performScrollTo().performClick()
+        openMock()
+        for (value in listOf("4", "4", "0")) {
+            enter(value)
+            next()
+        }
+        compose.onNodeWithTag("mock_retry").performScrollTo().performClick()
+        enter("-3")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("mock_answer").assertTextContains("-3")
+        next()
+        compose.onNodeWithTag("mock_result").assertTextContains("2 de 3", substring = true)
+            .assertTextContains("3 de 3", substring = true)
+        compose.runOnIdle { owner = "luz" }
+        compose.onNodeWithTag("mock_result").assertDoesNotExist()
+        openMock()
+        compose.onNodeWithText("Pregunta 1 de 3").assertExists()
+    }
 
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
         val owner = "scheduled-learn"
