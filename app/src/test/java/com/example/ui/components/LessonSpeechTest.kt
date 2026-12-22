@@ -1,9 +1,22 @@
 package com.example.ui.components
 
 import org.junit.Assert.*
+import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun preferredOrderMatchesSpeechForAllLessons() {
+        for (card in OfflineLearningLibrary.cards) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
+            assertEquals(lesson.speech(), lesson.speech(KaleMediaMode.TEXT))
+            assertEquals(lesson.speech(), lesson.speech(KaleMediaMode.VOICE))
+            for (mode in listOf(KaleMediaMode.EXAMPLE, KaleMediaMode.NARRATED_EXAMPLE)) {
+                assertEquals(listOf(lesson.example, lesson.intro), lesson.sections(mode).map { it.second })
+                assertEquals(lesson.speech().lines().reversed(), lesson.speech(mode).lines())
+            }
+        }
+    }
+
     @Test fun ecosystemChallengesShareTheGardenAndReadTheFoodChainInOrder() {
         val lesson = requireNotNull(OfflineLearningLibrary.open("ecosystem"))
         val passage = requireNotNull(lesson.questions.first().passage)

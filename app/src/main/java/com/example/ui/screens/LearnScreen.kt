@@ -110,6 +110,7 @@ internal fun LearnScreen(
             onClose = { mangaOpen = false; libraryOpen = false },
             profileId = profile.userId,
             openWaterComic = mangaOpen,
+            lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
             recommendedLessonId = review?.course?.optionalReview()?.lessonId,
             onPractice = { courseId ->
                 selectedCourse = courseId

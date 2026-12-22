@@ -22,6 +22,8 @@ import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.practiceForLesson
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleProfileAdvice
+import com.example.domain.pedagogy.KaleMediaMode
 import com.example.ui.components.MangaDiagnosticReader
 import com.example.ui.components.WaterJourneyComic
 import com.example.ui.components.WaterJourneyArt
@@ -37,12 +39,13 @@ import org.json.JSONObject
  * evidence, coins or rewards. Deferred retrieval stays locked in this route.
  */
 @Composable
-fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
+internal fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
+    lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     recommendedLessonId: String? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, recommendedLessonId, onPractice)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, onPractice)
     }
 }
 
@@ -53,6 +56,7 @@ private fun PracticeLibrary(
     openWaterComic: Boolean,
     persistReading: Boolean,
     educationGrade: String?,
+    lessonAdvice: (suspend (String) -> KaleProfileAdvice?)?,
     recommendedLessonId: String?,
     onPractice: ((String) -> Unit)?
 ) {
@@ -106,7 +110,20 @@ private fun PracticeLibrary(
         val localId = offlineLessonId
         if (localId != null) {
             val course = remember(localId) { practiceForLesson(localId) }
+            var media by remember(localId, lessonAdvice != null) { mutableStateOf<KaleMediaMode?>(null) }
+            LaunchedEffect(localId, lessonAdvice != null) {
+                if (course != null && lessonAdvice != null) {
+                    media = try {
+                        lessonAdvice(course.id)?.media
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
             OfflineLessonReader(
+                preferredMedia = media,
                 id = localId,
                 onExit = { offlineLessonId = null },
                 modifier = Modifier.weight(1f),

@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
+import com.example.domain.pedagogy.KaleMediaMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier,
     returnLabel: String? = null,
     onCompletedExit: () -> Unit = onExit,
+    preferredMedia: KaleMediaMode? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
@@ -53,19 +55,22 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 stage < 0 -> {
-                    NarrationControl(text = lesson.speech(), label = "Escuchar clase", speedState = speed)
-                    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("El concepto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(lesson.intro, style = MaterialTheme.typography.bodyLarge)
+                    val narration: @Composable () -> Unit = {
+                        NarrationControl(text = lesson.speech(preferredMedia), label = "Escuchar clase", speedState = speed)
+                    }
+                    val readFirst = preferredMedia == KaleMediaMode.TEXT || preferredMedia == KaleMediaMode.EXAMPLE
+                    if (!readFirst) narration()
+                    for ((title, content) in lesson.sections(preferredMedia)) {
+                        val color = if (content == lesson.example) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        Surface(shape = RoundedCornerShape(22.dp), color = color) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(content, style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
                     }
-                    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Un ejemplo cercano", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(lesson.example, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
+                    if (readFirst) narration()
                 }
                 stage < total -> {
                     val q = lesson.questions[stage]

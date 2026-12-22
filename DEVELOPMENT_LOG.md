@@ -1512,3 +1512,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51034576183 correcta para biblioteca y manga. El fallo anterior de Gradle no se reprodujo. Aprender comparte con la biblioteca el identificador de la lección recomendada a partir de los intentos del perfil activo. La tarjeta aparece primero y conserva el resto del catálogo.
 - 16 pruebas JVM correctas de catálogo, asociaciones y evidencia KALE, incluidas las diez prioridades y la ausencia de recomendación. IntegratedProfileTest comprueba la tarjeta de ecuaciones tras volver de la práctica. Pendiente CI Android.
 - Siguiente tarea: comprobar CI y adaptar la biblioteca a las preferencias de lectura y audio del perfil educativo. Sin APK.
+
+### Lectura y audio adaptados en la biblioteca · base 2213d73
+- CI 51036488271 correcta. Aprender consulta la preferencia de KALE para la lección abierta. El lector prioriza el texto o el control de voz y ordena concepto y ejemplo igual en pantalla y narración. Sin reproducción automática. Conserva el orden original si falla la consulta.
+- 15 pruebas JVM correctas de narración, catálogo y refuerzo, incluido el orden de las diez lecciones. Pendiente CI Android y reproducción en dispositivo.
+- Siguiente tarea: extender la preferencia al lector de refuerzo dentro de la práctica y probar el orden en Compose. Sin APK.

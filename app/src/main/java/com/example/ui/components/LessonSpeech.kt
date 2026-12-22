@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import com.example.domain.pedagogy.forPracticeSpeech
+import com.example.domain.pedagogy.KaleMediaMode
 
 // Preserve the written fractions: simplifying them would give away the exercise.
 private val fractionNames = mapOf(
@@ -11,8 +12,17 @@ private val fractionNames = mapOf(
 )
 private val fraction = Regex("""\b\d+/\d+\b""")
 
-internal fun OfflineLearningLibrary.Lesson.speech(): String =
-    (intro + "\n" + example).forPracticeSpeech()
+internal fun OfflineLearningLibrary.Lesson.sections(media: KaleMediaMode?): List<Pair<String, String>> {
+    val concept = "El concepto" to intro
+    val sample = "Un ejemplo cercano" to example
+    return when (media) {
+        KaleMediaMode.EXAMPLE, KaleMediaMode.NARRATED_EXAMPLE -> listOf(sample, concept)
+        else -> listOf(concept, sample)
+    }
+}
+
+internal fun OfflineLearningLibrary.Lesson.speech(media: KaleMediaMode? = null): String =
+    sections(media).joinToString("\n") { it.second }.forPracticeSpeech()
 
 internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
     val script = buildString {
