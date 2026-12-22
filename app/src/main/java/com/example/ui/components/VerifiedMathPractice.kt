@@ -478,7 +478,8 @@ internal fun VerifiedMathPractice(
                 }
                 val revealInitially = presentationPlan.revealRuleInitially ||
                     (!method.recallFirst && !opening.recallFirst)
-                if (showExample || (!recallBeforePractice && revealInitially)) {
+                val recallFirst = recallBeforePractice || !revealInitially
+                if (showExample || !recallFirst) {
                     val includeExample = !method.splitExample || showExample
                     val label = when {
                         !mediaPlan.voiceFirst -> "Escuchar explicación"
@@ -500,6 +501,12 @@ internal fun VerifiedMathPractice(
                     }
                     if (!mediaPlan.voiceFirst && speech != null)
                         NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                    if (recallFirst) {
+                        TextButton(onClick = { showExample = false },
+                            modifier = Modifier.testTag("kale_hide_example")) {
+                            Text("Ocultar regla y ejemplo para recordar sin ayuda")
+                        }
+                    }
                 } else {
                     KalePracticeEvaluator.openingSpeech(suggested, null, "")?.let { speech ->
                         NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)

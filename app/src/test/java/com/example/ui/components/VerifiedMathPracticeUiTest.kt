@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.KalePracticeEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -161,7 +163,9 @@ class VerifiedMathPracticeUiTest {
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences("kiani_math_review", Context.MODE_PRIVATE)
         val scope = PracticeCourse.PERCENTAGE.progressScope(owner)
-        prefs.edit().putLong("$scope:due", 1L).putInt("$scope:completed", 2).apply()
+        prefs.edit().putLong("$scope:due", 1L).putInt("$scope:completed", 2)
+            .putString(KalePracticeEvaluator.suggestionKey(PracticeCourse.PERCENTAGE, owner), KaleMethod.DOMINIO.key)
+            .apply()
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice(owner, PedagogicalStrategy.REPETICION_ESPACIADA, null, {})
@@ -176,7 +180,18 @@ class VerifiedMathPracticeUiTest {
         click("kale_review_fractions")
         compose.onNodeWithTag("lesson_hint").assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
+        fun assertRecallOnly() {
+            compose.onNodeWithTag("narration_control").assertTextContains("Escuchar recomendación", substring = true)
+            compose.onNodeWithText(PracticeCourse.PERCENTAGE.rule).assertDoesNotExist()
+            compose.onNodeWithText(PracticeCourse.PERCENTAGE.exampleExplanation).assertDoesNotExist()
+        }
+        assertRecallOnly()
         click("kale_reveal_example")
+        compose.onNodeWithTag("narration_control").assertTextContains("recomendación y explicación", substring = true)
+        compose.onNodeWithText(PracticeCourse.PERCENTAGE.rule).assertExists()
+        compose.onNodeWithText(PracticeCourse.PERCENTAGE.exampleExplanation).assertExists()
+        click("kale_hide_example")
+        assertRecallOnly()
         click("verified_math_start")
         compose.onNodeWithTag("verified_math_answer").assertExists()
         assertEquals(1L, prefs.getLong("$scope:due", 0L))

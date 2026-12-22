@@ -6,6 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KalePracticeEvaluatorTest {
+    @Test fun hidingTheLessonRemovesItsContentFromSpeechForEveryCourse() {
+        for (course in PracticeCourse.entries) {
+            val lesson = "${course.rule} ${course.exampleExplanation}"
+            val shown = requireNotNull(KalePracticeEvaluator.openingSpeech(KaleMethod.DOMINIO, lesson, "Clase"))
+            assertTrue(shown.text.endsWith(lesson.forPracticeSpeech()))
+            val hidden = requireNotNull(KalePracticeEvaluator.openingSpeech(KaleMethod.DOMINIO, null, "Clase"))
+            assertFalse(hidden.text.contains(lesson.forPracticeSpeech()))
+            assertEquals("Escuchar recomendación", hidden.label)
+        }
+    }
+
     @Test fun openingReadsOnlyAvailableAdviceUntilTheLessonIsRevealed() {
         for (method in listOf(KaleMethod.DOMINIO, KaleMethod.ESPACIADA, KaleMethod.RECUPERACION)) {
             val hidden = requireNotNull(KalePracticeEvaluator.openingSpeech(method, null, "Clase"))

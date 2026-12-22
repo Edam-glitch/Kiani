@@ -1701,3 +1701,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51119349575 aprobada. El control de voz presenta el método sugerido y su motivo junto con el contenido visible. En recuperación activa omite la regla y el ejemplo ocultos.
 - Pasaron 23 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió VerifiedMathPracticeUiTest para comprobar la etiqueta al volver al curso.
 - Siguiente tarea. Verificar Compose en CI y comprobar el recorrido de recuperación activa al revelar el ejemplo. Sin prueba física de audio ni APK.
+
+### Recuperación activa después de consultar el ejemplo · base 1e81205
+- CI 51136509375 aprobada. En una apertura de recuperación se puede ocultar de nuevo la regla y el ejemplo. La narración vuelve a limitarse a la recomendación disponible.
+- Pasaron 24 pruebas JVM de PracticeNarrationTest, MochiAssessmentTest y KalePracticeEvaluatorTest. Se amplió la prueba Compose de repaso programado para revelar, ocultar y comenzar sin cambiar la fecha ni el contador.
+- Siguiente tarea. Confirmar el recorrido en CI y verificar la transición desde la práctica a la evaluación en los cursos de conocimientos para la vida. Sin prueba física de audio ni APK.
