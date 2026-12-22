@@ -331,6 +331,10 @@ internal fun LearnScreen(
                             if (course == PracticeCourse.PERCENTAGE) "learn_open_verified_math" else "learn_open_${course.id}"
                         )
                     ) { Text(course.title) }
+                    PracticeSchedule.laterNotice(profile.userId, course, stored, today, upcoming?.date)?.let { date ->
+                        Text(date, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("learn_later_${course.id}"))
+                    }
                 }
             }
         }

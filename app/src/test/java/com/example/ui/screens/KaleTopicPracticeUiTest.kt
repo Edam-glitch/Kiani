@@ -92,6 +92,41 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Pregunta 1 de 3").assertExists()
     }
 
+    @Test fun completedBudgetMovesAheadOfLaterSavingsOnReturn() {
+        val owner = "finance-return"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val today = PracticeSchedule.today()
+        prefs.edit().putLong(PracticeSchedule.dueKey(PracticeCourse.SAVINGS, owner), today + 7).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    requestedPractice = PracticeCourse.BUDGET.id
+                )
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("kale_pace_picker")
+        compose.onNodeWithText("Breve").performClick()
+        click("verified_math_start")
+        for (choice in listOf(1, 2)) {
+            click("verified_choice_$choice")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        val due = prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.BUDGET, owner), 0L)
+        val notice = requireNotNull(PracticeSchedule.notice(due, today))
+        compose.onNodeWithTag("kale_review_date").assertTextContains(notice)
+        click("kale_finish")
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_upcoming_review"))
+        compose.onNodeWithText(notice).assertIsDisplayed()
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_later_savings"))
+        compose.onNodeWithTag("learn_later_savings").assertTextContains(requireNotNull(PracticeSchedule.notice(today + 7, today)))
+    }
+
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
         val owner = "scheduled-learn"
         val prefs = ApplicationProvider.getApplicationContext<Context>()

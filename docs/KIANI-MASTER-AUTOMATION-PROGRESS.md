@@ -888,3 +888,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51147394437 aprobada. Aprende muestra la fecha futura más cercana y todos los cursos del perfil previstos para ese día. Los repasos vencidos conservan prioridad.
 - Pasaron 10 pruebas JVM de PracticeScheduleTest, incluida la transición conjunta de presupuesto y ahorro a pendientes, el avance a la fecha siguiente y el aislamiento por perfil.
 - Siguiente tarea. Comprobar CI y verificar en Compose que la fecha se actualiza al volver de una práctica. Sin APK.
+
+### Calendario de repasos por curso · base 2958292
+- CI 51149690998 aprobada. Aprende muestra las fechas posteriores junto a los cursos sin duplicar la fecha más próxima ni incluir repasos vencidos.
+- Pasaron 10 pruebas JVM de PracticeScheduleTest. La nueva prueba Compose termina presupuesto, vuelve a Aprende y compara la fecha del resultado con la próxima fecha y el aviso posterior de ahorro.
+- Siguiente tarea. Confirmar el recorrido en CI y revisar el acceso al repaso desde Inicio al cambiar de día. Sin APK.

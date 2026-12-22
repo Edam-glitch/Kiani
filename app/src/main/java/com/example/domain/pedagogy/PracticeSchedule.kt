@@ -36,6 +36,12 @@ internal object PracticeSchedule {
 
     data class UpcomingReview(val date: Long, val courses: List<PracticeCourse>)
 
+    fun laterNotice(owner: String, course: PracticeCourse, stored: Map<String, *>, today: Long, nearest: Long?): String? {
+        if (owner.isBlank() || nearest == null) return null
+        val due = day(stored[dueKey(course, owner)])
+        return if (due > nearest && due > today) notice(due, today) else null
+    }
+
     fun nextReview(owner: String, stored: Map<String, *>, today: Long): UpcomingReview? {
         if (owner.isBlank()) return null
         val future = PracticeCourse.entries.mapNotNull { course ->

@@ -13,6 +13,11 @@ class PracticeScheduleTest {
             PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, "ana") to Long.MAX_VALUE,
             PracticeSchedule.dueKey(PracticeCourse.BUDGET, "luz") to 11L
         )
+        assertNull(PracticeSchedule.laterNotice("ana", PracticeCourse.BUDGET, stored, 10L, 12L))
+        assertNull(PracticeSchedule.laterNotice("ana", PracticeCourse.FIRST_AID, stored, 10L, 12L))
+        assertEquals(PracticeSchedule.notice(15L, 10L),
+            PracticeSchedule.laterNotice("ana", PracticeCourse.WATER, stored, 10L, 12L))
+        assertNull(PracticeSchedule.laterNotice("ana", PracticeCourse.WATER, stored, 12L, 15L))
         assertEquals(PracticeSchedule.UpcomingReview(12L, finance), PracticeSchedule.nextReview("ana", stored, 10L))
         assertEquals(finance, PracticeSchedule.dueCourses("ana", stored, 12L, emptySet()))
         assertEquals(PracticeSchedule.UpcomingReview(15L, listOf(PracticeCourse.WATER)),
