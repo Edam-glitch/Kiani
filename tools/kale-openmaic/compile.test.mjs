@@ -82,3 +82,26 @@ test('recall belongs to the generated card and accepts bounded plain text only',
     assert.throws(() => compileLesson({ ...original, recall }));
   }
 });
+
+test('different identifiers cannot give repeated prompts extra weight', () => {
+  const lesson = source();
+  const [first, second] = lesson.scene.content.questions;
+  first.question = '¿Qué fracción representa la parte sombreada?';
+  second.question = '¿QUE\u0301\u00a0FRACCIÓN  representa la parte sombreada?';
+  assert.throws(() => compileLesson(lesson), /Duplicate question text/);
+  first.question = '¿Cuánto es 10²?';
+  second.question = '¿Cuánto es 102?';
+  assert.doesNotThrow(() => compileLesson(lesson));
+});
+
+test('invisible formatting cannot disguise repeated choices or reorder feedback', () => {
+  for (const mark of ['\u200b', '\u202e', '\u00ad', '\u0085', '\ufe0f']) {
+    const lesson = source();
+    const question = lesson.scene.content.questions[0];
+    question.options[1].label = '1' + mark + '/4';
+    assert.throws(() => compileLesson(lesson), /plain text/);
+    question.options[1].label = '2/4';
+    question.analysis = 'Compara ' + mark + 'las partes.';
+    assert.throws(() => compileLesson(lesson), /plain text/);
+  }
+});

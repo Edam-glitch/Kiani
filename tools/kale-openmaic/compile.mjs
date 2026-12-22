@@ -11,10 +11,14 @@ function exactKeys(value, keys, what) {
 }
 function plain(value, limit, what) {
   if (typeof value !== 'string' || value.trim() !== value || !value ||
-      value.length > limit || /[<>\u0000-\u001f\u007f]|(?:https?:\/\/|www\.)/iu.test(value)) {
+      value.length > limit || /[<>\u0000-\u001f\u007f-\u009f\p{Default_Ignorable_Code_Point}]|(?:https?:\/\/|www\.)/iu.test(value)) {
     fail('Not bounded plain text: ' + what);
   }
   return value;
+}
+// Keep superscripts distinct while matching equivalent Spanish spelling and spacing.
+function comparisonKey(value) {
+  return value.toLocaleLowerCase('es').normalize('NFC').replace(/\s+/gu, ' ');
 }
 function token(value) {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(value)) fail('Invalid identifier');
@@ -68,7 +72,7 @@ export function compileLesson(authoring) {
   exactKeys(scene.content, ['type', 'questions'], 'content');
   if (scene.content.type !== 'quiz' || !Array.isArray(scene.content.questions) ||
       scene.content.questions.length < 2 || scene.content.questions.length > 5) fail('Unsupported content');
-  const ids = new Set();
+  const ids = new Set(), prompts = new Set();
   const questions = scene.content.questions.map((q, position) => {
     exactKeys(q, ['id', 'type', 'question', 'options', 'answer', 'analysis'], 'question');
     token(q.id);
@@ -80,14 +84,16 @@ export function compileLesson(authoring) {
         q.options.length < 2 || q.options.length > 4 ||
         !Array.isArray(q.answer) || q.answer.length !== 1) fail('Only native single-choice questions');
     plain(q.question, 800, 'question');
+    const prompt = comparisonKey(q.question);
+    if (prompts.has(prompt)) fail('Duplicate question text');
+    prompts.add(prompt);
     plain(q.analysis, 1200, 'analysis');
     const values = new Set(), labels = new Set();
     for (const o of q.options) {
       exactKeys(o, ['label', 'value'], 'option');
       token(o.value);
       plain(o.label, 240, 'label');
-      // Compare canonical forms without folding mathematical superscripts.
-      const normalized = o.label.toLocaleLowerCase('es').normalize('NFC').replace(/\s+/gu, ' ');
+      const normalized = comparisonKey(o.label);
       if (values.has(o.value) || labels.has(normalized)) fail('Duplicate option');
       values.add(o.value);
       labels.add(normalized);

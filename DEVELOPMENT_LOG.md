@@ -1826,3 +1826,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51186855645 aprobada. PrivateEntry usa PracticeReloadNotice y reinicia el efecto al cambiar el anfitrión del aviso, la solicitud, la cuenta o el grado.
 - Pasaron 7 pruebas JVM de LocalPracticeCommitTest. Se añadieron tres casos Compose en PracticeReloadNoticeTest para actualizar una vez, cerrar sin recargar y retirar la acción al cambiar de grado. Pendientes de CI.
 - Siguiente tarea. Verificar estos casos en CI y retomar el plan rector para priorizar la siguiente integración pendiente de KALE y OpenMAIC. Sin APK.
+
+### Validación de preguntas de OpenMAIC para KALE · base c3380b5
+- CI 51188873899 aprobada. El compilador de escenas rechaza enunciados duplicados con identificadores distintos, controles invisibles y alteraciones de dirección. Conserva la distinción entre exponentes y dígitos.
+- En tools/kale-openmaic, node compile.mjs --check reprodujo las 10 escenas Kotlin y node --test *.test.mjs aprobó 13 pruebas sin omisiones. Se utilizó el DSL instalado, sin inferencia ni despliegue.
+- Siguiente tarea. Extender a ecuaciones la comprobación matemática de las claves de respuesta que ya se aplica a fracciones. Sin APK.
