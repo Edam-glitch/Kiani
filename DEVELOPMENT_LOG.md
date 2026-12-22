@@ -1274,3 +1274,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50946809085 correcta. MochiArcadeSection.kt y MochiExpeditionArcade.kt mantienen la partida y el reto de vidas al cerrar el diálogo dentro de la sala. PetWorldScreen.kt delimita la sesión por perfil. Salir de la sala descarta la partida.
 - MochiExpeditionRulesTest.kt pasó tres pruebas locales Kotlin/JUnit, incluida la victoria tras recuperar vidas sin recoger otra vez la primera estrella. ExpeditionPauseUiTest.kt añade pausa, reapertura y corrección, pendiente CI Compose. Sin APK.
 - Siguiente paso: comprobar CI y revisar el acceso al catálogo de la tienda desde el perfil privado.
+
+### Tienda por perfil · base 1011046
+- CI 50948252517 correcta. PetWorldScreen.kt separa diálogos por perfil, filtra movimientos y espera que Mochi pertenezca al estudiante activo. ShopStock.kt unifica las cantidades de catálogo, filtros y confirmación por propietario, artículo y categoría.
+- ShopStockTest.kt pasó una prueba Kotlin/JUnit sobre todo ShopCatalog con filas ajenas, vacías y de categoría distinta. Prueba aislada con InventoryItem sin campos ni anotaciones Firebase, pendiente CI Android. Sin APK.
+- Siguiente paso: comprobar CI y verificar que la cartera privada asigne el propietario correcto a movimientos e inventario tras una compra.

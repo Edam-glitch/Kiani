@@ -92,6 +92,7 @@ import com.example.ui.components.MochiArcadeSection
 import com.example.ui.components.Arcade3DSection
 import com.example.ui.components.rememberLightweightGraphics
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,7 +162,7 @@ fun PetWorldScreen(
     var walletOpen by rememberSaveable { mutableStateOf(false) }
     if (walletOpen) KoinsWalletDialog(profile.eduCoins) { walletOpen = false }
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
-    var selectedShopFilter by rememberSaveable { mutableStateOf<ShopCategory?>(null) }
+    var selectedShopFilter by rememberSaveable(profile.userId) { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
     val roomListState = rememberLazyListState()
@@ -294,15 +295,21 @@ fun PetWorldScreen(
                             hasToy=data.inventory.any { it.catalogId=="juguete_basico"&&it.quantity>0L },
                             onPlay={requestActivity("play_park")},onAffection={onCareAction("hug",null)})
                     }
-                    PetRoom.TIENDA -> TiendaRoomSection(
-                        pet = pet,
-                        eduCoins = profile.eduCoins,
-                        transactions = data.transactions,
-                        inventory = data.inventory,
-                        selectedCategory = selectedShopFilter,
-                        onSelectCategory = { selectedShopFilter = it },
-                        onBuy = onBuyItem
-                    )
+                    PetRoom.TIENDA -> key(profile.userId) {
+                        if (profile.userId.isNotBlank() && pet.userId == profile.userId) {
+                            TiendaRoomSection(
+                                pet = pet,
+                                eduCoins = profile.eduCoins,
+                                transactions = data.transactions.filter { it.userId == profile.userId },
+                                inventory = data.inventory,
+                                selectedCategory = selectedShopFilter,
+                                onSelectCategory = { selectedShopFilter = it },
+                                onBuy = onBuyItem
+                            )
+                        } else {
+                            Text("Esperando los datos de Mochi para este perfil.")
+                        }
+                    }
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         MochiArcadeSection(
                             profileId = profile.userId,
@@ -994,9 +1001,8 @@ private fun TiendaRoomSection(
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
-    fun quantity(item: ShopItem): Long = inventory.firstOrNull {
-        it.userId == pet.userId && it.catalogId == item.catalogId && it.category == item.category.key
-    }?.quantity ?: 0L
+    val stockByProfile = remember(pet.userId, inventory) { ShopStock(pet.userId, inventory) }
+    fun quantity(item: ShopItem) = stockByProfile.quantity(item)
     val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
         val stock = quantity(detail)
@@ -1073,7 +1079,7 @@ private fun TiendaRoomSection(
         val filtered = ShopCatalog.items.filter { item ->
             (selectedCategory == null || item.category == selectedCategory) &&
                 (search.isBlank() || item.name.contains(search.trim(), ignoreCase = true)) &&
-                (!onlyOwned || inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }) &&
+                (!onlyOwned || quantity(item) > 0L) &&
                 (!onlyAffordable || eduCoins >= item.price)
         }
         if (filtered.isEmpty()) Text("No hay artículos con estos filtros.")
@@ -1084,7 +1090,7 @@ private fun TiendaRoomSection(
         for (group in filtered.drop(visiblePage*8).take(8).chunked(2)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 group.forEach { item ->
-                    val owned = !item.consumable && inventory.any { it.catalogId == item.catalogId && it.quantity > 0L }
+                    val owned = !item.consumable && quantity(item) > 0L
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
