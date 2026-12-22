@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,7 +23,8 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modifier = Modifier,
-    returnLabel: String? = null
+    returnLabel: String? = null,
+    onCompletedExit: () -> Unit = onExit
 ) {
     val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
@@ -30,12 +32,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
     var correct by rememberSaveable(id) { mutableIntStateOf(0) }
     val total = lesson.questions.size
+    val leave = if (stage >= total) onCompletedExit else onExit
+    if (returnLabel != null) BackHandler(onBack = leave)
     val speed = rememberSaveable(id) { mutableStateOf(.95f) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             if (returnLabel != null) {
-                TextButton(onClick = onExit, modifier = Modifier.testTag("lesson_return")) { Text(returnLabel) }
+                TextButton(onClick = leave, modifier = Modifier.testTag("lesson_return")) { Text(returnLabel) }
             } else {
                 Text("Clase de la biblioteca", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
@@ -111,7 +115,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
             onClick = {
                 when {
                     stage < 0 -> stage = 0
-                    stage >= total -> onExit()
+                    stage >= total -> leave()
                     !checked && selected >= 0 -> { checked = true; if (selected == lesson.questions[stage].correctIndex) correct++ }
                     checked -> stage++
                 }

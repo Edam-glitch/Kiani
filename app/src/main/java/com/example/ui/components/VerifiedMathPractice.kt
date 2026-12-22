@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -232,14 +233,21 @@ internal fun VerifiedMathPractice(
     }
 
     var reviewingFractions by rememberSaveable(scope) { mutableStateOf(false) }
+    val reviewState = rememberSaveableStateHolder()
     if (reviewingFractions && stage == 0 && course == PracticeCourse.PERCENTAGE) {
-        BackHandler { reviewingFractions = false }
-        OfflineLessonReader(
-            id = OpenMaicVerifiedFractions.card.id,
-            onExit = { reviewingFractions = false },
-            modifier = Modifier.fillMaxSize(),
-            returnLabel = "Volver a porcentajes"
-        )
+        val reviewKey = "$scope:fractions"
+        reviewState.SaveableStateProvider(reviewKey) {
+            OfflineLessonReader(
+                id = OpenMaicVerifiedFractions.card.id,
+                onExit = { reviewingFractions = false },
+                modifier = Modifier.fillMaxSize(),
+                returnLabel = "Volver a porcentajes",
+                onCompletedExit = {
+                    reviewState.removeState(reviewKey)
+                    reviewingFractions = false
+                }
+            )
+        }
         return
     }
 

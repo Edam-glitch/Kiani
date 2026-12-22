@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +24,8 @@ class OpenMaicFractionLessonUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun fractionsAreOptionalAndReturnToTheSamePracticeWithoutGrading() {
-        compose.setContent {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice("fraction-review", com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO,
                     null, { error("Unexpected exit") }, onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
@@ -37,6 +39,21 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("verified_math_start").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("kale_review_fractions").performScrollTo().performClick()
+        compose.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        for (index in listOf(3, 2)) {
+            compose.onNodeWithTag("offline_option_$index").performScrollTo().performClick()
+            compose.onNodeWithTag("offline_next").performClick()
+            compose.onNodeWithTag("offline_next").performClick()
+        }
+        compose.onNodeWithText("3 de 3 respuestas correctas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("kale_review_fractions").performScrollTo().performClick()
+        compose.onNodeWithText("Comenzar práctica").assertIsDisplayed()
     }
 
     @Test fun incorrectAnswerBringsSpokenFeedbackIntoViewAndNextQuestionStartsAtTop() {

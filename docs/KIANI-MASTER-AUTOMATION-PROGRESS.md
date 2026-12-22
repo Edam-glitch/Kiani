@@ -406,3 +406,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50938894126 correcta. OfflineLessonReader.kt muestra al principio el resultado, el control de voz y la explicación tras comprobar. Reinicia el desplazamiento al cambiar de reto y anuncia el resultado mediante una región accesible.
 - Dos pruebas locales LessonSpeechTest y ocho Node de OpenMAIC correctas. Generación reproducible confirmada. OpenMaicFractionLessonUiTest.kt añade un error en la última opción y verifica visibilidad sin desplazamiento manual. Pendiente de CI Compose, sin APK.
 - Siguiente paso: verificar CI y revisar si el repaso conserva el avance al recrear la actividad y al volver al curso.
+
+### Reanudar fracciones durante la práctica · base 19ca66f
+- CI 50940428583 correcta. VerifiedMathPractice.kt conserva el estado del repaso al volver a porcentajes dentro de la sesión. OfflineLessonReader.kt distingue salida parcial y finalización, incluido Atrás. Al salir del resultado final se descarta el estado para repetir desde cero.
+- OpenMaicFractionLessonUiTest.kt incluye restauración dentro y fuera del lector, puntuación y reinicio. Pendiente Compose en CI. Ocho pruebas Node correctas y generación reproducible. Sin APK.
+- Siguiente paso: verificar CI y conectar el repaso de idea principal con la práctica de comprensión lectora.
