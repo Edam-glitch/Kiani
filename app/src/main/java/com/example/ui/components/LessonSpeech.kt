@@ -17,6 +17,7 @@ internal fun OfflineLearningLibrary.Question.speech(checked: Boolean): String {
             append("La respuesta correcta es la opción " + (correctIndex + 1) + ". ")
             append(choices[correctIndex]).append(". ").append(explanation)
         } else {
+            passage?.let { append(it).append(" ") }
             append(prompt)
             choices.forEachIndexed { index, choice ->
                 append(" Opción ").append(index + 1).append(". ").append(choice)

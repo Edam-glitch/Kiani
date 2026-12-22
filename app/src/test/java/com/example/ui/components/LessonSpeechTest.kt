@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonSpeechTest {
+    @Test fun readingPromptsIncludeOnlyTheSourcePassageBeforeChecking() {
+        val lesson = requireNotNull(OfflineLearningLibrary.open("main-idea"))
+        for (q in lesson.questions.take(2)) {
+            val passage = requireNotNull(q.passage)
+            assertTrue(lesson.example.startsWith(passage))
+            assertTrue(passage.contains("clasificaron materiales"))
+            assertTrue(q.speech(false).startsWith("$passage ${q.prompt}"))
+            assertFalse(q.speech(false).contains("El mensaje principal es"))
+            assertFalse(q.speech(false).contains(q.explanation))
+            assertTrue(q.speech(true).contains(q.explanation))
+        }
+        assertNull(lesson.questions.last().passage)
+    }
+
     @Test fun fractionsKeepTheirOriginalTermsAndOptionOrder() {
         val questions = OpenMaicVerifiedFractions.lesson().questions
         assertEquals("¿Cuál representa la misma cantidad que un medio? Opción 1. un cuarto. " +

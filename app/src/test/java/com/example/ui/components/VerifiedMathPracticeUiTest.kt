@@ -41,6 +41,8 @@ class VerifiedMathPracticeUiTest {
         click("kale_review_main-idea")
         compose.onNodeWithText("La idea principal").assertIsDisplayed()
         compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_passage").performScrollTo()
+            .assertTextContains("clasificaron materiales", substring = true)
         click("offline_option_0")
         compose.onNodeWithTag("offline_next").performClick()
         compose.onNodeWithTag("lesson_return").performClick()

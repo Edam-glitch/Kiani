@@ -1259,3 +1259,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50941999465 correcta. PracticeReview.kt y VerifiedMathPractice.kt enlazan lectura con la lección existente de idea principal y mantienen fracciones para porcentajes. El repaso opcional conserva el avance por sesión y no registra calificaciones.
 - PracticeReviewTest.kt y LessonSpeechTest.kt pasaron tres pruebas locales Kotlin/JUnit. VerifiedMathPracticeUiTest.kt incorpora salida y reanudación en lectura, pendiente de CI Compose. Sin APK.
 - Siguiente paso: comprobar CI y revisar que el lector permita consultar el ejemplo del barrio durante los retos que dependen de él.
+
+### Texto de referencia en lectura · base 4c7f6e3
+- CI 50943687060 correcta. OfflineLearningLibrary.kt separa el relato del barrio de su interpretación. OfflineLessonReader.kt y LessonSpeech.kt muestran y narran el relato en los dos retos que lo requieren, sin adelantar la explicación.
+- Cuatro pruebas Kotlin/JUnit de LessonSpeechTest.kt y PracticeReviewTest.kt y ocho Node de OpenMAIC correctas. Generación reproducible confirmada. VerifiedMathPracticeUiTest.kt comprueba el acceso al relato, pendiente CI Compose.
+- Siguiente paso: verificar CI y revisar la conexión entre el ejemplo del ecosistema y los retos de ciencias. Sin APK.

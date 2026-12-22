@@ -83,6 +83,12 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     }
+                    q.passage?.let { passage ->
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Text(passage, modifier = Modifier.padding(14.dp).testTag("lesson_passage"),
+                                style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right

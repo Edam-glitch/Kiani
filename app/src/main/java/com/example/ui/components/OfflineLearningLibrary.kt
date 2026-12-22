@@ -2,9 +2,12 @@ package com.example.ui.components
 
 /** Original, short, ungraded content. No network, profile, personal data or reward writes. */
 internal object OfflineLearningLibrary {
+    private const val NEIGHBORHOOD = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."
     const val VERSION = 1
     data class Card(val id: String, val area: String, val title: String, val summary: String)
-    data class Question(val prompt: String, val choices: List<String>, val correctIndex: Int, val explanation: String) {
+    data class Question(val prompt: String, val choices: List<String>, val correctIndex: Int, val explanation: String,
+        val passage: String? = null
+    ) {
         init {
             require(choices.size in 2..4 && choices.distinct().size == choices.size)
             require(correctIndex in choices.indices && prompt.isNotBlank() && explanation.isNotBlank())
@@ -25,12 +28,12 @@ internal object OfflineLearningLibrary {
             "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> Lesson(card,
                 "La idea principal expresa lo más importante que comunica un texto. Los detalles pueden explicar, justificar o ilustrar esa idea. Una forma de identificarla es preguntarte qué mensaje resume mejor todo el texto.",
-                "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes. El mensaje principal es la colaboración para mejorar el entorno.",
+                "$NEIGHBORHOOD El mensaje principal es la colaboración para mejorar el entorno.",
                 listOf(
                     Question("¿Cuál resume mejor el ejemplo del barrio?", listOf("La comunidad colaboró para cuidar el entorno","Había varios residuos","Se clasificaron materiales"),0,
-                        "La colaboración para cuidar el entorno incluye los distintos detalles del ejemplo."),
+                        "La colaboración para cuidar el entorno incluye los distintos detalles del ejemplo.", passage = NEIGHBORHOOD),
                     Question("¿Qué función cumple la frase «clasificaron materiales»?", listOf("Contradice el mensaje","Explica una acción concreta que apoya la idea principal","Es necesariamente el título"),1,
-                        "Es un detalle que muestra cómo los vecinos participaron."),
+                        "Es un detalle que muestra cómo los vecinos participaron.", passage = NEIGHBORHOOD),
                     Question("Si un resumen elimina un detalle, ¿siempre pierde la idea principal?", listOf("Sí, siempre","Solo si tiene más de una oración","No, si conserva el mensaje central"),2,
                         "Un buen resumen conserva lo esencial aunque omita ejemplos secundarios.")
                 ))
