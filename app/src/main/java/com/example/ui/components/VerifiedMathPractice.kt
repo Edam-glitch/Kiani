@@ -100,6 +100,8 @@ internal fun VerifiedMathPractice(
     val dueKey = "$scope:due"
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"
+    val lastMethodKey = "$scope:last_method"
+    var lastMethod by remember(scope) { mutableStateOf(preferences.getString(lastMethodKey, null)) }
     val bestKey = "$scope:best"
     var completed by rememberSaveable(scope) { mutableIntStateOf(preferences.getInt(completedKey, 0)) }
     var dueDay by rememberSaveable(scope) { mutableStateOf(preferences.getLong(dueKey, 0L)) }
@@ -209,7 +211,9 @@ internal fun VerifiedMathPractice(
         if (stage == sessionPlan.maxStage) {
             val currentScore = sessionScore()
             completed = (completed + 1).coerceAtMost(100_000)
+            lastMethod = method.key
             val edit = preferences.edit()
+                .putString(lastMethodKey, method.key)
                 .putInt(completedKey, completed)
                 .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
                 .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
@@ -260,6 +264,19 @@ internal fun VerifiedMathPractice(
                 if (onOpenManga != null && KaleMediaMode.MANGA in mediaPlan.available) {
                     TextButton(onClick = onOpenManga) { Text("Leer El viaje de una gota") }
                 }
+                fun selectMethod(choice: KaleMethod) {
+                    methodChosenByLearner = true
+                    methodKey = choice.key
+                    strategyKey = choice.strategy.key
+                    showExample = false
+                    menuOpen = false
+                }
+                KaleMethod.previous(lastMethod, course, hasManga)?.takeIf { it != method }?.let { previous ->
+                    TextButton(onClick = { selectMethod(previous) },
+                        modifier = Modifier.testTag("kale_previous_method")) {
+                        Text("Usar método anterior · ${previous.label}")
+                    }
+                }
                 Box {
                     TextButton(onClick = { menuOpen = true },
                         modifier = Modifier.testTag("kale_method_picker")) { Text(method.label) }
@@ -269,13 +286,7 @@ internal fun VerifiedMathPractice(
                             DropdownMenuItem(
                                 text = { Text(if (available) choice.label else "${choice.label} · recurso pendiente") },
                                 enabled = available,
-                                onClick = {
-                                    methodChosenByLearner = true
-                                    methodKey = choice.key
-                                    strategyKey = choice.strategy.key
-                                    showExample = false
-                                    menuOpen = false
-                                }
+                                onClick = { selectMethod(choice) }
                             )
                         }
                     }

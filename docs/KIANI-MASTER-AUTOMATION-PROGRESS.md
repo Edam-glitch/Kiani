@@ -381,3 +381,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 50930556193 correcta. KaleVerifiedPractice.kt cuenta hasta cinco resultados válidos del perfil y tema. LearnScreen.kt y VerifiedMathPractice.kt explican cuántos se usaron al sugerir el método y retiran el aviso al iniciar o elegir manualmente.
 - Dos pruebas aisladas de KaleVerifiedPracticeTest.kt pasaron en Kotlin/JUnit tras priorizar la versión vigente de KaleVerifiedEvidenceSnapshot en la ruta de clases local. Pendiente CI Compose. Sin APK.
 - Siguiente paso: verificar CI y comprobar cómo se recupera el método elegido al repetir una práctica desde Inicio.
+
+### Reutilizar el método anterior · base 70cb723
+- CI 50932390725 correcta. VerifiedMathPractice.kt guarda la clave exacta del método al completar la sesión por perfil y curso. Permite recuperarlo voluntariamente si difiere del actual. KaleMethod.kt descarta claves desconocidas y recursos no disponibles.
+- KaleMethodTest.kt pasó 4 pruebas locales Kotlin/JUnit, incluidos los 15 métodos con y sin manga en cada curso. Pendiente CI Compose. Sin APK.
+- Siguiente paso: comprobar CI y probar el recorrido de completar, salir y volver a elegir el método anterior en Compose.

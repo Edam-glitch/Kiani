@@ -6,6 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KaleMethodTest {
+    @Test fun previousMethodUsesExactKeyEvenWhenStrategiesOverlap() {
+        for (course in PracticeCourse.entries) for (hasManga in listOf(false, true)) {
+            for (method in KaleMethod.entries) {
+                val expected = method.takeIf { it.available(course, hasManga) }
+                assertEquals(expected, KaleMethod.previous(method.key, course, hasManga))
+            }
+            assertEquals(null, KaleMethod.previous(null, course, hasManga))
+            assertEquals(null, KaleMethod.previous("retired", course, hasManga))
+        }
+    }
+
     @Test fun fifteenRectorMethodsRemainDistinctAndResolveLegacyStrategies() {
         assertEquals(15, KaleMethod.entries.size)
         assertEquals(15, KaleMethod.entries.map { it.key }.distinct().size)

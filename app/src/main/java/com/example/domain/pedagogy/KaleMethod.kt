@@ -87,6 +87,10 @@ internal enum class KaleMethod(
     }
 
     companion object {
+        fun previous(key: String?, course: PracticeCourse, hasManga: Boolean): KaleMethod? =
+            entries.firstOrNull { it.key == key && it.available(course, hasManga) }
+
+
         fun fromStrategy(strategy: PedagogicalStrategy, course: PracticeCourse, hasManga: Boolean): KaleMethod {
             val mapped = when (strategy) {
                 PedagogicalStrategy.CONSTRUCTIVISMO -> DESCUBRIMIENTO
