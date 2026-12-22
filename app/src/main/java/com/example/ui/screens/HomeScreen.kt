@@ -237,10 +237,12 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.testTag("home_previous_score"))
                         }
-                        if (recent.correct == recent.total) {
-                            val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
-                            PracticeSchedule.notice(due, reviewDay)?.let {
-                                Text(it, modifier = Modifier.testTag("home_review_date"))
+                        val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
+                        PracticeSchedule.notice(due, reviewDay)?.let { notice ->
+                            Text(notice, modifier = Modifier.testTag("home_review_date"))
+                            if (recent.correct < recent.total && due > reviewDay) {
+                                Text("Puedes reforzar este tema ahora sin esperar al próximo repaso.",
+                                    modifier = Modifier.testTag("home_review_now"))
                             }
                         }
                         recent.guidanceFor(profile.userId, course)?.let { guidance ->

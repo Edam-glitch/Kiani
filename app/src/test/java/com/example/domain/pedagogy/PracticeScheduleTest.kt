@@ -36,6 +36,13 @@ class PracticeScheduleTest {
         }
     }
 
+    @Test fun missedReviewRestartsSpacingWithoutDelayingImmediateRetry() {
+        val next = VerifiedMathTutor.nextReview(MathReview(9L, 2), 10L, false)
+        assertEquals(MathReview(11L, 0), next)
+        assertEquals(next, VerifiedMathTutor.nextReview(next, 10L, true))
+        assertEquals(MathReview(14L, 1), VerifiedMathTutor.nextReview(next, 11L, true))
+    }
+
     @Test fun existingKeysStaySeparateByCourseAndStudent() {
         assertEquals("ana:due", PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "ana"))
         val keys = listOf("ana", "luz").flatMap { owner ->

@@ -1437,3 +1437,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50995579272 correcta. PracticeSchedule y VerifiedMathPractice recuperan el nivel inicial ante tipos o valores inválidos para evitar errores al abrir el repaso.
 - 22 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. Se comprobó la reprogramación a 3 y 7 días sin retirar otros cursos. IntegratedProfileTest añade el recorrido desde Inicio con nivel dañado, dos aciertos, retorno y reapertura. Pendiente CI Android.
 - Siguiente tarea: verificar el recorrido Android en CI y comprobar que una evaluación incompleta de un repaso vencido devuelve el nivel a cero y mantiene disponible el refuerzo inmediato. Sin APK.
+
+### Refuerzo inmediato tras errores · base fab2320
+- CI 50997428083 correcta, incluida la reapertura tras el repaso perfecto. Inicio muestra también la fecha tras errores y aclara que el estudiante puede practicar de inmediato.
+- 23 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. El nivel 2 vuelve a 0 y un acierto perfecto inmediato conserva la cita del día siguiente. IntegratedProfileTest amplía el caso de recuperación con fecha y nivel guardados. Pendiente CI Android.
+- Siguiente tarea: verificar CI y conectar las recomendaciones de refuerzo de KALE con recursos multimedia del tema cuando estén disponibles. Sin APK.

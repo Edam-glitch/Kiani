@@ -264,6 +264,10 @@ class IntegratedProfileTest {
             host(fx)
             mount(fx)
             val id = begin()
+            val prefs = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+            val key = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, id)
+            prefs.edit().putLong(key, 1L).putInt("$id:level", 2).apply()
+            val start = PracticeSchedule.today()
             repeat(11) { answer(it) }
             finish()
             find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
@@ -285,6 +289,11 @@ class IntegratedProfileTest {
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
             find("home_recent_score").assertTextEquals("Aciertos: 1 de 2")
             find("home_repeat_percent").assertTextContains("Repasar Porcentajes con Mochi")
+            val nextDay = prefs.getLong(key, 0L)
+            assertTrue(nextDay in (start + 1)..(PracticeSchedule.today() + 1))
+            assertEquals(0, prefs.getInt("$id:level", -1))
+            find("home_review_date").assertTextEquals(requireNotNull(PracticeSchedule.notice(nextDay, PracticeSchedule.today())))
+            find("home_review_now").assertExists()
             val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
             assertEquals(1, saved.count { it.topicId == "verified_percent" && it.userId == id })
             click("home_repeat_percent")
