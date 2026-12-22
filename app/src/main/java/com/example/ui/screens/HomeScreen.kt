@@ -94,13 +94,12 @@ fun HomeScreen(
 ) {
     val profile = data.profile ?: return
     val coursesById = remember { PracticeCourse.entries.associateBy { it.id } }
-    val recent = remember(profile.userId, data.evaluations, onOpenPractice != null) {
-        if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.latest(
-            profile.userId,
-            data.evaluations.asSequence().map { it.kaleSnapshot() },
-            coursesById.keys
+    val practice = remember(profile.userId, data.evaluations, onOpenPractice != null) {
+        if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.homePractice(
+            profile.userId, data.evaluations.asSequence().map { it.kaleSnapshot() }
         )
     }
+    val recent = practice?.recent
     val focusManager = LocalFocusManager.current
     val pet = data.pet
     var topicsInput by rememberSaveable { mutableStateOf("") }
@@ -230,6 +229,24 @@ fun HomeScreen(
                         Button(onClick = { onOpenPractice(course.id) },
                             modifier = Modifier.testTag("home_repeat_${course.id}")) {
                             Text("Volver a practicar con Mochi")
+                        }
+                    }
+                }
+            }
+        }
+
+        val review = practice?.additionalReview
+        if (review != null && onOpenPractice != null) {
+            item {
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Mochi te recomienda repasar", style = MaterialTheme.typography.labelLarge)
+                        Text(review.course.title, style = MaterialTheme.typography.titleLarge)
+                        Text("En tu último intento acertaste ${review.correct} de ${review.total}.",
+                            modifier = Modifier.testTag("home_review_score"))
+                        Button(onClick = { onOpenPractice(review.course.id) },
+                            modifier = Modifier.testTag("home_review_${review.course.id}")) {
+                            Text("Empezar repaso")
                         }
                     }
                 }

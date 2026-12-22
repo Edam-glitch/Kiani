@@ -88,4 +88,15 @@ class KaleVerifiedEvidenceSnapshotTest {
             review.guidance)
         assertNull(KaleVerifiedEvidenceSnapshot.nextReview("ana", listOf(last))?.guidance)
     }
+
+    @Test fun homeKeepsRecentAndSuggestsOnlyADifferentPendingCourse() {
+        fun home(vararg rows: KaleVerifiedEvidenceSnapshot) =
+            KaleVerifiedEvidenceSnapshot.homePractice("ana", rows.asSequence())
+        val summary = requireNotNull(home(last.copy(userId = "otro"), older, last))
+        assertEquals(older, summary.recent)
+        assertEquals(PracticeCourse.FIRST_AID, summary.additionalReview?.course)
+        assertNull(home(last, older)?.additionalReview)
+        assertNull(home(older, last.copy(correct = 3), last)?.additionalReview)
+        assertNull(home(last.copy(userId = "otro")))
+    }
 }

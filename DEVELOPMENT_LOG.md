@@ -1402,3 +1402,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50984640170 correcta. NarrationControl usa NarrationCoordinator para detener la reproducción o preparación anterior al iniciar otro recurso. Los eventos tardíos de un control antiguo no liberan la sesión nueva.
 - Trece pruebas JVM correctas de NarrationCoordinatorTest, NarrationStartupTest, LocalVoiceSelectionTest y PracticeNarrationTest. Sin motor físico ni APK.
 - Siguiente tarea: comprobar CI y revisar el recorrido educativo completo de una clase KALE con Mochi Evaluador, desde la práctica hasta la siguiente recomendación en el perfil privado.
+
+### Repaso recomendado desde Inicio · base 2988781
+- CI 50986059557 correcta. HomeScreen y KaleVerifiedEvidenceSnapshot conservan la última práctica y ofrecen el repaso de Aprender cuando corresponde a otro curso. Se usa el último resultado válido por tema del perfil activo.
+- Once pruebas JVM de KaleVerifiedEvidenceSnapshotTest correctas. IntegratedProfileTest guarda dos resultados mediante el repositorio y comprueba ambas opciones tras reabrir Room. Pendiente CI Android.
+- Siguiente tarea: completar una práctica desde la interfaz privada con Mochi Evaluador y verificar que se actualiza Inicio sin reabrir Room ni insertar datos manualmente. Sin APK.

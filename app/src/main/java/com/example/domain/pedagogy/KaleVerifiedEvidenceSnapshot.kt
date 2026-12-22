@@ -30,7 +30,17 @@ internal data class KaleVerifiedEvidenceSnapshot(
 
     data class Review(val course: PracticeCourse, val correct: Long, val total: Long, val guidance: String? = null)
 
+    data class HomePractice(val recent: KaleVerifiedEvidenceSnapshot, val additionalReview: Review?)
+
     companion object {
+        fun homePractice(ownerId: String, attempts: Sequence<KaleVerifiedEvidenceSnapshot>): HomePractice? {
+            val courses = PracticeCourse.entries.associateBy { it.id }
+            val results = progress(ownerId, attempts, courses.keys)
+            val recent = results.entries.firstOrNull() ?: return null
+            val review = selectReview(ownerId, courses, results)
+            return HomePractice(recent.value.latest, review?.takeUnless { it.course.id == recent.key })
+        }
+
         /** Keep the first (newest) result per course, in recency order. */
         fun progress(
             ownerId: String,
@@ -50,7 +60,14 @@ internal data class KaleVerifiedEvidenceSnapshot(
         /** Lowest latest accuracy first. Linked map order breaks ties by recency. */
         fun nextReview(ownerId: String, attempts: List<KaleVerifiedEvidenceSnapshot>): Review? {
             val courses = PracticeCourse.entries.associateBy { it.id }
-            val results = progress(ownerId, attempts.asSequence(), courses.keys)
+            return selectReview(ownerId, courses, progress(ownerId, attempts.asSequence(), courses.keys))
+        }
+
+        private fun selectReview(
+            ownerId: String,
+            courses: Map<String, PracticeCourse>,
+            results: Map<String, CourseProgress>
+        ): Review? {
             val weakest = results.entries
                 .filter { it.value.latest.run { correct < total } }
                 .minByOrNull { it.value.latest.run { correct.toDouble() / total } }

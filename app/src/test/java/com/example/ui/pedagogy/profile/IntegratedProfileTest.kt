@@ -205,7 +205,11 @@ class IntegratedProfileTest {
             find("learn_scroll").assertIsDisplayed()
             unmount()
             runBlocking {
-                KianiEducationRepository(fx.db).recordVerified(id, VerifiedPracticeEvidence(
+                val repo = KianiEducationRepository(fx.db)
+                repo.recordVerified(id, VerifiedPracticeEvidence(
+                    PracticeCourse.EQUATIONS, KaleMethod.DOMINIO, 1, 3, java.util.UUID.randomUUID().toString()
+                ))
+                repo.recordVerified(id, VerifiedPracticeEvidence(
                     PracticeCourse.WATER, KaleMethod.VISUAL, 2, 3, java.util.UUID.randomUUID().toString()
                 ))
             }
@@ -213,6 +217,9 @@ class IntegratedProfileTest {
             mount(fx)
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             find("home_recent_score").assertTextEquals("Aciertos: 2 de 3")
+            find("home_scroll").performScrollToNode(hasTestTag("home_review_equations"))
+            find("home_review_score").assertTextEquals("En tu último intento acertaste 1 de 3.")
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")
             find("verified_math_start")
             ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
