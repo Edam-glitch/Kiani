@@ -284,6 +284,11 @@ class IntegratedProfileTest {
             }
             find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
             find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            click("kale_review_example_toggle")
+            find("kale_review_example").assertTextContains(PracticeCourse.PERCENTAGE.exampleExplanation, substring = true)
+            find("kale_review_example").assertTextContains(PracticeCourse.PERCENTAGE.rule, substring = true)
+            click("kale_review_example_toggle")
+            ui.onNodeWithTag("kale_review_example").assertDoesNotExist()
             click("kale_finish")
             find("nav_tab_home").performClick()
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))

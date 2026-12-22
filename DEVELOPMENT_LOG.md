@@ -1442,3 +1442,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50997428083 correcta, incluida la reapertura tras el repaso perfecto. Inicio muestra también la fecha tras errores y aclara que el estudiante puede practicar de inmediato.
 - 23 pruebas JVM correctas de PracticeScheduleTest, VerifiedMathTutorTest y KaleVerifiedEvidenceSnapshotTest. El nivel 2 vuelve a 0 y un acierto perfecto inmediato conserva la cita del día siguiente. IntegratedProfileTest amplía el caso de recuperación con fecha y nivel guardados. Pendiente CI Android.
 - Siguiente tarea: verificar CI y conectar las recomendaciones de refuerzo de KALE con recursos multimedia del tema cuando estén disponibles. Sin APK.
+
+### Refuerzo multimedia de Mochi Evaluador · base 462010e
+- CI 51009284002 correcta. VerifiedMathPractice permite alternar el resultado con la regla y el ejemplo del curso cuando KALE recomienda práctica o refuerzo. Reutiliza KaleMediaPlanner y NarrationControl con velocidad compartida.
+- Comprobación JVM local de 300 combinaciones de curso, método y preferencia (automática o ejemplo narrado), todas con regla y ejemplo. IntegratedProfileTest comprueba apertura y cierre. Pendientes CI Android y reproducción en dispositivo.
+- Siguiente tarea: conectar el manga del ciclo del agua al refuerzo conservando el resultado al volver. Sin APK.

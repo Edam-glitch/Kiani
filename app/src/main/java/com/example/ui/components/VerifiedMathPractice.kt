@@ -564,6 +564,13 @@ internal fun VerifiedMathPractice(
                 val score = sessionScore()
                 val assessment = MochiAssessment.summarize(score, sessionPlan.maxStage, method)
                 val decision = assessment.decision
+                val reinforcement = if (decision.action != KaleNextAction.ADVANCE)
+                    KaleMediaPlanner.plan(course, decision.recommendedMethod, hasManga, suggestion)
+                else null
+                var reviewExample by rememberSaveable(scope, attemptId) { mutableStateOf(false) }
+                val explanation = reinforcement?.takeIf {
+                    reviewExample && KaleMediaMode.EXAMPLE in it.available
+                }?.explanation(course, includeExample = true)
                 suspend fun storeAttempt(id: String) {
                     val recorder = onRecordEvidence ?: return
                     val saved = saveKaleEvidence {
@@ -588,10 +595,19 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                if (reinforcement != null && KaleMediaMode.EXAMPLE in reinforcement.available) {
+                    TextButton(onClick = { reviewExample = !reviewExample },
+                        modifier = Modifier.testTag("kale_review_example_toggle")) {
+                        Text(if (reviewExample) "Volver al resultado" else "Repasar con un ejemplo")
+                    }
+                    if (explanation != null) {
+                        Text(explanation, modifier = Modifier.testTag("kale_review_example"))
+                    }
+                }
                 NarrationControl(
-                    text = assessment.spokenSummary(course).forPracticeSpeech(),
+                    text = (explanation ?: assessment.spokenSummary(course)).forPracticeSpeech(),
                     speedState = narrationSpeed,
-                    label = "Escuchar resultado y próximo paso"
+                    label = if (explanation != null) "Escuchar el ejemplo y la regla" else "Escuchar resultado y próximo paso"
                 )
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
