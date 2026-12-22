@@ -1025,7 +1025,15 @@ private fun TiendaRoomSection(
     var search by rememberSaveable { mutableStateOf("") }
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
     var onlyAffordable by rememberSaveable { mutableStateOf(false) }
-    var wishId by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current.applicationContext
+    val goal = remember(context, pet.userId) {
+        val preferences = context.getSharedPreferences("kiani_shop_goals", android.content.Context.MODE_PRIVATE)
+        ShopGoal(pet.userId,
+            read = { preferences.getString(it, null) },
+            write = { key, value -> preferences.edit().putString(key, value).apply() }
+        )
+    }
+    var wishId by remember(goal) { mutableStateOf(goal.current()) }
     var pendingPurchase by remember(pet.userId) { mutableStateOf<ShopConfirmation?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
@@ -1087,7 +1095,7 @@ private fun TiendaRoomSection(
                         )
                     }
                     Text(stockByProfile.goalStatus(wish, eduCoins))
-                    TextButton(onClick = { wishId = null }) { Text("Quitar objetivo") }
+                    TextButton(onClick = { wishId = goal.select(null) }) { Text("Quitar objetivo") }
                 }
                 Row(
                     modifier = Modifier
@@ -1148,7 +1156,7 @@ private fun TiendaRoomSection(
                             Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                 Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
                             }
-                            if (!owned) TextButton(onClick = { wishId = item.catalogId }) {
+                            if (!owned) TextButton(onClick = { wishId = goal.select(item.catalogId) }) {
                                 Text(if (wishId == item.catalogId) "Guardado" else "Guardar objetivo", style = MaterialTheme.typography.labelSmall)
                             }
                         }

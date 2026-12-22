@@ -1299,3 +1299,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 50954493526 correcta. PetWorldScreen.kt y ShopStock.kt aplican las reglas de compra a «A mi alcance» y al detalle. El objetivo indica si el objeto único ya se adquirió, si falta saldo o si el inventario está lleno.
 - Cinco pruebas JVM de ShopStockTest.kt y ShopConfirmationTest.kt correctas sobre el catálogo real con InventoryItem sin campos Firebase. Pendiente CI Android. Sin APK.
 - Siguiente paso: comprobar CI y revisar la persistencia del objetivo de tienda por perfil al cambiar de sala.
+
+### Objetivo de tienda por estudiante · base 304ffa5
+- CI 50956033716 correcta. PetWorldScreen.kt y ShopGoal.kt guardan en preferencias locales el identificador del artículo por perfil. Permiten sustituirlo o quitarlo y omiten artículos retirados. No se modifica la cartera.
+- Cinco pruebas JVM de ShopGoalTest.kt y ShopConfirmationTest.kt correctas con catálogo real y almacenamiento en memoria. Pendiente CI Android. Sin APK.
+- Siguiente paso: verificar CI y probar reapertura con SharedPreferences reales de Robolectric al cambiar de sala.
