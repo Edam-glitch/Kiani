@@ -1776,3 +1776,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51166472328 aprobada en los tres trabajos, incluido el recorrido desde biblioteca con restauración del borrador.
 - El resumen permite mostrar y escuchar solo los errores sin iniciar un reintento. La narración conserva el número y lee el enunciado antes de explicar. No se ofrecen correcciones en intentos incompletos.
 - Pasaron 12 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. Siguiente tarea. Confirmar el filtro y su reinicio tras corregir en CI Compose. Revisar continuidad del filtro al consultar el lector. Sin APK.
+
+### Continuidad del resumen al abrir el lector · base 3305daf
+- CI 51168555732 aprobada. El filtro y la posición de desplazamiento se conservan fuera de la vista que el lector reemplaza. El filtro cambia con el intento y la posición se reinicia al cambiar de pregunta.
+- Pasaron 12 pruebas JVM de PracticeMockExamTest y PracticeNarrationTest. La prueba Compose activa el filtro antes de abrir la lectura, restaura la pantalla y verifica las explicaciones tras volver dos veces.
+- Siguiente tarea. Confirmar en CI el retorno al resumen y revisar la integración de la recomendación de Mochi al finalizar el simulacro sin modificar notas ni recompensas. Sin APK.

@@ -44,6 +44,9 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
     var invalid by remember(course, index) { mutableStateOf(false) }
     val review = remember(course) { course.optionalReview() }
     val lessonState = rememberSaveableStateHolder()
+    // Keep the results view mounted logically while the reader replaces its UI.
+    var onlyMissed by rememberSaveable(course, results) { mutableStateOf(false) }
+    val pageScroll = key(course, index) { rememberScrollState() }
     var reading by rememberSaveable(course) { mutableStateOf(false) }
     if (reading && item == null && review != null) {
         lessonState.SaveableStateProvider(review.lessonId) {
@@ -67,10 +70,9 @@ internal fun TopicMockExam(course: PracticeCourse, close: () -> Unit) {
         Text("Simulacro · ${course.title}", style = MaterialTheme.typography.titleLarge)
         Text("Sin nota oficial ni Koins. Al salir se borra el simulacro.")
         key(index) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Column(Modifier.weight(1f, fill = false).verticalScroll(pageScroll),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (item == null) {
-                    var onlyMissed by rememberSaveable(results) { mutableStateOf(false) }
                     val visible = exam.reviewIndices(results, onlyMissed)
                     val score = "Aciertos iniciales: ${initial.ifEmpty { results }.count { it == '1' }} de ${exam.exercises.size}"
                     val summarySuffix = if (initial.isEmpty()) "" else
