@@ -102,6 +102,41 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithText("Comenzar práctica").assertIsDisplayed()
     }
 
+    @Test fun savingsRetryKeepsOnlyTheRemainingHintAcrossRestoration() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("savings", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        val questions = OpenMaicVerifiedSavings.lesson().questions
+        fun answer(index: Int, correct: Boolean) {
+            val q = questions[index]
+            val choice = if (correct) q.correctIndex else (q.correctIndex + 1) % q.choices.size
+            compose.onNodeWithTag("offline_option_$choice").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        fun retry() = compose.onNodeWithTag("lesson_retry_missed").performScrollTo().performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(0, false)
+        answer(1, true)
+        answer(2, false)
+        compose.onNodeWithText("Reto 1. ${questions[0].reviewHint} Reto 3. ${questions[2].reviewHint}")
+            .performScrollTo().assertIsDisplayed()
+        retry()
+        compose.onNodeWithTag("lesson_toggle_concept").performScrollTo().performClick()
+        compose.onNodeWithText(requireNotNull(questions[0].reviewHint)).performScrollTo().assertIsDisplayed()
+        answer(0, true)
+        compose.onNodeWithTag("lesson_retry_hint").assertDoesNotExist()
+        answer(2, false)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Reto 3. ${questions[2].reviewHint}").performScrollTo().assertIsDisplayed()
+        retry()
+        answer(2, true)
+        compose.onNodeWithTag("lesson_review_advice").assertDoesNotExist()
+        compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
+    }
+
     @Test fun summaryRestoresOnlyMissedChallenges() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

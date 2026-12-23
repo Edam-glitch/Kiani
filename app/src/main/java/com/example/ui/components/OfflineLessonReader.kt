@@ -149,9 +149,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         ) { Text(if (showConcept) "Ocultar concepto" else "Consultar concepto") }
                     }
                     if (!checked && showConcept) {
+                        val hint = q.reviewHint.takeIf { retrying }
+                        hint?.let { Text(it, modifier = Modifier.testTag("lesson_retry_hint")) }
                         Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
                             style = MaterialTheme.typography.bodyLarge)
-                        NarrationControl(text = lesson.conceptSpeech(), speedState = speed,
+                        NarrationControl(text = listOfNotNull(hint, lesson.conceptSpeech()).joinToString(" "), speedState = speed,
                             label = "Escuchar concepto")
                     } else {
                         NarrationControl(text = q.speech(checked), speedState = speed,

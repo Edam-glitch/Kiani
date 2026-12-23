@@ -1013,3 +1013,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51207088290 aprobada. El compilador vincula seis pistas a los identificadores de las preguntas de ahorro y presupuesto. El lector muestra y narra solo las correspondientes a errores pendientes, en orden y sin duplicados.
 - node compile.mjs generó las dos lecciones actualizadas, --check reprodujo las 10 escenas y pasaron 23 pruebas Node y una JVM de FinanceReviewTest sobre el catálogo compilado.
 - Siguiente tarea. Confirmar CI y probar en Compose que corregir un error retira su pista al volver al resumen financiero. Sin APK.
+
+### Pistas durante el repaso financiero · base 8cfc09f
+- CI 51208820970 aprobada. Consultar concepto durante el reintento muestra y narra la pista del reto original antes del concepto. La primera ronda conserva su presentación.
+- Pasaron FinanceReviewTest en JVM y cuatro pruebas de finance.test.mjs. Se añadió un recorrido Compose de ahorro con dos errores, corrección parcial, restauración y corrección final, pendiente de CI.
+- Siguiente tarea. Verificar el recorrido en CI y extender las pistas por error a las escenas de fracciones y ecuaciones. Sin APK.
