@@ -1018,3 +1018,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51208820970 aprobada. Consultar concepto durante el reintento muestra y narra la pista del reto original antes del concepto. La primera ronda conserva su presentación.
 - Pasaron FinanceReviewTest en JVM y cuatro pruebas de finance.test.mjs. Se añadió un recorrido Compose de ahorro con dos errores, corrección parcial, restauración y corrección final, pendiente de CI.
 - Siguiente tarea. Verificar el recorrido en CI y extender las pistas por error a las escenas de fracciones y ecuaciones. Sin APK.
+
+### Pistas de repaso en las diez escenas · base 4cffec1
+- CI 51210595466 aprobada. Se añadieron 24 pistas para cubrir los 30 retos de las diez escenas en el resumen y en Consultar concepto durante los reintentos. El compilador exige una pista de texto acotado por identificador.
+- node compile.mjs --check reprodujo 10 escenas. Pasaron 24 pruebas Node y LessonReviewHintsTest en JVM para el catálogo completo. No se comprobó la reproducción física de voz.
+- Siguiente tarea. Verificar CI y probar la continuidad del repaso en lectura con pasaje y ayuda narrada. Sin APK.

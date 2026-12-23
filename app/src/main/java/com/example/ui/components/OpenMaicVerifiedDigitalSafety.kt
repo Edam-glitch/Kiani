@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedDigitalSafety {
         "Un mensaje anuncia que perderás una beca si no confirmas tus datos de inmediato. Entras al portal educativo desde tu marcador habitual y consultas a la institución por su canal oficial. Si confirma el engaño, usa la opción de reportar fraude del correo y bloquea al remitente.",
         listOf(
             OfflineLearningLibrary.Question("Un supuesto agente de soporte te escribe. ¿Qué señal exige detener la conversación?", listOf("Usa el logotipo del servicio", "Exige que le envíes un código de acceso de inmediato", "Escribe en horario laboral"), 1,
-                "La presión para compartir un código de acceso pone en riesgo tu cuenta. Mantén el código en privado."),
+                "La presión para compartir un código de acceso pone en riesgo tu cuenta. Mantén el código en privado.", reviewHint = "Revisa si te piden información que permitiría a otra persona entrar en tu cuenta."),
             OfflineLearningLibrary.Question("Un correo inesperado avisa de un cobro. ¿Cómo puedes comprobarlo sin depender del remitente?", listOf("Abrir la aplicación oficial desde tu dispositivo", "Llamar al número del correo", "Responder al mismo correo"), 0,
-                "Consulta los movimientos desde la aplicación que ya utilizas. Quien envió el aviso también pudo elegir el teléfono y la dirección de respuesta."),
+                "Consulta los movimientos desde la aplicación que ya utilizas. Quien envió el aviso también pudo elegir el teléfono y la dirección de respuesta.", reviewHint = "Piensa en una vía oficial que ya conocías antes de recibir el mensaje."),
             OfflineLearningLibrary.Question("La institución confirma que un correo es fraudulento. ¿Cómo alertas al proveedor de correo sin difundir el mensaje?", listOf("Reenviarlo a todo el grupo", "Responder al remitente", "Usar la opción de reportar fraude del correo"), 2,
-                "El reporte integrado permite al proveedor investigar el mensaje. Después puedes bloquear al remitente. Evita reenviar enlaces o publicar capturas con datos privados.")
+                "El reporte integrado permite al proveedor investigar el mensaje. Después puedes bloquear al remitente. Evita reenviar enlaces o publicar capturas con datos privados.", reviewHint = "Busca una función del correo que permita avisar al proveedor sin reenviar enlaces.")
         )
     )
 }

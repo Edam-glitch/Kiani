@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedEcosystem {
         "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga. La energía fluye desde la planta hacia los consumidores.",
         listOf(
             OfflineLearningLibrary.Question("En la cadena planta → oruga → ave, ¿quién es productor?", listOf("Ave", "Oruga", "Planta"), 2,
-                "La planta produce materia orgánica mediante fotosíntesis.", passage = "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga."),
+                "La planta produce materia orgánica mediante fotosíntesis.", reviewHint = "Identifica qué ser vivo puede fabricar su alimento con ayuda de la luz.", passage = "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga."),
             OfflineLearningLibrary.Question("¿Cómo obtiene energía la oruga en el ejemplo?", listOf("Al comer hojas", "Al fabricar luz solar", "Al producir minerales"), 0,
-                "La oruga obtiene energía de la materia orgánica de las hojas.", passage = "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga."),
+                "La oruga obtiene energía de la materia orgánica de las hojas.", reviewHint = "Sigue la flecha que llega a la oruga. ¿Qué alimento le aporta energía?", passage = "En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga."),
             OfflineLearningLibrary.Question("¿Qué ocurre con parte de la energía al pasar entre niveles?", listOf("Se multiplica indefinidamente", "Se disipa como calor", "Desaparece toda de inmediato"), 1,
-                "Los organismos usan energía en sus procesos vitales y parte se disipa como calor.")
+                "Los organismos usan energía en sus procesos vitales y parte se disipa como calor.", reviewHint = "Piensa en la energía que un organismo usa para moverse y mantenerse vivo.")
         )
     )
 }

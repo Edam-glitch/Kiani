@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedMainIdea {
         "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes. El mensaje principal es la colaboración para mejorar el entorno.",
         listOf(
             OfflineLearningLibrary.Question("¿Cuál resume mejor el ejemplo del barrio?", listOf("La comunidad colaboró para cuidar el entorno", "Había varios residuos", "Se clasificaron materiales"), 0,
-                "La colaboración para cuidar el entorno incluye los distintos detalles del ejemplo.", passage = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."),
+                "La colaboración para cuidar el entorno incluye los distintos detalles del ejemplo.", reviewHint = "Busca una frase que abarque lo que hizo el barrio y el propósito de esas acciones.", passage = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."),
             OfflineLearningLibrary.Question("¿Qué función cumple la frase «clasificaron materiales»?", listOf("Contradice el mensaje", "Explica una acción concreta que apoya la idea principal", "Es necesariamente el título"), 1,
-                "Es un detalle que muestra cómo los vecinos participaron.", passage = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."),
+                "Es un detalle que muestra cómo los vecinos participaron.", reviewHint = "Pregúntate si la frase describe todo el proyecto o una acción concreta.", passage = "En un barrio, los vecinos organizaron una jornada de limpieza. Recogieron residuos, clasificaron materiales y cuidaron las zonas verdes."),
             OfflineLearningLibrary.Question("Si un resumen elimina un detalle, ¿siempre pierde la idea principal?", listOf("Sí, siempre", "Solo si tiene más de una oración", "No, si conserva el mensaje central"), 2,
-                "Un buen resumen conserva lo esencial aunque omita ejemplos secundarios.")
+                "Un buen resumen conserva lo esencial aunque omita ejemplos secundarios.", reviewHint = "Quita un ejemplo y comprueba si todavía puedes explicar de qué trata el texto.")
         )
     )
 }

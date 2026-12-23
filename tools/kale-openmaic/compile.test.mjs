@@ -105,3 +105,9 @@ test('invisible formatting cannot disguise repeated choices or reorder feedback'
     assert.throws(() => compileLesson(lesson), /plain text/);
   }
 });
+
+test('una pregunta nueva requiere una pista de repaso revisada', () => {
+  const lesson = source('citizenship');
+  lesson.scene.content.questions[0].id = 'q4';
+  assert.throws(() => compileLesson(lesson), /review hint/);
+});

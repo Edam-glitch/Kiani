@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedFractions {
         "Una arepa dividida en dos partes iguales: comer una mitad equivale a comer dos de cuatro partes iguales de esa misma arepa.",
         listOf(
             OfflineLearningLibrary.Question("¿Cuál representa la misma cantidad que 1/2?", listOf("1/4", "2/4", "3/4", "2/3"), 1,
-                "2/4 equivale a 1/2 porque ambos números se obtienen multiplicando por 2."),
+                "2/4 equivale a 1/2 porque ambos números se obtienen multiplicando por 2.", reviewHint = "Compara el doble del numerador con el denominador de cada opción."),
             OfflineLearningLibrary.Question("Si multiplicas el numerador y el denominador de 2/3 por 3, ¿qué obtienes?", listOf("2/9", "5/6", "6/3", "6/9"), 3,
-                "2 × 3 = 6 y 3 × 3 = 9. La cantidad representada se conserva."),
+                "2 × 3 = 6 y 3 × 3 = 9. La cantidad representada se conserva.", reviewHint = "Multiplica por el mismo factor arriba y abajo. Revisa los dos productos."),
             OfflineLearningLibrary.Question("¿Por qué 3/6 y 1/2 son equivalentes?", listOf("Tienen los mismos números", "Sus denominadores son iguales", "Ambas representan la mitad del todo"), 2,
-                "Tres de seis partes iguales forman exactamente la mitad.")
+                "Tres de seis partes iguales forman exactamente la mitad.", reviewHint = "Dibuja dos barras del mismo tamaño. Divide cada una en partes iguales y compara las zonas coloreadas.")
         )
     )
 }

@@ -1,4 +1,5 @@
-import { financeHints, verifyFinance } from './finance.mjs';
+import { reviewHints } from './review-hints.mjs';
+import { verifyFinance } from './finance.mjs';
 import { verifyFractions } from './fractions.mjs';
 import { verifyEquations } from './equations.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -103,10 +104,10 @@ export function compileLesson(authoring) {
     }
     const index = q.options.findIndex(o => o.value === q.answer[0]);
     if (index < 0) fail('Unknown answer');
-    const hint = financeHints.get(card.id)?.[q.id];
+    const hint = plain(reviewHints.get(card.id)?.[q.id], 240, 'review hint');
     return '            OfflineLearningLibrary.Question(' + quote(q.question) +
       ', listOf(' + q.options.map(o => quote(o.label)).join(', ') + '), ' + index + ',\n                ' + quote(q.analysis) +
-      (hint ? ", reviewHint = " + quote(hint) : "") +
+      ', reviewHint = ' + quote(hint) +
       (withPassage && position < 2 ? ', passage = ' + quote(authoring.passage) : '') + ')';
   });
   if (!lessons.has(card.id)) fail('Unreviewed lesson ID');

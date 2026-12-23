@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedCitizenship {
         "La biblioteca del barrio estudia abrir los sábados. Para incluir a quienes trabajan durante la reunión, recibe propuestas por escrito. Luego publica los horarios posibles y sus costos, prueba un horario durante un mes y revisa la asistencia.",
         listOf(
             OfflineLearningLibrary.Question("Una reunión coincide con el turno de trabajo de parte del barrio. ¿Qué medida facilita su participación?", listOf("Aceptar propuestas escritas antes de decidir", "Contar las ausencias como votos a favor", "Decidir solo entre quienes llegaron primero"), 0,
-                "Un canal adicional permite opinar sin tener que asistir en ese horario. El silencio no expresa consentimiento."),
+                "Un canal adicional permite opinar sin tener que asistir en ese horario. El silencio no expresa consentimiento.", reviewHint = "Piensa en cómo podrían aportar sus ideas las personas que trabajan a esa hora."),
             OfflineLearningLibrary.Question("Alguien afirma que nadie usa la biblioteca los sábados. ¿Qué dato permite comprobarlo?", listOf("El tamaño del edificio", "Los registros de asistencia de varios sábados", "La cantidad de mensajes del grupo"), 1,
-                "Los registros de días comparables muestran el uso real sin publicar nombres."),
+                "Los registros de días comparables muestran el uso real sin publicar nombres.", reviewHint = "Busca un registro que mida el uso de la biblioteca justo en el día mencionado."),
             OfflineLearningLibrary.Question("Una vecina cuestiona el horario elegido. ¿Cómo se puede revisar su objeción con respeto?", listOf("Ocultar su propuesta", "Publicar sus datos personales", "Escuchar sus razones y comparar alternativas"), 2,
-                "El desacuerdo puede revelar barreras de acceso. Comparar alternativas con los mismos criterios permite revisar la decisión.")
+                "El desacuerdo puede revelar barreras de acceso. Comparar alternativas con los mismos criterios permite revisar la decisión.", reviewHint = "Primero intenta explicar la preocupación de la vecina con tus propias palabras.")
         )
     )
 }

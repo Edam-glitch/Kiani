@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedFirstAid {
         "Tras una tormenta ves un cable caído junto a una persona en el suelo. Desde una zona segura avisas a emergencias, indicas la calle y un punto de referencia, describes el cable y adviertes a los demás que se mantengan lejos.",
         listOf(
             OfflineLearningLibrary.Question("Ves un cable caído cerca de una persona. ¿Qué haces primero?", listOf("Tocar el cable para comprobarlo", "Mantener distancia y pedir ayuda desde un lugar seguro", "Acercarte para tomar una fotografía"), 1,
-                "El cable puede seguir energizado aunque no produzca chispas. Mantente lejos y alerta a emergencias."),
+                "El cable puede seguir energizado aunque no produzca chispas. Mantente lejos y alerta a emergencias.", reviewHint = "Un cable caído puede tener corriente. Mantén la distancia y pide ayuda desde un lugar seguro."),
             OfflineLearningLibrary.Question("¿Qué información ayuda al equipo de emergencia a localizar el incidente?", listOf("Una suposición sobre la causa", "La historia del barrio", "La ubicación, una referencia y los peligros visibles"), 2,
-                "Indica dónde ocurrió y qué observas desde un lugar seguro. Responde las preguntas del operador."),
+                "Indica dónde ocurrió y qué observas desde un lugar seguro. Responde las preguntas del operador.", reviewHint = "Imagina que el equipo no conoce la zona. ¿Qué referencias le permitirían encontrar el sitio?"),
             OfflineLearningLibrary.Question("El operador pregunta algo que no puedes observar sin entrar en peligro. ¿Qué respondes?", listOf("Explicar que no puedes comprobarlo con seguridad", "Inventar una respuesta aproximada", "Entrar en la zona de riesgo"), 0,
-                "Comunica lo que sabes y lo que desconoces. Sigue las indicaciones del operador desde un lugar seguro.")
+                "Comunica lo que sabes y lo que desconoces. Sigue las indicaciones del operador desde un lugar seguro.", reviewHint = "Distingue lo que puedes confirmar a distancia de lo que tendrías que suponer. Evita exponerte.")
         )
     )
 }

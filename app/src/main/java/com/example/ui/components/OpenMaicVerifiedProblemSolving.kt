@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedProblemSolving {
         "Para llegar antes de las nueve puedes gastar hasta 8. Una ruta de 6 llega a las ocho y media y otra de 7 llega a las ocho y cincuenta. Ambas cumplen, pero la primera deja más margen ante retrasos.",
         listOf(
             OfflineLearningLibrary.Question("Debes llegar antes de las nueve y gastar como máximo 8. ¿Qué ruta cumple ambos requisitos?", listOf("Cuesta 9 y llega a las ocho", "Cuesta 5 y llega a las nueve", "Cuesta 8 y llega a las ocho y cuarenta"), 2,
-                "La tercera opción respeta el límite de gasto y permite llegar veinte minutos antes."),
+                "La tercera opción respeta el límite de gasto y permite llegar veinte minutos antes.", reviewHint = "Descarta las rutas que superan el presupuesto y comprueba la hora de llegada de las restantes."),
             OfflineLearningLibrary.Question("Si dos rutas cuestan lo mismo, ¿cuál deja más margen para llegar antes de las nueve?", listOf("La que llega a las ocho y veinte", "La que llega a las ocho y cincuenta", "La que llega a las ocho y cuarenta"), 0,
-                "La primera deja cuarenta minutos de margen frente a diez o veinte."),
+                "La primera deja cuarenta minutos de margen frente a diez o veinte.", reviewHint = "Calcula cuántos minutos sobran entre cada llegada y la hora límite."),
             OfflineLearningLibrary.Question("Cancelan tu ruta. ¿Cómo compruebas si una alternativa sigue siendo viable?", listOf("Mirar solo el precio", "Verificar el costo total y la nueva hora de llegada", "Dar por hecho que tarda lo mismo"), 1,
-                "Los transbordos pueden cambiar el costo y la duración. Revisa ambos límites antes de elegir.")
+                "Los transbordos pueden cambiar el costo y la duración. Revisa ambos límites antes de elegir.", reviewHint = "Vuelve a comprobar el coste y la hora de llegada con los datos de la nueva ruta.")
         )
     )
 }

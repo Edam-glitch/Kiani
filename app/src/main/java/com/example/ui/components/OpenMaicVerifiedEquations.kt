@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedEquations {
         "Tres entradas iguales y un cargo fijo de 6 cuestan 30 en total. Si cada entrada cuesta x, entonces 3x + 6 = 30. Resta 6 a ambos lados para obtener 3x = 24. Divide entre 3 y resulta x = 8. Comprueba que 3 × 8 + 6 = 30.",
         listOf(
             OfflineLearningLibrary.Question("En 2x + 5 = 17, ¿qué operación deja solo 2x a la izquierda?", listOf("Sumar 5 a ambos lados", "Restar 5 a ambos lados", "Restar 5 solo a la izquierda"), 1,
-                "Al restar 5 a ambos lados se conserva la igualdad y queda 2x = 12."),
+                "Al restar 5 a ambos lados se conserva la igualdad y queda 2x = 12.", reviewHint = "Imagina una balanza. ¿Qué operación deshace la suma y mantiene el equilibrio?"),
             OfflineLearningLibrary.Question("¿Qué valor de x satisface 4x - 3 = 17?", listOf("3,5", "20", "5"), 2,
-                "Suma 3 a ambos lados y obtienes 4x = 20. Divide entre 4. Al sustituir, 4 × 5 - 3 = 17."),
+                "Suma 3 a ambos lados y obtienes 4x = 20. Divide entre 4. Al sustituir, 4 × 5 - 3 = 17.", reviewHint = "Sustituye la incógnita por cada valor. Multiplica antes de restar y comprueba la igualdad."),
             OfflineLearningLibrary.Question("Dos cuadernos del mismo precio y un envío de 4 cuestan 22. ¿Qué cálculo confirma que cada cuaderno cuesta 9?", listOf("2 × 9 + 4 = 22", "2 × (9 + 4) = 26", "9 + 4 = 13"), 0,
-                "El envío se paga una sola vez. Los dos cuadernos cuestan 18 y con el envío suman 22.")
+                "El envío se paga una sola vez. Los dos cuadernos cuestan 18 y con el envío suman 22.", reviewHint = "Distingue el precio de cada cuaderno del cargo que pagas una sola vez por el pedido.")
         )
     )
 }
