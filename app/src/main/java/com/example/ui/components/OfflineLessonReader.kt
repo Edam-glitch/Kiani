@@ -148,15 +148,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             modifier = Modifier.testTag("lesson_toggle_concept")
                         ) { Text(if (showConcept) "Ocultar concepto" else "Consultar concepto") }
                     }
+                    fun contextualSpeech(script: String) =
+                        if (retrying) retrySpeech(stage + 1, total, order[stage] + 1, script) else script
                     if (!checked && showConcept) {
                         val hint = q.reviewHint.takeIf { retrying }
                         hint?.let { Text(it, modifier = Modifier.testTag("lesson_retry_hint")) }
                         Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
                             style = MaterialTheme.typography.bodyLarge)
-                        NarrationControl(text = lesson.conceptWithContext(q, retrying, lesson.conceptSpeech()), speedState = speed,
+                        NarrationControl(text = contextualSpeech(lesson.conceptWithContext(q, retrying, lesson.conceptSpeech())), speedState = speed,
                             label = "Escuchar concepto")
                     } else {
-                        NarrationControl(text = q.speech(checked), speedState = speed,
+                        NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,
                             label = if (checked) "Escuchar explicación" else "Escuchar reto")
                     }
                     if (checked) {

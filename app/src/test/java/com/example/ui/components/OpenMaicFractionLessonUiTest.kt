@@ -9,6 +9,9 @@ import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
@@ -155,9 +158,13 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithText(questions[0].explanation).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(questions[1].explanation).assertDoesNotExist()
         compose.onNodeWithText(questions[2].explanation).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasTestTag("narration_speed") and hasAnyAncestor(hasTestTag("lesson_result_audio")))
+            .performScrollTo().performClick()
         compose.onNodeWithTag("lesson_retry_missed").performScrollTo().performClick()
         for (index in listOf(0, 2)) {
             if (index == 2) restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("lesson_result_audio").assertDoesNotExist()
+            compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
             val question = questions[index]
             compose.onNodeWithText(question.prompt).performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("offline_option_${question.correctIndex}").performScrollTo().performClick()

@@ -40,3 +40,8 @@ private fun String.spokenNotation(): String {
     return fraction.replace(grouped) { fractionNames[it.value] ?: it.value.replace("/", " sobre ") }
         .forPracticeSpeech()
 }
+
+internal fun retrySpeech(position: Int, total: Int, original: Int, script: String): String {
+    require(position in 1..total && original >= position)
+    return "Repaso. Reto $position de $total. Reto original $original. $script"
+}

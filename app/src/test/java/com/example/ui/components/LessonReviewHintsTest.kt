@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonReviewHintsTest {
+    @Test fun retryAnnouncesBothPositionsWithoutReplayingTheSolution() {
+        val question = OpenMaicVerifiedFractions.lesson().questions.last()
+        val prompt = retrySpeech(2, 2, 3, question.speech(false))
+        assertTrue(prompt.startsWith("Repaso. Reto 2 de 2. Reto original 3. "))
+        assertTrue(prompt.contains("Opción 1"))
+        assertFalse(prompt.contains("La respuesta correcta"))
+        assertFalse(prompt.contains(question.explanation))
+        assertTrue(retrySpeech(1, 1, 3, question.speech(true))
+            .startsWith("Repaso. Reto 1 de 1. Reto original 3. La respuesta correcta"))
+    }
+
     @Test fun reviewReadsContextAndSolutionWithoutListingDistractors() {
         val reading = OpenMaicVerifiedMainIdea.lesson().questions.first()
         val script = reading.reviewSpeech()

@@ -1876,3 +1876,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51213963978 aprobada. El trabajo 158187275746 registró 508 pruebas Android y 24 Node sin fallos ni omisiones. No se observó otro 429 ni se confirmó el uso de la réplica.
 - El audio del resumen por reto conserva pasaje, pregunta, respuesta correcta y explicación sin enumerar distractores. Durante la pregunta se siguen leyendo las opciones. Pasaron 3 pruebas JVM de LessonReviewHintsTest. Sin prueba física de voz.
 - Siguiente tarea. Confirmar CI y comprobar la continuidad de la narración al pasar del resumen a un reintento. Sin APK.
+
+### Orientación por voz al repetir errores · base f7f8016
+- CI 51215750808 aprobada. En el repaso, la narración de pregunta, concepto y explicación identifica la posición actual y el número original. La pregunta conserva sus opciones sin anticipar la corrección.
+- Pasaron 7 pruebas JVM de LessonReviewHintsTest y NarrationCoordinatorTest. Se amplió Compose para cambiar la velocidad en el resumen y comprobarla al reintentar y restaurar. Sin reproducción física.
+- Siguiente tarea. Confirmar CI y verificar cómo se conserva el ritmo de voz entre el lector y Mochi Profesor al iniciar una práctica desde la biblioteca. Sin APK.
