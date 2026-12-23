@@ -25,6 +25,8 @@ test('la sustitución exacta detecta dos soluciones equivalentes y admite coma d
   q.options[0].label = '3,5';
   q.question = q.question.replace('17', '11');
   q.answer = ['A'];
+  assert.throws(() => compileLesson(lesson), /Inconsistent equation explanation/);
+  q.analysis = 'Suma 3 a ambos lados y obtienes 4x = 14. Divide entre 4. Al sustituir, 4 × 3,5 - 3 = 11.';
   assert.doesNotThrow(() => compileLesson(lesson));
 });
 
@@ -34,5 +36,21 @@ test('rechaza datos incompatibles con el despeje o con el envío único', () => 
     const q = lesson.scene.content.questions[i];
     q.question = q.question.replace(from, to);
     assert.throws(() => compileLesson(lesson), /Invalid equation answer/);
+  }
+});
+
+test('rechaza pasos incorrectos aunque la opción marcada sea válida', () => {
+  for (const [index, step, mistake] of [
+    [0, '2x = 12', '2x = 22'],
+    [1, '4x = 20', '4x = 14'],
+    [1, 'Divide entre 4', 'Divide entre 3'],
+    [1, '4 × 5', '4 × 3,5'],
+    [2, 'cuestan 18', 'cuestan 22'],
+    [2, 'suman 22', 'suman 26']
+  ]) {
+    const lesson = source();
+    const q = lesson.scene.content.questions[index];
+    q.analysis = q.analysis.replace(step, mistake);
+    assert.throws(() => compileLesson(lesson), /Inconsistent equation explanation/);
   }
 });

@@ -22,7 +22,7 @@ jobs:
         working-directory: tools/kale-openmaic
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test compile.test.mjs fractions.test.mjs
+          node --test *.test.mjs
           node compile.mjs --check
       - uses: actions/setup-java@v4
         with:

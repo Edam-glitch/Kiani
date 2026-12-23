@@ -998,3 +998,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51201634054 aprobada. compileLesson verifica las claves y explicaciones de las tres plantillas revisadas de fracciones. Usa aritmética entera exacta y rechaza doble solución, denominador cero y factores incompatibles con la explicación.
 - En tools/kale-openmaic, node compile.mjs --check reprodujo las 10 escenas y node --test *.test.mjs aprobó 18 pruebas sin omisiones. Las pruebas generales de superíndices usan ahora la escena de ahorro para aislarlas del validador de fracciones.
 - Siguiente tarea. Verificar las explicaciones de ecuaciones y ajustar la prueba decimal para exigir coherencia de los pasos. Sin APK.
+
+### Explicaciones matemáticas de ecuaciones · base d22806b
+- CI 51203359596 aprobada. El flujo enumeraba solo las pruebas del compilador y fracciones. Ahora incluye todos los archivos *.test.mjs de tools/kale-openmaic.
+- El compilador contrasta los pasos de las tres plantillas de ecuaciones con los datos y la solución, incluida la sustitución decimal. node --test *.test.mjs aprobó 19 pruebas y node compile.mjs --check reprodujo las 10 escenas.
+- Siguiente tarea. Confirmar la ejecución de ecuaciones en CI y conectar la validación de los cálculos de ahorro con las escenas de conocimientos para la vida. Sin APK.
