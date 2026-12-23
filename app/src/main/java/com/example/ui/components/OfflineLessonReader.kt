@@ -243,7 +243,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(question.prompt)
                         Text("Respuesta correcta: ${question.choices[question.correctIndex]}")
                         Text(question.explanation)
-                        NarrationControl(text = question.speech(false) + " " + question.speech(true),
+                        NarrationControl(text = question.reviewSpeech(),
                             speedState = speed, label = "Escuchar repaso del reto ${index + 1}")
                     }
                 }

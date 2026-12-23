@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonReviewHintsTest {
+    @Test fun reviewReadsContextAndSolutionWithoutListingDistractors() {
+        val reading = OpenMaicVerifiedMainIdea.lesson().questions.first()
+        val script = reading.reviewSpeech()
+        assertTrue(script.startsWith("${reading.passage} ${reading.prompt}"))
+        assertTrue(script.contains(reading.choices[reading.correctIndex]))
+        assertTrue(script.endsWith(reading.explanation))
+        assertFalse(script.contains("Opción 1"))
+        assertTrue(reading.speech(false).contains("Opción 1"))
+        assertTrue(OpenMaicVerifiedFractions.lesson().questions.first().reviewSpeech()
+            .contains("La respuesta correcta es dos cuartos."))
+        assertTrue(OpenMaicVerifiedEquations.lesson().questions[1].reviewSpeech()
+            .contains("4 por 5 menos 3 igual a 17"))
+    }
+
     @Test fun spokenHelpKeepsThePassageAndOnlyAddsHintsOnRetry() {
         for (id in listOf("main-idea", "ecosystem")) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(id))

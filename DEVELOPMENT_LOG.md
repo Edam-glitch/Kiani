@@ -1871,3 +1871,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51212384820 falló antes de las pruebas Android por HTTP 429 de Maven Central en ambos intentos de nativeruntime-dist-compat 1.0.18. El segundo intento ahora prioriza la réplica de Google solo para ese módulo ante 429. HEAD del POM y JAR respondió 200. YAML y bash -n correctos.
 - Consultar concepto incluye el pasaje en la narración y reserva la pista para reintentos. Pasaron 2 pruebas JVM de LessonReviewHintsTest. Se amplió VerifiedMathPracticeUiTest. Sin prueba de voz física.
 - Siguiente tarea. Verificar CI, incluida la descarga de Robolectric y el recorrido Compose del lector. Sin APK.
+
+### Repaso narrado de errores · base cdbceea
+- CI 51213963978 aprobada. El trabajo 158187275746 registró 508 pruebas Android y 24 Node sin fallos ni omisiones. No se observó otro 429 ni se confirmó el uso de la réplica.
+- El audio del resumen por reto conserva pasaje, pregunta, respuesta correcta y explicación sin enumerar distractores. Durante la pregunta se siguen leyendo las opciones. Pasaron 3 pruebas JVM de LessonReviewHintsTest. Sin prueba física de voz.
+- Siguiente tarea. Confirmar CI y comprobar la continuidad de la narración al pasar del resumen a un reintento. Sin APK.
