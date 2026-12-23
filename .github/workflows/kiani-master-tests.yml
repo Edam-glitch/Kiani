@@ -46,6 +46,9 @@ jobs:
                grep -Eqi 'status code (429|50[0234])|timed out|connection reset|temporary failure in name resolution' "$log" &&
                ! grep -q '^> Task :app:testDebugUnitTest' "$log"; then
               echo "::warning::Descarga transitoria de Gradle. Se reintentará una vez."
+              if grep -Eq 'Could not (GET|HEAD).*org/robolectric/nativeruntime-dist-compat/.*status code 429' "$log"; then
+                export KIANI_RETRY_ROBOLECTRIC=true
+              fi
               sleep 15
               continue
             fi

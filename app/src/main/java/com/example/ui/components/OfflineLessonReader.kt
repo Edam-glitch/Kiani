@@ -153,7 +153,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         hint?.let { Text(it, modifier = Modifier.testTag("lesson_retry_hint")) }
                         Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
                             style = MaterialTheme.typography.bodyLarge)
-                        NarrationControl(text = listOfNotNull(hint, lesson.conceptSpeech()).joinToString(" "), speedState = speed,
+                        NarrationControl(text = lesson.conceptWithContext(q, retrying, lesson.conceptSpeech()), speedState = speed,
                             label = "Escuchar concepto")
                     } else {
                         NarrationControl(text = q.speech(checked), speedState = speed,

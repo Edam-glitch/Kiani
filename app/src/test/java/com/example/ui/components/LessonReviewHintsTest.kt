@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonReviewHintsTest {
+    @Test fun spokenHelpKeepsThePassageAndOnlyAddsHintsOnRetry() {
+        for (id in listOf("main-idea", "ecosystem")) {
+            val lesson = requireNotNull(OfflineLearningLibrary.open(id))
+            val question = lesson.questions.first()
+            val passage = requireNotNull(question.passage).replace(" → ", ", luego ")
+            assertEquals("Concepto. $passage", lesson.conceptWithContext(question, false, "Concepto."))
+            assertEquals("${question.reviewHint} Concepto. $passage",
+                lesson.conceptWithContext(question, true, "Concepto."))
+            assertEquals("Concepto.", lesson.conceptWithContext(lesson.questions.last(), false, "Concepto."))
+        }
+    }
+
     @Test fun onlyPendingQuestionsReceiveAdvice() {
         for (card in OfflineLearningLibrary.cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))

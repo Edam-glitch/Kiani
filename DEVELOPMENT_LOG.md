@@ -1866,3 +1866,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51210595466 aprobada. Se añadieron 24 pistas para cubrir los 30 retos de las diez escenas en el resumen y en Consultar concepto durante los reintentos. El compilador exige una pista de texto acotado por identificador.
 - node compile.mjs --check reprodujo 10 escenas. Pasaron 24 pruebas Node y LessonReviewHintsTest en JVM para el catálogo completo. No se comprobó la reproducción física de voz.
 - Siguiente tarea. Verificar CI y probar la continuidad del repaso en lectura con pasaje y ayuda narrada. Sin APK.
+
+### Contexto del lector y recuperación de CI · base d50af05
+- CI 51212384820 falló antes de las pruebas Android por HTTP 429 de Maven Central en ambos intentos de nativeruntime-dist-compat 1.0.18. El segundo intento ahora prioriza la réplica de Google solo para ese módulo ante 429. HEAD del POM y JAR respondió 200. YAML y bash -n correctos.
+- Consultar concepto incluye el pasaje en la narración y reserva la pista para reintentos. Pasaron 2 pruebas JVM de LessonReviewHintsTest. Se amplió VerifiedMathPracticeUiTest. Sin prueba de voz física.
+- Siguiente tarea. Verificar CI, incluida la descarga de Robolectric y el recorrido Compose del lector. Sin APK.

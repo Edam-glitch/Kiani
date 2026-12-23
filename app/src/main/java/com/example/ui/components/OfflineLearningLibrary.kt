@@ -14,6 +14,13 @@ internal object OfflineLearningLibrary {
         }
     }
     data class Lesson(val card: Card, val intro: String, val example: String, val questions: List<Question>) {
+        fun conceptWithContext(question: Question, retrying: Boolean, concept: String): String =
+            listOfNotNull(
+                question.reviewHint.takeIf { retrying },
+                concept,
+                question.passage?.replace(" → ", ", luego ")
+            ).joinToString(" ")
+
         fun reviewAdvice(missed: IntArray): String? =
             retryOrder(missed).asList().mapNotNull { index ->
                 questions[index].reviewHint?.let { "Reto ${index + 1}. $it" }
