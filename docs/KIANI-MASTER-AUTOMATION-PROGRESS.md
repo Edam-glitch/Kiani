@@ -1003,3 +1003,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51203359596 aprobada. El flujo enumeraba solo las pruebas del compilador y fracciones. Ahora incluye todos los archivos *.test.mjs de tools/kale-openmaic.
 - El compilador contrasta los pasos de las tres plantillas de ecuaciones con los datos y la solución, incluida la sustitución decimal. node --test *.test.mjs aprobó 19 pruebas y node compile.mjs --check reprodujo las 10 escenas.
 - Siguiente tarea. Confirmar la ejecución de ecuaciones en CI y conectar la validación de los cálculos de ahorro con las escenas de conocimientos para la vida. Sin APK.
+
+### Conocimientos para la vida en OpenMAIC · base 5cf04fc
+- CI 51205241090 aprobada. El compilador verifica las seis plantillas de ahorro y presupuesto, sus claves, explicaciones y continuidad de importes. El plazo de cinco semanas corresponde a la redacción revisada.
+- En tools/kale-openmaic pasaron 23 pruebas con node --test *.test.mjs y se reprodujeron 10 escenas con node compile.mjs --check. Se probaron aportes parciales, saldos incompatibles y dos compras asequibles.
+- Siguiente tarea. Confirmar CI y conectar los ejercicios financieros de KALE con el repaso de los errores concretos de estas escenas. Sin APK.

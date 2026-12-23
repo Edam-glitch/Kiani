@@ -51,7 +51,7 @@ test('equivalent Spanish labels cannot represent different answers', () => {
 });
 
 test('mathematical exponents remain distinct from regular digits', () => {
-  const d = source('savings');
+  const d = source('citizenship');
   const options = d.scene.content.questions[0].options;
   options[0].label = '10²';
   options[1].label = '102';
@@ -84,7 +84,7 @@ test('recall belongs to the generated card and accepts bounded plain text only',
 });
 
 test('different identifiers cannot give repeated prompts extra weight', () => {
-  const lesson = source('savings');
+  const lesson = source('citizenship');
   const [first, second] = lesson.scene.content.questions;
   first.question = '¿Qué fracción representa la parte sombreada?';
   second.question = '¿QUE\u0301\u00a0FRACCIÓN  representa la parte sombreada?';
