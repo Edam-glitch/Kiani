@@ -6,7 +6,7 @@ internal object OfflineLearningLibrary {
     data class Card(val id: String, val area: String, val title: String, val summary: String,
         val recall: com.example.domain.pedagogy.LessonRecall)
     data class Question(val prompt: String, val choices: List<String>, val correctIndex: Int, val explanation: String,
-        val passage: String? = null
+        val passage: String? = null, val reviewHint: String? = null
     ) {
         init {
             require(choices.size in 2..4 && choices.distinct().size == choices.size)
@@ -14,6 +14,11 @@ internal object OfflineLearningLibrary {
         }
     }
     data class Lesson(val card: Card, val intro: String, val example: String, val questions: List<Question>) {
+        fun reviewAdvice(missed: IntArray): String? =
+            retryOrder(missed).asList().mapNotNull { index ->
+                questions[index].reviewHint?.let { "Reto ${index + 1}. $it" }
+            }.joinToString(" ").ifEmpty { null }
+
         fun retryOrder(missed: IntArray): IntArray =
             questions.indices.filter { it in missed }.toIntArray()
 

@@ -1008,3 +1008,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51205241090 aprobada. El compilador verifica las seis plantillas de ahorro y presupuesto, sus claves, explicaciones y continuidad de importes. El plazo de cinco semanas corresponde a la redacción revisada.
 - En tools/kale-openmaic pasaron 23 pruebas con node --test *.test.mjs y se reprodujeron 10 escenas con node compile.mjs --check. Se probaron aportes parciales, saldos incompatibles y dos compras asequibles.
 - Siguiente tarea. Confirmar CI y conectar los ejercicios financieros de KALE con el repaso de los errores concretos de estas escenas. Sin APK.
+
+### Repaso financiero según errores · base 392a1d5
+- CI 51207088290 aprobada. El compilador vincula seis pistas a los identificadores de las preguntas de ahorro y presupuesto. El lector muestra y narra solo las correspondientes a errores pendientes, en orden y sin duplicados.
+- node compile.mjs generó las dos lecciones actualizadas, --check reprodujo las 10 escenas y pasaron 23 pruebas Node y una JVM de FinanceReviewTest sobre el catálogo compilado.
+- Siguiente tarea. Confirmar CI y probar en Compose que corregir un error retira su pista al volver al resumen financiero. Sin APK.

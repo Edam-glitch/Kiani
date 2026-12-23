@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedSavings {
         "Necesitas 200 para reparar una bicicleta y ya tienes 70. Faltan 130. Si puedes apartar hasta 30 por semana, en cuatro semanas reunirás 120 más. En la quinta semana basta con aportar los 10 restantes. El cálculo supone que el precio se mantiene y que el ahorro no genera intereses.",
         listOf(
             OfflineLearningLibrary.Question("Para comprar herramientas de 260 ya guardaste 85. ¿Cuánto te falta?", listOf("175", "260", "345"), 0,
-                "Resta los 85 que ya tienes de los 260 que cuestan las herramientas. Faltan 175."),
+                "Resta los 85 que ya tienes de los 260 que cuestan las herramientas. Faltan 175.", reviewHint = "Separa lo que ya ahorraste de lo que aún necesitas para alcanzar la meta."),
             OfflineLearningLibrary.Question("Te faltan 175. Si guardas hasta 40 al final de cada semana, sin intereses, ¿cuál es el plazo mínimo?", listOf("4 semanas", "5 semanas", "6 semanas"), 1,
-                "Cuatro aportes de 40 suman 160. Necesitas una quinta semana para guardar los 15 que faltan."),
+                "Cuatro aportes de 40 suman 160. Necesitas una quinta semana para guardar los 15 que faltan.", reviewHint = "Comprueba si queda dinero por reunir después de la última semana completa."),
             OfflineLearningLibrary.Question("Te faltan 90 y quedan tres semanas. Un gasto necesario reduce tu aporte máximo a 20 por semana. Sin intereses ni préstamos, ¿qué ajuste te permite llegar a la meta?", listOf("Mantener tres semanas y aportar 20 cada semana", "Aportar 30 por semana durante tres semanas", "Ampliar el plazo a cinco semanas"), 2,
-                "En tres semanas solo reunirías 60. En cuatro llegarías a 80 y en la quinta podrías aportar los 10 restantes sin descuidar el gasto necesario.")
+                "En tres semanas solo reunirías 60. En cuatro llegarías a 80 y en la quinta podrías aportar los 10 restantes sin descuidar el gasto necesario.", reviewHint = "Compara el aporte máximo con el plazo sin reducir los gastos necesarios.")
         )
     )
 }

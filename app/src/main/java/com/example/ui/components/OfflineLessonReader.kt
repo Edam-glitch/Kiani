@@ -195,8 +195,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(lesson.retrySummary(initialMisses, missed),
                             modifier = Modifier.testTag("lesson_retry_progress"))
                     }
+                    val advice = lesson.reviewAdvice(missed)
+                    advice?.let { Text(it, modifier = Modifier.testTag("lesson_review_advice")) }
                     NarrationControl(
-                        text = lesson.resultSpeech(total, initialMisses, missed),
+                        text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice).joinToString(" "),
                         speedState = speed,
                         label = "Escuchar resultado y progreso",
                         modifier = Modifier.testTag("lesson_result_audio")

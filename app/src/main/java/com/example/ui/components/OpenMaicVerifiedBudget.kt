@@ -11,11 +11,11 @@ internal object OpenMaicVerifiedBudget {
         "Este mes recibes 900. Destinas 400 a vivienda, 200 a comida y 80 a transporte. Tras cubrir esos 680 quedan 220. Si apartas 70 para imprevistos, puedes gastar hasta 150 sin tocar la reserva.",
         listOf(
             OfflineLearningLibrary.Question("Recibes 800 de salario y tienes un límite de crédito de 300. ¿Cuánto puedes contar como ingreso del mes?", listOf("1100", "500", "800"), 2,
-                "El salario aporta 800. Usar la tarjeta crea una deuda y no aumenta tu ingreso."),
+                "El salario aporta 800. Usar la tarjeta crea una deuda y no aumenta tu ingreso.", reviewHint = "Distingue el dinero que recibes del dinero que tendrías que devolver."),
             OfflineLearningLibrary.Question("Con ingresos de 800, gastos de 620 y una reserva de 50, ¿cuánto queda para otros gastos?", listOf("130", "180", "230"), 0,
-                "Tras pagar 620 quedan 180. Al separar 50 para la reserva quedan 130 disponibles."),
+                "Tras pagar 620 quedan 180. Al separar 50 para la reserva quedan 130 disponibles.", reviewHint = "Aparta los gastos y la reserva antes de calcular cuánto puedes usar."),
             OfflineLearningLibrary.Question("Tienes 130 disponibles y planeas una compra de 120. Aparece un gasto necesario de 40. ¿Qué ajuste evita endeudarte y mantiene intacta la reserva?", listOf("Comprar por 120 y pedir prestados 30", "Reducir la compra a 90", "Sacar 30 de la reserva"), 1,
-                "Después de cubrir los 40 quedan 90. Al reducir la compra en 30 se cubren ambos gastos sin usar crédito ni tocar la reserva.")
+                "Después de cubrir los 40 quedan 90. Al reducir la compra en 30 se cubren ambos gastos sin usar crédito ni tocar la reserva.", reviewHint = "Cubre primero el gasto necesario y revisa cuánto puedes dedicar a la compra.")
         )
     )
 }

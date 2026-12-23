@@ -64,3 +64,16 @@ export function verifyFinance(id, questions) {
   if (questions.length !== 3 || ordered.includes(undefined)) throw new Error('Incomplete finance lesson');
   (id === 'savings' ? savings : budget)(...ordered);
 }
+
+export const financeHints = new Map([
+  ['savings', {
+    q1: 'Separa lo que ya ahorraste de lo que aún necesitas para alcanzar la meta.',
+    q2: 'Comprueba si queda dinero por reunir después de la última semana completa.',
+    q3: 'Compara el aporte máximo con el plazo sin reducir los gastos necesarios.'
+  }],
+  ['budget', {
+    q1: 'Distingue el dinero que recibes del dinero que tendrías que devolver.',
+    q2: 'Aparta los gastos y la reserva antes de calcular cuánto puedes usar.',
+    q3: 'Cubre primero el gasto necesario y revisa cuánto puedes dedicar a la compra.'
+  }]
+]);
