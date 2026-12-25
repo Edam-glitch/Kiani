@@ -1079,3 +1079,5 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51865742159 aprobada. OfflineLessonReader ya cierra el refuerzo antes de navegar. Se añadieron comprobaciones al regresar a Inicio en IntegratedProfileTest.
 - MainActivity guarda curso y modo juntos. Solo restaura solicitudes completas del mismo perfil y grado con curso vigente. Pasaron 6 pruebas JVM de PendingPracticeTest y LearnNarrationTest.
 - Siguiente tarea. Confirmar CI y revisar la continuidad de la velocidad de voz al salir del refuerzo de Inicio hacia Mochi. Sin APK.
+
+CI 51866710787 de 736b5c0 aprobada. Pasaron las 517 pruebas JUnit sin errores ni omisiones. Sigue pendiente la continuidad de voz entre Inicio y Mochi.
