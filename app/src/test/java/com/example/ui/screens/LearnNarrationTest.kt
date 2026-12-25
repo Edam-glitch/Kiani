@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LearnNarrationTest {
+    @Test fun courseAndEntryStayWithTheirStudentAndGrade() {
+        for (value in listOf("water", "REMINDER", "TOPIC_REVIEW")) {
+            val saved = listOf("ana", "10", value)
+            assertEquals(value, restoredLearnValue(saved, "ana", "10"))
+            assertNull(restoredLearnValue(saved, "ana", "11"))
+            assertNull(restoredLearnValue(saved, "luz", "10"))
+            assertNull(restoredLearnValue(value, "ana", "10"))
+        }
+    }
+
     @Test fun libraryDoesNotReopenAcrossGradesOrStudents() {
         val saved = listOf("ana", "10", true)
         assertEquals(true, restoredLearnValue(saved, "ana", "10"))

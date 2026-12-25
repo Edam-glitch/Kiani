@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,8 +111,24 @@ internal fun LearnScreen(
         restore = { restoredLearnValue(it, profile.userId, profile.grade) as? Boolean }
     )
     var libraryOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
-    var entry by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(PracticeEntry.PRACTICE) }
-    var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
+    var entry by rememberSaveable(profile.userId, profile.grade,
+        stateSaver = Saver<PracticeEntry, Any>(
+            save = { listOf(profile.userId, profile.grade, it.name) },
+            restore = { saved ->
+                val name = restoredLearnValue(saved, profile.userId, profile.grade)
+                PracticeEntry.entries.find { it.name == name }
+            }
+        )
+    ) { mutableStateOf(PracticeEntry.PRACTICE) }
+    var selectedCourse by rememberSaveable(profile.userId, profile.grade,
+        saver = Saver<MutableState<String?>, Any>(
+            save = { state -> state.value?.let { listOf(profile.userId, profile.grade, it) } },
+            restore = { saved ->
+                val id = restoredLearnValue(saved, profile.userId, profile.grade)
+                PracticeCourse.entries.find { it.id == id }?.let { mutableStateOf<String?>(it.id) }
+            }
+        )
+    ) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
     LaunchedEffect(requestedPractice, requestedRecall) {
         val id = requestedPractice ?: return@LaunchedEffect

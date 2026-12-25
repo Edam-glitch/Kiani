@@ -1896,3 +1896,7 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51862208394 aprobada. Aprender transmite el grado a la biblioteca y valida perfil y grado antes de restaurar la biblioteca o el cómic.
 - Pasaron 3 pruebas JVM de LearnNarrationTest. KaleTopicPracticeUiTest comprueba el cierre al cambiar de décimo a undécimo y el grado visible al regresar. Pendiente de CI.
 - Siguiente tarea. Verificar CI y proteger también la restauración del curso seleccionado y el modo de entrada a la práctica. Sin APK.
+
+### Apertura de prácticas al restaurar Aprender · base 9e5b5cf
+- Mientras corre CI 51863427855, se extendió la validación de perfil y grado al curso y modo de entrada. Solo se recuperan identificadores del catálogo y modos conocidos.
+- Pasaron 4 pruebas JVM de LearnNarrationTest sobre el filtro compartido. Queda comprobar la restauración Compose en CI y añadir un escenario de recreación con otro grado desde un recordatorio. Sin APK.
