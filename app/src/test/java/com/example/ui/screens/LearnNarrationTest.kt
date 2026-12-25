@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LearnNarrationTest {
+    @Test fun libraryDoesNotReopenAcrossGradesOrStudents() {
+        val saved = listOf("ana", "10", true)
+        assertEquals(true, restoredLearnValue(saved, "ana", "10"))
+        assertNull(restoredLearnValue(saved, "ana", "11"))
+        assertNull(restoredLearnValue(saved, "luz", "10"))
+        assertNull(restoredLearnValue(true, "ana", "10"))
+    }
+
     @Test fun restoresOnlyForMatchingStudentAndGrade() {
         for (speed in listOf(.8f, .95f, 1.15f)) {
             val saved = listOf("ana", "10", speed)

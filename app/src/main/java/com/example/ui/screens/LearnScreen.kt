@@ -105,10 +105,14 @@ internal fun LearnScreen(
     var mockCourse by rememberSaveable(profile.userId, profile.grade,
         saver = mockCourseSaver(profile.userId, profile.grade)
     ) { mutableStateOf<PracticeCourse?>(null) }
-    var libraryOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    val librarySaver = Saver<Boolean, Any>(
+        save = { listOf(profile.userId, profile.grade, it) },
+        restore = { restoredLearnValue(it, profile.userId, profile.grade) as? Boolean }
+    )
+    var libraryOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
     var entry by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(PracticeEntry.PRACTICE) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
-    var mangaOpen by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    var mangaOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
     LaunchedEffect(requestedPractice, requestedRecall) {
         val id = requestedPractice ?: return@LaunchedEffect
         if (PracticeCourse.entries.any { it.id == id }) {
@@ -130,6 +134,7 @@ internal fun LearnScreen(
         DiagnosticBankLab(
             onClose = { mangaOpen = false; libraryOpen = false },
             profileId = profile.userId,
+            educationGrade = profile.grade.takeIf { it.isNotBlank() },
             openWaterComic = mangaOpen,
             narrationSpeed = narrationSpeed,
             lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },

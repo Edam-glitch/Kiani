@@ -153,11 +153,12 @@ class KaleTopicPracticeUiTest {
     }
 
     @Test fun completedFractionsLessonOpensFreshPercentageMock() {
+        var grade by mutableStateOf("10")
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = "library-mock", testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = "library-mock", grade = grade, testCompleted = true)),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
@@ -172,6 +173,11 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag(tag).performClick()
         }
         open("learn_scroll", "learn_open_practice_library")
+        compose.onNodeWithText("Nivel educativo de tu matrícula: 10").assertExists()
+        compose.runOnIdle { grade = "11" }
+        compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
+        open("learn_scroll", "learn_open_practice_library")
+        compose.onNodeWithText("Nivel educativo de tu matrícula: 11").assertExists()
         open("practice_library_scroll", "offline_lesson_fractions")
         compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
         compose.onNodeWithTag("lesson_mock_exam").assertDoesNotExist()

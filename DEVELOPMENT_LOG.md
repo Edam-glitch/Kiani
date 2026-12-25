@@ -1891,3 +1891,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51861212922 aprobada. Aprender ahora valida el perfil, el grado y la velocidad al recuperar la pantalla. Un valor antiguo sin contexto vuelve al ritmo normal.
 - LearnNarrationTest pasó 2 pruebas JVM con los tres ritmos, cambios de estudiante y grado y datos inválidos. Se añadió una comprobación de ritmo normal en KaleTopicPracticeUiTest.
 - Siguiente tarea. Confirmar CI y comprobar el retorno de la biblioteca tras cambiar de grado. Sin APK.
+
+### Biblioteca de Aprender por grado · base 549bba4
+- CI 51862208394 aprobada. Aprender transmite el grado a la biblioteca y valida perfil y grado antes de restaurar la biblioteca o el cómic.
+- Pasaron 3 pruebas JVM de LearnNarrationTest. KaleTopicPracticeUiTest comprueba el cierre al cambiar de décimo a undécimo y el grado visible al regresar. Pendiente de CI.
+- Siguiente tarea. Verificar CI y proteger también la restauración del curso seleccionado y el modo de entrada a la práctica. Sin APK.
