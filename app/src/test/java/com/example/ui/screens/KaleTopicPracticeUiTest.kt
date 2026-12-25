@@ -73,6 +73,7 @@ class KaleTopicPracticeUiTest {
         }
         fun next() = compose.onNodeWithTag("mock_next").performScrollTo().performClick()
         openMock()
+        compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
         for (value in listOf("4", "4", "0")) {
             enter(value)
             next()
@@ -116,6 +117,7 @@ class KaleTopicPracticeUiTest {
             .assertTextContains("Repetición espaciada")
         compose.runOnIdle { assertEquals(0, writes.size) }
         compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
         for ((tag, response) in listOf(
             "verified_math_answer" to "4",
             "verified_math_answer" to "0",
@@ -170,6 +172,7 @@ class KaleTopicPracticeUiTest {
         }
         open("learn_scroll", "learn_open_practice_library")
         open("practice_library_scroll", "offline_lesson_fractions")
+        compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
         compose.onNodeWithTag("lesson_mock_exam").assertDoesNotExist()
         compose.onNodeWithTag("offline_next").performClick()
         repeat(3) {
@@ -181,6 +184,7 @@ class KaleTopicPracticeUiTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
         compose.onNodeWithTag("mock_answer").assertTextContains("12")
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×", substring = true)
         compose.onNodeWithText("Simulacro · ${PracticeCourse.PERCENTAGE.title}").assertExists()
         compose.onNodeWithText("Pregunta 1 de 3").assertExists()
         compose.onNodeWithTag("mock_close").performClick()

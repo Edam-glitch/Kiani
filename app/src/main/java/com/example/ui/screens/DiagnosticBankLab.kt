@@ -42,11 +42,12 @@ import org.json.JSONObject
 internal fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWaterComic: Boolean = false, persistReading: Boolean = true, educationGrade: String? = null,
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     recommendedLessonId: String? = null,
+    narrationSpeed: MutableState<Float>? = null,
     onMockExam: ((PracticeCourse) -> Unit)? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, onMockExam, onPractice)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, narrationSpeed, onMockExam, onPractice)
     }
 }
 
@@ -59,6 +60,7 @@ private fun PracticeLibrary(
     educationGrade: String?,
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)?,
     recommendedLessonId: String?,
+    narrationSpeed: MutableState<Float>?,
     onMockExam: ((PracticeCourse) -> Unit)?,
     onPractice: ((String) -> Unit)?
 ) {
@@ -115,6 +117,7 @@ private fun PracticeLibrary(
             OfflineLessonReader(
                 preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
                 id = localId,
+                narrationSpeed = narrationSpeed,
                 onExit = { offlineLessonId = null },
                 modifier = Modifier.weight(1f),
                 onMockExam = if (course != null && onMockExam != null) {

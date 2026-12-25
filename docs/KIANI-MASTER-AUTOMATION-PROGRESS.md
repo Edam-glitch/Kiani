@@ -1038,3 +1038,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51215750808 aprobada. En el repaso, la narración de pregunta, concepto y explicación identifica la posición actual y el número original. La pregunta conserva sus opciones sin anticipar la corrección.
 - Pasaron 7 pruebas JVM de LessonReviewHintsTest y NarrationCoordinatorTest. Se amplió Compose para cambiar la velocidad en el resumen y comprobarla al reintentar y restaurar. Sin reproducción física.
 - Siguiente tarea. Confirmar CI y verificar cómo se conserva el ritmo de voz entre el lector y Mochi Profesor al iniciar una práctica desde la biblioteca. Sin APK.
+
+### Velocidad compartida en Aprender · base 2df74b1
+- CI 51217372626 aprobada. Aprender conserva la velocidad de voz entre lector, simulacro y práctica de Mochi, con reinicio al cambiar de perfil o grado.
+- Pasaron 9 pruebas JVM de coordinación, arranque y división del texto (chunks aislado de Voice de Android). KaleTopicPracticeUiTest ahora comprueba 1,15× al restaurar el simulacro desde la biblioteca y al practicar después del simulacro.
+- Siguiente tarea. Verificar Compose en CI y probar el reinicio al cambiar de perfil. Sin SDK local ni APK.

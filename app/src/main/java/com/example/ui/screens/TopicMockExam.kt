@@ -34,6 +34,7 @@ internal fun mockCourseSaver(owner: String, grade: String) =
 @Composable
 internal fun TopicMockExam(
     course: PracticeCourse,
+    speed: MutableState<Float>,
     practice: @Composable (com.example.domain.pedagogy.KaleMethod, () -> Unit) -> Unit,
     close: () -> Unit
 ) {
@@ -42,7 +43,6 @@ internal fun TopicMockExam(
         save = { it.save(exam) }, restore = { MockProgress.restore(exam, it) }
     )) { mutableStateOf(MockProgress()) }
     val (results, initial, answer) = progress
-    val speed = rememberSaveable(course) { mutableStateOf(.95f) }
     val index = exam.nextIndex(results)
     val item = exam.exercises.getOrNull(index)
     var invalid by remember(course, index) { mutableStateOf(false) }

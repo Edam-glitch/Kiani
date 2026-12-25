@@ -98,6 +98,7 @@ internal fun VerifiedMathPractice(
     entry: PracticeEntry = PracticeEntry.PRACTICE,
     onRelatedPractice: ((PracticeCourse) -> Unit)? = null,
     readDay: () -> Long = PracticeSchedule::today,
+    sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
@@ -105,7 +106,7 @@ internal fun VerifiedMathPractice(
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
     val today = currentReviewDay(readDay = readDay)
     val scope = course.progressScope(profileId)
-    val narrationSpeed = rememberSaveable(scope) { mutableStateOf(.95f) }
+    val narrationSpeed = sharedSpeed ?: rememberSaveable(scope) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val completedKey = "$scope:completed"

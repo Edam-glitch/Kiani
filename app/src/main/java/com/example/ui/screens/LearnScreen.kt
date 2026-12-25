@@ -93,6 +93,7 @@ internal fun LearnScreen(
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
+    val narrationSpeed = rememberSaveable(profile.userId, profile.grade) { mutableStateOf(.95f) }
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
     var mockCourse by rememberSaveable(profile.userId, profile.grade,
@@ -124,6 +125,7 @@ internal fun LearnScreen(
             onClose = { mangaOpen = false; libraryOpen = false },
             profileId = profile.userId,
             openWaterComic = mangaOpen,
+            narrationSpeed = narrationSpeed,
             lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
             recommendedLessonId = review?.course?.optionalReview()?.lessonId,
             onMockExam = { target ->
@@ -219,6 +221,7 @@ internal fun LearnScreen(
                     entry = PracticeEntry.PRACTICE
                     selectedCourse = next.id
                 },
+                sharedSpeed = narrationSpeed,
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }
@@ -227,10 +230,11 @@ internal fun LearnScreen(
 
     mockCourse?.let { active ->
         androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
-            TopicMockExam(active, practice = { method, back ->
+            TopicMockExam(active, speed = narrationSpeed, practice = { method, back ->
                 VerifiedMathPractice(
                     profile.userId, method.strategy, pet = data.pet,
                     recommendationNotice = "El simulacro no afecta tu nota. Esta práctica se evalúa por separado. Pulsa Volver para consultar el simulacro.",
+                    sharedSpeed = narrationSpeed,
                     course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
                 )
             }) { mockCourse = null }
