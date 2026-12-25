@@ -1900,3 +1900,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 ### Apertura de prácticas al restaurar Aprender · base 9e5b5cf
 - Mientras corre CI 51863427855, se extendió la validación de perfil y grado al curso y modo de entrada. Solo se recuperan identificadores del catálogo y modos conocidos.
 - Pasaron 4 pruebas JVM de LearnNarrationTest sobre el filtro compartido. Queda comprobar la restauración Compose en CI y añadir un escenario de recreación con otro grado desde un recordatorio. Sin APK.
+
+### Recordatorios al recrear Aprender · base f87fba1
+- CI 51863517228 aprobada tras el fallo de descarga de Robolectric en 51863427855. Se aisló por perfil y grado la posición del catálogo y el estado de las prácticas.
+- Pasaron 4 pruebas JVM de LearnNarrationTest. Se amplió KaleTopicPracticeUiTest para recrear el repaso de agua en el mismo grado y comprobar que al cambiar de grado vuelve al catálogo sin alterar la fecha de repaso. Compose pendiente de CI.
+- Siguiente tarea. Confirmar CI y comprobar la ruta de recordatorios desde Inicio al cambiar de grado. Sin APK.

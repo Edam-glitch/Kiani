@@ -101,8 +101,12 @@ internal fun LearnScreen(
             restore = { restoredNarrationSpeed(it, profile.userId, profile.grade) }
         )
     ) { mutableStateOf(.95f) }
-    val listState = rememberLazyListState()
-    val practiceState = rememberSaveableStateHolder()
+    val listState = androidx.compose.runtime.key(profile.userId, profile.grade) {
+        rememberLazyListState()
+    }
+    val practiceState = androidx.compose.runtime.key(profile.userId, profile.grade) {
+        rememberSaveableStateHolder()
+    }
     var mockCourse by rememberSaveable(profile.userId, profile.grade,
         saver = mockCourseSaver(profile.userId, profile.grade)
     ) { mutableStateOf<PracticeCourse?>(null) }

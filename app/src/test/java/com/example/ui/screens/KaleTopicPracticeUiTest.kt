@@ -240,10 +240,13 @@ class KaleTopicPracticeUiTest {
         val waterKey = PracticeSchedule.dueKey(PracticeCourse.WATER, owner)
         prefs.edit().putLong(PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner), 1L)
             .putLong(waterKey, 2L).apply()
-        compose.setContent {
+        // A plain variable changes the grade only on recreation, without live recomposition.
+        var grade = "10"
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     onRecordVerifiedPractice = { _, _, _, _, _ -> error("Review is ungraded") }
@@ -253,8 +256,19 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_due_water"))
         compose.onNodeWithTag("learn_due_water").performClick()
         compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()
+        compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_due_water"))
+        compose.onNodeWithTag("learn_due_water").performClick()
+        compose.onNodeWithTag("lesson_recall").assertExists()
+        compose.runOnIdle { grade = "11" }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("learn_scroll").assertExists()
+        compose.onNodeWithTag("lesson_recall").assertDoesNotExist()
+        compose.onNodeWithTag("verified_math_exit").assertDoesNotExist()
         assertEquals(2L, prefs.getLong(waterKey, 0L))
     }
 
