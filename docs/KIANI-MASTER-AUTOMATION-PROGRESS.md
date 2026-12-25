@@ -1067,3 +1067,6 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51864484467 registró un fallo entre 514 pruebas, NullPointerException en la recreación de Aprender. Se mantienen las comprobaciones del recordatorio y se asignan valores predeterminados explícitos para voz, biblioteca, cómic y modo de entrada.
 - Inicio valida el curso del repaso con el mismo filtro de perfil y grado que Aprender y separa el estado del lector. Pasaron 4 pruebas JVM de LearnNarrationTest.
 - Siguiente tarea. Verificar la recreación en CI y añadir cobertura directa del lector de Inicio. Sin APK.
+
+### Prueba directa de Inicio · base 016d709
+- Durante CI 51865649689 se añadió homeReviewReopensOnlyInTheOriginalGrade. Abre el refuerzo de agua desde Inicio, comprueba la pregunta tras recrear en décimo y el cierre al pasar a undécimo. git diff --check limpio. Verificar ambas rutas en la CI de este cambio.

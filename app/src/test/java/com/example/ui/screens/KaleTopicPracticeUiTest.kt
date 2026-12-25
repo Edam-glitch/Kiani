@@ -233,6 +233,39 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_later_savings").assertTextContains(requireNotNull(PracticeSchedule.notice(today + 7, today)))
     }
 
+    @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
+        val owner = "home-reader"
+        val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
+        var grade = "10"
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                HomeScreen(
+                    data = DashboardData(
+                        profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
+                        evaluations = listOf(water)
+                    ),
+                    generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    onOpenPractice = { error("Review should stay in Home") }
+                )
+            }
+        }
+        compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_reinforce_water"))
+        compose.onNodeWithTag("home_reinforce_water").performScrollTo().performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("offline_option_0").assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("offline_option_0").assertExists()
+        compose.runOnIdle { grade = "11" }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("home_scroll").assertExists()
+        compose.onNodeWithTag("lesson_return").assertDoesNotExist()
+        compose.onNodeWithTag("offline_option_0").assertDoesNotExist()
+    }
+
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
         val owner = "scheduled-learn"
         val prefs = ApplicationProvider.getApplicationContext<Context>()
