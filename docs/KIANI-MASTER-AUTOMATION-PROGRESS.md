@@ -1070,3 +1070,7 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 
 ### Prueba directa de Inicio · base 016d709
 - Durante CI 51865649689 se añadió homeReviewReopensOnlyInTheOriginalGrade. Abre el refuerzo de agua desde Inicio, comprueba la pregunta tras recrear en décimo y el cierre al pasar a undécimo. git diff --check limpio. Verificar ambas rutas en la CI de este cambio.
+
+### Verificación de 18526c4
+- CI 51865742159 aprobada con 515 pruebas JUnit, cero fallos, errores u omisiones. Incluye ambas recreaciones de Inicio y Aprender y la corrección de 016d709.
+- Siguiente tarea. Revisar el paso del refuerzo de Inicio a la práctica de Mochi para evitar que el lector quede abierto al regresar. Sin APK.
