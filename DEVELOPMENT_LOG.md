@@ -1886,3 +1886,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 - CI 51217372626 aprobada. Aprender conserva la velocidad de voz entre lector, simulacro y práctica de Mochi, con reinicio al cambiar de perfil o grado.
 - Pasaron 9 pruebas JVM de coordinación, arranque y división del texto (chunks aislado de Voice de Android). KaleTopicPracticeUiTest ahora comprueba 1,15× al restaurar el simulacro desde la biblioteca y al practicar después del simulacro.
 - Siguiente tarea. Verificar Compose en CI y probar el reinicio al cambiar de perfil. Sin SDK local ni APK.
+
+### Restauración de voz por perfil y grado · base 8e8dfc7
+- CI 51861212922 aprobada. Aprender ahora valida el perfil, el grado y la velocidad al recuperar la pantalla. Un valor antiguo sin contexto vuelve al ritmo normal.
+- LearnNarrationTest pasó 2 pruebas JVM con los tres ritmos, cambios de estudiante y grado y datos inválidos. Se añadió una comprobación de ritmo normal en KaleTopicPracticeUiTest.
+- Siguiente tarea. Confirmar CI y comprobar el retorno de la biblioteca tras cambiar de grado. Sin APK.

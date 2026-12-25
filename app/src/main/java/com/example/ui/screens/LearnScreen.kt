@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -93,7 +94,12 @@ internal fun LearnScreen(
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
-    val narrationSpeed = rememberSaveable(profile.userId, profile.grade) { mutableStateOf(.95f) }
+    val narrationSpeed = rememberSaveable(profile.userId, profile.grade,
+        stateSaver = Saver<Float, Any>(
+            save = { listOf(profile.userId, profile.grade, it) },
+            restore = { restoredNarrationSpeed(it, profile.userId, profile.grade) }
+        )
+    ) { mutableStateOf(.95f) }
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
     var mockCourse by rememberSaveable(profile.userId, profile.grade,

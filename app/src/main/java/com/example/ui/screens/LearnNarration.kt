@@ -1,0 +1,6 @@
+package com.example.ui.screens
+
+internal fun restoredNarrationSpeed(saved: Any, owner: String, grade: String): Float? {
+    if (saved !is List<*> || saved.size != 3 || saved[0] != owner || saved[1] != grade) return null
+    return (saved[2] as? Float)?.takeIf { it == .8f || it == .95f || it == 1.15f }
+}

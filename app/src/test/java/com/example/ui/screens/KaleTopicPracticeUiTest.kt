@@ -149,6 +149,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("mock_result").assertDoesNotExist()
         openMock()
         compose.onNodeWithText("Pregunta 1 de 3").assertExists()
+        compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
     }
 
     @Test fun completedFractionsLessonOpensFreshPercentageMock() {
