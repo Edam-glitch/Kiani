@@ -1917,3 +1917,8 @@ Se preserva la ruta conectada con el profesor y la recomendación de la rama onl
 ### Verificación de 18526c4
 - CI 51865742159 aprobada con 515 pruebas JUnit, cero fallos, errores u omisiones. Incluye ambas recreaciones de Inicio y Aprender y la corrección de 016d709.
 - Siguiente tarea. Revisar el paso del refuerzo de Inicio a la práctica de Mochi para evitar que el lector quede abierto al regresar. Sin APK.
+
+### Paso de Inicio a Mochi · base 5fb1451
+- CI 51865742159 aprobada. OfflineLessonReader ya cierra el refuerzo antes de navegar. Se añadieron comprobaciones al regresar a Inicio en IntegratedProfileTest.
+- MainActivity guarda curso y modo juntos. Solo restaura solicitudes completas del mismo perfil y grado con curso vigente. Pasaron 6 pruebas JVM de PendingPracticeTest y LearnNarrationTest.
+- Siguiente tarea. Confirmar CI y revisar la continuidad de la velocidad de voz al salir del refuerzo de Inicio hacia Mochi. Sin APK.

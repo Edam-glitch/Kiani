@@ -479,6 +479,8 @@ class IntegratedProfileTest {
             find("offline_lesson_equations").assertTextContains("Mochi recomienda este repaso", substring = true)
             ui.onNodeWithText("Volver").performClick()
             find("nav_tab_home").performClick()
+            ui.onNodeWithTag("lesson_return").assertDoesNotExist()
+            ui.onNodeWithTag("lesson_practice_mochi").assertDoesNotExist()
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")
             find("verified_math_start")

@@ -49,6 +49,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -602,8 +604,16 @@ internal fun KianiMainShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
-    var requestedRecall by rememberSaveable(profile?.userId, profile?.grade) { mutableStateOf(false) }
-    var requestedPractice by rememberSaveable(profile?.userId, profile?.grade) { mutableStateOf<String?>(null) }
+    var pendingPractice by rememberSaveable(profile?.userId, profile?.grade,
+        saver = Saver<MutableState<PendingPractice?>, Any>(
+            save = { it.value?.save(profile?.userId, profile?.grade) },
+            restore = { saved ->
+                PendingPractice.restore(saved, profile?.userId, profile?.grade) { id ->
+                    PracticeCourse.entries.any { it.id == id }
+                }?.let { mutableStateOf<PendingPractice?>(it) }
+            }
+        )
+    ) { mutableStateOf<PendingPractice?>(null) }
     var petReturnRoute by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     fun navigateToTab(route: String) {
         val from = navController.currentDestination?.route ?: ROUTE_HOME
@@ -704,13 +714,11 @@ internal fun KianiMainShell(
                                     surpriseDismissed = surpriseDismissed,
                                     lessonAdvice = connectedRecommendation.takeIf { privateProfile && data.hasEducationalProfile },
                                     onOpenScheduledReview = if (privateProfile) ({ id ->
-                                        requestedRecall = true
-                                        requestedPractice = id
+                                        pendingPractice = PendingPractice(id, recall = true)
                                         navigateToTab(ROUTE_LEARN)
                                     }) else null,
                                     onOpenPractice = if (privateProfile) ({ id ->
-                                        requestedRecall = false
-                                        requestedPractice = id
+                                        pendingPractice = PendingPractice(id, recall = false)
                                         navigateToTab(ROUTE_LEARN)
                                     }) else null,
                                     onGenerateTopics = { input ->
@@ -738,12 +746,9 @@ internal fun KianiMainShell(
                                     onDeleteTopic = onDeleteTopic,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
-                                    requestedPractice = requestedPractice,
-                                    requestedRecall = requestedRecall,
-                                    onPracticeConsumed = {
-                                        requestedPractice = null
-                                        requestedRecall = false
-                                    },
+                                    requestedPractice = pendingPractice?.courseId,
+                                    requestedRecall = pendingPractice?.recall == true,
+                                    onPracticeConsumed = { pendingPractice = null },
                                     connectedRecommendation = connectedRecommendation,
                                     onRecordVerifiedPractice = onRecordVerifiedPractice
                                 )
