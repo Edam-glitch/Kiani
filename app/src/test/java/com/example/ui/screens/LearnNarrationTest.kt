@@ -16,10 +16,10 @@ class LearnNarrationTest {
 
     @Test fun libraryDoesNotReopenAcrossGradesOrStudents() {
         val saved = listOf("ana", "10", true)
-        assertEquals(true, restoredLearnValue(saved, "ana", "10"))
-        assertNull(restoredLearnValue(saved, "ana", "11"))
-        assertNull(restoredLearnValue(saved, "luz", "10"))
-        assertNull(restoredLearnValue(true, "ana", "10"))
+        assertTrue(restoreLibraryOpen(saved, "ana", "10"))
+        assertFalse(restoreLibraryOpen(saved, "ana", "11"))
+        assertFalse(restoreLibraryOpen(saved, "luz", "10"))
+        assertFalse(restoreLibraryOpen(true, "ana", "10"))
     }
 
     @Test fun restoresOnlyForMatchingStudentAndGrade() {

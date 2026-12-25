@@ -149,8 +149,12 @@ internal fun HomeScreen(
             ?: data.topics.firstOrNull().takeIf { specialMission }
     }
 
-    var reviewCourseId by rememberSaveable(profile.userId, profile.grade) { mutableStateOf<String?>(null) }
-    val lessonStates = rememberSaveableStateHolder()
+    var reviewCourseId by rememberSaveable(profile.userId, profile.grade,
+        saver = practiceCourseIdSaver(profile.userId, profile.grade)
+    ) { mutableStateOf<String?>(null) }
+    val lessonStates = androidx.compose.runtime.key(profile.userId, profile.grade) {
+        rememberSaveableStateHolder()
+    }
     val activeCourse = reviewCourseId?.let { coursesById[it] }
     val lesson = activeCourse?.optionalReview()
     if (onOpenPractice != null && activeCourse != null && lesson != null) {

@@ -98,7 +98,7 @@ internal fun LearnScreen(
     val narrationSpeed = rememberSaveable(profile.userId, profile.grade,
         stateSaver = Saver<Float, Any>(
             save = { listOf(profile.userId, profile.grade, it) },
-            restore = { restoredNarrationSpeed(it, profile.userId, profile.grade) }
+            restore = { restoredNarrationSpeed(it, profile.userId, profile.grade) ?: .95f }
         )
     ) { mutableStateOf(.95f) }
     val listState = androidx.compose.runtime.key(profile.userId, profile.grade) {
@@ -112,7 +112,7 @@ internal fun LearnScreen(
     ) { mutableStateOf<PracticeCourse?>(null) }
     val librarySaver = Saver<Boolean, Any>(
         save = { listOf(profile.userId, profile.grade, it) },
-        restore = { restoredLearnValue(it, profile.userId, profile.grade) as? Boolean }
+        restore = { restoreLibraryOpen(it, profile.userId, profile.grade) }
     )
     var libraryOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
     var entry by rememberSaveable(profile.userId, profile.grade,
@@ -120,18 +120,12 @@ internal fun LearnScreen(
             save = { listOf(profile.userId, profile.grade, it.name) },
             restore = { saved ->
                 val name = restoredLearnValue(saved, profile.userId, profile.grade)
-                PracticeEntry.entries.find { it.name == name }
+                PracticeEntry.entries.find { it.name == name } ?: PracticeEntry.PRACTICE
             }
         )
     ) { mutableStateOf(PracticeEntry.PRACTICE) }
     var selectedCourse by rememberSaveable(profile.userId, profile.grade,
-        saver = Saver<MutableState<String?>, Any>(
-            save = { state -> state.value?.let { listOf(profile.userId, profile.grade, it) } },
-            restore = { saved ->
-                val id = restoredLearnValue(saved, profile.userId, profile.grade)
-                PracticeCourse.entries.find { it.id == id }?.let { mutableStateOf<String?>(it.id) }
-            }
-        )
+        saver = practiceCourseIdSaver(profile.userId, profile.grade)
     ) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
     LaunchedEffect(requestedPractice, requestedRecall) {
@@ -702,3 +696,11 @@ private fun TopicPathCard(
         }
     }
 }
+
+internal fun practiceCourseIdSaver(owner: String, grade: String) = Saver<MutableState<String?>, Any>(
+    save = { state -> state.value?.let { listOf(owner, grade, it) } },
+    restore = { saved ->
+        val id = restoredLearnValue(saved, owner, grade)
+        PracticeCourse.entries.find { it.id == id }?.let { mutableStateOf<String?>(it.id) }
+    }
+)

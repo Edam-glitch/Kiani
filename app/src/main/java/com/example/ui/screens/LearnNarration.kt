@@ -8,3 +8,6 @@ internal fun restoredLearnValue(saved: Any, owner: String, grade: String): Any? 
 internal fun restoredNarrationSpeed(saved: Any, owner: String, grade: String): Float? {
     return (restoredLearnValue(saved, owner, grade) as? Float)?.takeIf { it == .8f || it == .95f || it == 1.15f }
 }
+
+internal fun restoreLibraryOpen(saved: Any, owner: String, grade: String): Boolean =
+    restoredLearnValue(saved, owner, grade) == true

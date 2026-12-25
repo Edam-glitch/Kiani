@@ -1062,3 +1062,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - CI 51863517228 aprobada tras el fallo de descarga de Robolectric en 51863427855. Se aisló por perfil y grado la posición del catálogo y el estado de las prácticas.
 - Pasaron 4 pruebas JVM de LearnNarrationTest. Se amplió KaleTopicPracticeUiTest para recrear el repaso de agua en el mismo grado y comprobar que al cambiar de grado vuelve al catálogo sin alterar la fecha de repaso. Compose pendiente de CI.
 - Siguiente tarea. Confirmar CI y comprobar la ruta de recordatorios desde Inicio al cambiar de grado. Sin APK.
+
+### Restauración segura en Inicio y Aprender · base fb147c6
+- CI 51864484467 registró un fallo entre 514 pruebas, NullPointerException en la recreación de Aprender. Se mantienen las comprobaciones del recordatorio y se asignan valores predeterminados explícitos para voz, biblioteca, cómic y modo de entrada.
+- Inicio valida el curso del repaso con el mismo filtro de perfil y grado que Aprender y separa el estado del lector. Pasaron 4 pruebas JVM de LearnNarrationTest.
+- Siguiente tarea. Verificar la recreación en CI y añadir cobertura directa del lector de Inicio. Sin APK.
