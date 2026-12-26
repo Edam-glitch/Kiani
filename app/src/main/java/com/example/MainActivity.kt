@@ -779,6 +779,7 @@ internal fun KianiMainShell(
                                     )
                                 } else {
                                     PetWorldScreen(
+                                        sharedSpeed = studySpeed,
                                         data = data,
                                         onCareAction = onCareForPet,
                                         onBuyItem = onBuyShopItem,

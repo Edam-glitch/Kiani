@@ -27,15 +27,17 @@ internal fun MochiArcadeSection(
     lessons: Long,
     level: Long,
     profileId: String,
-    sessions: SaveableStateHolder = rememberSaveableStateHolder()
+    sessions: SaveableStateHolder = rememberSaveableStateHolder(),
+    sharedSpeed: MutableState<Float>? = null
 ) {
     sessions.SaveableStateProvider(profileId) {
-        ArcadeMenu(lessons, level, profileId)
+        val speed = sharedSpeed ?: rememberSaveable(profileId) { mutableStateOf(.95f) }
+        ArcadeMenu(lessons, level, profileId, speed)
     }
 }
 
 @Composable
-private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
+private fun ArcadeMenu(lessons: Long, level: Long, profileId: String, speed: MutableState<Float>) {
     val reasoning = rememberReasoningGames()
     val memory = rememberMemoryRun()
     val colors = rememberColorRun()
@@ -77,13 +79,14 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String) {
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
-        ArcadeGameDialog(selected, expedition, colors, reasoning, memory) { game = null }
+        ArcadeGameDialog(selected, expedition, colors, reasoning, speed, memory) { game = null }
     }
 }
 
 @Composable
 internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: ExpeditionSession, colors: MutableState<ColorRun>,
     reasoning: Map<MochiArcade.Game, MutableState<ReasoningRun>>,
+    speed: MutableState<Float>,
     memory: MutableState<MemoryRun> = rememberMemoryRun(), onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface) {
@@ -99,7 +102,7 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                     MochiArcade.Game.MEMORY -> MemoryArcade(memory)
                     MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
-                    else -> ReasoningArcade(selected, reasoning.getValue(selected))
+                    else -> ReasoningArcade(selected, reasoning.getValue(selected), speed)
                 }
                 Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
             }
@@ -163,8 +166,7 @@ private fun rememberReasoningRun(game: MochiArcade.Game) = rememberSaveable(
 ) { mutableStateOf(ReasoningRun()) }
 
 @Composable
-private fun ReasoningArcade(game: MochiArcade.Game, session: MutableState<ReasoningRun>) {
-    val speed = rememberSaveable(game) { mutableStateOf(.95f) }
+private fun ReasoningArcade(game: MochiArcade.Game, session: MutableState<ReasoningRun>, speed: MutableState<Float>) {
     val challenges = remember(game) { MochiArcade.challenges(game) }
     val (answers, selected, checked) = session.value
     val index = answers.size

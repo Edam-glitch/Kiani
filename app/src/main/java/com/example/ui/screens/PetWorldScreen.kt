@@ -152,6 +152,7 @@ fun PetWorldScreen(
     onBack: () -> Unit,
     onOpenMochi3d: (() -> Unit)? = null,
     mochiCareFeedback: MochiCareFeedback? = null,
+    sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onMochiClipComplete: (Long) -> Unit = {}
 ) {
     BackHandler { onBack() }
@@ -315,6 +316,7 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         MochiArcadeSection(
                             sessions = arcadeSessions,
+                            sharedSpeed = sharedSpeed,
                             profileId = profile.userId,
                             lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
                             level = profile.level

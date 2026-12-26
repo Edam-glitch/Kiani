@@ -802,7 +802,7 @@ internal fun VerifiedMathPractice(
                             MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value)
                         Text(label ?: if (resume) "Reanudar ${practiceGame.title}" else "Descanso opcional · ${practiceGame.title}")
                     }
-                    if (playing) ArcadeGameDialog(practiceGame, expedition, colorRun, reasoning) { playing = false }
+                    if (playing) ArcadeGameDialog(practiceGame, expedition, colorRun, reasoning, narrationSpeed) { playing = false }
                 }
                 Button(onClick = ::requestExit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("kale_finish")) {

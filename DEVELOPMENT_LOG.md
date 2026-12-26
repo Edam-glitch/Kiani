@@ -1977,3 +1977,8 @@ CI 51872245804 y 51872351003 aprobadas. En c572ec4 pasaron 527 pruebas JUnit sin
 - Durante CI 51873303783 se añadió voz para el enunciado, opciones, elección y resultado. Las figuras se nombran en español y la explicación se incluye después de comprobar. Pasaron las 3 pruebas JVM de GameRoundSpeechTest. Siguiente tarea. Confirmar CI y conservar la velocidad al pausar y reanudar ambos juegos.
 
 CI 51873303783 y 51873439257 aprobadas. En fca3ca2 pasaron 530 pruebas JUnit sin fallos, errores ni omisiones. Pendiente comprobar audio físico y mantener el ritmo tras pausar. Sin APK.
+
+### Voz al reanudar los juegos de razonamiento · base fa4b108
+- CI previa 51873439257 aprobada. Laboratorio de patrones y Misión ingenio usan la velocidad del perfil y grado al abrirse desde la sala o desde la práctica de Mochi. La preferencia se conserva fuera del diálogo.
+- Pasaron 7 pruebas JVM de GameRoundSpeechTest y LearnNarrationTest. ExpeditionPauseUiTest comprueba el cambio de ritmo entre juegos y tras recrear la pantalla sin mezclar los avances.
+- Siguiente tarea. Confirmar CI y revisar accesibilidad de Parejas de Mochi sin descubrir cartas ocultas. Sin APK ni audio físico.
