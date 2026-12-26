@@ -1,4 +1,5 @@
 package com.example
+import com.example.domain.pedagogy.KaleMethod
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -472,7 +473,13 @@ class KianiNavigationAndStateTest {
         val original = sampleDashboardData()
         val practice = EvaluationRecord(userId = "student_10", topicId = "verified_water",
             topicTitle = "Ciclo del agua", correctCount = 0, totalCount = 3, grade = 0.0)
-        val data = original.copy(evaluations = listOf(practice, practice.copy(userId = "otro")) + original.evaluations)
+        val recent = practice.copy(correctCount = 1, totalCount = 2,
+            strategyUsed = KaleMethod.MICROAPRENDIZAJE.strategy.key,
+            localMethodKey = KaleMethod.MICROAPRENDIZAJE.key)
+        val data = original.copy(evaluations = listOf(
+            recent, recent.copy(userId = "otro", localMethodKey = KaleMethod.AUDITIVO.key),
+            practice.copy(strategyUsed = recent.strategyUsed)
+        ) + original.evaluations)
 
         composeRule.setContent {
             val snackbarHostState = remember { SnackbarHostState() }
@@ -526,7 +533,11 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithText("5 días de racha").assertIsDisplayed()
         composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasTestTag("practice_progress_water"))
-        composeRule.onNodeWithText("Último resultado: 0 de 3 aciertos · 1 intento").assertIsDisplayed()
+        composeRule.onNodeWithText("Último resultado: 1 de 2 aciertos · 2 intentos").assertIsDisplayed()
+        composeRule.onNodeWithTag("progress_scroll")
+            .performScrollToNode(hasTestTag("practice_previous_water"))
+        composeRule.onNodeWithText("Último método · ${KaleMethod.MICROAPRENDIZAJE.label}").assertIsDisplayed()
+        composeRule.onNodeWithText("Intento anterior · 0 de 3 aciertos").assertIsDisplayed()
         composeRule.onNodeWithTag("progress_scroll")
             .performScrollToNode(hasText("Qué es una acción de tutela"))
         composeRule.onNodeWithText("Qué es una acción de tutela").assertIsDisplayed()

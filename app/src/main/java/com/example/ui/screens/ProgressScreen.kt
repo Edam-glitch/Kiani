@@ -216,6 +216,12 @@ fun ProgressScreen(
                                 result.latest.recordedMethod?.let { method ->
                                     Text("Último método · ${method.label}", modifier = Modifier.testTag("practice_method_$id"))
                                 }
+                                result.previous?.let { previous ->
+                                    val method = previous.recordedMethod?.let { " · ${it.label}" }.orEmpty()
+                                    Text("Intento anterior · ${previous.correct} de ${previous.total} aciertos$method",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.testTag("practice_previous_$id"))
+                                }
                             }
                         }
                     }

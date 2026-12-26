@@ -1213,3 +1213,6 @@ CI 51905172128 aprobada en b3fe4a7. Pasaron 549 pruebas JUnit sin fallos, errore
 CI anterior 51905172128 aprobada. Room ya conservaba el método, pero la lectura perdía su clave. Progreso y orientación reciben ahora la clave local validada contra la estrategia. Se mantiene el comportamiento previo para registros antiguos. Prueba de reapertura con dos métodos de la misma estrategia pendiente de CI. Sin APK.
 
 CI 51906328951 aprobada en 2509e10. Pasaron 550 pruebas JUnit sin fallos, errores ni omisiones. Tras reabrir SQLite se distinguieron Auditivo y Microaprendizaje, con sus respectivos totales y sin duplicar el primer intento. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea verificar en Compose la presentación del último método y la compatibilidad con registros históricos sin clave. Pendiente validación física. Sin APK.
+
+### Historial en Progreso · base a6dadd3
+CI anterior 51906328951 aprobada. Progreso muestra también el intento anterior con su propio total y solo identifica el método cuando está registrado y coincide con la estrategia. Prueba Compose con registro antiguo y otro perfil pendiente de CI. Sin APK.
