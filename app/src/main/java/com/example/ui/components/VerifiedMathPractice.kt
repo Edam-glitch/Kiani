@@ -929,18 +929,24 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
     var draft by remember(course) { mutableStateOf("") }
     var feedback by remember(course) { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
+    var hint by remember(course) { mutableStateOf<String?>(null) }
     var reviewed by remember(course) { mutableStateOf(false) }
     Text(task.prompt)
     // Only catalog text can reach the speech engine.
     NarrationControl(
-        text = (if (reviewed) task.explanation else task.prompt).forPracticeSpeech(),
-        label = if (reviewed) "Escuchar el ejemplo de Mochi" else "Escuchar la consigna de Mochi",
+        text = (hint ?: if (reviewed) task.explanation else task.prompt).forPracticeSpeech(),
+        label = when {
+            hint != null -> "Escuchar la pista de Mochi"
+            reviewed -> "Escuchar el ejemplo de Mochi"
+            else -> "Escuchar la consigna de Mochi"
+        },
         speedState = speed
     )
     OutlinedTextField(
         value = draft,
         onValueChange = {
             draft = it
+            hint = null
             reviewed = false
             feedback = null
         },
@@ -951,6 +957,7 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
     TextButton(onClick = {
         focus.clearFocus()
         val result = task.evaluate(draft)
+        hint = task.partialHint(draft)
         reviewed = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT
         feedback = when (result) {
             MathAnswer.INVALID -> {
@@ -960,7 +967,7 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
                 } else task.correctionHint
             }
             MathAnswer.CORRECT -> "Incluiste las ideas clave. Compara tu razonamiento con este ejemplo. ${task.explanation}"
-            else -> task.partialHint(draft)
+            else -> hint
                 ?: "Revisa tu explicación con este ejemplo e inténtalo de nuevo. ${task.explanation}"
         }
     }, modifier = Modifier.testTag("recovery_check")) { Text("Revisar explicación") }

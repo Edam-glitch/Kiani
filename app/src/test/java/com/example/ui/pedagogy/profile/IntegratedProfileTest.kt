@@ -299,6 +299,49 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun readingDraftNarratesOnlyTheMissingConceptAndPreservesGrades() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            unmount()
+            val original = runBlocking {
+                val repo = KianiEducationRepository(fx.db)
+                for (score in listOf(1, 2)) {
+                    repo.recordVerified(id, VerifiedPracticeEvidence(
+                        PracticeCourse.READING, KaleMethod.VISUAL, score, 2, java.util.UUID.randomUUID().toString()
+                    ))
+                }
+                repo.learning(id).second
+            }
+            fx.reopen()
+            mount(fx)
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_reading"))
+            click("home_repeat_reading")
+            click("recovery_toggle")
+            fun review(text: String, expected: String) {
+                find("recovery_draft").performScrollTo().performTextReplacement(text)
+                ui.onNodeWithTag("recovery_feedback").assertDoesNotExist()
+                ui.onNodeWithText("Escuchar la consigna de Mochi", substring = true).assertExists()
+                click("recovery_check")
+                find("recovery_feedback").assertTextContains(expected, substring = true)
+            }
+            val evidence = "La inferencia usa pistas del texto."
+            val guess = "La suposición agrega algo sin respaldo."
+            review(evidence, "¿Qué sería una suposición?")
+            ui.onNodeWithText("Escuchar la pista de Mochi", substring = true).assertExists()
+            review(guess, "¿Qué pista del texto")
+            ui.onNodeWithText("Escuchar la pista de Mochi", substring = true).assertExists()
+            review("$evidence $guess", "Incluiste las ideas clave")
+            ui.onNodeWithText("Escuchar el ejemplo de Mochi", substring = true).assertExists()
+            unmount()
+            val after = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(original.map { it.id to it.grade }, after.map { it.id to it.grade })
+        }
+    }
+
     @Test fun waterAssessmentReschedulesBothScenesAcrossHomeAndLearn() {
         ProfileRoomFixture().use { fx ->
             host(fx)

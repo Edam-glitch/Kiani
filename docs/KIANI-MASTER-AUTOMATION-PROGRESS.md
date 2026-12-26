@@ -1471,3 +1471,6 @@ CI 52004429840 aprobada en e825699 con 580 JUnit sin fallos, errores ni omisione
 CI previa 52004429840 aprobada. Retroalimentación por concepto ausente en evaluación y recuperación, sin cambiar la nota. Pendiente CI y Android físico. Sin APK.
 
 CI 52005569090 aprobada en f35fe50. Pasaron 581 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Prueba de dominio para ambas pistas por palabras clave y exclusión de respuestas completas, sin conceptos o con correo o teléfono detectado. Siguiente tarea verificar en Compose la corrección guiada del borrador sin alterar la nota guardada. Pendiente Android físico. Sin APK.
+
+### Corrección guiada de lectura · base 669e329
+CI previa 52005569090 aprobada. La narración usa la pista visible del catálogo en vez de adelantar el ejemplo completo. Prueba Compose con dos notas en Room pendiente de CI. Sin APK.
