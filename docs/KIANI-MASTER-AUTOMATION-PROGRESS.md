@@ -1407,3 +1407,5 @@ CI 51976796644 aprobada en 1511a6c. Pasaron 573 pruebas JUnit sin fallos, errore
 
 ### Repetición voluntaria · base d88e71c
 CI anterior 51976796644 aprobada. Dos casos nuevos de fallo al reemplazar un perfil con cambio de manga a voz en Agua. Pendiente CI. Sin APK.
+
+CI 51977932562 aprobada en f8da55b. Pasaron 575 pruebas JUnit sin fallos, errores ni omisiones, 24 Node y diez escenas reproducibles. Robolectric con SQLite nativo confirmó que KALE conserva manga mientras el cambio está pendiente y ofrece voz tras confirmar, con una sola revisión y el perfil anterior intacto. Siguiente tarea comprobar que el cambio llegue al lector de Agua desde Inicio sin ajustes manuales. Pendiente Android físico. Sin APK.
