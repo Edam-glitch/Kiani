@@ -1994,3 +1994,5 @@ CI 51874568051 de 00e0117 aprobada con 532 pruebas JUnit sin fallos, errores ni 
 
 ### Expedición de Mochi · base 79bbc53
 - Durante CI 51875580479 se añadió orientación por fila, columna, estrellas, portal y casillas vecinas. La voz deja de proponer movimientos al terminar o perder las vidas y comparte la velocidad con el reto de recuperación. Pasaron 3 pruebas JVM de ExpeditionSpeechTest. Verificar CI y revisar el paso entre tienda y equipamiento de Mochi. Sin APK.
+
+CI 51875580479 y 51875701243 aprobadas. En 897d926 pasaron 537 pruebas JUnit sin fallos, errores ni omisiones. Los cinco juegos cuentan con controles de voz. Falta comprobar reproducción física y revisar tienda y equipamiento. Sin APK.
