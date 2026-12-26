@@ -70,6 +70,25 @@ class NarrationFallbackUiTest {
         return events
     }
 
+    @Test fun budgetDraftAdvancesFromExpensesToBalanceWithoutReadingAmounts() {
+        val events = mountRecovery(PracticeCourse.BUDGET)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        val drafts = listOf("Ingresos de 850", "Ingresos de 850 y gastos de 600")
+        for (draft in drafts) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+            click("recovery_check")
+            click("narration_control")
+        }
+        click("recovery_toggle")
+        compose.runOnIdle {
+            val task = PracticeCourse.BUDGET.openResponse()
+            assertEquals(drafts.flatMap {
+                listOf("0.8 ${requireNotNull(task.partialHint(it)).forPracticeSpeech()}", "closed")
+            }, events)
+        }
+    }
+
     @Test fun unavailableVoiceShowsOnlyCurrentReadingMaterial() {
         val course = PracticeCourse.READING
         val task = course.openResponse()

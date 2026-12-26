@@ -92,7 +92,9 @@ internal class ReviewedOpenResponse(
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
-        val missing = requiredConcepts.indices.singleOrNull { !matchesConcept(clean, requiredConcepts[it]) }
+        // Guide one step at a time, but keep the full example for unrelated answers.
+        if (requiredConcepts.none { matchesConcept(clean, it) }) return null
+        val missing = requiredConcepts.indices.firstOrNull { !matchesConcept(clean, requiredConcepts[it]) }
         return missing?.let { conceptHints[it] }
     }
 }
@@ -220,12 +222,23 @@ internal enum class PracticeCourse(
         BUDGET -> ReviewedOpenResponse(
             "Explica por qué conviene comparar los gastos con los ingresos antes de comprar.",
             "Comparar gastos e ingresos permite conocer el saldo y evitar una deuda que no estaba planeada.",
-            listOf(setOf("gasto", "gastos"), setOf("ingreso", "ingresos"), setOf("saldo", "deuda", "endeudar"))
+            listOf(setOf("gasto", "gastos"), setOf("ingreso", "ingresos"), setOf("saldo", "deuda", "endeudar")),
+            conceptHints = listOf(
+                "¿Qué gastos tendrías que cubrir antes de comprar? Piensa en transporte o alimentación.",
+                "¿Qué ingresos recibirías durante ese mismo periodo? Usa un ejemplo inventado.",
+                "¿Qué saldo quedaría al restar los gastos de los ingresos? Explica cómo influye en tu decisión."
+            )
         )
         SAVINGS -> ReviewedOpenResponse(
             "Explica cómo harías un plan para ahorrar hacia una meta sin usar datos financieros reales.",
             "Definiría una meta y un plazo, calcularía un aporte posible con el saldo disponible y revisaría el avance para ajustar el plan.",
-            listOf(setOf("meta"), setOf("plazo", "semana", "semanas", "mes", "meses"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "revisaria", "ajustar", "ajustarlo", "avance"))
+            listOf(setOf("meta"), setOf("plazo", "semana", "semanas", "mes", "meses"), setOf("aporte", "ahorro", "reservar"), setOf("revisar", "revisaria", "ajustar", "ajustarlo", "avance")),
+            conceptHints = listOf(
+                "¿Cuál es tu meta de ahorro? Imagina una compra concreta.",
+                "¿En qué plazo quieres alcanzar la meta? Elige semanas o meses.",
+                "¿Qué aporte podrías reservar cada semana después de los gastos esenciales? Usa cifras ficticias.",
+                "¿Cómo revisarías el avance y ajustarías el plan si una semana no puedes ahorrar?"
+            )
         )
         DIGITAL_SAFETY -> ReviewedOpenResponse(
             "Un mensaje inesperado pide un código de verificación. ¿Qué harías con el código y cómo verificarías la solicitud? No escribas números.",

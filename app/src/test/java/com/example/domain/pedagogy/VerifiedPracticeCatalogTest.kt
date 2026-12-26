@@ -6,6 +6,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun financeHintsGuideOneMissingConceptAtATime() {
+        val budget = PracticeCourse.BUDGET.openResponse()
+        val savings = PracticeCourse.SAVINGS.openResponse()
+        fun check(task: ReviewedOpenResponse, answer: String, expected: String) {
+            assertEquals(MathAnswer.INCORRECT, task.evaluate(answer))
+            assertTrue(task.partialHint(answer)?.contains(expected) == true)
+        }
+        check(budget, "Anoto mis ingresos.", "Qué gastos")
+        check(budget, "Sumo los gastos.", "Qué ingresos")
+        check(budget, "Comparo ingresos y gastos.", "Qué saldo")
+        check(savings, "Cada mes", "tu meta")
+        check(savings, "Elijo una meta", "qué plazo")
+        check(savings, "Mi meta en dos meses", "Qué aporte")
+        check(savings, "Mi meta requiere un aporte cada mes", "revisarías")
+        for (task in listOf(budget, savings)) {
+            assertEquals(null, task.partialHint(task.explanation))
+            assertEquals(null, task.partialHint("Mi meta de ingresos es privada@example.org"))
+            assertEquals(null, task.partialHint("Todavía no lo sé"))
+        }
+    }
+
     @Test fun readingHintTargetsOnlyTheMissingConceptWithoutEchoingTheAnswer() {
         val task = PracticeCourse.READING.openResponse()
         val evidence = "La inferencia usa pistas del texto."
