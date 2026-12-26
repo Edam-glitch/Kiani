@@ -29,6 +29,32 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun narrowShopSupportsPagingAndFilteringWithLargeText() {
+        val owner = "narrow-shop"
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                Column(Modifier.width(240.dp).verticalScroll(rememberScrollState())) {
+                    TiendaRoomSection(VirtualPet(userId = owner), 0L, emptyList(), emptyList(),
+                        null, {}, { error("Compra inesperada") })
+                }
+            }
+        }
+        fun button(index: Int) = compose.onNodeWithTag("shop_buy_${ShopCatalog.items[index].catalogId}")
+        button(0).performScrollTo().assertIsDisplayed()
+        org.junit.Assert.assertTrue(button(1).fetchSemanticsNode().positionInRoot.y >
+            button(0).fetchSemanticsNode().positionInRoot.y)
+        compose.onNodeWithText("Siguiente").performScrollTo().assertIsDisplayed().performClick()
+        button(8).assertExists()
+        button(0).assertDoesNotExist()
+        compose.onNodeWithText("Anterior").performScrollTo().assertIsDisplayed().performClick()
+        button(0).assertExists()
+        for (label in listOf("Mis artículos", "A mi alcance")) {
+            compose.onNodeWithText(label).performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText("Limpiar filtros").performScrollTo().performClick()
+            button(0).assertExists()
+        }
+    }
+
     @Test fun narrowWardrobeWrapsActionsWithLargeTextAndProtectsUnownedItems() {
         val owned = mutableStateOf(true)
         val calls = mutableListOf<String>()

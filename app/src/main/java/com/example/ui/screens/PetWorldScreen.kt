@@ -1023,6 +1023,7 @@ internal fun ShopConfirmationDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TiendaRoomSection(
     pet: VirtualPet,
@@ -1103,7 +1104,7 @@ internal fun TiendaRoomSection(
                 )
                 Text("Saldo disponible: $eduCoins Koins", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Buscar artículos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = onlyOwned, onClick = { onlyOwned = !onlyOwned }, label = { Text("Mis artículos") })
                     FilterChip(selected = onlyAffordable, onClick = { onlyAffordable = !onlyAffordable }, label = { Text("A mi alcance") })
                 }
@@ -1163,44 +1164,55 @@ internal fun TiendaRoomSection(
         val pageCount = ((filtered.size - 1).coerceAtLeast(0) / 8) + 1
         val visiblePage = page.coerceIn(0, pageCount - 1)
         Text("Artículos disponibles · ${filtered.size}", fontWeight = FontWeight.Bold)
-        for (group in filtered.drop(visiblePage*8).take(8).chunked(2)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                group.forEach { item ->
-                    val owned = !item.consumable && quantity(item) > 0L
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(Modifier.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .clickable { detailId = item.catalogId }, contentAlignment = Alignment.Center) {
-                                ShopItemArt(pet, item, Modifier.size(102.dp))
-                            }
-                            Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!owned) KoinsCoin(Modifier.size(20.dp))
-                                Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
-                            }
-                            Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
-                                Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
-                            }
-                            if (!owned) TextButton(onClick = { wishId = goal.select(item.catalogId) }) {
-                                Text(if (wishId == item.catalogId) "Guardado" else "Guardar objetivo", style = MaterialTheme.typography.labelSmall)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 320.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+            val columns = if (compact) 1 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (group in filtered.drop(visiblePage*8).take(8).chunked(columns)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        group.forEach { item ->
+                            val owned = !item.consumable && quantity(item) > 0L
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(Modifier.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .clickable { detailId = item.catalogId }, contentAlignment = Alignment.Center) {
+                                        ShopItemArt(pet, item, Modifier.size(102.dp))
+                                    }
+                                    Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                        maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (!owned) KoinsCoin(Modifier.size(20.dp))
+                                        Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
+                                        Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    if (!owned) TextButton(onClick = { wishId = goal.select(item.catalogId) }) {
+                                        Text(if (wishId == item.catalogId) "Guardado" else "Guardar objetivo", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
+                        if (group.size < columns) Spacer(Modifier.weight(1f))
                     }
                 }
-                if (group.size == 1) Spacer(Modifier.weight(1f))
+                if (pageCount > 1) FlowRow(
+                    Modifier.fillMaxWidth(),
+                    maxItemsInEachRow = if (compact) 1 else 3,
+                    horizontalArrangement = if (compact) Arrangement.Center else Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TextButton(enabled = visiblePage > 0, onClick = { page = visiblePage - 1 }) { Text("Anterior") }
+                    Text("${visiblePage + 1}/$pageCount", Modifier.align(Alignment.CenterVertically))
+                    TextButton(enabled = visiblePage < pageCount - 1, onClick = { page = visiblePage + 1 }) { Text("Siguiente") }
+                }
             }
-        }
-        if (pageCount > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(enabled = visiblePage > 0, onClick = { page = visiblePage - 1 }) { Text("Anterior") }
-            Text("${visiblePage + 1}/$pageCount")
-            TextButton(enabled = visiblePage < pageCount - 1, onClick = { page = visiblePage + 1 }) { Text("Siguiente") }
         }
         MochiWardrobeGallery(pet)
         PointsHistorySection(transactions)

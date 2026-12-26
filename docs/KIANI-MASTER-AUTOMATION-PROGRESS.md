@@ -1173,3 +1173,6 @@ CI previa 51895862736 aprobada. Se colocaron los controles junto al artículo se
 CI 51896881451 detectó que FlowRow conservaba ambos botones en la misma fila. Se fija una columna por debajo de 320 dp o con escala superior a 1,2. Se conserva la prueba original para verificar la corrección.
 
 CI 51897516898 aprobada en 4f9e802 con 542 pruebas JUnit, cero fallos, errores u omisiones. Pasó la misma prueba de controles a 240 dp y 160%. También pasaron 24 pruebas Node de KALE/OpenMAIC. Siguiente tarea revisar navegación y filtros de la tienda con texto ampliado. Pendiente revisión física. Sin APK.
+
+### Tienda adaptable · base 2f63126
+CI previa 51897516898 aprobada. Las tarjetas y la paginación pasan a una columna con menos de 320 dp o texto superior al 120%. Los filtros de propiedad y saldo pueden cambiar de línea. Pendiente validar ShopGoalUiTest a 240 dp y 160% en CI. Sin APK.
