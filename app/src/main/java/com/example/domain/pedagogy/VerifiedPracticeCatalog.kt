@@ -221,6 +221,12 @@ internal enum class PracticeCourse(
                 "¿Qué porcentaje del precio original representa el descuento? Escríbelo junto al cálculo.",
                 "Divide el precio original entre cuatro. ¿Cuánto dinero ahorras antes de calcular lo que pagas?",
                 "Resta el ahorro al precio original. ¿Cuánto pagas después del descuento?"
+            ),
+            contradictionHints = mapOf(
+                Regex(" (?<!no )(?<!sin )(?:ahorro|ahorras|ahorra|descuento) (?:es |fue )?(?:de )?60 ") to
+                    "El ahorro es la cuarta parte del precio original. ¿Qué cantidad representa esa parte?",
+                Regex(" (?<!no )(?<!sin )(?:pago|pagas|paga|precio final|quedan?) (?:es |fue |queda )?(?:de |en )?20 ") to
+                    "El pago corresponde a las tres cuartas partes del precio. Revisa cuánto queda al restar el ahorro."
             )
         )
         EQUATIONS -> ReviewedOpenResponse(

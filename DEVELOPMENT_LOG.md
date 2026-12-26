@@ -2354,3 +2354,6 @@ CI 52014790624 aprobada en 42e46c4. Pasaron 592 JUnit sin fallos, errores ni omi
 CI previa 52014790624 aprobada. Pistas para porcentaje, ahorro y pago con pruebas de rúbrica y recuperación narrada. Pendiente CI y Android físico. Sin APK.
 
 CI 52016103572 aprobada en 4e48010. Pasaron 593 pruebas JUnit sin fallos, errores ni omisiones. Se comprobó el botón de narración en Robolectric. En la nube pasaron 25 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea detectar respuestas con ahorro y pago invertidos aunque contengan los tres números. Pendiente Android físico. Sin APK.
+
+### Descuento · base 659b9d5 · CI previa 52016103572 aprobada
+VerifiedPracticeCatalog.kt y VerifiedPracticeCatalogTest.kt incorporan detección de importes invertidos y pistas por fracción. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI y Android físico. Sin APK.

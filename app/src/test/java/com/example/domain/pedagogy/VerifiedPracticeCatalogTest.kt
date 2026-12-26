@@ -145,6 +145,23 @@ class VerifiedPracticeCatalogTest {
         ))
     }
 
+    @Test fun percentRejectsExplicitlySwappedAmountsEvenWithAllNumbers() {
+        val task = PracticeCourse.PERCENTAGE.openResponse()
+        for ((draft, cue) in listOf(
+            "Con el 25 % ahorro 60 y pago 20." to "la cuarta parte",
+            "El descuento es de 60 y quedan 20 con el 25 %." to "la cuarta parte",
+            "Con el 25 % pago 20 y ahorro 60." to "la cuarta parte",
+            "El 25 % de 80 es 20 y el precio final es 20 en vez de 60." to "tres cuartas",
+            "Al descontar el 25 % quedan 20 y no 60." to "tres cuartas"
+        )) {
+            assertEquals(draft, MathAnswer.INCORRECT, task.evaluate(draft))
+            assertTrue(draft, task.partialHint(draft)?.contains(cue) == true)
+        }
+        for (draft in listOf("Con el 25 % pago 60 y ahorro 20.", "No pago 20. Con el 25 % pago 60.")) {
+            assertEquals(draft, MathAnswer.CORRECT, task.evaluate(draft))
+        }
+    }
+
     @Test fun percentHintsSeparateRateSavingsAndPayment() {
         val task = PracticeCourse.PERCENTAGE.openResponse()
         for ((draft, cue) in listOf(
