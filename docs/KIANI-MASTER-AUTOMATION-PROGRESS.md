@@ -1536,3 +1536,6 @@ CI 52020577669 aprobada en 1606487 con 597 JUnit sin fallos, errores ni omisione
 PetWorldScreen.kt incorpora regreso desde el objetivo con botón y Atrás. ShopGoalUiTest.kt conecta memoria, objetivo, tienda y retorno en un montaje de componentes con recreación. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52021709064 aprobada en 47dff83 con 598 JUnit sin fallos, errores ni omisiones. Robolectric verificó el retorno por botón y la ficha de memoria tras recreación en componentes. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar Atrás desde PetWorldScreen completo y continuidad en los demás juegos. Pendiente Android físico. Sin APK.
+
+### Atrás en Mundo de Mochi · base b223e5b · CI previa 52021709064 aprobada
+PetWorldScreen.kt unifica el regreso del sistema, cabecera y tienda fuera de la lista. ShopGoalUiTest.kt ejercita la pantalla completa. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.

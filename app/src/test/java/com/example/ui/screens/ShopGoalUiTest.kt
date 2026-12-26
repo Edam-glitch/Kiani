@@ -32,6 +32,45 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun petWorldBackReturnsToMemoryBeforeLeavingTheScreen() {
+        val owner = "world-memory"
+        RuntimeEnvironment.getApplication().shopGoal(owner).select("decoracion_habitacion")
+        val data = com.example.ui.viewmodel.DashboardData(
+            profile = com.example.data.model.StudentProfile(userId = owner, age = 20L),
+            pet = VirtualPet(userId = owner)
+        )
+        var exits = 0
+        lateinit var dispatcher: androidx.activity.OnBackPressedDispatcher
+        compose.setContent {
+            dispatcher = requireNotNull(androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current)
+                .onBackPressedDispatcher
+            PetWorldScreen(data, { _, _ -> }, {}, {}, {}, { exits++ })
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun showRoom() = compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        click("pet_room_sala_juegos")
+        showRoom()
+        click("arcade_memory")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        for (systemBack in listOf(true, false)) {
+            showRoom()
+            click("arcade_shop_goal")
+            showRoom()
+            compose.onNodeWithTag("shop_return_arcade").assertExists()
+            if (systemBack) compose.runOnIdle { dispatcher.onBackPressed() }
+            else click("pet_world_back_button")
+            showRoom()
+            compose.onNodeWithTag("arcade_memory").assertTextContains("Reanudar", substring = true)
+            compose.runOnIdle { check(exits == 0) }
+        }
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        compose.runOnIdle { dispatcher.onBackPressed() }
+        compose.runOnIdle { check(exits == 1) }
+    }
+
     @Test fun memorySurvivesShopVisitAndRecreation() {
         val owner = "memory-shop"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
