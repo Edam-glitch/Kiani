@@ -1541,3 +1541,5 @@ CI 52021709064 aprobada en 47dff83 con 598 JUnit sin fallos, errores ni omisione
 PetWorldScreen.kt unifica el regreso del sistema, cabecera y tienda fuera de la lista. ShopGoalUiTest.kt ejercita la pantalla completa. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52022827672 con un fallo entre 599 pruebas en el auxiliar de pulsación. ShopGoalUiTest.kt pulsa la cabecera fija sin solicitar desplazamiento. Pendiente revalidar.
+
+CI 52023539052 aprobada en 28d08ce con 599 JUnit sin fallos, errores ni omisiones. Robolectric verificó en PetWorldScreen el retorno por Android y cabecera, la ficha de memoria y la salida posterior. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea verificar continuidad de Colores, Lógica, Patrones y Expedición al visitar la tienda. Pendiente Android físico. Sin APK.
