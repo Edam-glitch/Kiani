@@ -1389,3 +1389,6 @@ CI anterior 51969571941 aprobada. Prueba integrada en Presupuesto con lector sim
 CI 51970738425 falló en el ayudante de desplazamiento. Se pulsa directamente el botón fijo de regreso del lector.
 
 CI 51971566689 aprobada en d4ddccb al reintentar tras fallo intermitente de AsyncProfileExperienceTest línea 33. Pasaron 569 pruebas JUnit, 24 Node y diez escenas reproducibles. Lector simulado detenido en ambos cambios y al comenzar el ejercicio con velocidad 1,15×. Siguiente tarea sincronizar la prueba del perfil con la bienvenida visible. Pendiente audio físico. Sin APK.
+
+### Perfil asíncrono · base c73ce05
+CI anterior 51971566689 aprobada al reintentar. Se espera tanto el estado como el nodo de Compose en bienvenida, guardado, bloqueo y pregunta. Se mantienen las aserciones y el límite de cinco segundos. Pendiente CI. Sin APK.
