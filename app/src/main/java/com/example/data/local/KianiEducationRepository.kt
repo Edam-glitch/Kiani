@@ -88,8 +88,12 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 correctCount = j.getLong("correct"), totalCount = j.getLong("total"),
                 aiFeedback = "Práctica local de contenido revisado.")
         }
-        val verified = records.filter { it.category == "verified_practice" }.map { record ->
+        val settings = JSONObject(requireNotNull(dao.get(accountId, "profile", "student")).payload)
+        val level = settings.getString("educationLevel")
+        val legacyLevel = settings.optString("legacyVerifiedLevel", level)
+        val verified = records.filter { it.category == "verified_practice" }.mapNotNull { record ->
             val j = JSONObject(education.decode(record).payload)
+            if (j.optString("educationLevel", legacyLevel) != level) return@mapNotNull null
             val course = PracticeCourse.values().first { it.id == j.getString("course") }
             val method = KaleMethod.values().first { it.key == j.getString("method") }
             val evidence = VerifiedPracticeEvidence(course, method, j.getInt("correct"),
@@ -121,6 +125,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             require(profile.userId == accountId && profile.onboardingCompleted)
             val result = JSONObject().put("course", evidence.course.id).put("method", evidence.method.key)
                 .put("correct", evidence.correct).put("total", evidence.total)
+                .put("educationLevel", profile.grade)
                 .put("passed", evidence.grade >= profile.passingGrade)
                 .put("sequence", dao.verifiedCount(accountId) + 1)
             education.insert(KianiRecord(accountId, "verified_practice", evidence.attemptId, result.toString(), 1))
@@ -231,7 +236,12 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         require(goal in 1..20 && passing in 1.0..5.0)
         EducationLevels.requireValid(level)
         val profile = requireNotNull(dao.get(accountId, "profile", "student"))
-        val json = JSONObject(profile.payload).put("nickname", safeNickname).put("educationLevel", level)
+        val json = JSONObject(profile.payload)
+        // Older attempts had no level. Pin them once, before changing the active level.
+        if (!json.has("legacyVerifiedLevel") && json.getString("educationLevel") != level) {
+            json.put("legacyVerifiedLevel", json.getString("educationLevel"))
+        }
+        json.put("nickname", safeNickname).put("educationLevel", level)
             .put("dailyGoal", goal).put("passingGrade", passing)
         check(dao.update(accountId, "profile", "student", json.toString(), profile.revision) == 1)
     }

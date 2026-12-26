@@ -1275,3 +1275,6 @@ CI previa 51930519820 aprobada. Nueva prueba de integración con cierre de Room,
 CI 51931556909 detectó un fallo en la nueva prueba al pedir otra pregunta tras la ruta adaptativa. Ahora se comprueba la pantalla final antes de confirmar. Pendiente nueva CI.
 
 CI 51932286768 aprobada en 8dd4114. Pasaron 556 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Tras cerrar y reabrir Room se recuperó 3/3 en Porcentajes, repetición espaciada y voz. Reintentar el guardado no duplicó evidencia. Siguiente tarea verificar que al cambiar de grado se aíslen los resultados anteriores. Pendientes interfaz y audio físicos. Sin APK.
+
+### Resultados por nivel · base 9c1a7ac
+CI previa 51932286768 aprobada. Room registra y filtra el nivel en prácticas verificadas. Los intentos antiguos sin nivel se asocian al nivel activo antes del primer cambio porque no se conoce su origen. Pendiente CI de ida y vuelta entre primaria y secundaria. Sin APK.

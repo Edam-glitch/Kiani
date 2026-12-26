@@ -69,6 +69,26 @@ class KianiDatabaseTest {
         }
     }
 
+    @Test fun verifiedResultsFollowTheSelectedLevelAcrossRoundTrips() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "primaria")
+            val first = VerifiedPracticeEvidence(PracticeCourse.PERCENTAGE, KaleMethod.DOMINIO, 3, 3,
+                "00000000-0000-4000-8000-000000000001")
+            repo.recordVerified(owner, first)
+            suspend fun scores(level: String): List<Long> {
+                repo.updateSettings(owner, "Luz", level, 2, 3.0)
+                return repo.learning(owner).second.map { it.kaleSnapshot().correct }
+            }
+            assertTrue(scores("secundaria").isEmpty())
+            repo.recordVerified(owner, first.copy(correct = 1, attemptId = "00000000-0000-4000-8000-000000000002"))
+            assertEquals(listOf(3L), scores("primaria"))
+            assertEquals(listOf(1L), scores("secundaria"))
+        } finally { db.close() }
+    }
+
     @Test fun verifiedRetriesPreserveOrderAndWalletAcrossRepositoryReopen() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()
