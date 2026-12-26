@@ -1086,3 +1086,7 @@ CI 51866710787 de 736b5c0 aprobada. Pasaron las 517 pruebas JUnit sin errores ni
 - CI 51866710787 aprobada. La navegación comparte la velocidad del perfil y grado actuales entre Inicio, Aprender y la biblioteca de Perfil. El cambio de grado también cierra la biblioteca de Perfil.
 - Pasaron 10 pruebas JVM de LearnNarrationTest, NarrationCoordinatorTest y NarrationStartupTest. IntegratedProfileTest sigue el ajuste de 1,15× desde el refuerzo de ecuaciones, pasando por Mochi, hasta la biblioteca.
 - Siguiente tarea. Verificar CI y revisar la narración del contenido multimedia de ciencias. Sin APK.
+
+### Narración del ciclo del agua · base 0920ecd
+- Mientras avanza CI 51867920391, el cómic comparte el ritmo de voz de la biblioteca en las viñetas, el reto y la nueva explicación audible de la condensación tras responder.
+- ComicCompletionUiTest comprueba que al cambiar de 1,15× a 0,8× se actualiza la preferencia compartida y se conserva en el resultado. git diff --check limpio. Siguiente tarea. Verificar ambas rutas en CI y revisar la accesibilidad del banco de actividades.

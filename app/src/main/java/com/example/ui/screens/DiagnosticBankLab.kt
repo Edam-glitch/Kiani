@@ -80,6 +80,7 @@ private fun PracticeLibrary(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    val comicSpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -133,6 +134,7 @@ private fun PracticeLibrary(
             }
             MangaDiagnosticReader(
                 content = comic,
+                narrationSpeed = comicSpeed,
                 sessionId = "$bookmark:$attempt",
                 onSubmit = { id ->
                     if (comicAnswer != null) false else {
@@ -155,9 +157,13 @@ private fun PracticeLibrary(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val correct = comicAnswer == WaterJourneyComic.correctId
-                Text(if (correct) "¡Descubriste el ciclo!" else "Repasemos la aventura",
-                    style = MaterialTheme.typography.headlineSmall)
-                Text("La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas.")
+                val result = if (correct) "¡Descubriste el ciclo!" else "Repasemos la aventura"
+                val explanation = "La condensación ocurre cuando el vapor de agua se enfría y se transforma en gotas líquidas."
+                Text(result, style = MaterialTheme.typography.headlineSmall)
+                Text(explanation)
+                com.example.ui.components.NarrationControl(
+                    text = "$result. $explanation", label = "Escuchar explicación", speedState = comicSpeed
+                )
                 Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
                 if (!openWaterComic && onPractice != null) {
                     Button(

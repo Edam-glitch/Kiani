@@ -19,20 +19,24 @@ class ComicCompletionUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun libraryOffersWaterPracticeOnlyAfterSubmittingTheChallenge() {
+        val speed = mutableStateOf(1.15f)
         var selected: String? = null
         compose.setContent {
             DiagnosticBankLab(onClose = {}, profileId = "library", persistReading = false,
-                onPractice = { selected = it })
+                narrationSpeed = speed, onPractice = { selected = it })
         }
         compose.waitUntil(10000) {
             compose.onAllNodesWithTag("practice_library_scroll").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("local_comic_water_cycle"))
         compose.onNodeWithTag("local_comic_water_cycle").performClick()
+        compose.onNodeWithTag("narration_speed").assertTextEquals("1,15×").performClick()
+        compose.runOnIdle { assertEquals(.8f, speed.value) }
         repeat(3) { compose.onNodeWithTag("manga_next").performClick() }
         compose.onNodeWithTag("manga_practice_mochi").assertDoesNotExist()
         compose.onNodeWithTag("manga_option_${WaterJourneyComic.correctId}").performScrollTo().performClick()
         compose.onNodeWithTag("manga_submit").performClick()
+        compose.onNodeWithTag("narration_speed").assertTextEquals("0,8×")
         compose.onNodeWithTag("manga_practice_mochi").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("water", selected) }
     }

@@ -89,6 +89,7 @@ fun MangaDiagnosticReader(
     initialPanel: Int = 0,
     resumeQuestion: Boolean = false,
     onQuestionChange: ((Boolean) -> Unit)? = null,
+    narrationSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onPanelChange: (Int) -> Unit = {}
 ) {
     val key = "${sessionId}:${content.activityId}:${content.activityVersion}:${content.phase}"
@@ -120,7 +121,7 @@ fun MangaDiagnosticReader(
             listOf(content.question, content.questionContext)
                 .plus(content.options.map { it.text }).filter { it.isNotBlank() }.joinToString(". ")
         }
-        NarrationControl(text = spoken, label = if (questionVisible) "Escuchar reto" else "Escuchar viñeta")
+        NarrationControl(text = spoken, speedState = narrationSpeed, label = if (questionVisible) "Escuchar reto" else "Escuchar viñeta")
         if (!questionVisible && panel != null) {
             LinearProgressIndicator(
                 progress = { (panelIndex + 1).toFloat() / content.panels.size },
