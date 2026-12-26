@@ -74,6 +74,23 @@ class AdaptiveBankReaderTest {
         composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
     }
 
+    @Test fun caseKeepsEvidenceIndependentAndSharesSpeedWithTheChallenge() {
+        val item = activity("casos_practicos", JSONObject("""{
+            "rol_estudiante":"representante","situacion":"Hay dos rutas.",
+            "evidencias":[{"id":"A","texto":"Hay un cruce","origen":"Mapa"},{"id":"B","texto":"Hay obras"}],
+            "tarea_previa":"Compara los riesgos."
+        }"""))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "case", { _, _, _ -> true }) } }
+        composeRule.onNodeWithText("Examinar evidencia A").performScrollTo().performClick()
+        composeRule.onNodeWithText("Mapa").assertExists()
+        composeRule.onNodeWithText("Hay obras").assertDoesNotExist()
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        composeRule.onNodeWithText("Cerrar evidencia A").performScrollTo().performClick()
+        composeRule.onNodeWithText("Mapa").assertDoesNotExist()
+        composeRule.onNodeWithTag("bank_open_question").performClick()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+    }
+
     @Test fun debateRevealsArgumentsAndEvidenceWithoutLosingSpeed() {
         val item = activity("debate_conversacion", JSONObject("""{
             "contexto_debate":{"escenario":"Consejo escolar","pregunta_central_debate":"¿Qué ruta elegimos?"},

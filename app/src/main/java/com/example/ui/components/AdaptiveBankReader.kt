@@ -150,7 +150,7 @@ fun AdaptiveBankReader(
                     "simulacion" -> SimulationStudy(body, key)
                     "exploracion_visual" -> VisualStudy(body, key)
                     "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
-                    "casos_practicos" -> CaseStudy(body, key)
+                    "casos_practicos" -> CaseStudy(body, key, speed)
                     "audiovisual" -> AudiovisualStudy(body, key, speed)
                 }
             }
@@ -503,7 +503,7 @@ private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit)
 }
 
 @Composable
-private fun CaseStudy(body: JSONObject, key: String) {
+private fun CaseStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     StudyCard("Tu papel: " + body.value("rol_estudiante")) { Text(body.value("situacion")) }
     val evidence = body.rows("evidencias")
     var revealed by rememberSaveable(key) { mutableStateOf(arrayListOf<String>()) }
@@ -514,7 +514,19 @@ private fun CaseStudy(body: JSONObject, key: String) {
         }
         if (id in revealed) StudyCard("Evidencia $id") { Text(item.getString("texto")); Text(item.value("origen"), style = MaterialTheme.typography.labelSmall) }
     }
-    Text(body.value("tarea_previa"), style = MaterialTheme.typography.titleMedium)
+    val task = body.value("tarea_previa")
+    Text(task, style = MaterialTheme.typography.titleMedium)
+    val spoken = buildList {
+        add("Tu papel es " + body.value("rol_estudiante"))
+        add(body.value("situacion"))
+        evidence.filter { it.getString("id") in revealed }.forEach { item ->
+            add("Evidencia " + item.getString("id"))
+            add(item.getString("texto"))
+            add(item.value("origen"))
+        }
+        add(task)
+    }.filter { it.isNotBlank() }.joinToString(". ")
+    NarrationControl(text = spoken, label = "Escuchar caso", speedState = speed)
 }
 
 @Composable

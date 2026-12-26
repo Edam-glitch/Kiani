@@ -1110,3 +1110,6 @@ CI 51870059971 y 51870126005 aprobadas. En 4dd0d7a pasaron las 519 pruebas JUnit
 - CI previa 51870126005 aprobada. Pantalla y voz comparten los argumentos revelados y las evidencias abiertas. Se narran las consignas sin incorporar los textos escritos por el estudiante. Ver siguiente argumento y Escuchar debate son acciones separadas.
 - Pasaron 2 pruebas JVM de DebatePresentationTest. Se añadió una prueba Compose para revelar argumentos, abrir y cerrar evidencias y conservar la velocidad al ir al reto.
 - Siguiente tarea. Verificar CI y extender la narración a casos prácticos. Sin APK.
+
+### Casos prácticos · base da17003
+- Durante CI 51871101667 se añadió voz para el papel del estudiante, la situación, las evidencias abiertas con su origen y la tarea. Prueba Compose de apertura y cierre independiente y velocidad compartida. Verificar CI y continuar con exploración visual.
