@@ -73,6 +73,8 @@ class ExpeditionPauseUiTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty() }
             compose.runOnIdle { assertEquals(1, attempts.size) }
             click("kale_adaptive_retry")
+            click("kale_pace_picker")
+            compose.onNodeWithText("Breve").performClick()
             click("verified_math_start")
             for (choice in listOf(1, 0)) {
                 click("verified_choice_$choice")
