@@ -266,6 +266,42 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("offline_option_0").assertDoesNotExist()
     }
 
+    @Test fun sameDayReviewsOpenIndependentlyWithoutChangingTheirDates() {
+        val owner = "same-day-learn"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val waterKey = PracticeSchedule.dueKey(PracticeCourse.WATER, owner)
+        val percentKey = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner)
+        val date = PracticeSchedule.today() - 1
+        prefs.edit().putLong(percentKey, date).putLong(waterKey, date).apply()
+        val grade = "primaria"
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Review is ungraded") }
+                )
+            }
+        }
+        fun show(tag: String) {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+        }
+        for ((course, clue) in listOf("water" to "energía", "percent" to "fracciones")) {
+            show("learn_review_day_$date")
+            compose.onNodeWithTag("learn_review_day_$date").assertTextContains("2 repasos pendientes", substring = true)
+            show("learn_due_$course")
+            compose.onNodeWithTag("learn_due_$course").performClick()
+            compose.onNodeWithTag("lesson_recall").assertTextContains(clue, substring = true)
+            compose.onNodeWithTag("lesson_return").performClick()
+            compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
+            assertEquals(date, prefs.getLong(percentKey, 0L))
+            assertEquals(date, prefs.getLong(waterKey, 0L))
+        }
+    }
+
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
         val owner = "scheduled-learn"
         val prefs = ApplicationProvider.getApplicationContext<Context>()

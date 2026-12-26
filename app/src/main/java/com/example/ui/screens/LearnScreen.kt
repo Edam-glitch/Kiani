@@ -261,7 +261,9 @@ internal fun LearnScreen(
     val schedule = reviewPrefs
     val today = currentReviewDay()
     val stored = schedule.all
-    val dueCourses = PracticeSchedule.dueCourses(reviewOwner, stored, today, emptySet())
+    val reviewGroups = PracticeSchedule.calendar(reviewOwner, stored)
+        .takeWhile { it.date <= today }
+        .groupBy({ it.date }, { it.course })
     val upcoming = PracticeSchedule.nextReview(reviewOwner, stored, today)
     LazyColumn(
         state = listState,
@@ -321,8 +323,17 @@ internal fun LearnScreen(
             ) { Text("Manga y biblioteca de práctica") }
         }
 
-        if (dueCourses.isNotEmpty()) {
-            item { Text("Repasos pendientes · primero el más antiguo", style = MaterialTheme.typography.labelLarge) }
+        reviewGroups.forEach { (date, dueCourses) ->
+            item(key = "review_day_$date") {
+                val whenDue = when (val days = today - date) {
+                    0L -> "Hoy"
+                    1L -> "Ayer"
+                    else -> "Hace $days días"
+                }
+                val count = if (dueCourses.size == 1) "1 repaso pendiente" else "${dueCourses.size} repasos pendientes"
+                Text("$whenDue · $count", style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.testTag("learn_review_day_$date"))
+            }
             items(dueCourses, key = { "scheduled_${it.id}" }) { due ->
                 OutlinedButton(
                     onClick = {
