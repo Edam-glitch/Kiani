@@ -55,7 +55,8 @@ import java.util.Locale
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProgressScreen(
-    data: DashboardData
+    data: DashboardData,
+    onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
     val catalog = remember { PracticeCourse.entries.associateBy { it.id } }
@@ -207,6 +208,18 @@ fun ProgressScreen(
                         Text("Prácticas con Mochi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Estos intentos ayudan a elegir tu próxima práctica. No cambian tu promedio ni otorgan EduCoins.",
                             style = MaterialTheme.typography.bodyMedium)
+                        if (onOpenPractice != null) {
+                            val review = remember(profile.userId, practice) {
+                                KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, practice.values.map { it.latest })
+                            }
+                            if (review != null) {
+                                review.guidance?.let { Text(it) }
+                                androidx.compose.material3.Button(
+                                    onClick = { onOpenPractice(review.course.id) },
+                                    modifier = Modifier.fillMaxWidth().testTag("progress_review_${review.course.id}")
+                                ) { Text("Repasar ${review.course.title} con Mochi") }
+                            }
+                        }
                         practice.forEach { (id, result) ->
                             Column {
                                 Text(catalog.getValue(id).title, fontWeight = FontWeight.Bold)

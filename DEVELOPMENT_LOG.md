@@ -2061,3 +2061,6 @@ CI 51906328951 aprobada en 2509e10. Pasaron 550 pruebas JUnit sin fallos, errore
 CI anterior 51906328951 aprobada. Progreso muestra también el intento anterior con su propio total y solo identifica el método cuando está registrado y coincide con la estrategia. Prueba Compose con registro antiguo y otro perfil pendiente de CI. Sin APK.
 
 CI 51907367865 aprobada en b29db77. Pasaron 550 pruebas JUnit sin errores, fallos ni omisiones, incluidas las comprobaciones de Progreso con 1/2 y 0/3, método antiguo ausente, exclusión de otro perfil y promedio intacto. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea conectar el historial con el repaso del curso indicado por Mochi. Pendiente validación física. Sin APK.
+
+### Repaso desde Progreso · base 2a8a2dd
+CI anterior 51907367865 aprobada. El perfil privado comparte la navegación de Inicio para abrir el curso con menor proporción de aciertos recientes. Integración con Room y Compose pendiente de CI. Sin APK.
