@@ -336,6 +336,7 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused && recovered) {
             Text("En tu último intento acertaste todo. Prueba a explicar cómo lo resolviste sin mirar el ejemplo.",
                 modifier = Modifier.testTag("mochi_recovered"))
+            RecoveryExplanation(course)
         }
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
@@ -866,3 +867,43 @@ internal fun VerifiedMathPractice(
 }
 
 private fun score(first: Boolean, second: Boolean, open: Boolean) = listOf(first, second, open).count { it }
+
+@Composable
+private fun RecoveryExplanation(course: PracticeCourse) {
+    var expanded by remember(course) { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("recovery_toggle")) {
+        Text(if (expanded) "Cerrar y borrar explicación" else "Explicar sin calificación")
+    }
+    if (!expanded) return
+    val task = remember(course) { course.openResponse() }
+    // Keep this optional draft out of saved state and graded evidence.
+    var draft by remember(course) { mutableStateOf("") }
+    var feedback by remember(course) { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
+    Text(task.prompt)
+    OutlinedTextField(
+        value = draft,
+        onValueChange = {
+            draft = it
+            feedback = null
+        },
+        label = { Text("Tu explicación sin datos personales") },
+        supportingText = { Text("${draft.length}/${ReviewedOpenResponse.MAX_LENGTH}") },
+        modifier = Modifier.fillMaxWidth().testTag("recovery_draft")
+    )
+    TextButton(onClick = {
+        focus.clearFocus()
+        feedback = when (task.evaluate(draft)) {
+            MathAnswer.INVALID -> {
+                if (task.containsPrivateData(draft)) draft = ""
+                task.correctionHint
+            }
+            MathAnswer.CORRECT -> "Incluiste las ideas clave. Compara tu razonamiento con este ejemplo. ${task.explanation}"
+            else -> "Revisa tu explicación con este ejemplo e inténtalo de nuevo. ${task.explanation}"
+        }
+    }, modifier = Modifier.testTag("recovery_check")) { Text("Revisar explicación") }
+    feedback?.let {
+        Text(it, modifier = Modifier.testTag("recovery_feedback")
+            .semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}

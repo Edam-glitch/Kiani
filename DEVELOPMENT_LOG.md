@@ -2200,3 +2200,6 @@ CI 51961361776 aprobada en 30b7d90. Pasaron 566 pruebas JUnit sin fallos, errore
 CI previa 51961361776 aprobada. Tras pasar de errores a pleno se propone explicar el procedimiento. Pendiente verificar reapertura de Room y agenda en CI. Sin APK.
 
 CI 51962542733 aprobada en 031232b. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó que al reabrir Room tras pasar de 1/2 a 2/2 aparece la propuesta de explicación, desaparece el consejo anterior y se conserva la fecha. Siguiente tarea conectar la propuesta con la actividad de respuesta abierta sin alterar la calificación. Pendiente Android físico. Sin APK.
+
+### Explicación voluntaria · base 690a934
+CI anterior 51962542733 aprobada. Actividad local con revisión de conceptos y ejemplo del curso, sin persistir el borrador. Pendiente verificar nota, intentos y agenda en CI. Sin APK.
