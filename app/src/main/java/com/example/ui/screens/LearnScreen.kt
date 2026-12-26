@@ -355,9 +355,11 @@ internal fun LearnScreen(
                             modifier = Modifier.testTag("learn_reviews_current"))
                     }
                     PracticeSchedule.notice(upcoming.date, today)?.let {
-                        Text(it, style = MaterialTheme.typography.labelLarge)
+                        Text(it, style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.semantics { heading() }.testTag("learn_review_date"))
                     }
                     Text(upcoming.courses.joinToString(" · ") { it.title },
+                        modifier = Modifier.testTag("learn_review_courses"),
                         style = MaterialTheme.typography.bodyMedium)
                 }
             }

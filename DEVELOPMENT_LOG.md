@@ -2185,3 +2185,6 @@ CI 51946850015 aprobada en 1ff8fa9. Pasaron 565 pruebas JUnit sin fallos, errore
 CI previa 51946850015 aprobada. Aprender indica que los repasos están al día solo con agenda futura y sin vencidos. Pruebas de restauración y de pendientes simultáneos en espera de CI. Sin APK.
 
 CI 51947936427 aprobada en 98e3289. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Al restaurar Compose desaparece el día vencido, se mantiene la próxima fecha y se registra una sola evidencia. Con Agua pendiente no se anuncia que todo esté al día. Siguiente tarea verificar reapertura completa desde Inicio con Room y navegación a Aprender. Pendiente Android físico. Sin APK.
+
+### Agenda entre pestañas · base 6293a02
+CI anterior 51947936427 aprobada. Próxima fecha como encabezado accesible y prueba integrada de Inicio y Aprender antes y después de reabrir Room. Pendiente CI. Sin APK.
