@@ -2262,3 +2262,5 @@ CI 51979115723 aprobada en a9d9f43. Pasaron 576 pruebas JUnit sin fallos, errore
 CI anterior 51979115723 aprobada. Escena integrada en biblioteca y práctica de Agua con tres preguntas, pistas y narración. Ecosistema permanece disponible. Pasaron 25 pruebas Node y once escenas reproducibles. Pendiente CI Android. Sin APK.
 
 CI 51980525380 no resolvió el complemento de Compose. CI 51980781348 compiló y detectó que faltaba el enlace inverso de la nueva escena a Agua. Se añade y se comprueban las once correspondencias.
+
+CI 51981540817 aprobada en a75f8bb. Pasaron 576 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y once escenas reproducibles. Robolectric comprobó desde Agua el lector con voz prioritaria y el regreso para abrir Ecosistema. Siguiente tarea comprobar el recorrido de las tres preguntas desde la biblioteca, corrección y regreso a KALE sin calificación adicional. Pendiente Android físico. Sin APK.
