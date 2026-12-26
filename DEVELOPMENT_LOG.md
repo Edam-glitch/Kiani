@@ -2007,3 +2007,5 @@ CI 51894975630 aprobada en d6c78f6, que incluye 7214c0e. Pasaron 540 pruebas JUn
 
 ### Lámpara de constelaciones · base d3af839
 CI anterior 51894975630 aprobada. La tienda, el vestidor y la habitación dibujan la lámpara con descripción accesible. Se unificó la vista previa de cuatro categorías. ShopGoalUiTest comprueba visibilidad, cancelación y conservación de capas. Pendiente CI y revisión física de la composición. Sin APK.
+
+CI 51895862736 aprobada para ac5d0e1 con 541 pruebas JUnit sin fallos, errores ni omisiones. KALE/OpenMAIC pasó 24 pruebas Node y la CI verificó la generación reproducible. La prueba Compose verifica visibilidad semántica de la lámpara y los datos de las otras capas. Falta inspección visual física. Siguiente tarea comprobar que las acciones del vestidor siguen accesibles en pantallas pequeñas al probar artículos. Sin APK.
