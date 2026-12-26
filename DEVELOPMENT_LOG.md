@@ -2362,3 +2362,5 @@ CI 52017193060 aprobada en 8e4f9e8 con 594 JUnit sin fallos, errores ni omisione
 
 ### Ecuaciones · base b5e7941 · CI previa 52017193060 aprobada
 VerifiedPracticeCatalog.kt distingue ambos miembros, operación común y conservación de la igualdad. VerifiedPracticeCatalogTest.kt y KaleTopicPracticeUiTest.kt comprueban pistas y negaciones. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI y Android físico. Sin APK.
+
+CI 52018353765 aprobada en 7a728c3 con 595 JUnit sin fallos, errores ni omisiones. Robolectric comprobó la pista dentro de KALE. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea reconocer ejemplos concretos como «resto tres a ambos lados y mantengo la igualdad» sin exigir fórmulas verbales. Pendiente Android físico. Sin APK.
