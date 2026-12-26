@@ -10,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -654,6 +656,9 @@ private fun PetStageHeroCard(
                         }
                     }
                 }
+                if (room == PetRoom.HABITACION) {
+                    RoomDecoration(pet.equippedDecor, Modifier.matchParentSize())
+                }
                 Box(
                     modifier = Modifier
                         .offset(x = sceneW * petX - petSize / 2, y = sceneH * petY - petSize / 2)
@@ -1206,13 +1211,12 @@ internal fun TiendaRoomSection(
 @Composable
 private fun ShopItemArt(pet: VirtualPet, item: ShopItem, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        val styled = when(item.category) {
-            ShopCategory.SKIN -> pet.copy(equippedSkin = item.catalogId)
-            ShopCategory.ROPA -> pet.copy(equippedOutfit = item.catalogId)
-            ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = item.catalogId)
-            else -> null
+        if (item.category in ShopStock.equipmentCategories) {
+            val styled = pet.previewing(item)
+            if (item.category == ShopCategory.DECORACION) {
+                RoomDecoration(styled.equippedDecor, Modifier.matchParentSize(), centered = true)
+            } else PetAvatarView(pet = styled, size = 100.dp, animateFloat = false)
         }
-        if (styled != null) PetAvatarView(pet = styled, size = 100.dp, animateFloat = false)
         else Icon(when(item.category) {
             ShopCategory.COMIDA -> Icons.Rounded.Restaurant
             ShopCategory.DECORACION -> Icons.Rounded.Chair
@@ -1283,18 +1287,14 @@ private fun HabitacionRoomSection(
         } == true
     }
     val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
-    val previewPet = when (preview?.category) {
-        ShopCategory.SKIN -> pet.copy(equippedSkin = preview.catalogId)
-        ShopCategory.ROPA -> pet.copy(equippedOutfit = preview.catalogId)
-        ShopCategory.ACCESORIO -> pet.copy(equippedAccessory = preview.catalogId)
-        else -> pet
-    }
+    val previewPet = pet.previewing(preview)
     val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
     val equipped = pet.equippedFor(category)
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp), contentAlignment = Alignment.Center) {
+                RoomDecoration(previewPet.equippedDecor, Modifier.matchParentSize())
                 PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
             }
             Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
@@ -1605,4 +1605,38 @@ private fun VirtualPet.equippedFor(category: ShopCategory): String? = when (cate
     ShopCategory.ACCESORIO -> equippedAccessory
     ShopCategory.DECORACION -> equippedDecor
     else -> null
+}
+
+internal fun VirtualPet.previewing(item: ShopItem?): VirtualPet = when (item?.category) {
+    ShopCategory.SKIN -> copy(equippedSkin = item.catalogId)
+    ShopCategory.ROPA -> copy(equippedOutfit = item.catalogId)
+    ShopCategory.ACCESORIO -> copy(equippedAccessory = item.catalogId)
+    ShopCategory.DECORACION -> copy(equippedDecor = item.catalogId)
+    else -> this
+}
+
+@Composable
+internal fun RoomDecoration(id: String?, modifier: Modifier, centered: Boolean = false) {
+    if (id != "decoracion_habitacion") return
+    val name = ShopCatalog.byId(id)?.name ?: return
+    Canvas(modifier.semantics { contentDescription = name }) {
+        val unit = size.minDimension * if (centered) .23f else .085f
+        val center = if (centered) this.center else Offset(size.width * .82f, size.height * .21f)
+        val gold = Color(0xFFFFD572)
+        val ink = Color(0xFF493C79)
+        drawLine(ink, Offset(center.x, 0f), center, unit * .09f)
+        drawCircle(Color(0x55FFCA57), unit * 1.9f, center)
+        drawCircle(ink, unit, center)
+        drawCircle(gold, unit * .85f, center)
+        drawCircle(Color(0xFFFFF6D5), unit * .64f, center)
+        for (i in 0..4) {
+            val angle = i * kotlin.math.PI * .4
+            val star = center + Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat()) * (unit * 1.48f)
+            val dx = Offset(unit * .18f, 0f)
+            val dy = Offset(0f, unit * .26f)
+            drawLine(ink, star - dx, star + dx, unit * .08f)
+            drawLine(ink, star - dy, star + dy, unit * .08f)
+            drawCircle(gold, unit * .09f, star)
+        }
+    }
 }

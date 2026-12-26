@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,29 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun previewChangesOnlyTheSelectedLayerAndCancelRestoresTheRoom() {
+        val pet = VirtualPet(userId = "preview")
+        val lamp = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        val preview = mutableStateOf(pet.previewing(lamp))
+        compose.setContent { RoomDecoration(preview.value.equippedDecor, Modifier.size(150.dp)) }
+        compose.onNodeWithContentDescription(lamp.name).assertIsDisplayed()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(pet.copy(equippedDecor = lamp.catalogId), preview.value)
+            preview.value = pet.previewing(null)
+        }
+        compose.onNodeWithContentDescription(lamp.name).assertDoesNotExist()
+        val decorated = pet.previewing(lamp)
+        for (item in ShopCatalog.items) {
+            val expected = when (item.category) {
+                ShopCategory.SKIN -> decorated.copy(equippedSkin = item.catalogId)
+                ShopCategory.ROPA -> decorated.copy(equippedOutfit = item.catalogId)
+                ShopCategory.ACCESORIO -> decorated.copy(equippedAccessory = item.catalogId)
+                else -> continue
+            }
+            org.junit.Assert.assertEquals(expected, decorated.previewing(item))
+        }
+    }
 
     @Test fun ownedClothingCanBeEquippedAndRemovedWithoutBuyingAgain() {
         val owner = "shop-outfit"
