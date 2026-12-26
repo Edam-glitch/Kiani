@@ -2332,3 +2332,5 @@ CI 52009082996 aprobada en f5e8a73. Pasaron 584 JUnit sin fallos, errores ni omi
 
 ### Pistas financieras · base fa80fa4
 CI previa 52009082996 aprobada. Presupuesto y ahorro ofrecen una pista por vez según el primer concepto pendiente. Se conserva el criterio de nota. Pendiente CI y Android físico. Sin APK.
+
+CI 52010192693 aprobada en 76b8ab0. Pasaron 586 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Se verificaron siete pistas por palabras clave y el paso de gastos a saldo con narrador simulado sin importes del borrador. Siguiente tarea integrar pistas de resolución de problemas para identificar el objetivo, comparar opciones y verificar resultados. Pendiente audio en Android físico. Sin APK.
