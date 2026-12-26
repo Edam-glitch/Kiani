@@ -1387,3 +1387,5 @@ CI 51969571941 aprobada en e1b95aa. Pasaron 568 pruebas JUnit sin fallos, errore
 CI anterior 51969571941 aprobada. Prueba integrada en Presupuesto con lector simulado para comprobar interrupción en ambos sentidos, velocidad y entrada al ejercicio. Pendiente CI. Sin APK.
 
 CI 51970738425 falló en el ayudante de desplazamiento. Se pulsa directamente el botón fijo de regreso del lector.
+
+CI 51971566689 aprobada en d4ddccb al reintentar tras fallo intermitente de AsyncProfileExperienceTest línea 33. Pasaron 569 pruebas JUnit, 24 Node y diez escenas reproducibles. Lector simulado detenido en ambos cambios y al comenzar el ejercicio con velocidad 1,15×. Siguiente tarea sincronizar la prueba del perfil con la bienvenida visible. Pendiente audio físico. Sin APK.
