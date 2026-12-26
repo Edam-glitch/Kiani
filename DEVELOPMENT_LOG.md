@@ -2294,3 +2294,6 @@ CI 51988851817 aprobada en 6fbedfd. Pasaron 577 pruebas JUnit sin fallos, errore
 CI previa 51988851817 aprobada. Inicio y Aprender comparten los textos. Nueva prueba de reprogramación tras un acierto de dos. Pendiente CI y Android físico. Sin APK.
 
 CI 51998428380 interrumpida por descargas de Maven. e7684e3 amplía el espejo al SDK de Robolectric durante el reintento, sin evidencia de activación en la nueva ejecución. CI 51998996616 aprobada con 578 JUnit sin fallos, errores ni omisiones. Robolectric verificó que 1/2 desplaza ambas escenas a mañana en Inicio y Aprender. Pasaron 25 Node y 11 escenas reproducibles. QA de juegos 51998996683 aprobada sin APK. Siguiente tarea comprobar el retorno desde los juegos a la práctica y la conservación del intento. Pendiente Android físico.
+
+### Memoria tras comprensión lectora · base 55baf29
+CI previa 51998996616 y QA 51998996683 aprobadas. Descanso voluntario desde una lección completada o nivel 2, con estado por intento. Pendiente verificar pausa, repaso y restauración en CI. Sin APK.

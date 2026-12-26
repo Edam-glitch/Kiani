@@ -26,6 +26,40 @@ import org.robolectric.annotation.Config
 class ExpeditionPauseUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingBreakKeepsMemoryTileAndSavedAttemptAcrossReview() {
+        val game = MochiArcade.practiceGame(PracticeCourse.READING, 1, 1)
+        assertEquals(MochiArcade.Game.MEMORY, game)
+        val attempts = mutableListOf<String>()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("reading-break", PedagogicalStrategy.CARGA_COGNITIVA,
+                    null, {}, PracticeCourse.READING, practiceGame = game,
+                    onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("verified_math_start")
+        repeat(2) {
+            click("verified_choice_0")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        click("kale_practice_game")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        click("kale_result_review_main-idea")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)
+        click("kale_practice_game")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        compose.runOnIdle { assertEquals(1, attempts.size) }
+    }
+
     @Test fun scienceResultKeepsPausedGameAcrossLessonWithoutSavingAnotherAttempt() {
         checkScienceBreak(5)
     }

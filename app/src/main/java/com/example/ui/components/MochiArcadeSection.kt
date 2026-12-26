@@ -111,7 +111,7 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
 }
 
 @Composable
-private fun rememberMemoryRun() = rememberSaveable(
+internal fun rememberMemoryRun() = rememberSaveable(
     stateSaver = androidx.compose.runtime.saveable.Saver<MemoryRun, IntArray>(
         save = { it.save() }, restore = { MemoryRun.restore(it) }
     )
