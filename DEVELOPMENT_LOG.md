@@ -1956,3 +1956,5 @@ CI 51870059971 y 51870126005 aprobadas. En 4dd0d7a pasaron las 519 pruebas JUnit
 
 ### Casos prácticos · base da17003
 - Durante CI 51871101667 se añadió voz para el papel del estudiante, la situación, las evidencias abiertas con su origen y la tarea. Prueba Compose de apertura y cierre independiente y velocidad compartida. Verificar CI y continuar con exploración visual.
+
+CI 51871101667 y 51871154687 aprobadas. En 7402353 pasaron 523 pruebas JUnit sin fallos, errores ni omisiones. Pendiente narración de exploración visual y comprobación de audio en dispositivo físico. Sin APK.
