@@ -179,6 +179,9 @@ dependencies {
 
 // Robolectric retains Android resources across classes in the same test JVM.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  if (System.getenv("KIANI_RETRY_ROBOLECTRIC") == "true") {
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+  }
   maxHeapSize = "2g"
   forkEvery = 40L
   maxParallelForks = 1
