@@ -146,7 +146,7 @@ fun AdaptiveBankReader(
                 Text(activity.getString("instrucciones"), style = MaterialTheme.typography.bodyMedium)
                 when (format) {
                     "lectura_inmersiva" -> ReadingStudy(body, key, speed)
-                    "debate_conversacion" -> DebateStudy(body, key)
+                    "debate_conversacion" -> DebateStudy(body, key, speed)
                     "simulacion" -> SimulationStudy(body, key)
                     "exploracion_visual" -> VisualStudy(body, key)
                     "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
@@ -222,7 +222,7 @@ private fun ReadingStudy(body: JSONObject, key: String, speed: MutableState<Floa
 }
 
 @Composable
-private fun DebateStudy(body: JSONObject, key: String) {
+private fun DebateStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     val context = body.getJSONObject("contexto_debate")
     val names = body.rows("personajes_debate").associate { it.getString("id_personaje") to it.getString("nombre") }
     StudyCard(context.value("escenario")) {
@@ -231,21 +231,37 @@ private fun DebateStudy(body: JSONObject, key: String) {
     }
     val exchanges = body.rows("intercambios_debate")
     var visible by rememberSaveable(key) { mutableIntStateOf(1) }
-    exchanges.take(visible).forEach { turn ->
-        StudyCard(names[turn.getString("hablante_id")] ?: turn.getString("hablante_id")) { Text(turn.getString("contenido")) }
-    }
-    if (visible < exchanges.size) Button(onClick = { visible++ }) { Text("Escuchar siguiente argumento") }
     var evidence by rememberSaveable(key) { mutableStateOf(false) }
-    TextButton(onClick = { evidence = !evidence }) { Text(if (evidence) "Cerrar evidencias" else "Contrastar evidencias") }
-    if (evidence) body.rows("evidencias_y_escenarios").forEach {
-        StudyCard(it.value("tipo")) { Text(it.value("enunciado")); Text(it.value("fuente_o_condicion"), style = MaterialTheme.typography.bodySmall) }
+    val sources = body.rows("evidencias_y_escenarios")
+    val questions = body.rows("preguntas_socraticas").map { it.value("pregunta") }
+    val prompts = body.rows("turnos_participacion_estudiante").map { it.value("consigna_participacion") }
+    val debate = DebatePresentation(
+        listOf(context.value("escenario"), context.value("situacion_detonante"), context.value("pregunta_central_debate")),
+        exchanges.map {
+            val speaker = it.getString("hablante_id")
+            DebateArgument(names[speaker] ?: speaker, it.getString("contenido"))
+        },
+        visible,
+        sources.map { DebateEvidence(it.value("tipo"), it.value("enunciado"), it.value("fuente_o_condicion")) },
+        evidence, questions + prompts
+    )
+    debate.turns.forEach { turn ->
+        StudyCard(turn.speaker) { Text(turn.statement) }
     }
-    body.rows("preguntas_socraticas").forEach { Text(it.value("pregunta"), color = MaterialTheme.colorScheme.primary) }
-    body.rows("turnos_participacion_estudiante").forEachIndexed { index, turn ->
+    if (visible < exchanges.size) Button(onClick = { visible++ }) { Text("Ver siguiente argumento") }
+    if (sources.isNotEmpty()) {
+        TextButton(onClick = { evidence = !evidence }) { Text(if (evidence) "Cerrar evidencias" else "Contrastar evidencias") }
+    }
+    debate.sources.forEach {
+        StudyCard(it.kind) { Text(it.statement); Text(it.source, style = MaterialTheme.typography.bodySmall) }
+    }
+    NarrationControl(text = debate.speech, label = "Escuchar debate", speedState = speed)
+    questions.forEach { Text(it, color = MaterialTheme.colorScheme.primary) }
+    prompts.forEachIndexed { index, prompt ->
         var reflection by remember(key, index) { mutableStateOf("") }
         OutlinedTextField(
             value = reflection, onValueChange = { reflection = it.take(600) },
-            label = { Text(turn.value("consigna_participacion")) },
+            label = { Text(prompt) },
             supportingText = { Text("Reflexión local, sin calificación ni envío.") },
             modifier = Modifier.fillMaxWidth()
         )

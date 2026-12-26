@@ -74,6 +74,27 @@ class AdaptiveBankReaderTest {
         composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
     }
 
+    @Test fun debateRevealsArgumentsAndEvidenceWithoutLosingSpeed() {
+        val item = activity("debate_conversacion", JSONObject("""{
+            "contexto_debate":{"escenario":"Consejo escolar","pregunta_central_debate":"¿Qué ruta elegimos?"},
+            "personajes_debate":[{"id_personaje":"a","nombre":"Ana"},{"id_personaje":"b","nombre":"Leo"}],
+            "intercambios_debate":[{"hablante_id":"a","contenido":"La corta."},{"hablante_id":"b","contenido":"La segura."}],
+            "evidencias_y_escenarios":[{"tipo":"Mapa","enunciado":"Hay un cruce","fuente_o_condicion":"Plano municipal"}]
+        }"""))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "debate", { _, _, _ -> true }) } }
+        composeRule.onNodeWithText("La segura.").assertDoesNotExist()
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        composeRule.onNodeWithText("Ver siguiente argumento").performScrollTo().performClick()
+        composeRule.onNodeWithText("La segura.").assertExists()
+        composeRule.onNodeWithText("Contrastar evidencias").performScrollTo().performClick()
+        composeRule.onNodeWithText("Plano municipal").assertExists()
+        composeRule.onNodeWithText("Cerrar evidencias").performScrollTo().performClick()
+        composeRule.onNodeWithText("Plano municipal").assertDoesNotExist()
+        composeRule.onNodeWithTag("bank_open_question").performClick()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+        composeRule.onNodeWithText("NO MOSTRAR ANTES").assertDoesNotExist()
+    }
+
     @Test fun readingKeepsSpeedWhenTurningPagesAndOpeningGlossary() {
         val item = activity("lectura_inmersiva", JSONObject("""{
             "secciones_lectura":[{"subtitulo":"Agua","texto_narrativo":"Llueve."},

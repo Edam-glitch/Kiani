@@ -1105,3 +1105,8 @@ CI 51868809048 de 375c075 aprobada al reintentar el trabajo afectado por la reso
 - Nueva prueba Compose de cambio de sección y apertura del glosario con ritmo compartido. Verificar en CI y continuar con la narración de los argumentos visibles del debate. Sin APK.
 
 CI 51870059971 y 51870126005 aprobadas. En 4dd0d7a pasaron las 519 pruebas JUnit sin errores ni omisiones. Pendiente la narración del debate. No se comprobó audio físico.
+
+### Debate narrado · base e70fced
+- CI previa 51870126005 aprobada. Pantalla y voz comparten los argumentos revelados y las evidencias abiertas. Se narran las consignas sin incorporar los textos escritos por el estudiante. Ver siguiente argumento y Escuchar debate son acciones separadas.
+- Pasaron 2 pruebas JVM de DebatePresentationTest. Se añadió una prueba Compose para revelar argumentos, abrir y cerrar evidencias y conservar la velocidad al ir al reto.
+- Siguiente tarea. Verificar CI y extender la narración a casos prácticos. Sin APK.
