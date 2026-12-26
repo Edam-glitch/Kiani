@@ -469,6 +469,45 @@ class KianiNavigationAndStateTest {
     }
 
     @Test
+    fun progressRecommendsTheNextWeakestCourseUntilAllLatestAttemptsArePerfect() {
+        val dashboard = sampleDashboardData()
+        val water = EvaluationRecord(userId = "student_10", topicId = "verified_water",
+            correctCount = 2, totalCount = 3)
+        val equations = water.copy(topicId = "verified_equations", correctCount = 1)
+        val history = mutableStateOf(listOf(water, equations))
+        val opened = mutableListOf<String>()
+        composeRule.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.ui.screens.ProgressScreen(dashboard.copy(evaluations = history.value)) {
+                    opened.add(it)
+                }
+            }
+        }
+        fun show(tag: String) {
+            composeRule.onNodeWithTag("progress_scroll").performScrollToNode(hasTestTag(tag))
+            composeRule.onNodeWithTag(tag).assertIsDisplayed()
+        }
+        show("progress_review_equations")
+        composeRule.onNodeWithTag("progress_review_equations").performClick()
+        composeRule.runOnIdle {
+            history.value = listOf(equations.copy(correctCount = 3)) + history.value
+        }
+        show("progress_review_water")
+        composeRule.onNodeWithTag("progress_review_equations").assertDoesNotExist()
+        composeRule.onNodeWithTag("progress_review_water").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("equations", "water"), opened)
+            history.value = listOf(water.copy(correctCount = 3)) + history.value
+        }
+        show("progress_review_complete")
+        composeRule.onNodeWithTag("progress_review_water").assertDoesNotExist()
+        composeRule.onNodeWithTag("progress_review_reason").assertDoesNotExist()
+        composeRule.runOnIdle { history.value = listOf(equations) + history.value }
+        show("progress_review_equations")
+        composeRule.onNodeWithTag("progress_review_complete").assertDoesNotExist()
+    }
+
+    @Test
     fun `academic progress tab displays real Colombian grades, streak, badges, and EduCoins ledger`() {
         val original = sampleDashboardData()
         val practice = EvaluationRecord(userId = "student_10", topicId = "verified_water",

@@ -212,7 +212,14 @@ fun ProgressScreen(
                             val review = remember(profile.userId, practice) {
                                 KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, practice.values.map { it.latest })
                             }
-                            if (review != null) {
+                            if (review == null) {
+                                Text(
+                                    "Acertaste todos los retos en el último intento de cada práctica registrada.",
+                                    modifier = Modifier.testTag("progress_review_complete")
+                                )
+                            } else {
+                                Text("En ${review.course.title} acertaste ${review.correct} de ${review.total} retos en tu último intento.",
+                                    modifier = Modifier.testTag("progress_review_reason"))
                                 review.guidance?.let { Text(it) }
                                 androidx.compose.material3.Button(
                                     onClick = { onOpenPractice(review.course.id) },
