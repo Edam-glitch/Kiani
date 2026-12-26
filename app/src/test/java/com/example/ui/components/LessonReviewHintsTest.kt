@@ -30,7 +30,7 @@ class LessonReviewHintsTest {
     }
 
     @Test fun spokenHelpKeepsThePassageAndOnlyAddsHintsOnRetry() {
-        for (id in listOf("main-idea", "ecosystem")) {
+        for (id in listOf("main-idea", "ecosystem", "water_cycle")) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(id))
             val question = lesson.questions.first()
             val passage = requireNotNull(question.passage).replace(" → ", ", luego ")

@@ -46,11 +46,12 @@ const lessons = new Map([
   ['equations', 'OpenMaicVerifiedEquations'],
   ['fractions', 'OpenMaicVerifiedFractions'],
   ['main-idea', 'OpenMaicVerifiedMainIdea'],
+  ['water_cycle', 'OpenMaicVerifiedWaterCycle'],
   ['ecosystem', 'OpenMaicVerifiedEcosystem']
 ]);
 
 export function compileLesson(authoring) {
-  const withPassage = ['main-idea', 'ecosystem'].includes(authoring?.card?.id);
+  const withPassage = ['main-idea', 'ecosystem', 'water_cycle'].includes(authoring?.card?.id);
   exactKeys(authoring, ['card', 'intro', 'example', 'recall', 'scene', ...(withPassage ? ['passage'] : [])], 'authoring');
   const { card, intro, example, recall, scene } = authoring;
   exactKeys(card, ['id', 'area', 'title', 'summary'], 'card');

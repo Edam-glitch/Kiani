@@ -293,6 +293,18 @@ internal fun VerifiedMathPractice(
         (!presentationPlan.revealRuleInitially && (method.recallFirst || opening.recallFirst))
     val readerRecall = stage == 0 && (recallBeforePractice || (recallFirst && !showExample))
     val recallKey = if (recallBeforePractice) "$scope:scheduled:$dueDay" else "$scope:methodRecall"
+    var readingWaterCycle by rememberSaveable(scope) { mutableStateOf(false) }
+    if (readingWaterCycle && course == PracticeCourse.WATER && stage == 0) {
+        OfflineLessonReader(
+            id = OpenMaicVerifiedWaterCycle.card.id,
+            preferredMedia = mediaPlan.reviewFormat(null, if (methodChosenByLearner) mediaPlan.primary else suggestion),
+            narrationSpeed = narrationSpeed,
+            onExit = { readingWaterCycle = false },
+            modifier = Modifier.fillMaxSize(),
+            returnLabel = "Volver a la práctica del agua"
+        )
+        return
+    }
     if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
@@ -534,6 +546,12 @@ internal fun VerifiedMathPractice(
                     }
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
+                }
+                if (course == PracticeCourse.WATER) {
+                    OutlinedButton(onClick = { readingWaterCycle = true },
+                        modifier = Modifier.fillMaxWidth().testTag("kale_review_water_cycle")) {
+                        Text("Explorar el ciclo del agua sin calificación")
+                    }
                 }
                 if (reviewLesson != null && !readerRecall) {
                     Text(reviewLesson.introduction)

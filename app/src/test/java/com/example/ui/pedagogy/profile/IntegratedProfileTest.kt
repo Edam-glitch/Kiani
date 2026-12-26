@@ -729,6 +729,11 @@ class IntegratedProfileTest {
             for (step in 1..10) answer(step)
             finish()
             openWater("Voz y audio")
+            click("kale_review_water_cycle")
+            ui.onNodeWithText("En un patio impermeable", substring = true).assertExists()
+            val waterVoice = find("narration_control").getUnclippedBoundsInRoot().top
+            assertTrue(waterVoice < ui.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top)
+            find("lesson_return").performClick()
             click("kale_review_ecosystem")
             val voice = find("narration_control").getUnclippedBoundsInRoot().top
             val concept = ui.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top

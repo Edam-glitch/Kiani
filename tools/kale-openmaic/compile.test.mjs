@@ -58,7 +58,7 @@ test('mathematical exponents remain distinct from regular digits', () => {
   assert.match(compileLesson(d), /"10²", "102"/);
 });
 
-for (const id of ['main-idea', 'ecosystem']) {
+for (const id of ['main-idea', 'ecosystem', 'water_cycle']) {
   test(id + ' preserves reading context only for the two text-dependent questions', () => {
     const lesson = JSON.parse(readFileSync(new URL('./' + id + '.scene.json', import.meta.url), 'utf8'));
     const generated = compileLesson(lesson);

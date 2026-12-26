@@ -1,0 +1,96 @@
+{
+  "recall": {
+    "question": "¿Cómo llega el agua de un charco hasta una nube?",
+    "hint": "Piensa en la energía del Sol y en lo que ocurre cuando se enfría el aire húmedo."
+  },
+  "card": {
+    "id": "water_cycle",
+    "area": "Ciencias naturales",
+    "title": "El ciclo del agua",
+    "summary": "Distingue evaporación, condensación y precipitación en situaciones cotidianas."
+  },
+  "intro": "El Sol aporta energía para que el agua líquida se evapore. Al enfriarse el aire húmedo, el vapor puede condensarse en gotas diminutas que forman nubes. Cuando las gotas crecen y caen como lluvia ocurre la precipitación. Parte del agua se infiltra en el suelo y otra parte fluye hacia ríos y mares.",
+  "example": "En un patio impermeable, un charco se seca al sol. Más tarde, el aire húmedo se enfría y se forman gotitas en una nube. El agua del charco pasó al aire como vapor invisible. Las gotitas de la nube ya son agua líquida.",
+  "passage": "En un patio impermeable, un charco se seca al sol. Más tarde, el aire húmedo se enfría y se forman gotitas en una nube.",
+  "scene": {
+    "id": "water_cycle-quiz",
+    "stageId": "water_cycle",
+    "title": "El ciclo del agua",
+    "order": 0,
+    "type": "quiz",
+    "content": {
+      "type": "quiz",
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single",
+          "question": "¿Qué proceso explica que se seque el charco del patio?",
+          "options": [
+            {
+              "label": "Infiltración",
+              "value": "v0"
+            },
+            {
+              "label": "Evaporación",
+              "value": "v1"
+            },
+            {
+              "label": "Congelación",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v1"
+          ],
+          "analysis": "La energía solar permite que el agua líquida pase al aire como vapor."
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "question": "¿Cómo se llama el cambio que forma las gotitas de la nube?",
+          "options": [
+            {
+              "label": "Condensación",
+              "value": "v0"
+            },
+            {
+              "label": "Precipitación",
+              "value": "v1"
+            },
+            {
+              "label": "Evaporación",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v0"
+          ],
+          "analysis": "Al enfriarse el aire húmedo, parte del vapor pasa a estado líquido."
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "question": "¿Cuál es un ejemplo de precipitación?",
+          "options": [
+            {
+              "label": "Una camiseta se seca",
+              "value": "v0"
+            },
+            {
+              "label": "Se empaña un espejo",
+              "value": "v1"
+            },
+            {
+              "label": "Cae granizo",
+              "value": "v2"
+            }
+          ],
+          "answer": [
+            "v2"
+          ],
+          "analysis": "El granizo es agua sólida que cae de una nube. La precipitación también puede ser lluvia o nieve."
+        }
+      ]
+    }
+  }
+}

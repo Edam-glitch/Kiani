@@ -44,6 +44,7 @@ internal object OfflineLearningLibrary {
     val cards = listOf(
         OpenMaicVerifiedFractions.card,
         OpenMaicVerifiedMainIdea.card,
+        OpenMaicVerifiedWaterCycle.card,
         OpenMaicVerifiedEcosystem.card,
         OpenMaicVerifiedEquations.card,
         OpenMaicVerifiedBudget.card,
@@ -69,6 +70,7 @@ internal object OfflineLearningLibrary {
             "budget" -> OpenMaicVerifiedBudget.lesson()
             "fractions" -> OpenMaicVerifiedFractions.lesson()
             "main-idea" -> OpenMaicVerifiedMainIdea.lesson()
+            "water_cycle" -> OpenMaicVerifiedWaterCycle.lesson()
             "ecosystem" -> OpenMaicVerifiedEcosystem.lesson()
             else -> null
         }

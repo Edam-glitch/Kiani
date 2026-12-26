@@ -14,6 +14,11 @@ export const reviewHints = new Map([
     q2: 'Pregúntate si la frase describe todo el proyecto o una acción concreta.',
     q3: 'Quita un ejemplo y comprueba si todavía puedes explicar de qué trata el texto.'
   }],
+  ['water_cycle', {
+    q1: 'Si el suelo no absorbe agua, piensa en qué estado puede pasar al aire.',
+    q2: 'Identifica el estado inicial del vapor y el estado final de las gotitas.',
+    q3: 'Busca el caso en que el agua llega desde una nube hasta el suelo.'
+  }],
   ['ecosystem', {
     q1: 'Identifica qué ser vivo puede fabricar su alimento con ayuda de la luz.',
     q2: 'Sigue la flecha que llega a la oruga. ¿Qué alimento le aporta energía?',

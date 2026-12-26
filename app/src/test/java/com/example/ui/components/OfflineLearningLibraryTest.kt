@@ -28,7 +28,7 @@ class OfflineLearningLibraryTest {
 
     @Test fun allPublishedCardsOpenWithValidObjectiveQuestions() {
         val cards = OfflineLearningLibrary.cards
-        assertEquals(10, cards.size)
+        assertEquals(11, cards.size)
         assertEquals(cards.size, cards.map { it.id }.distinct().size)
         for (card in cards) {
             val lesson = requireNotNull(OfflineLearningLibrary.open(card.id))
@@ -57,6 +57,7 @@ class OfflineLearningLibraryTest {
         assertEquals(listOf("Mantener distancia y pedir ayuda desde un lugar seguro", "La ubicación, una referencia y los peligros visibles", "Explicar que no puedes comprobarlo con seguridad"), answers("first_aid"))
         assertEquals(listOf("Cuesta 8 y llega a las ocho y cuarenta", "La que llega a las ocho y veinte", "Verificar el costo total y la nueva hora de llegada"), answers("problem_solving"))
         assertEquals(listOf("800", "130", "Reducir la compra a 90"), answers("budget"))
+        assertEquals(listOf("Evaporación", "Condensación", "Cae granizo"), answers("water_cycle"))
         assertEquals(listOf("Planta", "Al comer hojas", "Se disipa como calor"), answers("ecosystem"))
     }
 }
