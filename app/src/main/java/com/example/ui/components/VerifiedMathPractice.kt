@@ -94,6 +94,7 @@ internal fun VerifiedMathPractice(
     onOpenManga: (() -> Unit)? = null,
     recommendationNotice: String? = null,
     retryGuidance: String? = null,
+    recovered: Boolean = false,
     preferredMedia: KaleMediaMode? = null,
     practiceGame: MochiArcade.Game? = null,
     entry: PracticeEntry = PracticeEntry.PRACTICE,
@@ -332,6 +333,10 @@ internal fun VerifiedMathPractice(
         Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         if (stage == 0 && !methodChosenByLearner) recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (stage == 0 && !paused && recovered) {
+            Text("En tu último intento acertaste todo. Prueba a explicar cómo lo resolviste sin mirar el ejemplo.",
+                modifier = Modifier.testTag("mochi_recovered"))
+        }
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))

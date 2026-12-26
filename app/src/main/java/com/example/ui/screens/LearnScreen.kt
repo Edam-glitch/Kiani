@@ -217,6 +217,11 @@ internal fun LearnScreen(
             decision.usedVerifiedEvidence -> "No se pudo consultar tu perfil. ${decision.notice}"
             else -> "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
         }
+        val progress = remember(profile.userId, verifiedEvidence, course) {
+            KaleVerifiedEvidenceSnapshot.progress(
+                profile.userId, verifiedEvidence.asSequence(), setOf(course.id)
+            )[course.id]
+        }
         val stateKey = course.progressScope(profile.userId) + ":" + profile.grade
         practiceState.SaveableStateProvider(stateKey) {
             VerifiedMathPractice(
@@ -232,9 +237,9 @@ internal fun LearnScreen(
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
                 preferredMedia = decision.preferredMedia,
                 recommendationNotice = recommendationNotice,
-                retryGuidance = KaleVerifiedEvidenceSnapshot.latest(
-                    profile.userId, verifiedEvidence.asSequence(), setOf(course.id)
-                )?.takeIf { it.correct < it.total }?.guidanceFor(profile.userId, course),
+                recovered = progress != null && progress.latest.correct == progress.latest.total &&
+                    progress.previous?.let { it.correct < it.total } == true,
+                retryGuidance = progress?.latest?.takeIf { it.correct < it.total }?.guidanceFor(profile.userId, course),
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
                 entry = entry,

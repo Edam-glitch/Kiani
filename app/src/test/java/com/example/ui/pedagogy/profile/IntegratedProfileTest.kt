@@ -439,6 +439,17 @@ class IntegratedProfileTest {
             find("home_review_date").assertTextEquals(schedule)
             find("home_previous_score").assertTextEquals("Intento anterior en este tema: 1 de 2")
             find("home_repeat_percent").assertTextContains("Volver a practicar con Mochi")
+            unmount()
+            fx.reopen()
+            mount(fx)
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+            click("home_repeat_percent")
+            find("mochi_recovered").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithTag("mochi_retry_guidance").assertDoesNotExist()
+            click("verified_math_exit")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+            find("home_review_date").assertTextEquals(schedule)
             val attempts = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
                 .filter { it.topicId == "verified_percent" && it.userId == id }
             assertEquals(listOf(2L, 1L), attempts.map { it.correctCount })
