@@ -2114,3 +2114,5 @@ CI 51930519820 aprobada en 5847e9a. Pasaron 555 pruebas JUnit sin fallos, errore
 
 ### Persistencia del primer resultado · base accf4c7
 CI previa 51930519820 aprobada. Nueva prueba de integración con cierre de Room, lectura antes del reintento y verificación de método, voz y ausencia de duplicados. Pendiente CI. Sin APK.
+
+CI 51931556909 detectó un fallo en la nueva prueba al pedir otra pregunta tras la ruta adaptativa. Ahora se comprueba la pantalla final antes de confirmar. Pendiente nueva CI.

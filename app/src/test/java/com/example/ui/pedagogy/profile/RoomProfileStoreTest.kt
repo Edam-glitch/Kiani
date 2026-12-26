@@ -106,7 +106,11 @@ class RoomProfileStoreTest {
         session.send(ProfileEvent.Choose(2))
         session.send(SUBMIT)
         session.settled()
-        repeat(11) { session.answer(); session.settled() }
+        while (session.page is ProfilePage.Question) {
+            session.answer()
+            session.settled()
+        }
+        assertTrue(session.page is ProfilePage.Finish)
         session.act(FINISH)
         session.detach()
 
@@ -281,7 +285,11 @@ class RoomProfileStoreTest {
         val store = store()
         assertNull(store.prepareBackup(lease, portable))
         val session = ProfileSession(lease, store).settled().act(START)
-        repeat(11) { session.answer(); session.settled() }
+        while (session.page is ProfilePage.Question) {
+            session.answer()
+            session.settled()
+        }
+        assertTrue(session.page is ProfilePage.Finish)
         session.act(FINISH).act(REPEAT).act(SKIP).detach()
         val expected = store.read(lease)
         val archive = store.prepareBackup(lease, portable)!!
