@@ -18,6 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import android.os.Looper
+import com.example.ui.pedagogy.profile.ProfileOwner
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMethod
+import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import android.content.Context
 import androidx.room.Room
@@ -94,6 +98,37 @@ class RegistrationUiTest {
         compose.runOnIdle { online.value = false }
         compose.onNodeWithText("Contenido de Kiani").assertDoesNotExist()
         compose.onNodeWithText("Necesitas Internet").assertIsDisplayed()
+    }
+
+    @Test fun latePracticeCannotWriteIntoNewLevel() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        val repo = KianiEducationRepository(db)
+        val store = ViewModelStore()
+        try {
+            val id = runBlocking { repo.register("Luz", "primaria") }
+            val original = ProfileOwner(id, "student", "primaria")
+            val model = compose.runOnIdle { LocalMentiViewModel(repo).also { store.put("local", it) } }
+            fun awaitGrade(grade: String) = compose.waitUntil(30000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                model.dashboard.value?.profile?.grade == grade && !model.busy.value
+            }
+            awaitGrade(original.grade)
+            compose.runOnIdle { model.settings("Luz", "secundaria", 2, 3.0) }
+            awaitGrade("secundaria")
+            runBlocking {
+                val late = model.recordVerifiedPractice(original, PracticeCourse.PERCENTAGE,
+                    KaleMethod.DOMINIO, 3, 3, "00000000-0000-4000-8000-000000000001")
+                org.junit.Assert.assertTrue(late.exceptionOrNull() is IllegalStateException)
+                assertEquals(0, repo.learning(id).second.size)
+            }
+            compose.runOnIdle { model.settings("Luz", original.grade, 2, 3.0) }
+            awaitGrade(original.grade)
+            assertEquals(0, runBlocking { repo.learning(id).second.size })
+        } finally {
+            compose.runOnIdle { store.clear() }
+            db.close()
+        }
     }
 
     @Test fun copyKeyFromExistingProfileUsesSensitiveClipboardAndPreservesRoom() {

@@ -1292,3 +1292,6 @@ CI 51935945537 aprobada en bae3016. Pasaron 558 pruebas JUnit sin fallos, errore
 CI anterior 51935945537 aprobada. El guardado privado conserva el perfil y nivel de la pantalla original y rechaza una sesión distinta. Se amplían dos pruebas Compose para comprobar el cierre al pasar a décimo y volver a secundaria. Pendiente CI. Sin APK.
 
 CI 51936976577 aprobada en 48bea69. Pasaron 558 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Compose volvió al catálogo al cambiar de nivel y no reabrió la práctica al regresar. Siguiente tarea probar directamente un guardado tardío del modelo de vista tras cambiar de nivel. Pendiente validación física. Sin APK.
+
+### Guardado tardío en el modelo de vista · base 693a742
+CI previa 51936976577 aprobada. Se serializan las recargas del panel y se prueba un guardado tardío de primaria desde secundaria con Room y LocalMentiViewModel. Pendiente CI y validación física. Sin APK.

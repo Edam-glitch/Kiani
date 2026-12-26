@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import kotlinx.coroutines.sync.withLock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.KianiEducationRepository
@@ -122,7 +123,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         finally { _busy.value = false }
     } }
 
-    private suspend fun refresh():MochiStateTransition? {
+    // A late practice reload must finish before a settings reload publishes the new level.
+    private val refreshLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun refresh(): MochiStateTransition? = refreshLock.withLock {
+        refreshDashboard()
+    }
+
+    private suspend fun refreshDashboard(): MochiStateTransition? {
         val id = accountId
         if (_dashboard.value?.profile?.userId != id) {
             _dashboard.value = null
