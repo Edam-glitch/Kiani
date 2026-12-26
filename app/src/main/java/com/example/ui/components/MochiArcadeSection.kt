@@ -100,7 +100,7 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                 }
                 when (selected) {
                     MochiArcade.Game.MEMORY -> MemoryArcade(memory, speed)
-                    MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
+                    MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors, speed)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
                     else -> ReasoningArcade(selected, reasoning.getValue(selected), speed)
                 }

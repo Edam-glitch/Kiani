@@ -22,13 +22,12 @@ internal fun rememberColorRun() = rememberSaveable(
 ) { mutableStateOf(ColorRun()) }
 
 @Composable
-internal fun ColorSortArcade(session: MutableState<ColorRun>) {
+internal fun ColorSortArcade(session: MutableState<ColorRun>, speed: MutableState<Float>) {
     val (level, moves, board, history) = session.value
     var selected by remember(level) { mutableIntStateOf(-1) }
     var notice by remember(level) { mutableStateOf("") }
     val colors = listOf(Color(0xFFB8A4FF), Color(0xFFFFB260), Color(0xFF73DFCD), Color(0xFFF88FB3))
     val symbols = listOf("★", "●", "◆", "♥")
-    val names = listOf("Violeta", "Naranja", "Turquesa", "Rosa")
     val solved = ColorSortRules.solved(board)
     Text("Nivel ${level + 1} de 3 · $moves movimientos", style = MaterialTheme.typography.titleMedium)
     LinearProgressIndicator(progress = { (level + if (solved) 1f else 0f)/3f }, modifier = Modifier.fillMaxWidth())
@@ -39,6 +38,7 @@ internal fun ColorSortArcade(session: MutableState<ColorRun>) {
                 val tube = board[index]
                 Surface(
                     onClick = {
+                        notice = ""
                         when {
                             selected == index -> selected = -1
                             selected < 0 -> if(tube.isNotEmpty()) selected = index
@@ -58,7 +58,7 @@ internal fun ColorSortArcade(session: MutableState<ColorRun>) {
                         if (selected == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.weight(1f).height(140.dp).testTag("sort_tube_$index")
-                        .semantics { contentDescription = "Tubo ${index+1}, " + if(tube.isEmpty()) "vacío" else tube.joinToString(", ") { names[it] } }
+                        .semantics { contentDescription = tubeDescription(index, tube) }
                 ) {
                     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
                         repeat(ColorSortRules.CAPACITY - tube.size) { Spacer(Modifier.height(24.dp)) }
@@ -72,6 +72,7 @@ internal fun ColorSortArcade(session: MutableState<ColorRun>) {
             repeat(3-row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+    NarrationControl(text = session.value.boardSpeech(selected, notice), label = "Escuchar tubos", speedState = speed)
     if(notice.isNotEmpty()) Text(notice, style = MaterialTheme.typography.bodySmall)
     if(solved) {
         Text(if(level == 2) "¡Taller completado!" else "¡Pigmentos organizados!", style = MaterialTheme.typography.titleLarge)

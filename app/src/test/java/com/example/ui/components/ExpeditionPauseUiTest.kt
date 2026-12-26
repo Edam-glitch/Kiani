@@ -168,7 +168,8 @@ class ExpeditionPauseUiTest {
         click("arcade_color_sort")
         click("sort_tube_0")
         click("sort_tube_2")
-        compose.onNodeWithText("Pausar").performClick()
+        click("narration_speed")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
         restoration.emulateSavedInstanceStateRestore()
         compose.runOnIdle { owner.value = "luz" }
         click("arcade_color_sort")
@@ -176,6 +177,7 @@ class ExpeditionPauseUiTest {
         compose.runOnIdle { owner.value = "ana" }
         compose.onNodeWithTag("arcade_color_sort").assertTextContains("Reanudar", substring = true)
         click("arcade_color_sort")
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
         compose.onNodeWithText("Deshacer").performScrollTo().performClick()
         compose.onNodeWithText("Deshacer").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
