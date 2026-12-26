@@ -2210,3 +2210,6 @@ CI 51963715101 aprobada en 6c76933 tras reintentar por fallo de descarga Maven d
 CI previa 51963715101 aprobada. Se explica el borrado preventivo al revisar. Prueba integrada de correo, teléfono, edición y reapertura pendiente de CI. Sin APK.
 
 CI 51966077698 aprobada en 824a93f. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó el borrado de correo y teléfono de prueba, conservación del texto incompleto, retirada del comentario al editar y reapertura vacía sin cambios de nota, intentos ni fecha. Siguiente tarea conectar la narración de Mochi Profesor con la consigna y el ejemplo de esta actividad sin leer el borrador. Pendiente Android físico. Sin APK.
+
+### Narración de recuperación · base edf5d02
+CI previa 51966077698 aprobada. Se reutiliza NarrationControl con velocidad compartida y solo texto del catálogo. Pendiente CI para la transición entre consigna y ejemplo. Sin APK.

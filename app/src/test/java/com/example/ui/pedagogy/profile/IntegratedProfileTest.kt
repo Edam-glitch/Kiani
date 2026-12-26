@@ -446,6 +446,15 @@ class IntegratedProfileTest {
             click("home_repeat_percent")
             find("mochi_recovered").performScrollTo().assertIsDisplayed()
             click("recovery_toggle")
+            fun checkNarration(example: Boolean) {
+                ui.onNodeWithText("Escuchar la consigna de Mochi", substring = true).apply {
+                    if (example) assertDoesNotExist() else assertExists()
+                }
+                ui.onNodeWithText("Escuchar el ejemplo de Mochi", substring = true).apply {
+                    if (example) assertExists() else assertDoesNotExist()
+                }
+            }
+            checkNarration(false)
             fun draftText() = find("recovery_draft").fetchSemanticsNode()
                 .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
             for (privateText in listOf("alumno@example.org", "555-010-1234")) {
@@ -453,21 +462,26 @@ class IntegratedProfileTest {
                 click("recovery_check")
                 find("recovery_feedback").assertTextContains("Borramos el borrador", substring = true)
                 assertEquals("", draftText())
+                checkNarration(false)
             }
             val partial = "Primero calculo el descuento."
             find("recovery_draft").performScrollTo().performTextReplacement(partial)
             click("recovery_check")
             find("recovery_feedback").assertTextContains("Revisa tu explicación", substring = true)
             assertEquals(partial, draftText())
+            checkNarration(true)
             find("recovery_draft").performScrollTo().performTextReplacement("El 25 % de 80 es 20 y al restarlo quedan 60.")
             ui.onNodeWithTag("recovery_feedback").assertDoesNotExist()
+            checkNarration(false)
             click("recovery_check")
             find("recovery_feedback").performScrollTo().assertTextContains("Incluiste las ideas clave", substring = true)
+            checkNarration(true)
             click("recovery_toggle")
             ui.onNodeWithTag("recovery_draft").assertDoesNotExist()
             click("recovery_toggle")
             assertEquals("", draftText())
             ui.onNodeWithTag("recovery_feedback").assertDoesNotExist()
+            checkNarration(false)
             click("recovery_toggle")
             ui.onNodeWithTag("mochi_retry_guidance").assertDoesNotExist()
             click("verified_math_exit")

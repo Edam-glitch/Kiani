@@ -336,7 +336,7 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused && recovered) {
             Text("En tu último intento acertaste todo. Prueba a explicar cómo lo resolviste sin mirar el ejemplo.",
                 modifier = Modifier.testTag("mochi_recovered"))
-            RecoveryExplanation(course)
+            RecoveryExplanation(course, narrationSpeed)
         }
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
@@ -869,7 +869,7 @@ internal fun VerifiedMathPractice(
 private fun score(first: Boolean, second: Boolean, open: Boolean) = listOf(first, second, open).count { it }
 
 @Composable
-private fun RecoveryExplanation(course: PracticeCourse) {
+private fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose.runtime.MutableState<Float>) {
     var expanded by remember(course) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("recovery_toggle")) {
         Text(if (expanded) "Cerrar y borrar explicación" else "Explicar sin calificación")
@@ -880,11 +880,19 @@ private fun RecoveryExplanation(course: PracticeCourse) {
     var draft by remember(course) { mutableStateOf("") }
     var feedback by remember(course) { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
+    var reviewed by remember(course) { mutableStateOf(false) }
     Text(task.prompt)
+    // Only catalog text can reach the speech engine.
+    NarrationControl(
+        text = (if (reviewed) task.explanation else task.prompt).forPracticeSpeech(),
+        label = if (reviewed) "Escuchar el ejemplo de Mochi" else "Escuchar la consigna de Mochi",
+        speedState = speed
+    )
     OutlinedTextField(
         value = draft,
         onValueChange = {
             draft = it
+            reviewed = false
             feedback = null
         },
         label = { Text("Tu explicación sin datos personales") },
@@ -893,7 +901,9 @@ private fun RecoveryExplanation(course: PracticeCourse) {
     )
     TextButton(onClick = {
         focus.clearFocus()
-        feedback = when (task.evaluate(draft)) {
+        val result = task.evaluate(draft)
+        reviewed = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT
+        feedback = when (result) {
             MathAnswer.INVALID -> {
                 if (task.containsPrivateData(draft)) {
                     draft = ""
