@@ -10,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -1010,10 +1012,11 @@ internal fun ShopConfirmationDialog(
     }
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text("Confirmar compra") },
         text = {
-            Text("${item.name} · ${item.price} Koins. " +
-                (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."))
+            ShopDialogBody("Confirmar compra") {
+                Text("${item.name} · ${item.price} Koins. " +
+                    (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."))
+            }
         },
         confirmButton = {
             TextButton(enabled = reason == null, onClick = { request.confirm(reason == null, onBuy) },
@@ -1054,8 +1057,8 @@ internal fun TiendaRoomSection(
         val equipment = stockByProfile.equipment(detail)
         val equipped = pet.equippedFor(detail.category) == detail.catalogId
         val eligibility = stockByProfile.purchaseBlock(detail, eduCoins)
-        AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AlertDialog(onDismissRequest = { detailId = null }, text = {
+            ShopDialogBody(detail.name) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
@@ -1672,4 +1675,16 @@ internal fun WardrobeActions(owned: Boolean, equipped: Boolean, onCancel: () -> 
         }
     }
     if (!owned) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun ShopDialogBody(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        content()
+    }
 }

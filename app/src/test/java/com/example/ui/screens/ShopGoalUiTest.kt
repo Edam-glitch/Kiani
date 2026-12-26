@@ -29,6 +29,34 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test
+    @Config(sdk = [36], qualifiers = "w640dp-h320dp-land")
+    fun shortShopDialogsKeepActionsAvailableWhileReading() {
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        val purchases = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TiendaRoomSection(VirtualPet(userId = "short-shop"), item.price, emptyList(),
+                        emptyList(), item.category, {}, { purchases.add(it.catalogId) })
+                }
+            }
+        }
+        fun openConfirmation() {
+            compose.onNodeWithTag("shop_buy_${item.catalogId}").performScrollTo().performClick()
+            compose.onNodeWithText(item.effectSummary).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Comprar").assertIsDisplayed().performClick()
+            compose.onNodeWithText("te quedarían 0 Koins", substring = true)
+                .performScrollTo().assertIsDisplayed()
+        }
+        openConfirmation()
+        compose.onNodeWithText("Cancelar").assertIsDisplayed().performClick()
+        compose.runOnIdle { org.junit.Assert.assertTrue(purchases.isEmpty()) }
+        openConfirmation()
+        compose.onNodeWithTag("shop_confirm").assertIsDisplayed().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(listOf(item.catalogId), purchases) }
+    }
+
     @Test fun narrowShopSupportsPagingAndFilteringWithLargeText() {
         val owner = "narrow-shop"
         compose.setContent {

@@ -2021,3 +2021,6 @@ CI 51897516898 aprobada en 4f9e802 con 542 pruebas JUnit, cero fallos, errores u
 CI previa 51897516898 aprobada. Las tarjetas y la paginación pasan a una columna con menos de 320 dp o texto superior al 120%. Los filtros de propiedad y saldo pueden cambiar de línea. Pendiente validar ShopGoalUiTest a 240 dp y 160% en CI. Sin APK.
 
 CI 51899014323 aprobada en cd2bcda. Pasaron 543 pruebas JUnit sin errores, fallos ni omisiones, incluida navegación y filtros a 240 dp y 160%. También pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea comprobar desplazamiento del detalle y confirmación de compra con altura limitada. Pendiente validación física. Sin APK.
+
+### Compra en horizontal · base c92ec19
+CI previa 51899014323 aprobada. Título y cuerpo de ficha y confirmación se desplazan juntos con acciones separadas. Nueva prueba de lectura, cancelación y compra a 640 × 320 dp y 160%. Pendiente CI y verificación física. Sin APK.
