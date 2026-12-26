@@ -2255,3 +2255,5 @@ CI 51977932562 aprobada en f8da55b. Pasaron 575 pruebas JUnit sin fallos, errore
 
 ### Formato de Agua desde Inicio · base 6b68354
 CI previa 51977932562 aprobada. Prueba integrada de cambio de manga a voz y orden del lector OpenMAIC de ecosistema al repetir el perfil. Pendiente CI. Sin APK.
+
+CI 51979115723 aprobada en a9d9f43. Pasaron 576 pruebas JUnit sin fallos, errores ni omisiones, 24 Node y diez escenas reproducibles. Robolectric confirmó que Agua cambia de manga a voz desde Inicio, muestra el control antes del concepto en Ecosistema y conserva voz al regresar. Siguiente tarea integrar una escena OpenMAIC específica del ciclo del agua y conservar Ecosistema como ampliación. Pendiente Android físico. Sin APK.
