@@ -174,6 +174,64 @@ class RoomProfileStoreTest {
         assertFalse(KianiEducationRepository(db).dashboard(exampleOwner.account).first.testCompleted)
     }
 
+    @Test fun failedFinishKeepsDraftPrivateUntilConfirmed() = interruptedFinish(false)
+
+    @Test fun lostFinishReceiptRestoresKaleWithoutRepeatingDiagnosis() = interruptedFinish(true)
+
+    private fun interruptedFinish(committed: Boolean) = checkRoom {
+        val lease = useOwner(exampleOwner)
+        val room = store()
+        val interrupted = object : AsyncProfileStore by room {
+            override suspend fun commit(
+                lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot
+            ): ProfileSnapshot {
+                if (next.current == null) return room.commit(lease, expectedRevision, next)
+                if (committed) room.commit(lease, expectedRevision, next)
+                throw IOException()
+            }
+        }
+        val session = ProfileSession(lease, interrupted).settled().act(START)
+        repeat(12) { step ->
+            session.answer(step != 2 && step != 11)
+            session.settled()
+        }
+        val draft = room.read(lease)
+        assertEquals(ProfilePage.Problem(Issue.SAVE), session.act(FINISH).page)
+        session.detach()
+        reopen()
+        val fresh = useOwner(exampleOwner)
+        val restored = store()
+        val course = PracticeCourse.PERCENTAGE
+        if (!committed) {
+            val pending = restored.read(fresh)
+            assertEquals(draft, pending)
+            assertNull(pending.confirmedAdvice(course))
+            assertNull(pending.confirmedAdvice(PracticeCourse.WATER))
+            val retry = ProfileSession(fresh, restored).settled()
+            assertEquals(ProfilePage.Pause(12, true), retry.page)
+            retry.act(RESUME).act(FINISH).detach()
+        }
+        val result = restored.read(fresh)
+        assertEquals(draft.revision + 1, result.revision)
+        assertEquals(draft.draft!!.checkpoint, result.current!!.checkpoint)
+        assertNull(result.previous)
+        assertNull(result.draft)
+        reopen()
+        val navigation = ProfileNavigation(CoroutineScope(currentCoroutineContext()), db, protection)
+        try {
+            navigation.open(exampleOwner, enableNew = true)
+            assertEquals(ProfileRoute.Home, navigation.route.first { it != ProfileRoute.Checking })
+            val practice = KaleVerifiedPractice.forConfirmedProfile(
+                course, exampleOwner.account, emptyList(), navigation.recommendedAdvice(exampleOwner, course.id)
+            )
+            assertEquals(0, practice.attemptCount)
+            assertEquals(KaleMethod.DOMINIO, KaleMethod.fromStrategy(practice.strategy, course, false))
+            assertEquals(KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
+        } finally {
+            navigation.clear()
+        }
+    }
+
     @Test fun reopenAfterFailedWriteRepeatsOnlyUnsavedQuestion() = interruptedAnswer(false)
 
     @Test fun reopenAfterLostReceiptSkipsAlreadySavedQuestion() = interruptedAnswer(true)
