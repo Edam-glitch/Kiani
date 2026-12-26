@@ -2302,3 +2302,5 @@ CI 52000823943 aprobada en 76c2def. Pasaron 579 JUnit sin fallos, errores ni omi
 
 ### Reintento de lectura y Memoria · base 4a892fd
 CI anterior 52000823943 aprobada. Aviso de reinicio de partida con nota guardada y prueba ampliada con Room, dos intentos y doce fichas. Pendiente CI y Android físico. Sin APK.
+
+CI 52002033583 agotó el tiempo esperando el segundo resultado. Con ritmo breve explícito en la prueba, CI 52002931415 aprobada en 596022b con 579 JUnit sin fallos, errores ni omisiones. Pasaron 25 Node y 11 escenas reproducibles. Robolectric confirmó las 12 fichas disponibles y ambos registros con sus aciertos y orden al reabrir Room. Siguiente tarea cubrir el reintento de lectura con el ritmo automático y el reto abierto de transferencia. Pendiente Android físico. Sin APK.
