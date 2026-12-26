@@ -1159,3 +1159,5 @@ CI 51875580479 y 51875701243 aprobadas. En 897d926 pasaron 537 pruebas JUnit sin
 - Añadidas pruebas ShopGoalUiTest y ShopStockTest, pendientes de CI. Siguiente tarea verificar persistencia al reabrir. Sin APK.
 
 En paralelo con CI 51894893763 se añadió outfitAndWalletSurviveClosingAndReopeningRoom. Comprueba dos reaperturas de SQLite tras equipar y quitar ropa, con saldo e inventario de prueba. Pendiente de CI y de validación física.
+
+CI 51894975630 aprobada en d6c78f6, que incluye 7214c0e. Pasaron 540 pruebas JUnit sin fallos, errores ni omisiones, incluidas la ficha de tienda, la propiedad del inventario y dos reaperturas de Room. Siguiente tarea comprobar el cambio visual de los cuatro tipos de equipamiento en Mochi y el vestidor. Pendiente validación física. Sin APK.
