@@ -11,6 +11,7 @@ import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePaceChoice
 import com.example.domain.pedagogy.KaleChallengeChoice
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.PracticeSchedule
 import com.example.ui.components.MochiAudio
 import com.example.ui.components.WaterJourneyComic
 import kotlinx.coroutines.flow.first
@@ -120,7 +121,13 @@ internal class ScopedPracticeBackup(
 
     fun restore(id: String, payload: JSONObject) {
         validate(id, payload)
-        val entries = payload.getJSONObject("math")
+        synchronized(PracticeSchedule) {
+            restoreReviews(id, payload.getJSONObject("math"))
+        }
+        fillMissing(manga, payload.getJSONObject("manga"))
+    }
+
+    private fun restoreReviews(id: String, entries: JSONObject) {
         val restored = JSONObject()
         val initial = math.getString("$id:review_grade", null)
         val prefix = "$id:grade:$initial:"
@@ -129,12 +136,11 @@ internal class ScopedPracticeBackup(
                 "$id:" + key.removePrefix(prefix) else key
             restored.put(target, entries.get(key))
         }
+        // Publish the binding and dates together before a screen can claim the old keys.
         if (initial == null && entries.keys().asSequence().any { it.startsWith("$id:grade:") }) {
-            // A fresh installation with scoped dates needs no legacy binding.
-            check(math.edit().putString("$id:review_grade", "").commit())
+            restored.put("$id:review_grade", "")
         }
         fillMissing(math, restored)
-        fillMissing(manga, payload.getJSONObject("manga"))
     }
 
     fun validateSettings(payload: JSONObject) {
@@ -156,7 +162,7 @@ internal class ScopedPracticeBackup(
             when {
                 value is Boolean -> editor.putBoolean(key, value)
                 key.endsWith(":presentation") || key.endsWith(":pace") ||
-                    key.endsWith(":challenge") -> editor.putString(key, value as String)
+                    key.endsWith(":challenge") || key.endsWith(":review_grade") -> editor.putString(key, value as String)
                 key.endsWith(":due") -> editor.putLong(key, (value as Number).toLong())
                 else -> editor.putInt(key, (value as Number).toInt())
             }

@@ -1307,3 +1307,6 @@ CI 51939130568 aprobada en cf3ac22. Pasaron 559 pruebas JUnit sin fallos, errore
 CI previa 51939130568 aprobada. Inicio, Aprender, Progreso y prácticas usan el mismo calendario por nivel. El primer nivel consultado conserva las claves antiguas sin grado. La copia convierte claves locales a niveles explícitos. Pendiente CI con cambio de grado y restauración inversa. Sin APK.
 
 CI 51940381264 aprobada en 50aff68. Pasaron 560 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. La prueba de restauración recuperó fechas independientes para primaria y secundaria con orden inicial inverso. Siguiente tarea validar la restauración en una instalación sin preferencias anteriores. Pendiente validación física. Sin APK.
+
+### Restauración de calendarios sin preferencias previas · base 2533bd2
+CI anterior 51940381264 aprobada. El vínculo de nivel y las fechas se escriben juntos bajo el mismo bloqueo que usa la primera consulta. Prueba de restauración, actualización local y reexportación pendiente de CI. Sin APK.

@@ -19,6 +19,7 @@ import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.PracticeSchedule
 import com.example.ui.components.MochiAudio
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.WaterJourneyComic
@@ -37,6 +38,34 @@ class KianiRoomSyncTest {
         override fun open(localId:String,ciphertext:String)=SyncCrypto.open(key,localId,ciphertext)
     }
     private fun db()=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),KianiDatabase::class.java).build()
+    @Test fun cleanRestoreKeepsDatesScopedAndPreservesNewerLocalPractice() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val id = "clean-review"
+        val backup = ScopedPracticeBackup(context)
+        val dates = JSONObject().put("$id:grade:primaria:due", 5L).put("$id:grade:secundaria:due", 9L)
+        val saved = JSONObject().put("math", dates).put("manga", JSONObject())
+        fun due(level: String) = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE,
+            PracticeSchedule.owner(prefs, id, level))
+        try {
+            assertTrue(prefs.all.keys.none { it.startsWith("$id:") })
+            backup.restore(id, saved)
+            assertFalse(prefs.contains(due("decimo")))
+            assertEquals(9L, prefs.getLong(due("secundaria"), 0L))
+            assertEquals(5L, prefs.getLong(due("primaria"), 0L))
+            prefs.edit().putLong(due("primaria"), 12L).commit()
+            backup.restore(id, saved)
+            val exported = backup.snapshot(id).getJSONObject("math")
+            assertEquals(2, exported.length())
+            assertEquals(12L, exported.getLong("$id:grade:primaria:due"))
+            assertEquals(9L, exported.getLong("$id:grade:secundaria:due"))
+        } finally {
+            val editor = prefs.edit()
+            prefs.all.keys.filter { it.startsWith("$id:") }.forEach { editor.remove(it) }
+            editor.commit()
+        }
+    }
+
     @Test fun portableReviewsRetainBothGradesWhenDestinationStartsInReverseOrder() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = context.getSharedPreferences("kiani_math_review", android.content.Context.MODE_PRIVATE)
