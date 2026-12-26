@@ -180,7 +180,7 @@ class VerifiedMathPracticeUiTest {
             assertEquals("stop", events.last())
         }
         click("narration_control")
-        click("lesson_return")
+        compose.onNodeWithTag("lesson_return").performClick()
         compose.runOnIdle {
             assertEquals(4, events.size)
             assertTrue(events[2].startsWith("1.15 ") && events[2] != events.first())

@@ -1385,3 +1385,5 @@ CI 51969571941 aprobada en e1b95aa. Pasaron 568 pruebas JUnit sin fallos, errore
 
 ### Voz entre KALE y OpenMAIC · base 9796d29
 CI anterior 51969571941 aprobada. Prueba integrada en Presupuesto con lector simulado para comprobar interrupción en ambos sentidos, velocidad y entrada al ejercicio. Pendiente CI. Sin APK.
+
+CI 51970738425 falló en el ayudante de desplazamiento. Se pulsa directamente el botón fijo de regreso del lector.
