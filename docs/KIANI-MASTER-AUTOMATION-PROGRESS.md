@@ -1484,3 +1484,5 @@ CI 52007917253 aprobada en e49d799. Pasaron 583 JUnit sin fallos, errores ni omi
 
 ### Transcripción de lectura · base 6b99d9d
 CI anterior 52007917253 aprobada. Etiqueta contextual para consigna, pista y ejemplo sin voz. Prueba con borradores privados y correo pendiente de CI. Sin APK.
+
+CI 52009082996 aprobada en f5e8a73. Pasaron 584 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric con voz simulada no disponible verificó transcripciones exactas de consigna, ambas pistas y ejemplo, sin borrador ni correo y sin reproducción. Siguiente tarea extender pistas por concepto al reto abierto de presupuesto y probar ingresos y gastos por separado. Pendiente audio en Android físico. Sin APK.
