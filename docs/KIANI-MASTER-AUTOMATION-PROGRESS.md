@@ -1124,3 +1124,8 @@ CI 51871101667 y 51871154687 aprobadas. En 7402353 pasaron 523 pruebas JUnit sin
 - Durante CI 51872245804 se añadió lectura de los supuestos, consigna, parámetros actuales con unidades y salidas del modelo. Pasó la prueba JVM con org.json para dos valores de masa. Se configuró Robolectric para Android y se amplió la prueba Compose de velocidad. Verificar CI y continuar con juegos educativos.
 
 CI 51872245804 y 51872351003 aprobadas. En c572ec4 pasaron 527 pruebas JUnit sin fallos, errores ni omisiones. Pendientes la narración de juegos educativos y la prueba de audio físico. Sin APK.
+
+### Voz en las rondas de cartas · base a3dd7d6
+- CI anterior 51872351003 aprobada. El banco narra la ronda, cartas, selección y pista visible sin consultar la solución. Reordenar borra la pista anterior. La velocidad se comparte hasta el reto.
+- Pasaron 2 pruebas JVM de GameRoundSpeechTest. AdaptiveBankReaderTest comprueba el intento incorrecto, reinicio, bloqueo del reto y velocidad tras acertar.
+- Siguiente tarea. Verificar CI y revisar la transición a la práctica desde los cinco juegos de la sala. Sin APK ni prueba física.

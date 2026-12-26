@@ -188,11 +188,21 @@ class AdaptiveBankReaderTest {
         """.trimIndent()))
         composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }) } }
         composeRule.onNodeWithTag("bank_open_question").assertIsNotEnabled()
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        composeRule.onNodeWithText("Inténtalo de nuevo.").assertDoesNotExist()
+        composeRule.onNodeWithText("Dos").performScrollTo().performClick()
+        composeRule.onNodeWithText("Uno").performScrollTo().performClick()
+        composeRule.onNodeWithText("Comprobar práctica").performScrollTo().performClick()
+        composeRule.onNodeWithText("Inténtalo de nuevo.").assertExists()
+        composeRule.onNodeWithTag("bank_open_question").assertIsNotEnabled()
+        composeRule.onNodeWithText("Reordenar").performScrollTo().performClick()
+        composeRule.onNodeWithText("Inténtalo de nuevo.").assertDoesNotExist()
         composeRule.onNodeWithText("Uno").performScrollTo().performClick()
         composeRule.onNodeWithText("Dos").performScrollTo().performClick()
         composeRule.onNodeWithText("Comprobar práctica").performScrollTo().performClick()
         composeRule.onNodeWithText("¡Práctica terminada!").assertIsDisplayed()
         composeRule.onNodeWithTag("bank_open_question").performClick()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
         composeRule.onNodeWithText("Pregunta de prueba").assertIsDisplayed()
     }
 }

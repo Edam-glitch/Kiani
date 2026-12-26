@@ -149,7 +149,7 @@ fun AdaptiveBankReader(
                     "debate_conversacion" -> DebateStudy(body, key, speed)
                     "simulacion" -> SimulationStudy(body, key, speed)
                     "exploracion_visual" -> VisualStudy(body, key, speed)
-                    "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
+                    "juegos_educativos" -> GameStudy(body, key, speed) { explorationReady = it }
                     "casos_practicos" -> CaseStudy(body, key, speed)
                     "audiovisual" -> AudiovisualStudy(body, key, speed)
                 }
@@ -476,7 +476,7 @@ private fun VisualStudy(body: JSONObject, key: String, speed: MutableState<Float
 }
 
 @Composable
-private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit) {
+private fun GameStudy(body: JSONObject, key: String, speed: MutableState<Float>, onReady: (Boolean) -> Unit) {
     val rounds = body.rows("rondas_practica")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
     var picked by rememberSaveable(key, index) { mutableStateOf(arrayListOf<String>()) }
@@ -485,11 +485,23 @@ private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit)
     Text(body.value("contexto_juego"))
     Text("Práctica sin nota. Puedes repetir sin penalización.", style = MaterialTheme.typography.labelMedium)
     val round = rounds.getOrNull(index)
-    if (round == null) { Text("¡Práctica terminada!"); return }
+    if (round == null) {
+        Text("¡Práctica terminada!")
+        NarrationControl(text = "¡Práctica terminada! Ya puedes ir al reto.",
+            label = "Escuchar resultado", speedState = speed)
+        return
+    }
     val order = round.value("modo") == "order"
+    val cards = round.rows("cartas")
+    val instruction = round.getString("consigna")
+    NarrationControl(
+        text = gameRoundSpeech(body.value("contexto_juego"), index + 1, rounds.size, instruction,
+            order, cards.associate { it.getString("id") to it.getString("texto") }, picked, feedback),
+        label = "Escuchar ronda", speedState = speed
+    )
     StudyCard("Ronda ${index + 1}/${rounds.size}") {
-        Text(round.getString("consigna"))
-        round.rows("cartas").forEach { card ->
+        Text(instruction)
+        cards.forEach { card ->
             val id = card.getString("id")
             FilterChip(
                 selected = id in picked,
@@ -502,7 +514,7 @@ private fun GameStudy(body: JSONObject, key: String, onReady: (Boolean) -> Unit)
                 label = { Text((if (order && id in picked) "${picked.indexOf(id)+1}. " else "") + card.getString("texto")) }
             )
         }
-        if (order) TextButton(onClick = { picked = arrayListOf() }) { Text("Reordenar") }
+        if (order) TextButton(onClick = { picked = arrayListOf(); feedback = "" }) { Text("Reordenar") }
         Button(onClick = {
             if (picked.toList() == round.words("solucion_ids")) {
                 feedback = ""
