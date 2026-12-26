@@ -1208,3 +1208,6 @@ CI 51904274259 aprobada en cddafc2. Pasaron 548 pruebas JUnit sin fallos, errore
 CI anterior 51904274259 aprobada. Se comparte el aviso del repaso entre texto y voz. Solo se narra antes de corregir el reto fallado donde se abrió el ejemplo. Pendiente CI para comprobar orden, duplicados y marcas ajenas. Sin APK.
 
 CI 51905172128 aprobada en b3fe4a7. Pasaron 549 pruebas JUnit sin fallos, errores ni omisiones y 24 pruebas Node. Diez escenas OpenMAIC reproducibles. Verificado el texto de voz, pendiente reproducción física. Siguiente tarea comprobar si el historial educativo conserva la metodología de cada reintento al reabrir Room. Sin APK.
+
+### Método exacto en Progreso · base 585bad4
+CI anterior 51905172128 aprobada. Room ya conservaba el método, pero la lectura perdía su clave. Progreso y orientación reciben ahora la clave local validada contra la estrategia. Se mantiene el comportamiento previo para registros antiguos. Prueba de reapertura con dos métodos de la misma estrategia pendiente de CI. Sin APK.

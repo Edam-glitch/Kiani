@@ -213,6 +213,9 @@ fun ProgressScreen(
                                 val attempts = if (result.attempts == 1) "1 intento" else "${result.attempts} intentos"
                                 Text("Último resultado: ${result.latest.correct} de ${result.latest.total} aciertos · $attempts",
                                     modifier = Modifier.testTag("practice_progress_$id"))
+                                result.latest.recordedMethod?.let { method ->
+                                    Text("Último método · ${method.label}", modifier = Modifier.testTag("practice_method_$id"))
+                                }
                             }
                         }
                     }

@@ -278,7 +278,8 @@ data class EvaluationRecord(
     val miniTestReevaluation: Boolean = false,
     val aiFeedback: String = "",
     val weakConcepts: List<String> = emptyList(),
-    @ServerTimestamp val createdAt: Timestamp? = null
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @get:com.google.firebase.firestore.Exclude val localMethodKey: String = ""
 )
 
 @Keep

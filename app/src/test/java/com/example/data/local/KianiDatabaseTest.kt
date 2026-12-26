@@ -37,6 +37,38 @@ class KianiDatabaseTest {
         } finally { db.close() }
     }
 
+    @Test fun sharedStrategyKeepsDistinctMethodsAfterClosingRoom() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "methods-${java.util.UUID.randomUUID()}.db"
+        suspend fun <T> withRepo(block: suspend (KianiEducationRepository) -> T): T {
+            val database = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+            return try { block(KianiEducationRepository(database)) } finally { database.close() }
+        }
+        try {
+            val first = VerifiedPracticeEvidence(PracticeCourse.PERCENTAGE, KaleMethod.AUDITIVO,
+                1, 3, java.util.UUID.randomUUID().toString())
+            val second = first.copy(method = KaleMethod.MICROAPRENDIZAJE, total = 2,
+                attemptId = java.util.UUID.randomUUID().toString())
+            val owner = withRepo { repo ->
+                val id = repo.register("Luz", "primaria")
+                repo.recordVerified(id, first)
+                repo.recordVerified(id, second)
+                id
+            }
+            withRepo { repo ->
+                repo.recordVerified(owner, first)
+                val rows = repo.learning(owner).second.map { it.kaleSnapshot() }
+                assertEquals(listOf(second.method, first.method), rows.map { it.recordedMethod })
+                assertEquals(listOf(2L, 3L), rows.map { it.total })
+                assertEquals(1, rows.map { it.strategyKey }.distinct().size)
+                assertNull(rows.first().copy(methodKey = "").recordedMethod)
+                assertNull(rows.first().copy(strategyKey = "unknown").recordedMethod)
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun verifiedRetriesPreserveOrderAndWalletAcrossRepositoryReopen() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

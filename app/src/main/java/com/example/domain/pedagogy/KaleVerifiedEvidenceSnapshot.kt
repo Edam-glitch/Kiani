@@ -5,10 +5,19 @@ internal data class KaleVerifiedEvidenceSnapshot(
     val topicId: String,
     val correct: Long,
     val total: Long,
-    val strategyKey: String = ""
+    val strategyKey: String = "",
+    val methodKey: String = ""
 ) {
+    val recordedMethod: KaleMethod?
+        get() = KaleMethod.entries.firstOrNull { it.key == methodKey && it.strategy.key == strategyKey }
+
+
     fun guidanceFor(ownerId: String, course: PracticeCourse): String? {
         if (!validFor(ownerId) || topicId != "verified_${course.id}") return null
+        if (methodKey.isNotBlank()) {
+            val method = recordedMethod ?: return null
+            return MochiAssessment.summarize(correct.toInt(), total.toInt(), method).guidanceFor(course)
+        }
         // Several methods share a stored strategy. Only show advice when they agree.
         return KaleMethod.entries.filter { it.strategy.key == strategyKey }
             .map { MochiAssessment.summarize(correct.toInt(), total.toInt(), it).guidanceFor(course) }

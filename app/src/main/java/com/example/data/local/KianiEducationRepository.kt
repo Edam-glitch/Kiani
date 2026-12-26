@@ -99,7 +99,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 topicTitle = course.title, subject = course.subject, approachUsed = method.strategy.key,
                 strategyUsed = method.strategy.key, grade = evidence.grade, passed = j.getBoolean("passed"),
                 correctCount = evidence.correct.toLong(), totalCount = evidence.total.toLong(),
-                aiFeedback = evidence.decision.message
+                localMethodKey = method.key, aiFeedback = evidence.decision.message
             )
         }.sortedByDescending { it.first }.map { it.second }
         topics to (verified + evaluations)
