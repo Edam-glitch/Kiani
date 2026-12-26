@@ -2064,3 +2064,5 @@ CI 51907367865 aprobada en b29db77. Pasaron 550 pruebas JUnit sin errores, fallo
 
 ### Repaso desde Progreso · base 2a8a2dd
 CI anterior 51907367865 aprobada. El perfil privado comparte la navegación de Inicio para abrir el curso con menor proporción de aciertos recientes. Integración con Room y Compose pendiente de CI. Sin APK.
+
+CI 51908452625 aprobada en 5037d8a. Pasaron 550 pruebas JUnit sin fallos, errores ni omisiones. IntegratedProfileTest abrió Ecuaciones (1/3) desde Progreso frente a Agua (2/3) sin crear otro intento al salir. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea verificar que la recomendación cambia al completar el refuerzo y desaparece cuando todos los últimos resultados son perfectos. Pendiente validación física. Sin APK.
