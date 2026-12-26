@@ -1263,3 +1263,6 @@ CI 51928452894 aprobada en 5a7913a con 554 pruebas JUnit sin fallos, errores ni 
 CI anterior 51928452894 aprobada. LearnScreen espera la recomendación al cambiar las evidencias. Se amplió la prueba Room desde la confirmación del perfil privado hasta la selección del método en Porcentajes. Pendiente CI y navegación física. Sin APK.
 
 CI 51929501052 aprobada en 6194a55. Pasaron 554 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Room y KALE confirman dominio para la primera práctica de Porcentajes del perfil probado. Falta probar la interfaz en Android. Siguiente tarea verificar el cambio de recomendación tras guardar el primer intento sin perder la preferencia multimedia. Sin APK.
+
+### Adaptación tras el primer resultado · base c64f703
+CI anterior 51929501052 aprobada. LearnScreen conserva la consulta del perfil durante la práctica y recalcula el método al cambiar resultados sin volver a la pantalla de carga. Prueba con evidencia simulada 3/3 y preferencia de voz pendiente de CI. Sin APK.

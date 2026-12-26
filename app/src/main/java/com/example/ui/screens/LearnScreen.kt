@@ -173,39 +173,20 @@ internal fun LearnScreen(
         val needsCheck = data.hasEducationalProfile && connectedRecommendation != null
         val profileFallback = if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
             else KaleVerifiedPractice.recommendation(course, profile)
-        val initialDecision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
-            course, profile.userId, verifiedEvidence, profileFallback
-        )
-        var preferredMedia by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
-            mutableStateOf<com.example.domain.pedagogy.KaleMediaMode?>(null)
+        // Saving an attempt updates evidence, but must not unmount the result screen.
+        var advice by remember(profile.userId, profile.grade, course.id, needsCheck) {
+            mutableStateOf<KaleProfileAdvice?>(null)
         }
-        var checking by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) { mutableStateOf(needsCheck) }
-        var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
-            mutableStateOf(initialDecision.strategy)
-        }
-        var recommendationNotice by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
-            mutableStateOf(initialDecision.notice)
-        }
-        LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
+        var checking by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(needsCheck) }
+        var lookupFailed by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(false) }
+        LaunchedEffect(profile.userId, profile.grade, course.id, needsCheck) {
             if (needsCheck) {
                 try {
-                    val advice = connectedRecommendation?.invoke(course.id)
-                    preferredMedia = advice?.media
-                    val decision = KaleVerifiedPractice.forConfirmedProfile(
-                        course, profile.userId, verifiedEvidence, advice
-                    )
-                    recommendation = decision.strategy
-                    recommendationNotice = decision.notice
+                    advice = connectedRecommendation?.invoke(course.id)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    val decision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
-                        course, profile.userId, verifiedEvidence, PedagogicalStrategy.CONSTRUCTIVISMO
-                    )
-                    recommendation = decision.strategy
-                    recommendationNotice = if (decision.usedVerifiedEvidence)
-                        "No se pudo consultar tu perfil. ${decision.notice}"
-                    else "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
+                    lookupFailed = true
                 } finally {
                     checking = false
                 }
@@ -219,11 +200,21 @@ internal fun LearnScreen(
             }
             return
         }
+        val decision = if (needsCheck) {
+            KaleVerifiedPractice.forConfirmedProfile(course, profile.userId, verifiedEvidence, advice)
+        } else {
+            KaleVerifiedPractice.recommendationFromVerifiedEvidence(course, profile.userId, verifiedEvidence, profileFallback)
+        }
+        val recommendationNotice = when {
+            !lookupFailed -> decision.notice
+            decision.usedVerifiedEvidence -> "No se pudo consultar tu perfil. ${decision.notice}"
+            else -> "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
+        }
         val stateKey = course.progressScope(profile.userId) + ":" + profile.grade
         practiceState.SaveableStateProvider(stateKey) {
             VerifiedMathPractice(
                 profile.userId,
-                recommendation,
+                decision.strategy,
                 pet = data.pet,
                 onExit = {
                     practiceState.removeState(stateKey)
@@ -232,7 +223,7 @@ internal fun LearnScreen(
                 },
                 course = course,
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
-                preferredMedia = preferredMedia,
+                preferredMedia = decision.preferredMedia,
                 recommendationNotice = recommendationNotice,
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),

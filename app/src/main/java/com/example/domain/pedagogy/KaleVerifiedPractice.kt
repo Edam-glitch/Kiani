@@ -14,7 +14,8 @@ import java.util.Locale
  */
 internal data class KaleVerifiedRecommendation(
     val strategy: PedagogicalStrategy,
-    val attemptCount: Int
+    val attemptCount: Int,
+    val preferredMedia: KaleMediaMode? = null
 ) {
     val usedVerifiedEvidence: Boolean get() = attemptCount > 0
 
@@ -78,7 +79,7 @@ internal object KaleVerifiedPractice {
         advice: KaleProfileAdvice?
     ) = recommendationFromVerifiedEvidence(
         course, ownerId, evaluations, advice?.strategy ?: PedagogicalStrategy.CONSTRUCTIVISMO
-    )
+    ).copy(preferredMedia = advice?.media)
 
     /**
      * Uses the existing synchronized profile projection only after test completion.

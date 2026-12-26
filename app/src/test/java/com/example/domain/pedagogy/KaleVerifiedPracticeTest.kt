@@ -89,6 +89,20 @@ class KaleVerifiedPracticeTest {
         assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA, decide(listOf(evidence(1, 2), evidence(2, 2))).strategy)
     }
 
+    @Test fun firstVerifiedAttemptChangesMethodAndPreservesVoice() {
+        val course = PracticeCourse.PERCENTAGE
+        val advice = KaleProfileAdvice(PedagogicalStrategy.APRENDIZAJE_DOMINIO, KaleMediaMode.VOICE)
+        val first = KaleVerifiedPractice.forConfirmedProfile(course, "student", emptyList(), advice)
+        val result = KaleVerifiedEvidenceSnapshot("student", "verified_percent", 3L, 3L)
+        val next = KaleVerifiedPractice.forConfirmedProfile(course, "student", listOf(result), advice)
+        assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, first.strategy)
+        assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA, next.strategy)
+        for (decision in listOf(first, next)) {
+            val method = KaleMethod.fromStrategy(decision.strategy, course, false)
+            assertEquals(KaleMediaMode.VOICE, KaleMediaPlanner.plan(course, method, false, decision.preferredMedia).primary)
+        }
+    }
+
     @Test fun recentVerifiedWindowRequiresSustainedMasteryAndIgnoresInvalidRecords() {
         val owner = "google-owner"
         fun evidence(correct: Long, total: Long, user: String = owner, topic: String = "verified_percent") =
