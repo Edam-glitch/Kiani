@@ -74,6 +74,23 @@ class AdaptiveBankReaderTest {
         composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
     }
 
+    @Test fun readingKeepsSpeedWhenTurningPagesAndOpeningGlossary() {
+        val item = activity("lectura_inmersiva", JSONObject("""{
+            "secciones_lectura":[{"subtitulo":"Agua","texto_narrativo":"Llueve."},
+                {"subtitulo":"Nubes","texto_narrativo":"Se forman gotas."}],
+            "glosario_contextual":[{"termino":"Gota","definicion":"Porción pequeña de líquido."}]
+        }"""))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "read", { _, _, _ -> true }) } }
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        composeRule.onNodeWithText("Siguiente").performScrollTo().performClick()
+        composeRule.onNodeWithText("Se forman gotas.").assertExists()
+        composeRule.onNodeWithText("Gota").assertDoesNotExist()
+        composeRule.onNodeWithText("Abrir glosario").performScrollTo().performClick()
+        composeRule.onNodeWithText("Gota").assertExists()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+        composeRule.onNodeWithText("NO MOSTRAR ANTES").assertDoesNotExist()
+    }
+
     @Test fun sceneAndChallengeShareTheLibrarySpeed() {
         val body = JSONObject("""{"escenas":[{"inicio_segundos":0,"fin_segundos":6,
             "descripcion_visual":"Una nube","narracion":"El vapor se enfría."}]}""")

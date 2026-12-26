@@ -145,7 +145,7 @@ fun AdaptiveBankReader(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(activity.getString("instrucciones"), style = MaterialTheme.typography.bodyMedium)
                 when (format) {
-                    "lectura_inmersiva" -> ReadingStudy(body, key)
+                    "lectura_inmersiva" -> ReadingStudy(body, key, speed)
                     "debate_conversacion" -> DebateStudy(body, key)
                     "simulacion" -> SimulationStudy(body, key)
                     "exploracion_visual" -> VisualStudy(body, key)
@@ -183,22 +183,41 @@ private fun PageControls(index: Int, count: Int, onPage: (Int) -> Unit) {
 }
 
 @Composable
-private fun ReadingStudy(body: JSONObject, key: String) {
+private fun ReadingStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     val sections = body.rows("secciones_lectura")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
-    Text(body.value("organizador_previo"))
+    val intro = body.value("organizador_previo")
+    var glossary by rememberSaveable(key) { mutableStateOf(false) }
+    val terms = body.rows("glosario_contextual")
+    Text(intro)
     sections.getOrNull(index)?.let { section ->
-        StudyCard(section.getString("subtitulo")) {
-            Text(section.getString("texto_narrativo"), style = MaterialTheme.typography.bodyLarge)
-            Text(section.value("ejemplo_contextualizado"))
-            Text(section.value("pausa_reflexiva"), color = MaterialTheme.colorScheme.primary)
+        val title = section.getString("subtitulo")
+        val narrative = section.getString("texto_narrativo")
+        val example = section.value("ejemplo_contextualizado")
+        val pause = section.value("pausa_reflexiva")
+        val spoken = buildList {
+            add("Sección ${index + 1} de ${sections.size}")
+            if (index == 0) add(intro)
+            addAll(listOf(title, narrative, example, pause))
+            if (glossary) {
+                add("Glosario")
+                terms.forEach { add(it.getString("termino") + ". " + it.getString("definicion")) }
+            }
+        }.filter { it.isNotBlank() }.joinToString(". ")
+        NarrationControl(text = spoken, speedState = speed,
+            label = if (glossary) "Escuchar sección y glosario" else "Escuchar sección")
+        StudyCard(title) {
+            Text(narrative, style = MaterialTheme.typography.bodyLarge)
+            Text(example)
+            Text(pause, color = MaterialTheme.colorScheme.primary)
         }
         PageControls(index, sections.size) { index = it }
     }
-    var glossary by rememberSaveable(key) { mutableStateOf(false) }
-    TextButton(onClick = { glossary = !glossary }) { Text(if (glossary) "Ocultar glosario" else "Abrir glosario") }
-    if (glossary) body.rows("glosario_contextual").forEach {
-        StudyCard(it.getString("termino")) { Text(it.getString("definicion")) }
+    if (terms.isNotEmpty()) {
+        TextButton(onClick = { glossary = !glossary }) { Text(if (glossary) "Ocultar glosario" else "Abrir glosario") }
+        if (glossary) terms.forEach {
+            StudyCard(it.getString("termino")) { Text(it.getString("definicion")) }
+        }
     }
 }
 
