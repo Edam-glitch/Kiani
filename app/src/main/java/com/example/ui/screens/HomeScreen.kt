@@ -337,7 +337,12 @@ internal fun HomeScreen(
         }
 
         if (openReminder != null && dueCourses.isNotEmpty()) {
-            item { Text("Repasos pendientes", style = MaterialTheme.typography.titleMedium) }
+            item {
+                val level = com.example.data.model.EducationLevels.labels[profile.grade] ?: profile.grade
+                val heading = if (dueCourses.size == 1) "1 repaso pendiente" else "${dueCourses.size} repasos pendientes"
+                Text(listOf(heading, level).filter { it.isNotBlank() }.joinToString(" · "),
+                    modifier = Modifier.testTag("home_due_heading"), style = MaterialTheme.typography.titleMedium)
+            }
             dueCourses.forEach { course ->
                 item(key = "home_due_${course.id}") {
                     ScheduledReviewButton(course, openReminder)

@@ -2155,3 +2155,6 @@ CI 51940381264 aprobada en 50aff68. Pasaron 560 pruebas JUnit sin fallos, errore
 CI anterior 51940381264 aprobada. El vínculo de nivel y las fechas se escriben juntos bajo el mismo bloqueo que usa la primera consulta. Prueba de restauración, actualización local y reexportación pendiente de CI. Sin APK.
 
 CI 51941356620 aprobada en 2558d7d. Pasaron 561 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric recuperó fechas independientes sin preferencias previas, dejó décimo vacío y conservó el cambio local al repetir la restauración y exportar. Siguiente tarea verificar en Inicio la apertura del repaso restaurado con el nivel correcto. Pendiente Android físico. Sin APK.
+
+### Repasos restaurados desde Inicio · base 9590224
+CI previa 51941356620 aprobada. Inicio indica nivel y cantidad de repasos en la sección. Nueva prueba con fechas vencidas en primaria y secundaria y apertura sin calificación. Pendiente CI. Sin APK.

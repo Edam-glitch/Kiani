@@ -227,6 +227,31 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun homeOpensOnlyTheRestoredReviewForTheActiveGrade() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            val dates = org.json.JSONObject()
+                .put(PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "$id:grade:primaria"), 2L)
+                .put(PracticeSchedule.dueKey(PracticeCourse.WATER, "$id:grade:secundaria"), 1L)
+            com.example.data.sync.ScopedPracticeBackup(fx.context).restore(id,
+                org.json.JSONObject().put("math", dates).put("manga", org.json.JSONObject()))
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_due_heading"))
+            find("home_due_heading").assertTextEquals("1 repaso pendiente · Primaria")
+            find("home_scroll").performScrollToNode(hasTestTag("home_due_percent"))
+            ui.onNodeWithTag("home_due_water").assertDoesNotExist()
+            click("home_due_percent")
+            find("lesson_recall").assertTextContains("fracciones", substring = true)
+            find("lesson_return").performClick()
+            find("verified_math_start").assertExists()
+            assertEquals(0, requireNotNull(model.dashboard.value).evaluations.size)
+            unmount()
+        }
+    }
+
     @Test fun overduePracticeFromHomeAdvancesScheduleAndSurvivesReopening() {
         ProfileRoomFixture().use { fx ->
             host(fx)
