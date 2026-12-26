@@ -71,6 +71,8 @@ import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.VerifiedMathPractice
 import com.example.ui.components.optionalReview
+import com.example.ui.components.reminderLabel
+import com.example.ui.components.WATER_CYCLE_REMINDER_LABEL
 import com.example.ui.components.MochiArcade
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleVerifiedPractice
@@ -352,8 +354,7 @@ internal fun LearnScreen(
                     },
                     modifier = Modifier.fillMaxWidth().testTag("learn_due_${due.id}")
                 ) {
-                    Text(if (due == PracticeCourse.WATER) "Recordar la energía en un ecosistema sin calificación"
-                        else "Recordar ${due.title} sin calificación")
+                    Text(due.reminderLabel)
                 }
                 if (due == PracticeCourse.WATER) {
                     OutlinedButton(
@@ -362,7 +363,7 @@ internal fun LearnScreen(
                             selectedCourse = due.id
                         },
                         modifier = Modifier.fillMaxWidth().testTag("learn_due_water_cycle")
-                    ) { Text("Recordar el ciclo del agua sin calificación") }
+                    ) { Text(WATER_CYCLE_REMINDER_LABEL) }
                 }
             }
         }

@@ -69,6 +69,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.optionalReview
+import com.example.ui.components.reminderLabel
+import com.example.ui.components.WATER_CYCLE_REMINDER_LABEL
 import com.example.ui.components.OpenMaicVerifiedWaterCycle
 import com.example.ui.components.rememberLessonMedia
 import com.example.domain.pedagogy.KaleProfileAdvice
@@ -916,12 +918,11 @@ private fun HomeReviewLesson(course: PracticeCourse, open: () -> Unit) {
 private fun ScheduledReviewButton(course: PracticeCourse, open: (String) -> Unit, openCycle: () -> Unit) {
     TextButton(onClick = { open(course.id) },
         modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
-        Text(if (course == PracticeCourse.WATER) "Recordar la energía en un ecosistema sin calificación"
-            else "Recordar ${course.title} sin calificación")
+        Text(course.reminderLabel)
     }
     if (course == PracticeCourse.WATER) {
         TextButton(onClick = openCycle, modifier = Modifier.fillMaxWidth().testTag("home_due_water_cycle")) {
-            Text("Recordar el ciclo del agua sin calificación")
+            Text(WATER_CYCLE_REMINDER_LABEL)
         }
     }
 }

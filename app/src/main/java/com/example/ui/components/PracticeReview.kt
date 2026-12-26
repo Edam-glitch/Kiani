@@ -60,3 +60,9 @@ internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {
         "Repasar solución de problemas sin calificación"
     )
 }
+
+internal val PracticeCourse.reminderLabel: String
+    get() = if (this == PracticeCourse.WATER) "Recordar la energía en un ecosistema sin calificación"
+        else "Recordar $title sin calificación"
+
+internal const val WATER_CYCLE_REMINDER_LABEL = "Recordar el ciclo del agua sin calificación"

@@ -2289,3 +2289,6 @@ CI 51987579387 aprobada en 0171be9. Pasaron 577 pruebas JUnit sin fallos, errore
 CI previa 51987579387 aprobada. Dos escenas comparten un único vencimiento y separan las pistas. Pruebas ampliadas para fechas y navegación desde Inicio y Aprender. Pendiente CI y Android físico. Sin APK.
 
 CI 51988851817 aprobada en 6fbedfd. Pasaron 577 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric confirmó que abrir Ecosistema desde Inicio y Ciclo del agua desde Aprender mantiene la fecha original de Agua. Siguiente tarea unificar los textos de los recordatorios y comprobar que al reprogramar desaparecen las dos opciones en ambas pantallas. Pendiente Android físico. Sin APK.
+
+### Reprogramación de Agua · base a943df0
+CI previa 51988851817 aprobada. Inicio y Aprender comparten los textos. Nueva prueba de reprogramación tras un acierto de dos. Pendiente CI y Android físico. Sin APK.

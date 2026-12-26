@@ -299,6 +299,54 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun waterAssessmentReschedulesBothScenesAcrossHomeAndLearn() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            val prefs = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+            val key = PracticeSchedule.dueKey(PracticeCourse.WATER, id)
+            prefs.edit().putLong(key, 1L).apply()
+            repeat(11) { answer(it) }
+            finish()
+            find("home_scroll").performScrollToNode(hasTestTag("home_due_water_cycle"))
+            find("home_due_water").assertTextContains("ecosistema", substring = true)
+            find("nav_tab_learn").performClick()
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_due_water_cycle"))
+            find("learn_due_water").assertTextContains("ecosistema", substring = true)
+            click("learn_due_water_cycle")
+            find("lesson_return").performClick()
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            val start = PracticeSchedule.today()
+            click("verified_math_start")
+            for (choice in listOf(1, 0)) {
+                click("verified_choice_$choice")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            val due = prefs.getLong(key, 0L)
+            assertTrue(due in (start + 1)..(PracticeSchedule.today() + 1))
+            val notice = requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today()))
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
+            find("home_review_date").assertTextEquals(notice)
+            ui.onNodeWithTag("home_due_water").assertDoesNotExist()
+            ui.onNodeWithTag("home_due_water_cycle").assertDoesNotExist()
+            find("nav_tab_learn").performClick()
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_upcoming_review"))
+            find("learn_reviews_current").assertIsDisplayed()
+            find("learn_review_date").assertTextEquals(notice)
+            find("learn_review_courses").assertTextEquals(PracticeCourse.WATER.title)
+            ui.onNodeWithTag("learn_due_water").assertDoesNotExist()
+            ui.onNodeWithTag("learn_due_water_cycle").assertDoesNotExist()
+            unmount()
+        }
+    }
+
     @Test fun overduePracticeFromHomeAdvancesScheduleAndSurvivesReopening() {
         ProfileRoomFixture().use { fx ->
             host(fx)
