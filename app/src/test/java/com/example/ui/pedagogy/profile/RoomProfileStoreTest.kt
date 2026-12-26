@@ -178,22 +178,36 @@ class RoomProfileStoreTest {
 
     @Test fun lostFinishReceiptRestoresKaleWithoutRepeatingDiagnosis() = interruptedFinish(true)
 
-    private fun interruptedFinish(committed: Boolean) = checkRoom {
+    @Test fun failedRetakeKeepsPreviousAdviceUntilConfirmed() =
+        interruptedFinish(committed = false, retake = true)
+
+    @Test fun lostRetakeReceiptActivatesNewAdviceOnlyOnce() =
+        interruptedFinish(committed = true, retake = true)
+
+    private fun interruptedFinish(committed: Boolean, retake: Boolean = false) = checkRoom {
         val lease = useOwner(exampleOwner)
         val room = store()
         val interrupted = object : AsyncProfileStore by room {
             override suspend fun commit(
                 lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot
             ): ProfileSnapshot {
-                if (next.current == null) return room.commit(lease, expectedRevision, next)
+                if (next.current == null || next.draft != null || (retake && next.previous == null)) return room.commit(lease, expectedRevision, next)
                 if (committed) room.commit(lease, expectedRevision, next)
                 throw IOException()
             }
         }
         val session = ProfileSession(lease, interrupted).settled().act(START)
-        repeat(12) { step ->
-            session.answer(step != 2 && step != 11)
-            session.settled()
+        if (retake) {
+            repeat(11) { session.answer(); session.settled() }
+            session.act(FINISH).act(REPEAT)
+            session.send(ProfileEvent.Choose(2))
+            session.act(SUBMIT)
+            repeat(11) { session.answer(it != 0); session.settled() }
+        } else {
+            repeat(12) { step ->
+                session.answer(step != 2 && step != 11)
+                session.settled()
+            }
         }
         val draft = room.read(lease)
         assertEquals(ProfilePage.Problem(Issue.SAVE), session.act(FINISH).page)
@@ -205,8 +219,13 @@ class RoomProfileStoreTest {
         if (!committed) {
             val pending = restored.read(fresh)
             assertEquals(draft, pending)
-            assertNull(pending.confirmedAdvice(course))
-            assertNull(pending.confirmedAdvice(PracticeCourse.WATER))
+            if (retake) {
+                assertEquals(KaleMediaMode.MANGA, pending.confirmedAdvice(PracticeCourse.WATER)?.media)
+                assertNull(pending.previous)
+            } else {
+                assertNull(pending.confirmedAdvice(course))
+                assertNull(pending.confirmedAdvice(PracticeCourse.WATER))
+            }
             val retry = ProfileSession(fresh, restored).settled()
             assertEquals(ProfilePage.Pause(12, true), retry.page)
             retry.act(RESUME).act(FINISH).detach()
@@ -214,7 +233,8 @@ class RoomProfileStoreTest {
         val result = restored.read(fresh)
         assertEquals(draft.revision + 1, result.revision)
         assertEquals(draft.draft!!.checkpoint, result.current!!.checkpoint)
-        assertNull(result.previous)
+        assertEquals(draft.current?.checkpoint, result.previous?.checkpoint)
+        assertEquals(if (retake) 1 else 0, result.current!!.binding.attempt)
         assertNull(result.draft)
         reopen()
         val navigation = ProfileNavigation(CoroutineScope(currentCoroutineContext()), db, protection)
@@ -225,8 +245,8 @@ class RoomProfileStoreTest {
                 course, exampleOwner.account, emptyList(), navigation.recommendedAdvice(exampleOwner, course.id)
             )
             assertEquals(0, practice.attemptCount)
-            assertEquals(KaleMethod.DOMINIO, KaleMethod.fromStrategy(practice.strategy, course, false))
-            assertEquals(KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
+            if (!retake) assertEquals(KaleMethod.DOMINIO, KaleMethod.fromStrategy(practice.strategy, course, false))
+            assertEquals(if (retake) KaleMediaMode.VOICE else KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
         } finally {
             navigation.clear()
         }

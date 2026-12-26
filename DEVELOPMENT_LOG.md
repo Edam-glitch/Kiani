@@ -2247,3 +2247,6 @@ CI 51975579591 aprobada en 8081233. Pasaron 571 pruebas JUnit sin fallos, errore
 CI anterior 51975579591 aprobada. Dos pruebas de interrupción antes y después del guardado final con doble reapertura y navegación a Inicio. Pendiente CI. Sin APK.
 
 CI 51976796644 aprobada en 1511a6c. Pasaron 573 pruebas JUnit sin fallos, errores ni omisiones, 24 Node y diez escenas reproducibles. Robolectric y SQLite nativo confirmaron que el borrador no alimenta KALE, se recuperan las 12 respuestas y solo hay una confirmación. Tras reabrir, Inicio recupera dominio en Porcentajes y manga en Agua. Siguiente tarea comprobar el mismo fallo al reemplazar un perfil confirmado en una repetición voluntaria. Pendiente Android físico. Sin APK.
+
+### Repetición voluntaria · base d88e71c
+CI anterior 51976796644 aprobada. Dos casos nuevos de fallo al reemplazar un perfil con cambio de manga a voz en Agua. Pendiente CI. Sin APK.
