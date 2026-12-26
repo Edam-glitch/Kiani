@@ -1946,3 +1946,5 @@ CI 51868809048 de 375c075 aprobada al reintentar el trabajo afectado por la reso
 ### Lectura inmersiva por secciones · base 1ab7fdd
 - Durante CI 51870059971 se añadió narración de la sección actual con título, ejemplo y pausa, introducción en la primera sección y glosario solo al abrirlo. Se oculta el botón si no hay términos.
 - Nueva prueba Compose de cambio de sección y apertura del glosario con ritmo compartido. Verificar en CI y continuar con la narración de los argumentos visibles del debate. Sin APK.
+
+CI 51870059971 y 51870126005 aprobadas. En 4dd0d7a pasaron las 519 pruebas JUnit sin errores ni omisiones. Pendiente la narración del debate. No se comprobó audio físico.
