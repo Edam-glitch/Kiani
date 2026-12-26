@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -266,7 +267,8 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("offline_option_0").assertDoesNotExist()
     }
 
-    @Test fun sameDayReviewsOpenIndependentlyWithoutChangingTheirDates() {
+    @Test fun sameDayReviewsKeepDatesUntilOnlyOneCourseIsCompleted() {
+        val writes = mutableListOf<PracticeCourse>()
         val owner = "same-day-learn"
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
@@ -282,7 +284,10 @@ class KaleTopicPracticeUiTest {
                     data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Review is ungraded") }
+                    onRecordVerifiedPractice = { course, _, _, _, _ ->
+                        writes.add(course)
+                        Result.success(Unit)
+                    }
                 )
             }
         }
@@ -300,6 +305,31 @@ class KaleTopicPracticeUiTest {
             assertEquals(date, prefs.getLong(percentKey, 0L))
             assertEquals(date, prefs.getLong(waterKey, 0L))
         }
+        assertEquals(emptyList<PracticeCourse>(), writes)
+
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        show("learn_due_percent")
+        click("learn_due_percent")
+        compose.onNodeWithTag("lesson_return").performClick()
+        click("kale_pace_picker")
+        compose.onNodeWithText("Breve").performClick()
+        click("verified_math_start")
+        val start = PracticeSchedule.today()
+        for (response in listOf("14", "102")) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextReplacement(response)
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+        click("kale_finish")
+        show("learn_review_day_$date")
+        compose.onNodeWithTag("learn_review_day_$date").assertTextContains("1 repaso pendiente", substring = true)
+        show("learn_due_water")
+        compose.onNodeWithTag("learn_due_water").assertIsDisplayed()
+        compose.onNodeWithTag("learn_due_percent").assertDoesNotExist()
+        assertEquals(date, prefs.getLong(waterKey, 0L))
+        assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
+        org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
     }
 
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {

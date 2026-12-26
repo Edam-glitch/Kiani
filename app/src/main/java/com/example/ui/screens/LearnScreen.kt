@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.example.domain.pedagogy.PracticeSchedule
@@ -332,7 +334,7 @@ internal fun LearnScreen(
                 }
                 val count = if (dueCourses.size == 1) "1 repaso pendiente" else "${dueCourses.size} repasos pendientes"
                 Text("$whenDue · $count", style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.testTag("learn_review_day_$date"))
+                    modifier = Modifier.semantics { heading() }.testTag("learn_review_day_$date"))
             }
             items(dueCourses, key = { "scheduled_${it.id}" }) { due ->
                 OutlinedButton(
