@@ -44,6 +44,15 @@ class KaleVerifiedPracticeTest {
             profile.copy(testCompleted = true, subjectStrategyMap = mapOf("Álgebra" to "recuperacion_activa"))))
     }
 
+    @Test fun invalidSubjectDoesNotHideValidDiagnosticForAlgebra() {
+        val profile = StudentProfile(testCompleted = true, primaryApproach = "gamificacion",
+            subjectStrategyMap = mapOf("Matemáticas" to "desconocido", "Álgebra" to "recuperacion_activa"))
+        assertEquals(PedagogicalStrategy.RECUPERACION_ACTIVA,
+            KaleVerifiedPractice.recommendation(PracticeCourse.EQUATIONS, profile))
+        assertEquals(PedagogicalStrategy.GAMIFICACION,
+            KaleVerifiedPractice.recommendation(PracticeCourse.PERCENTAGE, profile))
+    }
+
     @Test fun lessonBriefDoesNotUseUnrelatedOrUnseenEvidence() {
         val evidence = SkillEvidence(Skill.MATH, "porcentajes", 1, false, 2)
         val method = JustifiedPractice(setOf(PedagogicalStrategy.CARGA_COGNITIVA), "Ejemplo corto", "Actividad 2", setOf(2))

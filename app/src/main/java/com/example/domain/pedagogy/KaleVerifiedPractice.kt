@@ -77,13 +77,13 @@ internal object KaleVerifiedPractice {
      */
     fun recommendation(course: PracticeCourse, profile: StudentProfile): PedagogicalStrategy {
         if (!profile.testCompleted) return PedagogicalStrategy.CONSTRUCTIVISMO
-        val subject = profile.subjectStrategyMap.entries.firstOrNull {
-            normalized(it.key) == normalized(course.subject)
-        }?.value
-        val alternateSubject = profile.subjectStrategyMap.entries.firstOrNull {
-            normalized(it.key) in subjects.getValue(course)
-        }?.value
-        return knownStrategy(subject) ?: knownStrategy(alternateSubject)
+        val area = normalized(course.subject)
+        val strategies = profile.subjectStrategyMap.entries
+        return strategies.firstNotNullOfOrNull {
+            if (normalized(it.key) == area) knownStrategy(it.value) else null
+        } ?: strategies.firstNotNullOfOrNull {
+            if (normalized(it.key) in subjects.getValue(course)) knownStrategy(it.value) else null
+        }
             ?: knownStrategy(profile.primaryApproach) ?: PedagogicalStrategy.CONSTRUCTIVISMO
     }
 
