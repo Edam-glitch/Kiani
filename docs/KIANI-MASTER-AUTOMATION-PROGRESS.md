@@ -1148,3 +1148,6 @@ CI 51874568051 de 00e0117 aprobada con 532 pruebas JUnit sin fallos, errores ni 
 ### Taller cromático · base 1ab1527
 - CI previa 51874568051 aprobada. Voz y lector de pantalla describen los pigmentos de arriba abajo. Se narran selección, movimientos, avisos y final de nivel. La siguiente selección limpia avisos antiguos.
 - Pasaron 2 pruebas JVM de ColorBoardSpeechTest. ExpeditionPauseUiTest comprueba la velocidad al restaurar el taller. Siguiente tarea. Confirmar CI y añadir orientación hablada a Expedición de Mochi. Sin APK ni prueba física.
+
+### Expedición de Mochi · base 79bbc53
+- Durante CI 51875580479 se añadió orientación por fila, columna, estrellas, portal y casillas vecinas. La voz deja de proponer movimientos al terminar o perder las vidas y comparte la velocidad con el reto de recuperación. Pasaron 3 pruebas JVM de ExpeditionSpeechTest. Verificar CI y revisar el paso entre tienda y equipamiento de Mochi. Sin APK.

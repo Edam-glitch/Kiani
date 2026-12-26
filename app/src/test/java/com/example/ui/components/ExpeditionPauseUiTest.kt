@@ -142,8 +142,10 @@ class ExpeditionPauseUiTest {
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         fun choose(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
         click("arcade_expedition")
+        click("narration_speed")
         for (tile in listOf(1, 2, 1, 6, 6, 6)) click("expedition_tile_$tile")
         choose("Aprender y recuperar vidas")
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
         choose("Ave")
         compose.onNodeWithText("Recuperar 3 vidas").assertDoesNotExist()
         choose("Pausar")
@@ -152,6 +154,7 @@ class ExpeditionPauseUiTest {
         compose.onNodeWithText("Revisa la explicación y vuelve a elegir.").performScrollTo().assertIsDisplayed()
         choose("Planta")
         choose("Recuperar 3 vidas")
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
         compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♥", substring = true)
         compose.onNodeWithTag("expedition_tile_2").assertIsEnabled()
     }

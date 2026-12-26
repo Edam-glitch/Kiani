@@ -47,7 +47,7 @@ internal class ExpeditionSession {
 }
 
 @Composable
-internal fun MochiExpeditionArcade(session: ExpeditionSession) {
+internal fun MochiExpeditionArcade(session: ExpeditionSession, speed: androidx.compose.runtime.MutableState<Float>) {
     var stage by session.stage
     val map = MochiExpeditionRules.maps[stage]
     var run by session.run
@@ -88,6 +88,7 @@ internal fun MochiExpeditionArcade(session: ExpeditionSession) {
             }
         }
     }
+    if (!review) NarrationControl(text = expeditionSpeech(stage, run), label = "Escuchar mapa", speedState = speed)
     when {
         won -> {
             Text(if(stage == 2) "¡Expedición completada!" else "¡Encontraste el portal!", style = MaterialTheme.typography.titleMedium)
@@ -104,6 +105,7 @@ internal fun MochiExpeditionArcade(session: ExpeditionSession) {
                 Text(q.prompt, style = MaterialTheme.typography.titleMedium)
                 NarrationControl(
                     text = q.speech(checked = answer >= 0),
+                    speedState = speed,
                     label = if (answer < 0) "Escuchar reto" else "Escuchar explicación"
                 )
                 q.choices.forEachIndexed { i, choice ->

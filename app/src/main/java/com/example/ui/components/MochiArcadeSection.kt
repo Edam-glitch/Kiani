@@ -101,7 +101,7 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                 when (selected) {
                     MochiArcade.Game.MEMORY -> MemoryArcade(memory, speed)
                     MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors, speed)
-                    MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
+                    MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition, speed)
                     else -> ReasoningArcade(selected, reasoning.getValue(selected), speed)
                 }
                 Text("Práctica libre · no cambia notas ni Koins.", style = MaterialTheme.typography.labelSmall)
