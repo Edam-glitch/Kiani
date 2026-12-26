@@ -1444,3 +1444,5 @@ CI 51987579387 aprobada en 0171be9. Pasaron 577 pruebas JUnit sin fallos, errore
 
 ### Repaso de Agua en Aprender · base 2a295f8
 CI previa 51987579387 aprobada. Dos escenas comparten un único vencimiento y separan las pistas. Pruebas ampliadas para fechas y navegación desde Inicio y Aprender. Pendiente CI y Android físico. Sin APK.
+
+CI 51988851817 aprobada en 6fbedfd. Pasaron 577 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric confirmó que abrir Ecosistema desde Inicio y Ciclo del agua desde Aprender mantiene la fecha original de Agua. Siguiente tarea unificar los textos de los recordatorios y comprobar que al reprogramar desaparecen las dos opciones en ambas pantallas. Pendiente Android físico. Sin APK.
