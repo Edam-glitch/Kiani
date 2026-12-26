@@ -1380,3 +1380,5 @@ CI 51968401540 aprobada en 26a5d3b. Pasaron 567 pruebas JUnit sin fallos, errore
 
 ### Narración en segundo plano · base 163901a
 CI previa 51968401540 aprobada. Se bloquea el inicio de voz fuera de RESUMED. Prueba de pausa, parada y regreso pendiente de CI. Sin APK.
+
+CI 51969571941 aprobada en e1b95aa. Pasaron 568 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El lector simulado se detuvo al pausar, ignoró clics en pausa y en segundo plano y exigió nueva pulsación al volver. Pendiente audio en Android físico. Siguiente tarea validar el cambio entre narración de una lección OpenMAIC y práctica KALE sin superposición. Sin APK.
