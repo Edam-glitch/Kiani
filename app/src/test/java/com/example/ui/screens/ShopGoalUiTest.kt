@@ -59,7 +59,7 @@ class ShopGoalUiTest {
             showRoom()
             compose.onNodeWithTag("shop_return_arcade").assertExists()
             if (systemBack) compose.runOnIdle { dispatcher.onBackPressed() }
-            else click("pet_world_back_button")
+            else compose.onNodeWithTag("pet_world_back_button").performClick()
             showRoom()
             compose.onNodeWithTag("arcade_memory").assertTextContains("Reanudar", substring = true)
             compose.runOnIdle { check(exits == 0) }
