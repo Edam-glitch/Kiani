@@ -2173,3 +2173,5 @@ CI 51944572888 aprobada en 9b408da. Pasaron 564 pruebas JUnit sin fallos, errore
 
 ### Repasos simultáneos en Aprender · base 5aa0c26
 CI previa 51944572888 aprobada. Aprender agrupa por día y muestra la cantidad de repasos pendientes. Prueba de apertura de Agua y Porcentajes en orden inverso sin alterar las fechas pendiente de CI. Sin APK.
+
+CI 51945661703 aprobada en 15f25d3. Pasaron 565 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Compose abrió Agua y Porcentajes del mismo día en orden inverso y conservó ambas fechas. Siguiente tarea comprobar que completar un curso reprograme solo ese curso y actualice el contador. Pendiente Android físico. Sin APK.
