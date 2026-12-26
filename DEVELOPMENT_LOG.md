@@ -1965,3 +1965,5 @@ CI 51871101667 y 51871154687 aprobadas. En 7402353 pasaron 523 pruebas JUnit sin
 
 ### Simulaciones narradas · base cfdb211
 - Durante CI 51872245804 se añadió lectura de los supuestos, consigna, parámetros actuales con unidades y salidas del modelo. Pasó la prueba JVM con org.json para dos valores de masa. Se configuró Robolectric para Android y se amplió la prueba Compose de velocidad. Verificar CI y continuar con juegos educativos.
+
+CI 51872245804 y 51872351003 aprobadas. En c572ec4 pasaron 527 pruebas JUnit sin fallos, errores ni omisiones. Pendientes la narración de juegos educativos y la prueba de audio físico. Sin APK.
