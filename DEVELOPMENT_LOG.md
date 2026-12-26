@@ -2153,3 +2153,5 @@ CI 51940381264 aprobada en 50aff68. Pasaron 560 pruebas JUnit sin fallos, errore
 
 ### Restauración de calendarios sin preferencias previas · base 2533bd2
 CI anterior 51940381264 aprobada. El vínculo de nivel y las fechas se escriben juntos bajo el mismo bloqueo que usa la primera consulta. Prueba de restauración, actualización local y reexportación pendiente de CI. Sin APK.
+
+CI 51941356620 aprobada en 2558d7d. Pasaron 561 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric recuperó fechas independientes sin preferencias previas, dejó décimo vacío y conservó el cambio local al repetir la restauración y exportar. Siguiente tarea verificar en Inicio la apertura del repaso restaurado con el nivel correcto. Pendiente Android físico. Sin APK.
