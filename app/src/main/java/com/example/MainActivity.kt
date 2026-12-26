@@ -627,6 +627,10 @@ internal fun KianiMainShell(
             restoreState = true
         }
     }
+    val openScheduledReview: ((String) -> Unit)? = if (privateProfile) ({ id ->
+        pendingPractice = PendingPractice(id, recall = true)
+        navigateToTab(ROUTE_LEARN)
+    }) else null
     val openPractice: ((String) -> Unit)? = if (privateProfile) ({ id ->
         pendingPractice = PendingPractice(id, recall = false)
         navigateToTab(ROUTE_LEARN)
@@ -721,10 +725,7 @@ internal fun KianiMainShell(
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
                                     lessonAdvice = connectedRecommendation.takeIf { privateProfile && data.hasEducationalProfile },
-                                    onOpenScheduledReview = if (privateProfile) ({ id ->
-                                        pendingPractice = PendingPractice(id, recall = true)
-                                        navigateToTab(ROUTE_LEARN)
-                                    }) else null,
+                                    onOpenScheduledReview = openScheduledReview,
                                     onOpenPractice = openPractice,
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {
@@ -798,7 +799,7 @@ internal fun KianiMainShell(
 
                             composable(ROUTE_PROGRESS) {
                                 if (profile == null) BasicClassicPanel("Progreso", "La sincronización requiere un perfil autorizado.", onConfigureRegistration, onSignOut)
-                                else ProgressScreen(data = data, onOpenPractice = openPractice)
+                                else ProgressScreen(data = data, onOpenPractice = openPractice, onOpenScheduledReview = openScheduledReview)
                             }
 
                             composable(ROUTE_PROFILE) {

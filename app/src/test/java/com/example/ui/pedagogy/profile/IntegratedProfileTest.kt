@@ -363,6 +363,18 @@ class IntegratedProfileTest {
             find("practice_progress_percent").assertTextContains("2 de 2 aciertos · 2 intentos", substring = true)
             find("practice_previous_percent").assertTextContains("1 de 2", substring = true)
             find("practice_method_percent").assertTextContains(KaleMethod.RECUPERACION.label, substring = true)
+            find("progress_schedule_percent").assertTextEquals(schedule)
+            ui.onNodeWithTag("progress_due_percent").assertDoesNotExist()
+            find("nav_tab_home").performClick()
+            find("home_scroll").assertExists()
+            prefs.edit().putLong(key, 1L).apply()
+            openProgressAt("progress_due_percent")
+            click("progress_due_percent")
+            find("lesson_recall").assertTextContains("fracciones", substring = true)
+            find("lesson_return").performClick()
+            assertEquals(1L, prefs.getLong(key, 0L))
+            val after = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(2, after.count { it.topicId == "verified_percent" })
             unmount()
         }
     }

@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import com.example.domain.pedagogy.kaleSnapshot
+import com.example.domain.pedagogy.PracticeSchedule
+import com.example.ui.components.currentReviewDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,9 +58,15 @@ import java.util.Locale
 @Composable
 fun ProgressScreen(
     data: DashboardData,
+    onOpenScheduledReview: ((String) -> Unit)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
+    val reviewDay = currentReviewDay()
+    val schedule = if (onOpenScheduledReview != null) {
+        androidx.compose.ui.platform.LocalContext.current
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE).all
+    } else emptyMap<String, Any>()
     val catalog = remember { PracticeCourse.entries.associateBy { it.id } }
     val (academic, practice) = remember(profile.userId, data.evaluations) {
         val grades = data.evaluations.filter { it.kaleSnapshot().isAcademicFor(profile.userId) }
@@ -235,6 +243,19 @@ fun ProgressScreen(
                                     modifier = Modifier.testTag("practice_progress_$id"))
                                 result.latest.recordedMethod?.let { method ->
                                     Text("Último método · ${method.label}", modifier = Modifier.testTag("practice_method_$id"))
+                                }
+                                if (onOpenScheduledReview != null) {
+                                    val course = catalog.getValue(id)
+                                    val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
+                                    PracticeSchedule.notice(due, reviewDay)?.let { notice ->
+                                        Text(notice, modifier = Modifier.testTag("progress_schedule_$id"))
+                                        if (PracticeSchedule.isDue(due, reviewDay)) {
+                                            androidx.compose.material3.TextButton(
+                                                onClick = { onOpenScheduledReview(id) },
+                                                modifier = Modifier.testTag("progress_due_$id")
+                                            ) { Text("Abrir repaso programado de ${course.title}") }
+                                        }
+                                    }
                                 }
                                 result.previous?.let { previous ->
                                     val method = previous.recordedMethod?.let { " · ${it.label}" }.orEmpty()
