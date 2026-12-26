@@ -1546,3 +1546,5 @@ CI 52023539052 aprobada en 28d08ce con 599 JUnit sin fallos, errores ni omisione
 
 ### Continuidad de cuatro juegos · base 64791e8 · CI previa 52023539052 aprobada
 MochiArcadeSection.kt comparte el criterio de reanudación entre contador y botones. ShopGoalUiTest.kt prueba cuatro partidas simultáneas pasando por la tienda en PetWorldScreen. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52025175925 aprobada en 3bb2b01 con 600 JUnit sin fallos, errores ni omisiones. Robolectric confirmó cuatro partidas al regresar de tienda, vidas en Expedición, selección en Patrones, avance en Lógica y deshacer en Colores. Memoria cubierta en CI 52023539052. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar que una compra desde la sala actualice inventario, saldo y objetivo sin perder partidas. Pendiente Android físico. Sin APK.
