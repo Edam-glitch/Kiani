@@ -31,7 +31,11 @@ import org.robolectric.annotation.Config
 class ExpeditionPauseUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun readingBreakKeepsMemoryTileAndSavedAttemptAcrossReview() {
+    @Test fun readingBreakKeepsMemoryTileAndSavedAttemptAcrossReview() = checkReadingRetry(false)
+
+    @Test fun automaticReadingRetrySavesTransferAndStartsFreshGame() = checkReadingRetry(true)
+
+    private fun checkReadingRetry(automatic: Boolean) {
         ProfileRoomFixture().use { fx ->
             val account = exampleOwner.account
             runBlocking { fx.useOwner(exampleOwner) }
@@ -73,11 +77,22 @@ class ExpeditionPauseUiTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty() }
             compose.runOnIdle { assertEquals(1, attempts.size) }
             click("kale_adaptive_retry")
-            click("kale_pace_picker")
-            compose.onNodeWithText("Breve").performClick()
+            if (!automatic) {
+                click("kale_pace_picker")
+                compose.onNodeWithText("Breve").performClick()
+            }
             click("verified_math_start")
-            for (choice in listOf(1, 0)) {
+            for (choice in listOf(1, 2)) {
                 click("verified_choice_$choice")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            if (automatic) {
+                compose.runOnIdle { assertEquals(1, attempts.size) }
+                compose.onNodeWithTag("reading_transfer_guide").assertExists()
+                compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput(
+                    "Una inferencia usa pistas del texto y una suposición añade algo sin respaldo."
+                )
                 click("verified_math_check")
                 click("verified_math_next")
             }
@@ -89,6 +104,9 @@ class ExpeditionPauseUiTest {
             fx.reopen()
             val reopened = KianiEducationRepository(fx.db.protectEducationWith(fx.vault))
             val history = runBlocking { reopened.learning(account).second }
+            val expectedTotal = if (automatic) 3L else 2L
+            assertEquals(listOf(expectedTotal, 2L), history.map { it.totalCount })
+            assertEquals(expectedTotal, history.first().correctCount)
             assertEquals(attempts.reversed().map { it.documentId }, history.map { it.id })
             assertEquals(attempts.reversed().map { it.correct.toLong() }, history.map { it.correctCount })
         }

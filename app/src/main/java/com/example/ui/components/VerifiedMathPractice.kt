@@ -619,6 +619,10 @@ internal fun VerifiedMathPractice(
                         }
                     }
                 } else if (exercise is ReviewedOpenResponse) {
+                    if (course == PracticeCourse.READING) {
+                        Text("Compara las dos ideas. ¿Qué puedes justificar con lo que leíste y qué estarías dando por hecho?",
+                            modifier = Modifier.testTag("reading_transfer_guide"))
+                    }
                     OutlinedTextField(value = answer, onValueChange = {
                         answer = it
                         if (result == MathAnswer.INVALID) resultName = null
