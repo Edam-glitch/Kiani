@@ -68,7 +68,19 @@ internal object NarrationPolicy {
 
 private val narrationCoordinator = NarrationCoordinator()
 
-private class NarrationSession(private val context: Context) {
+internal interface NarrationPlayer {
+    val preparing: Boolean
+    val playing: Boolean
+    val message: String?
+    fun play(text: String, speed: Float)
+    fun stop()
+    fun close()
+}
+
+internal val LocalNarrationFactory =
+    androidx.compose.runtime.staticCompositionLocalOf<(Context) -> NarrationPlayer> { ::NarrationSession }
+
+private class NarrationSession(private val context: Context) : NarrationPlayer {
     private val stopSession: () -> Unit = ::stop
     private val main = Handler(Looper.getMainLooper())
     private val startup = NarrationStartup(
@@ -81,14 +93,14 @@ private class NarrationSession(private val context: Context) {
     private var request = 0L
     private var pending: Pair<String, Float>? = null
     private var finalId = ""
-    var preparing by mutableStateOf(false)
+    override var preparing by mutableStateOf(false)
         private set
-    var playing by mutableStateOf(false)
+    override var playing by mutableStateOf(false)
         private set
-    var message by mutableStateOf<String?>(null)
+    override var message by mutableStateOf<String?>(null)
         private set
 
-    fun play(text: String, speed: Float) {
+    override fun play(text: String, speed: Float) {
         if (closed || text.isBlank()) return
         stop()
         narrationCoordinator.acquire(stopSession)
@@ -201,7 +213,7 @@ private class NarrationSession(private val context: Context) {
         message = "No se pudo activar una voz local en español. Puedes revisar los ajustes de voz de Android o leer el texto aquí."
     }
 
-    fun stop() {
+    override fun stop() {
         narrationCoordinator.release(stopSession)
         startup.cancel()
         request++
@@ -214,7 +226,7 @@ private class NarrationSession(private val context: Context) {
         preparing = false
     }
 
-    fun close() {
+    override fun close() {
         closed = true
         stop()
         releaseEngine()
@@ -231,7 +243,8 @@ internal fun NarrationControl(
 ) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val session = remember(context, lifecycle, text) { NarrationSession(context) }
+    val factory = LocalNarrationFactory.current
+    val session = remember(context, lifecycle, text, factory) { factory(context) }
     val speed: MutableState<Float> = speedState ?: rememberSaveable { mutableStateOf(.95f) }
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->

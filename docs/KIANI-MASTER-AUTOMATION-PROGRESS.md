@@ -1372,3 +1372,6 @@ CI 51966077698 aprobada en 824a93f. Pasaron 566 pruebas JUnit sin fallos, errore
 CI previa 51966077698 aprobada. Se reutiliza NarrationControl con velocidad compartida y solo texto del catálogo. Pendiente CI para la transición entre consigna y ejemplo. Sin APK.
 
 CI 51967218518 aprobada en abe867d. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó las etiquetas de lectura tras datos privados, revisión, edición y reapertura. Siguiente tarea verificar con lector de prueba los textos emitidos y la interrupción al cerrar. Pendiente audio en Android físico. Sin APK.
+
+### Lector de prueba · base 67527a6
+CI previa 51967218518 aprobada. Reproductor sustituible en Compose para comprobar texto, velocidad y cierre al revisar y salir. Pendiente CI. Sin APK.

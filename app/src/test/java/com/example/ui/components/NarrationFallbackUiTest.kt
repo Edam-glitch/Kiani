@@ -3,6 +3,12 @@ package com.example.ui.components
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.forPracticeSpeech
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,5 +35,46 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("narration_script").assertTextEquals(script.value)
         compose.onNodeWithText("Cerrar").performClick()
         compose.onNodeWithTag("narration_script").assertDoesNotExist()
+    }
+
+    @Test fun recoveryReadsOnlyCatalogTextAndClosesActivePlayback() {
+        val events = mutableListOf<String>()
+        val course = PracticeCourse.PERCENTAGE
+        val task = course.openResponse()
+        val rate = mutableStateOf(.8f)
+        val factory: (android.content.Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override var playing = false
+                override val message: String? = null
+                override fun play(text: String, speed: Float) {
+                    events.add("$speed $text")
+                    playing = true
+                }
+                override fun stop() { playing = false }
+                override fun close() {
+                    if (playing) events.add("closed")
+                    stop()
+                }
+            }
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    RecoveryExplanation(course, rate)
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement("Mi borrador privado")
+        click("narration_control")
+        click("recovery_check")
+        click("narration_control")
+        click("recovery_toggle")
+        compose.runOnIdle {
+            assertEquals(listOf("0.8 ${task.prompt.forPracticeSpeech()}", "closed",
+                "0.8 ${task.explanation.forPracticeSpeech()}", "closed"), events)
+        }
     }
 }
