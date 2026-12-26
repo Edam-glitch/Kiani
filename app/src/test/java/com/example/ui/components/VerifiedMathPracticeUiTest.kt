@@ -143,6 +143,56 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText(course.reinforcement).assertExists()
     }
 
+    @Test fun budgetLessonAndPracticeReleaseSpeechBeforeSwitching() {
+        val events = mutableListOf<String>()
+        val factory: (android.content.Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override var playing = false
+                override val message: String? = null
+                override fun play(text: String, speed: Float) {
+                    events.add("$speed $text")
+                    playing = true
+                }
+                override fun stop() {
+                    if (playing) events.add("stop")
+                    playing = false
+                }
+                override fun close() = stop()
+            }
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    VerifiedMathPractice("budget-handoff", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                        null, {}, course = PracticeCourse.BUDGET,
+                        preferredMedia = com.example.domain.pedagogy.KaleMediaMode.NARRATED_EXAMPLE)
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_speed")
+        click("narration_control")
+        click("kale_review_budget")
+        compose.runOnIdle {
+            assertEquals(2, events.size)
+            assertTrue(events.first().startsWith("1.15 "))
+            assertEquals("stop", events.last())
+        }
+        click("narration_control")
+        click("lesson_return")
+        compose.runOnIdle {
+            assertEquals(4, events.size)
+            assertTrue(events[2].startsWith("1.15 ") && events[2] != events.first())
+            assertEquals("stop", events.last())
+        }
+        click("narration_control")
+        click("verified_math_start")
+        compose.runOnIdle {
+            assertEquals(listOf(events.first(), "stop", events[2], "stop", events.first(), "stop"), events)
+        }
+    }
+
     @Test fun narratedExampleKeepsTheRecommendedMethodAndOffersVisibleText() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {

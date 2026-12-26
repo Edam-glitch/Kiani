@@ -2225,3 +2225,6 @@ CI 51968401540 aprobada en 26a5d3b. Pasaron 567 pruebas JUnit sin fallos, errore
 CI previa 51968401540 aprobada. Se bloquea el inicio de voz fuera de RESUMED. Prueba de pausa, parada y regreso pendiente de CI. Sin APK.
 
 CI 51969571941 aprobada en e1b95aa. Pasaron 568 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El lector simulado se detuvo al pausar, ignoró clics en pausa y en segundo plano y exigió nueva pulsación al volver. Pendiente audio en Android físico. Siguiente tarea validar el cambio entre narración de una lección OpenMAIC y práctica KALE sin superposición. Sin APK.
+
+### Voz entre KALE y OpenMAIC · base 9796d29
+CI anterior 51969571941 aprobada. Prueba integrada en Presupuesto con lector simulado para comprobar interrupción en ambos sentidos, velocidad y entrada al ejercicio. Pendiente CI. Sin APK.
