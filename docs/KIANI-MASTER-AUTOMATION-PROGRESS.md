@@ -1115,3 +1115,7 @@ CI 51870059971 y 51870126005 aprobadas. En 4dd0d7a pasaron las 519 pruebas JUnit
 - Durante CI 51871101667 se añadió voz para el papel del estudiante, la situación, las evidencias abiertas con su origen y la tarea. Prueba Compose de apertura y cierre independiente y velocidad compartida. Verificar CI y continuar con exploración visual.
 
 CI 51871101667 y 51871154687 aprobadas. En 7402353 pasaron 523 pruebas JUnit sin fallos, errores ni omisiones. Pendiente narración de exploración visual y comprobación de audio en dispositivo físico. Sin APK.
+
+### Exploración visual narrada · base 8fe2574
+- CI anterior 51871154687 aprobada. Dibujo, texto y voz filtran las conexiones con ambos extremos visibles. Mochi lee el diagrama o el elemento elegido y expresa área y volumen en unidades cuadradas y cúbicas.
+- Pasaron 2 pruebas JVM de VisualStudyPresentationTest. Nueva prueba Compose de selección, ocultación de capa y velocidad al abrir el reto. Siguiente tarea. Verificar CI y revisar narración de simulaciones. Sin APK.

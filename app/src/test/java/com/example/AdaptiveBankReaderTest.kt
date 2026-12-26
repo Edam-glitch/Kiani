@@ -74,6 +74,27 @@ class AdaptiveBankReaderTest {
         composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
     }
 
+    @Test fun hidingVisualLayerRemovesDetailsAndKeepsVoiceSpeed() {
+        val item = activity("exploracion_visual", JSONObject("""{
+            "elementos_visuales":[
+                {"id_elemento":"a","etiqueta":"Agua","coordenadas_normalizadas":{"x":0.2,"y":0.6}},
+                {"id_elemento":"b","etiqueta":"Vapor","descripcion_accesible":"Estado gaseoso","coordenadas_normalizadas":{"x":0.6,"y":0.2}}],
+            "interacciones_disponibles":[{"id_interaccion":"layer","tipo_interaccion":"alternar_capa",
+                "etiqueta_accion":"Capa superior","elementos_objetivo":["b"],"parametros_control":{"valor_inicial":true}}],
+            "conexiones_y_relaciones":[{"origen_id":"a","destino_id":"b","descripcion_accesible":"El agua se evapora"}]
+        }"""))
+        composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "visual", { _, _, _ -> true }) } }
+        composeRule.onNodeWithText("Vapor").performScrollTo().performClick()
+        composeRule.onNodeWithText("Estado gaseoso").assertExists()
+        composeRule.onNodeWithText("El agua se evapora").assertExists()
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
+        composeRule.onNodeWithText("Capa superior").performScrollTo().performClick()
+        composeRule.onNodeWithText("Estado gaseoso").assertDoesNotExist()
+        composeRule.onNodeWithText("El agua se evapora").assertDoesNotExist()
+        composeRule.onNodeWithTag("bank_open_question").performClick()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+    }
+
     @Test fun caseKeepsEvidenceIndependentAndSharesSpeedWithTheChallenge() {
         val item = activity("casos_practicos", JSONObject("""{
             "rol_estudiante":"representante","situacion":"Hay dos rutas.",

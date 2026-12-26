@@ -148,7 +148,7 @@ fun AdaptiveBankReader(
                     "lectura_inmersiva" -> ReadingStudy(body, key, speed)
                     "debate_conversacion" -> DebateStudy(body, key, speed)
                     "simulacion" -> SimulationStudy(body, key)
-                    "exploracion_visual" -> VisualStudy(body, key)
+                    "exploracion_visual" -> VisualStudy(body, key, speed)
                     "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
                     "casos_practicos" -> CaseStudy(body, key, speed)
                     "audiovisual" -> AudiovisualStudy(body, key, speed)
@@ -309,7 +309,7 @@ private fun SimulationStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun VisualStudy(body: JSONObject, key: String) {
+private fun VisualStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     body.words("instrucciones_exploracion").forEach { Text(it) }
     val elements = body.rows("elementos_visuales")
     val byId = elements.associateBy { it.getString("id_elemento") }
@@ -339,6 +339,22 @@ private fun VisualStudy(body: JSONObject, key: String) {
             steps = (parameterControl.getInt("max") - parameterControl.getInt("min") - 1).coerceAtLeast(0)
         )
     }
+    val chosen = visible.firstOrNull { it.getString("id_elemento") == selected }
+    val details = buildList {
+        chosen?.let { node ->
+            add(node.value("descripcion_accesible"))
+            node.optJSONObject("datos_dominio")?.fields()?.forEach { (name, value) ->
+                add(name.replace('_',' ') + ": " + value)
+            }
+        }
+    }
+    val diagram = VisualStudyPresentation(
+        visible.associate { it.getString("id_elemento") to it.getString("etiqueta") },
+        body.rows("conexiones_y_relaciones").map {
+            DiagramLink(it.getString("origen_id"), it.getString("destino_id"), it.value("descripcion_accesible"))
+        },
+        selected, body.words("instrucciones_exploracion"), parameterControl?.let { parameterValue }, details
+    )
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val outline = MaterialTheme.colorScheme.outline
@@ -368,14 +384,8 @@ private fun VisualStudy(body: JSONObject, key: String) {
             translate(panX, panY)
             scale(zoom, zoom, Offset(size.width / 2f, size.height / 2f))
         }) {
-        val shown = visible.map { it.getString("id_elemento") }.toSet()
-        body.rows("conexiones_y_relaciones").forEach { edge ->
-            val from = edge.getString("origen_id")
-            val to = edge.getString("destino_id")
-            if (from in shown && to in shown) {
-                val a = byId[from]; val b = byId[to]
-                if (a != null && b != null) drawLine(outline, center(a), center(b), strokeWidth = 3.dp.toPx())
-            }
+        diagram.connections.forEach { edge ->
+            drawLine(outline, center(byId.getValue(edge.from)), center(byId.getValue(edge.to)), strokeWidth = 3.dp.toPx())
         }
         visible.forEach { node ->
             val c = center(node)
@@ -443,23 +453,19 @@ private fun VisualStudy(body: JSONObject, key: String) {
         }
         }
     }
-    if (parameterControl != null) {
-        Text("Factor k = $parameterValue · cara: ${parameterValue * parameterValue} unidades · bloque: ${parameterValue * parameterValue * parameterValue} unidades")
-    }
+    diagram.measurement?.let { Text(it) }
     Text("Selecciona un elemento del diagrama", style = MaterialTheme.typography.labelLarge)
     visible.forEach { element ->
         val id = element.getString("id_elemento")
         FilterChip(selected = selected == id, onClick = { selected = id }, label = { Text(element.getString("etiqueta")) })
     }
-    visible.firstOrNull { it.getString("id_elemento") == selected }?.let {
-        StudyCard(it.getString("etiqueta")) {
-            Text(it.value("descripcion_accesible"))
-            it.optJSONObject("datos_dominio")?.fields()?.forEach { (name, value) -> Text(name.replace('_',' ') + ": " + value) }
-        }
+    chosen?.let { node ->
+        StudyCard(node.getString("etiqueta")) { details.forEach { Text(it) } }
     }
-    body.rows("conexiones_y_relaciones").filter { it.getString("origen_id") == selected || it.getString("destino_id") == selected }.forEach {
-        Text(it.value("descripcion_accesible"), style = MaterialTheme.typography.bodySmall)
-    }
+    diagram.related.forEach { Text(it.description, style = MaterialTheme.typography.bodySmall) }
+    NarrationControl(text = diagram.speech, speedState = speed,
+        label = if (chosen == null) "Escuchar diagrama" else "Escuchar elemento")
+
 }
 
 @Composable
