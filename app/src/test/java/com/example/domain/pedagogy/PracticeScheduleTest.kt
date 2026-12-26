@@ -4,6 +4,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeScheduleTest {
+    @Test fun restoredCalendarOrdersOverdueAndFutureCoursesWithoutRepeatingHistory() {
+        val owner = "ana:grade:primaria"
+        val stored = mapOf(
+            PracticeSchedule.dueKey(PracticeCourse.WATER, owner) to 10L,
+            PracticeSchedule.dueKey(PracticeCourse.EQUATIONS, owner) to 10L,
+            PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner) to 15L,
+            PracticeSchedule.dueKey(PracticeCourse.SAVINGS, owner) to 8L,
+            PracticeSchedule.dueKey(PracticeCourse.BUDGET, owner) to 5L,
+            PracticeSchedule.dueKey(PracticeCourse.FIRST_AID, owner) to "1",
+            PracticeSchedule.dueKey(PracticeCourse.READING, "ana:grade:secundaria") to 1L
+        )
+        val shown = setOf(PracticeCourse.BUDGET.id)
+        val calendar = PracticeSchedule.calendar(owner, stored, shown)
+        assertEquals(listOf(8L, 10L, 10L, 15L), calendar.map { it.date })
+        val due = listOf(PracticeCourse.SAVINGS, PracticeCourse.EQUATIONS, PracticeCourse.WATER)
+        assertEquals(due + PracticeCourse.PERCENTAGE, calendar.map { it.course })
+        assertEquals(due, PracticeSchedule.dueCourses(owner, stored, 10L, shown))
+        assertEquals(due.drop(1), PracticeSchedule.nextReview(owner, stored, 9L)?.courses)
+    }
+
     @Test fun regularPracticeCannotConsumeAReviewThatBecameDueWhileOpen() {
         for (level in 0..2) for (mastered in listOf(false, true)) {
             val previous = MathReview(20001L, level)

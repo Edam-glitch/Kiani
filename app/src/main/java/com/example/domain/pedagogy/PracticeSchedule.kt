@@ -55,13 +55,19 @@ internal object PracticeSchedule {
         return VerifiedMathTutor.nextReview(previous, completedDay, mastered)
     }
 
-    fun dueCourses(owner: String, stored: Map<String, *>, today: Long, shown: Set<String>): List<PracticeCourse> {
+    data class ScheduledCourse(val course: PracticeCourse, val date: Long)
+
+    /** Stable sorting keeps the catalog order for courses due on the same day. */
+    fun calendar(owner: String, stored: Map<String, *>, shown: Set<String> = emptySet()): List<ScheduledCourse> {
         if (owner.isBlank() || stored.isEmpty()) return emptyList()
         return PracticeCourse.entries.mapNotNull { course ->
-            val due = day(stored[dueKey(course, owner)])
-            if (course.id !in shown && isDue(due, today)) course to due else null
-        }.sortedBy { it.second }.map { it.first }
+            val date = day(stored[dueKey(course, owner)])
+            if (date > 0 && course.id !in shown) ScheduledCourse(course, date) else null
+        }.sortedBy { it.date }
     }
+
+    fun dueCourses(owner: String, stored: Map<String, *>, today: Long, shown: Set<String>): List<PracticeCourse> =
+        calendar(owner, stored, shown).takeWhile { it.date <= today }.map { it.course }
 
     data class UpcomingReview(val date: Long, val courses: List<PracticeCourse>)
 
@@ -72,13 +78,9 @@ internal object PracticeSchedule {
     }
 
     fun nextReview(owner: String, stored: Map<String, *>, today: Long): UpcomingReview? {
-        if (owner.isBlank()) return null
-        val future = PracticeCourse.entries.mapNotNull { course ->
-            val due = day(stored[dueKey(course, owner)])
-            if (due > 0 && due > today) course to due else null
-        }
-        val nearest = future.minOfOrNull { it.second } ?: return null
-        return UpcomingReview(nearest, future.filter { it.second == nearest }.map { it.first })
+        val future = calendar(owner, stored).dropWhile { it.date <= today }
+        val nearest = future.firstOrNull()?.date ?: return null
+        return UpcomingReview(nearest, future.takeWhile { it.date == nearest }.map { it.course })
     }
 
     data class HomeReviews(val onCards: Set<PracticeCourse>, val pending: List<PracticeCourse>)

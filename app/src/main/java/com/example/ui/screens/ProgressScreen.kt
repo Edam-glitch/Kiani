@@ -219,15 +219,12 @@ fun ProgressScreen(
 
         // A portable calendar can arrive before any local attempt.
         if (onOpenScheduledReview != null) {
-            catalog.values.filterNot { it.id in practice }.forEach { course ->
-                val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
-                if (due > 0L) {
-                    item(key = "calendar_${course.id}") {
-                        MentiCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(18.dp)) {
-                                Text(course.title, fontWeight = FontWeight.Bold)
-                                ReviewDate(course, due, reviewDay, onOpenScheduledReview)
-                            }
+            PracticeSchedule.calendar(reviewOwner, schedule, practice.keys).forEach { (course, due) ->
+                item(key = "calendar_${course.id}") {
+                    MentiCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp)) {
+                            Text(course.title, fontWeight = FontWeight.Bold)
+                            ReviewDate(course, due, reviewDay, onOpenScheduledReview)
                         }
                     }
                 }
