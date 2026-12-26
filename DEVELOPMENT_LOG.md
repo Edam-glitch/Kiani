@@ -2130,3 +2130,6 @@ CI 51934415295 aprobada en e191316 con 557 pruebas JUnit sin fallos, errores ni 
 CI previa 51934415295 aprobada. Room contrasta el nivel del modelo de vista dentro de la transacción y rechaza reintentos de otro nivel. Prueba con registro antiguo sin nivel y dos cambios pendiente de CI. Sin APK.
 
 CI 51935945537 aprobada en bae3016. Pasaron 558 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El registro antiguo 2/3 se recuperó una sola vez al volver a primaria. Secundaria y décimo rechazaron sus reintentos. Siguiente tarea verificar que un cambio de nivel durante una práctica descarte la sesión anterior en la interfaz. Sin APK.
+
+### Cambio de nivel con práctica abierta · base fa66f34
+CI anterior 51935945537 aprobada. El guardado privado conserva el perfil y nivel de la pantalla original y rechaza una sesión distinta. Se amplían dos pruebas Compose para comprobar el cierre al pasar a décimo y volver a secundaria. Pendiente CI. Sin APK.

@@ -482,9 +482,10 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun hideTopic(id: String) = work { repository.hideTopic(requireNotNull(accountId), id); refresh() }
 
     internal suspend fun recordVerifiedPractice(
+        owner: ProfileOwner,
         course: PracticeCourse, method: KaleMethod, correct: Int, total: Int, attemptId: String
     ): Result<Unit> {
-        val owner = currentOwner() ?: return Result.failure(IllegalStateException("Missing practice owner"))
+        if (owner != currentOwner()) return Result.failure(IllegalStateException("El perfil o nivel de la práctica cambió."))
         return commitLocalPractice(
             write = {
                 try {

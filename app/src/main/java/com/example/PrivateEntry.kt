@@ -161,6 +161,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         }
         return
     }
+    val practiceOwner = ProfileOwner(profile.userId, "student", profile.grade)
     KianiMainShell(
         privateProfile = true,
         data = data.copy(
@@ -187,9 +188,11 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
         onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
         connectedRecommendation = { courseId ->
-            navigation?.recommendedAdvice(ProfileOwner(profile.userId, "student", profile.grade), courseId)
+            navigation?.recommendedAdvice(practiceOwner, courseId)
         },
-        onRecordVerifiedPractice = model::recordVerifiedPractice,
+        onRecordVerifiedPractice = { course, method, correct, total, attemptId ->
+            model.recordVerifiedPractice(practiceOwner, course, method, correct, total, attemptId)
+        },
         mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted
     )
 }

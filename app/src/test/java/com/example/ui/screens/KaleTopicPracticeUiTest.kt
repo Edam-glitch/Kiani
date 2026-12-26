@@ -357,12 +357,13 @@ class KaleTopicPracticeUiTest {
     @Test fun privateP1WorksWithoutLegacyDiagnostic() = checkProfileMethod(false)
 
     private fun checkProfileMethod(legacyCompleted: Boolean) {
+        var grade by mutableStateOf("secundaria")
         val courses = mutableListOf<String>()
         var requests = 0
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = "kale-connected-ui", grade = "secundaria",
+                    data = DashboardData(profile = StudentProfile(userId = "kale-connected-ui", grade = grade,
                         testCompleted = legacyCompleted), hasEducationalProfile = true),
                     onStartLesson = { _, _, _ -> requests++ },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
@@ -382,6 +383,11 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Lectura y escritura").performScrollTo().performClick()
         compose.onNodeWithTag("kale_media_recommendation").performScrollTo()
             .assertTextContains("Formato recomendado: Texto y lectura")
+        for (level in listOf("decimo", "secundaria")) {
+            compose.runOnIdle { grade = level }
+            compose.onNodeWithTag("kale_method_picker").assertDoesNotExist()
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_verified_math"))
+        }
         assertEquals(listOf("percent"), courses)
         assertEquals(0, requests)
     }
