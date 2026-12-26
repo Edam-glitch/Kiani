@@ -378,6 +378,7 @@ class IntegratedProfileTest {
             click("kale_pace_picker")
             ui.onNodeWithText("Breve").performClick()
             click("verified_math_start")
+            ui.onNodeWithTag("mochi_retry_guidance").assertDoesNotExist()
             // Miss the opening question, then solve the adaptive 25% of 40.
             for (response in listOf("0", "10")) {
                 find("verified_math_answer").performScrollTo().performTextReplacement(response)
@@ -416,7 +417,11 @@ class IntegratedProfileTest {
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
             click("home_repeat_percent")
             find("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
+            find("mochi_retry_guidance").performScrollTo()
+                .assertTextContains("Mochi Evaluador · Porcentajes", substring = true)
+            assertEquals(nextDay, prefs.getLong(key, 0L))
             click("verified_math_start")
+            ui.onNodeWithTag("mochi_retry_guidance").assertDoesNotExist()
             // 25% of 60, then the price after a 15% discount on 120.
             for (response in listOf("15", "102")) {
                 find("verified_math_answer").performScrollTo().performTextReplacement(response)

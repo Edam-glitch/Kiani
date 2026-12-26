@@ -93,6 +93,7 @@ internal fun VerifiedMathPractice(
     course: PracticeCourse = PracticeCourse.PERCENTAGE,
     onOpenManga: (() -> Unit)? = null,
     recommendationNotice: String? = null,
+    retryGuidance: String? = null,
     preferredMedia: KaleMediaMode? = null,
     practiceGame: MochiArcade.Game? = null,
     entry: PracticeEntry = PracticeEntry.PRACTICE,
@@ -331,6 +332,10 @@ internal fun VerifiedMathPractice(
         Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         if (stage == 0 && !methodChosenByLearner) recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (stage == 0 && !paused) retryGuidance?.let {
+            Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("mochi_retry_guidance"))
+        }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (teacherCue == KaleTeacherCue.PAUSED) {

@@ -175,7 +175,7 @@ internal fun LearnScreen(
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }
     if (course != null) {
         // The P1 projection is read afresh, scoped by the current account and grade.
-        // Only method and media recommendations arrive here; raw evidence never enters the UI.
+        // Only recommendations arrive here; raw evidence never enters the UI.
         // The private P1 can be complete without a legacy diagnostic.
         val needsCheck = data.hasEducationalProfile && connectedRecommendation != null
         val profileFallback = if (data.hasEducationalProfile) PedagogicalStrategy.CONSTRUCTIVISMO
@@ -232,6 +232,9 @@ internal fun LearnScreen(
                 onOpenManga = if (course == PracticeCourse.WATER) { { mangaOpen = true } } else null,
                 preferredMedia = decision.preferredMedia,
                 recommendationNotice = recommendationNotice,
+                retryGuidance = KaleVerifiedEvidenceSnapshot.latest(
+                    profile.userId, verifiedEvidence.asSequence(), setOf(course.id)
+                )?.takeIf { it.correct < it.total }?.guidanceFor(profile.userId, course),
                 practiceGame = MochiArcade.practiceGame(course,
                     data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
                 entry = entry,

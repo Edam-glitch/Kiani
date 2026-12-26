@@ -1347,3 +1347,6 @@ CI 51947936427 aprobada en 98e3289. Pasaron 566 pruebas JUnit sin fallos, errore
 CI anterior 51947936427 aprobada. Próxima fecha como encabezado accesible y prueba integrada de Inicio y Aprender antes y después de reabrir Room. Pendiente CI. Sin APK.
 
 CI 51949053749 aprobada en f0c9180. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó la misma fecha para Porcentajes en Inicio y Aprender antes y después de desmontar la interfaz y reabrir Room. Siguiente tarea integrar la recomendación de Mochi Evaluador al volver a practicar un tema con errores y comprobar que respete su fecha de repaso. Pendiente Android físico. Sin APK.
+
+### Mochi Evaluador al reintentar · base dd040c1
+CI previa 51949053749 aprobada. Consejo del último intento válido del curso y perfil antes de iniciar si hubo errores. Pendiente verificar fecha y ocultación durante ejercicios en CI. Sin APK.
