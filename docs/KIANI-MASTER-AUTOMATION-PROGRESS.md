@@ -1295,3 +1295,5 @@ CI 51936976577 aprobada en 48bea69. Pasaron 558 pruebas JUnit sin fallos, errore
 
 ### Guardado tardío en el modelo de vista · base 693a742
 CI previa 51936976577 aprobada. Se serializan las recargas del panel y se prueba un guardado tardío de primaria desde secundaria con Room y LocalMentiViewModel. Pendiente CI y validación física. Sin APK.
+
+CI 51938027950 aprobada en 4606724 tras reintentar la resolución del complemento Compose. Pasaron 559 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El modelo rechazó el guardado tardío y ambos historiales permanecieron vacíos. Siguiente tarea comprobar el guardado válido del nivel nuevo y su reflejo en Progreso. Sin APK.
