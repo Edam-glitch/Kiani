@@ -1514,3 +1514,5 @@ CI 52016103572 aprobada en 4e48010. Pasaron 593 pruebas JUnit sin fallos, errore
 
 ### Descuento · base 659b9d5 · CI previa 52016103572 aprobada
 VerifiedPracticeCatalog.kt y VerifiedPracticeCatalogTest.kt incorporan detección de importes invertidos y pistas por fracción. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI y Android físico. Sin APK.
+
+CI 52017193060 aprobada en 8e4f9e8 con 594 JUnit sin fallos, errores ni omisiones. En la nube pasaron 25 Node y se reprodujeron 11 escenas. La detección cubre expresiones explícitas. Siguiente tarea añadir pistas para ecuaciones que distingan la operación en ambos lados de la conservación de la igualdad. Pendiente Android físico. Sin APK.
