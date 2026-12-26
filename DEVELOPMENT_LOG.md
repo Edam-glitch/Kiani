@@ -2168,3 +2168,5 @@ CI 51943580006 aprobada en b497bd4. Pasaron 563 pruebas JUnit sin fallos, errore
 
 ### Orden del calendario restaurado · base 8569947
 CI previa 51943580006 aprobada. Progreso ordena los cursos sin historial por fecha y usa el orden del catálogo para empates. Inicio y Aprender reutilizan el calendario. Pendiente CI de fechas simultáneas, exclusiones y datos inválidos. Sin APK.
+
+CI 51944572888 aprobada en 9b408da. Pasaron 564 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El calendario devolvió días 8, 10, 10 y 15, excluyendo el curso con historial, la fecha inválida y el otro nivel. Siguiente tarea verificar la selección de los dos cursos simultáneos desde Aprender. Pendiente validación física. Sin APK.
