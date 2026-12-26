@@ -97,6 +97,25 @@ class VerifiedPracticeCatalogTest {
         assertTrue(PracticeCourse.DIGITAL_SAFETY.openResponse().containsPrivateData("Código 1234"))
     }
 
+    @Test fun safetyHintsPrioritizePrivacyAndIndependentVerification() {
+        val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
+        for ((draft, hint) in listOf(
+            "Consultaría la app oficial." to "en privado",
+            "No lo compartiría." to "dato protegerías",
+            "No compartiría mi código." to "sitio oficial",
+            "No compartiría el código pero lo enviaría al soporte oficial." to "en privado",
+            "No enviaría mi código y no usaría la app oficial." to "sitio oficial",
+            "No daría el código. Seguiría el enlace del mensaje hasta el sitio oficial." to "sitio oficial"
+        )) {
+            assertEquals(MathAnswer.INCORRECT, task.evaluate(draft))
+            assertTrue(draft, task.partialHint(draft)?.contains(hint) == true)
+            assertEquals(null, task.partialHint("$draft ٣٤٥٦"))
+        }
+        val safe = "No compartiría el código. Abriría la app oficial sin seguir el enlace del mensaje."
+        assertEquals(MathAnswer.CORRECT, task.evaluate(safe))
+        assertEquals(null, task.partialHint(safe))
+    }
+
     @Test fun digitalSafetyRejectsDisclosureAndRequestsASeparateVerificationStep() {
         val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
         for (answer in listOf(

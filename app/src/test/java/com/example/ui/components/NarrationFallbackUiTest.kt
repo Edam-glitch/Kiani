@@ -106,6 +106,26 @@ class NarrationFallbackUiTest {
         compose.runOnIdle { assertEquals(emptyList<String>(), events) }
     }
 
+    @Test fun safetyNarrationDropsDigitsAndReturnsToPrompt() {
+        val course = PracticeCourse.DIGITAL_SAFETY
+        val task = course.openResponse()
+        val events = mountRecovery(course)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        val partial = "No compartiría el código."
+        for (draft in listOf(partial, "$partial 12 34")) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+            click("recovery_check")
+            click("narration_control")
+        }
+        compose.onNodeWithTag("recovery_feedback").assertTextContains("Borramos el borrador", substring = true)
+        click("recovery_toggle")
+        compose.runOnIdle {
+            assertEquals(listOf("0.8 ${requireNotNull(task.partialHint(partial)).forPracticeSpeech()}", "closed",
+                "0.8 ${task.prompt.forPracticeSpeech()}", "closed"), events)
+        }
+    }
+
     @Test fun budgetDraftAdvancesFromExpensesToBalanceWithoutReadingAmounts() {
         val events = mountRecovery(PracticeCourse.BUDGET)
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()

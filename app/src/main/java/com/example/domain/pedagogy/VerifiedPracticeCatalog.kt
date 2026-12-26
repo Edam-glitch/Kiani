@@ -47,6 +47,9 @@ private val citizenshipCorrections = mapOf(
         "Antes de decidir, ¿cómo escucharías a las dos partes y comprobarías que entendiste sus razones?"
 )
 
+private const val KEEP_CODE_PRIVATE = "Mantén el código en privado, incluso si alguien dice ser de soporte. ¿Cómo rechazarías la solicitud?"
+private const val VERIFY_SEPARATELY = "Abre tú mismo la aplicación o el sitio oficial sin seguir enlaces del mensaje. ¿Cómo comprobarías allí la solicitud?"
+
 /**
  * A small, reviewed rubric for an open explanation. It stays on-device and
  * checks explicit key ideas only; it never claims semantic or psychological analysis.
@@ -104,6 +107,8 @@ internal class ReviewedOpenResponse(
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
+        if (sharesCode?.containsMatchIn(clean) == true) return KEEP_CODE_PRIVATE
+        if (sharesCode != null && contradictions.any { " ${normalized(it)} " in clean }) return VERIFY_SEPARATELY
         contradictionHints.entries.firstOrNull { it.key.containsMatchIn(clean) }?.let { return it.value }
         // Guide one step at a time, but keep the full example for unrelated answers.
         if (requiredConcepts.none { matchesConcept(clean, it) }) return null
@@ -264,6 +269,15 @@ internal enum class PracticeCourse(
                     "soporte oficial", "web oficial", "pediría ayuda", "pedir ayuda", "pido ayuda")
             ),
             contradictions = setOf("no pediría ayuda", "no pedir ayuda", "no pido ayuda", "no usaría el canal oficial"),
+            conceptHints = listOf(
+                KEEP_CODE_PRIVATE,
+                "¿Qué dato protegerías? Basta con nombrarlo, sin escribir su valor.",
+                VERIFY_SEPARATELY
+            ),
+            contradictionHints = mapOf(
+                Regex("""\b(?:no|nunca) (?:abriria|usaria|consultaria) (?:la |el )?(?:app|aplicacion|sitio|pagina|web) oficial\b""" +
+                    """|(?<!no )(?<!nunca )(?<!sin )\b(?:abriria|seguiria|usaria|abrir|seguir) el (?:enlace|link) del mensaje\b""") to VERIFY_SEPARATELY
+            ),
             // Match affirmative disclosures separately from a refusal in the same answer.
             sharesCode = Regex(
                 """(?<!no )(?<!nunca )(?<!jamas )(?<!no lo )(?<!nunca lo )\b(?:compartiria|comparto|enviaria|envio|daria|doy|mandaria|reenviaria) (?:el |mi |ese )?codigo\b""" +
