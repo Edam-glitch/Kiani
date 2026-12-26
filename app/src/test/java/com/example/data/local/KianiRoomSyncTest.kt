@@ -115,6 +115,51 @@ class KianiRoomSyncTest {
         } finally {first.close();second.close()}
     }
 
+    @Test fun outfitAndWalletSurviveClosingAndReopeningRoom() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "wardrobe-${UUID.randomUUID()}.db"
+        suspend fun <T> withDatabase(block: suspend (KianiDatabase) -> T): T {
+            val database = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+            return try {
+                block(database)
+            } finally {
+                database.close()
+            }
+        }
+        try {
+            val (id, wallet) = withDatabase { database ->
+                val repo = KianiEducationRepository(database)
+                val owner = repo.register("Estudiante", "primaria")
+                repo.saveDiagnostic(owner, LearningProfileAnalysis("experiencial", emptyList(),
+                    emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(owner, "Mochi")
+                val stock = JSONObject().put("id", "ropa_basica").put("quantity", 1)
+                KianiRoomSyncStore(database, vault).saveWallet(owner, JSONObject()
+                    .put("balance", 10).put("stock", JSONArray().put(stock))
+                    .put("ledger", JSONArray()).put("consumptions", JSONArray()))
+                val original = repo.wallet(owner)
+                repo.equip(owner, "ropa_basica", original)
+                owner to original
+            }
+            withDatabase { database ->
+                val repo = KianiEducationRepository(database)
+                assertEquals("ropa_basica", repo.dashboard(id).second?.equippedOutfit)
+                val current = repo.wallet(id)
+                assertEquals(wallet.balance, current.balance)
+                assertEquals(wallet.inventory.map { it.catalogId to it.quantity },
+                    current.inventory.map { it.catalogId to it.quantity })
+                repo.equip(id, "ropa_basica", current)
+            }
+            withDatabase { database ->
+                val repo = KianiEducationRepository(database)
+                assertEquals("", repo.dashboard(id).second?.equippedOutfit)
+                assertEquals(wallet.balance, repo.wallet(id).balance)
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun paidCareReceiptsAndWardrobeAreAppliedOnlyOnceInRoom()=runBlocking {
         val db=db()
         try {

@@ -1157,3 +1157,5 @@ CI 51875580479 y 51875701243 aprobadas. En 897d926 pasaron 537 pruebas JUnit sin
 ### Equipamiento desde la tienda · base 0ac6140
 - CI previa 51875701243 aprobada. La ficha de artículos propios usa la acción del vestidor para equipar o quitar sin otra compra. Se comprueban perfil, categoría y cantidad.
 - Añadidas pruebas ShopGoalUiTest y ShopStockTest, pendientes de CI. Siguiente tarea verificar persistencia al reabrir. Sin APK.
+
+En paralelo con CI 51894893763 se añadió outfitAndWalletSurviveClosingAndReopeningRoom. Comprueba dos reaperturas de SQLite tras equipar y quitar ropa, con saldo e inventario de prueba. Pendiente de CI y de validación física.
