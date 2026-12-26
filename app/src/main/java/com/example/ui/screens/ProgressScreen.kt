@@ -241,6 +241,10 @@ fun ProgressScreen(
                                     Text("Intento anterior · ${previous.correct} de ${previous.total} aciertos$method",
                                         style = MaterialTheme.typography.bodySmall,
                                         modifier = Modifier.testTag("practice_previous_$id"))
+                                    if (previous.correct < previous.total && result.latest.correct == result.latest.total) {
+                                        Text("En el nuevo intento acertaste todos los retos de ${catalog.getValue(id).title}.",
+                                            modifier = Modifier.testTag("practice_recovered_$id"))
+                                    }
                                 }
                             }
                         }

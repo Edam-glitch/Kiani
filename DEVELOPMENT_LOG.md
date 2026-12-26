@@ -2071,3 +2071,6 @@ CI 51908452625 aprobada en 5037d8a. Pasaron 550 pruebas JUnit sin fallos, errore
 CI anterior 51908452625 aprobada. Progreso indica qué resultado motivó el repaso y reconoce los últimos intentos perfectos. Prueba Compose pendiente de CI para cambio de curso, cierre y reaparición del refuerzo. Sin APK.
 
 CI 51909437848 aprobada en da0b3d9. Pasaron 551 pruebas JUnit sin errores, fallos ni omisiones. Compose verificó con datos simulados la transición Ecuaciones → Agua → últimos intentos perfectos → Ecuaciones. También pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea verificar que la entrega real de evidencia en Room actualiza Progreso sin reabrir la aplicación. Pendiente validación física. Sin APK.
+
+### Progreso después de guardar · base 34bf67a
+CI previa 51909437848 aprobada. Se identifica el paso de un resultado parcial a todos los aciertos en un curso. IntegratedProfileTest consulta Progreso después de cada guardado de Porcentajes en Room sin reiniciar. Pendiente CI. Sin APK.

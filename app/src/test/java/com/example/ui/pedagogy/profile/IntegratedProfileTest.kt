@@ -321,6 +321,17 @@ class IntegratedProfileTest {
             find("home_review_now").assertExists()
             val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
             assertEquals(1, saved.count { it.topicId == "verified_percent" && it.userId == id })
+            fun openProgressAt(tag: String) {
+                find("nav_tab_profile").performClick()
+                find("profile_scroll").performScrollToNode(hasTestTag("profile_open_progress"))
+                click("profile_open_progress")
+                find("progress_scroll").performScrollToNode(hasTestTag(tag))
+            }
+            openProgressAt("progress_review_percent")
+            find("progress_review_reason").assertTextContains("1 de 2", substring = true)
+            ui.onNodeWithTag("practice_recovered_percent").assertDoesNotExist()
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
             click("home_repeat_percent")
             find("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
             click("verified_math_start")
@@ -345,6 +356,13 @@ class IntegratedProfileTest {
                 .filter { it.topicId == "verified_percent" && it.userId == id }
             assertEquals(listOf(2L, 1L), attempts.map { it.correctCount })
             assertEquals(2, attempts.map { it.id }.distinct().size)
+            openProgressAt("progress_review_complete")
+            ui.onNodeWithTag("progress_review_percent").assertDoesNotExist()
+            find("progress_scroll").performScrollToNode(hasTestTag("practice_recovered_percent"))
+            find("practice_recovered_percent").assertIsDisplayed()
+            find("practice_progress_percent").assertTextContains("2 de 2 aciertos · 2 intentos", substring = true)
+            find("practice_previous_percent").assertTextContains("1 de 2", substring = true)
+            find("practice_method_percent").assertTextContains(KaleMethod.RECUPERACION.label, substring = true)
             unmount()
         }
     }
