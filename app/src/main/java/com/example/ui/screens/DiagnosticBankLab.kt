@@ -80,7 +80,7 @@ private fun PracticeLibrary(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
-    val comicSpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
+    val librarySpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -118,7 +118,7 @@ private fun PracticeLibrary(
             OfflineLessonReader(
                 preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
                 id = localId,
-                narrationSpeed = narrationSpeed,
+                narrationSpeed = librarySpeed,
                 onExit = { offlineLessonId = null },
                 modifier = Modifier.weight(1f),
                 onMockExam = if (course != null && onMockExam != null) {
@@ -134,7 +134,7 @@ private fun PracticeLibrary(
             }
             MangaDiagnosticReader(
                 content = comic,
-                narrationSpeed = comicSpeed,
+                narrationSpeed = librarySpeed,
                 sessionId = "$bookmark:$attempt",
                 onSubmit = { id ->
                     if (comicAnswer != null) false else {
@@ -162,7 +162,7 @@ private fun PracticeLibrary(
                 Text(result, style = MaterialTheme.typography.headlineSmall)
                 Text(explanation)
                 com.example.ui.components.NarrationControl(
-                    text = "$result. $explanation", label = "Escuchar explicación", speedState = comicSpeed
+                    text = "$result. $explanation", label = "Escuchar explicación", speedState = librarySpeed
                 )
                 Text("Práctica local: no modifica notas, perfil ni Koins.", style = MaterialTheme.typography.bodySmall)
                 if (!openWaterComic && onPractice != null) {
@@ -181,6 +181,7 @@ private fun PracticeLibrary(
         } else if (activity != null && answer == null) {
             AdaptiveBankReader(
                 activity = activity,
+                narrationSpeed = librarySpeed,
                 sessionId = "local-practice-$attempt",
                 onSubmit = { id, version, option ->
                     if (answer != null || activity.getString("id") != id || activity.getString("version") != version) false
@@ -192,8 +193,13 @@ private fun PracticeLibrary(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val preferred = activity.getString("dimension_evaluada") == "preferencias_personales"
                 val correct = !preferred && activity.optString("respuesta_correcta") == answer
-                Text(if (preferred) "Preferencia registrada en esta práctica" else if (correct) "¡Bien hecho!" else "Una oportunidad para aprender", style = MaterialTheme.typography.headlineSmall)
-                Text(activity.getString("explicacion"))
+                val result = if (preferred) "Preferencia registrada en esta práctica" else if (correct) "¡Bien hecho!" else "Una oportunidad para aprender"
+                val explanation = activity.getString("explicacion")
+                Text(result, style = MaterialTheme.typography.headlineSmall)
+                Text(explanation)
+                com.example.ui.components.NarrationControl(
+                    text = "$result. $explanation", label = "Escuchar explicación", speedState = librarySpeed
+                )
                 Text("Esta práctica no cambia tu diagnóstico, tus notas ni tus Koins.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = { selectedActivityId = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
             }

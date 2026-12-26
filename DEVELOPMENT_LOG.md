@@ -1937,3 +1937,8 @@ CI 51866710787 de 736b5c0 aprobada. Pasaron las 517 pruebas JUnit sin errores ni
 CI 51868007255 tuvo un tiempo de espera entre 517 pruebas. La biblioteca usa Volver en lugar de lesson_return. La prueba ahora comprueba el retorno al catálogo antes de cerrar la biblioteca. Pendiente de confirmar en CI.
 
 CI 51868809048 de 375c075 aprobada al reintentar el trabajo afectado por la resolución de Compose. 517 pruebas JUnit, cero fallos, errores u omisiones. Próxima tarea. Extender la velocidad compartida al banco de actividades de práctica. Sin APK.
+
+### Voz del banco de práctica · base fd19573
+- CI anterior 51868809048 aprobada. La biblioteca comparte velocidad con las escenas, el manga y las preguntas del banco. Después de responder se puede escuchar el resultado y la explicación.
+- Pasaron 10 pruebas JVM de LearnNarrationTest, NarrationCoordinatorTest y NarrationStartupTest. AdaptiveBankReaderTest comprueba la transición de escena a reto sin mostrar la explicación antes de responder.
+- Siguiente tarea. Verificar CI y completar la narración de lectura inmersiva. Sin APK.

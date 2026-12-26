@@ -59,7 +59,8 @@ fun AdaptiveBankReader(
     modifier: Modifier = Modifier,
     authorizedDeferred: Boolean = false,
     submitting: Boolean = false,
-    retryRevision: Int = 0
+    retryRevision: Int = 0,
+    narrationSpeed: MutableState<Float>? = null
 ) {
     val id = activity.getString("id")
     val version = activity.getString("version")
@@ -73,6 +74,7 @@ fun AdaptiveBankReader(
         Text("Este repaso aún no está habilitado.", modifier.padding(24.dp))
         return
     }
+    val speed = narrationSpeed ?: rememberSaveable(sessionId) { mutableStateOf(.95f) }
     if (format == "manga_narrativa") {
         MangaDiagnosticReader(
             content = MangaBankPresentation.fromActivity(activity, authorizedDeferred),
@@ -80,6 +82,7 @@ fun AdaptiveBankReader(
             onSubmit = { onSubmit(id, version, it) },
             modifier = modifier,
             submitting = submitting,
+            narrationSpeed = speed,
             retryRevision = retryRevision
         )
         return
@@ -107,6 +110,7 @@ fun AdaptiveBankReader(
                 NarrationControl(
                     text = listOf(prompt.getString("enunciado"), prompt.getString("contexto_pregunta"))
                         .plus(activity.rows("opciones").map { it.getString("texto") }).joinToString(". "),
+                    speedState = speed,
                     label = "Escuchar reto"
                 )
                 activity.rows("opciones").forEach { option ->
@@ -147,7 +151,7 @@ fun AdaptiveBankReader(
                     "exploracion_visual" -> VisualStudy(body, key)
                     "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
                     "casos_practicos" -> CaseStudy(body, key)
-                    "audiovisual" -> AudiovisualStudy(body, key)
+                    "audiovisual" -> AudiovisualStudy(body, key, speed)
                 }
             }
             Button(
@@ -479,7 +483,7 @@ private fun CaseStudy(body: JSONObject, key: String) {
 }
 
 @Composable
-private fun AudiovisualStudy(body: JSONObject, key: String) {
+private fun AudiovisualStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     val scenes = body.rows("escenas")
     var index by rememberSaveable(key) { mutableIntStateOf(0) }
     Text("Guion con transcripción · video e ilustraciones pendientes de producción", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
@@ -488,7 +492,7 @@ private fun AudiovisualStudy(body: JSONObject, key: String) {
             Text(scene.getString("descripcion_visual"), style = MaterialTheme.typography.bodyMedium)
             Text(scene.getString("narracion"), style = MaterialTheme.typography.bodyLarge)
         }
-        NarrationControl(text = scene.getString("narracion"), label = "Escuchar escena")
+        NarrationControl(text = scene.getString("narracion"), label = "Escuchar escena", speedState = speed)
         PageControls(index, scenes.size) { index = it }
     }
 }

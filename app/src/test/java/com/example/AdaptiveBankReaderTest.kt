@@ -1,6 +1,7 @@
 package com.example
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -71,6 +72,21 @@ class AdaptiveBankReaderTest {
         composeRule.onNodeWithTag("bank_submit").performClick()
         composeRule.onNodeWithTag("bank_submit").assertIsNotEnabled()
         composeRule.runOnIdle { assertEquals(listOf(Triple("KIANI-DIAG-TEST-001","1.0.0","B")), answers) }
+    }
+
+    @Test fun sceneAndChallengeShareTheLibrarySpeed() {
+        val body = JSONObject("""{"escenas":[{"inicio_segundos":0,"fin_segundos":6,
+            "descripcion_visual":"Una nube","narracion":"El vapor se enfría."}]}""")
+        val item = activity("audiovisual", body)
+        val speed = androidx.compose.runtime.mutableStateOf(1.15f)
+        composeRule.setContent {
+            MentiTheme { AdaptiveBankReader(item, "test", { _, _, _ -> true }, narrationSpeed = speed) }
+        }
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×").performScrollTo().performClick()
+        composeRule.onNodeWithText("Ir al reto").performClick()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("0,8×")
+        composeRule.onNodeWithText("NO MOSTRAR ANTES").assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(.8f, speed.value) }
     }
 
     @Test fun discreteSimulationChangesActualOutput() {
