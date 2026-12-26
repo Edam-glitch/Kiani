@@ -69,6 +69,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.optionalReview
+import com.example.ui.components.OpenMaicVerifiedWaterCycle
 import com.example.ui.components.rememberLessonMedia
 import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.ui.components.OfflineLearningLibrary
@@ -161,26 +162,38 @@ internal fun HomeScreen(
     val lessonStates = androidx.compose.runtime.key(profile.userId, profile.grade) {
         rememberSaveableStateHolder()
     }
+    var readingCycle by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
+    val openCycle = {
+        readingCycle = true
+        reviewCourseId = PracticeCourse.WATER.id
+    }
+    fun closeReview() {
+        readingCycle = false
+        reviewCourseId = null
+    }
     val activeCourse = reviewCourseId?.let { coursesById[it] }
-    val lesson = activeCourse?.optionalReview()
-    if (onOpenPractice != null && activeCourse != null && lesson != null) {
-        val lessonKey = activeCourse.progressScope(profile.userId) + ":" + profile.grade + ":" + lesson.lessonId
+    val cycle = activeCourse == PracticeCourse.WATER && readingCycle
+    val lessonId = if (cycle) OpenMaicVerifiedWaterCycle.card.id else activeCourse?.optionalReview()?.lessonId
+    if (onOpenPractice != null && activeCourse != null && lessonId != null) {
+        val lessonKey = activeCourse.progressScope(profile.userId) + ":" + profile.grade + ":" + lessonId +
+            if (cycle) ":scheduled:${schedule[PracticeSchedule.dueKey(activeCourse, reviewOwner)]}" else ""
         Dialog(
-            onDismissRequest = { reviewCourseId = null },
+            onDismissRequest = { closeReview() },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(Modifier.fillMaxSize()) {
                 lessonStates.SaveableStateProvider(lessonKey) {
                     OfflineLessonReader(
-                        id = lesson.lessonId,
+                        id = lessonId,
+                        recallFirst = cycle,
                         narrationSpeed = sharedSpeed,
                         preferredMedia = rememberLessonMedia(activeCourse.id, lessonAdvice),
-                        onExit = { reviewCourseId = null },
+                        onExit = { closeReview() },
                         returnLabel = "Volver a Inicio",
                         onPracticeWithMochi = { onOpenPractice(activeCourse.id) },
                         onCompletedExit = {
                             lessonStates.removeState(lessonKey)
-                            reviewCourseId = null
+                            closeReview()
                         }
                     )
                 }
@@ -305,7 +318,7 @@ internal fun HomeScreen(
                                 "Repasar ${course.title} con Mochi" else "Volver a practicar con Mochi")
                         }
                         if (course in reminders.onCards && openReminder != null) {
-                            ScheduledReviewButton(course, openReminder)
+                            ScheduledReviewButton(course, openReminder, openCycle)
                         }
                         if (recent.correct < recent.total) {
                             HomeReviewLesson(course) { reviewCourseId = course.id }
@@ -328,7 +341,7 @@ internal fun HomeScreen(
                             Text("Empezar repaso")
                         }
                         if (review.course in reminders.onCards && openReminder != null) {
-                            ScheduledReviewButton(review.course, openReminder)
+                            ScheduledReviewButton(review.course, openReminder, openCycle)
                         }
                         HomeReviewLesson(review.course) { reviewCourseId = review.course.id }
                     }
@@ -345,7 +358,7 @@ internal fun HomeScreen(
             }
             dueCourses.forEach { course ->
                 item(key = "home_due_${course.id}") {
-                    ScheduledReviewButton(course, openReminder)
+                    ScheduledReviewButton(course, openReminder, openCycle)
                 }
             }
         }
@@ -900,9 +913,15 @@ private fun HomeReviewLesson(course: PracticeCourse, open: () -> Unit) {
 }
 
 @Composable
-private fun ScheduledReviewButton(course: PracticeCourse, open: (String) -> Unit) {
+private fun ScheduledReviewButton(course: PracticeCourse, open: (String) -> Unit, openCycle: () -> Unit) {
     TextButton(onClick = { open(course.id) },
         modifier = Modifier.fillMaxWidth().testTag("home_due_${course.id}")) {
-        Text("Recordar ${course.title} sin calificación")
+        Text(if (course == PracticeCourse.WATER) "Recordar la energía en un ecosistema sin calificación"
+            else "Recordar ${course.title} sin calificación")
+    }
+    if (course == PracticeCourse.WATER) {
+        TextButton(onClick = openCycle, modifier = Modifier.fillMaxWidth().testTag("home_due_water_cycle")) {
+            Text("Recordar el ciclo del agua sin calificación")
+        }
     }
 }

@@ -1436,3 +1436,6 @@ CI 51984056136 falló al leer Room en la prueba. Tras reconectar la protección 
 CI previa 51984991018 aprobada. El lector compartido aplica la decisión de Mochi al resultado de Agua y conserva pistas por escena e intento. Prueba de salida, reanudación y revelación pendiente de CI. Sin APK.
 
 CI 51986360412 aprobada en 5922caa. Pasaron 577 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric confirmó pregunta antes del ejemplo, pista al reabrir, revelación voluntaria y nota original tras reabrir Room. Siguiente tarea adaptar el acceso al repaso programado de Agua desde Inicio para ofrecer la escena del ciclo junto a Ecosistema. Pendiente Android físico. Sin APK.
+
+### Repaso programado desde Inicio · base b3e551a
+CI previa 51986360412 aprobada. Inicio ofrece el ciclo del agua junto a Ecosistema en el mismo recordatorio. La pista se guarda por perfil, nivel, escena y fecha programada. Pendiente CI y Android físico. Sin APK.
