@@ -1,15 +1,27 @@
 package com.example.ui.screens
 
 import com.example.data.model.InventoryItem
+import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.resilience.EduCoinLedgerGuard
 
 internal class ShopStock(owner: String, inventory: List<InventoryItem>) {
-    private val quantities = inventory.asSequence()
+    private val entries = inventory.asSequence()
         .filter { owner.isNotBlank() && it.userId == owner }
-        .associate { (it.catalogId to it.category) to it.quantity }
+        .associateBy { it.catalogId to it.category }
 
-    fun quantity(item: ShopItem): Long = quantities[item.catalogId to item.category.key] ?: 0L
+    fun quantity(item: ShopItem): Long = entries[item.catalogId to item.category.key]?.quantity ?: 0L
+
+    fun equipment(item: ShopItem): InventoryItem? {
+        if (item.consumable || item.category !in equipmentCategories) return null
+        return entries[item.catalogId to item.category.key]?.takeIf { it.quantity > 0L }
+    }
+
+    companion object {
+        val equipmentCategories = listOf(
+            ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION
+        )
+    }
 
     fun purchaseBlock(item: ShopItem, balance: Long): String? =
         EduCoinLedgerGuard.validatePurchase(balance, item, quantity(item))

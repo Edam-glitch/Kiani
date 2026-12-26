@@ -23,6 +23,30 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun ownedClothingCanBeEquippedAndRemovedWithoutBuyingAgain() {
+        val owner = "shop-outfit"
+        val item = ShopCatalog.items.first { it.category == ShopCategory.ROPA && !it.consumable }
+        val stock = InventoryItem(userId = owner, catalogId = item.catalogId, category = item.category.key, quantity = 1L)
+        val pet = mutableStateOf(VirtualPet(userId = owner))
+        val calls = mutableListOf<InventoryItem>()
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TiendaRoomSection(pet.value, 0L, emptyList(), listOf(stock), item.category, {},
+                    onBuy = { error("Compra inesperada") }, onEquip = { calls.add(it) })
+            }
+        }
+        fun open() = compose.onNodeWithTag("shop_buy_${item.catalogId}").performScrollTo().performClick()
+        open()
+        compose.onNodeWithTag("shop_equip").assertTextEquals("Equipar").performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(listOf(stock), calls)
+            pet.value = pet.value.copy(equippedOutfit = item.catalogId)
+        }
+        open()
+        compose.onNodeWithTag("shop_equip").assertTextEquals("Desequipar").performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(listOf(stock, stock), calls) }
+    }
+
     @Test fun fullGoalRemainsAccessibleOutsideResultsAndSurvivesFilterReset() {
         val owner = "shop-ui"
         val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))

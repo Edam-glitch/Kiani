@@ -6,6 +6,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShopStockTest {
+    @Test fun equipmentRequiresMatchingOwnerCategoryAndPositiveQuantity() {
+        val item = ShopCatalog.items.first { it.category == com.example.data.model.ShopCategory.ROPA }
+        val stock = InventoryItem(userId = "ana", catalogId = item.catalogId, category = item.category.key, quantity = 1L)
+        fun equipment(row: InventoryItem) = ShopStock("ana", listOf(row)).equipment(item)
+        assertEquals(stock, equipment(stock))
+        assertEquals(null, equipment(stock.copy(userId = "luz")))
+        assertEquals(null, equipment(stock.copy(category = "other")))
+        assertEquals(null, equipment(stock.copy(quantity = 0L)))
+    }
+
     @Test fun affordableItemsRespectBalanceOwnershipAndInventoryLimits() {
         for (item in ShopCatalog.items) {
             fun stock(count: Long) = ShopStock("a", listOf(InventoryItem(

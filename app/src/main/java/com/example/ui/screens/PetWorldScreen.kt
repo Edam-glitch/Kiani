@@ -307,7 +307,8 @@ fun PetWorldScreen(
                                 inventory = data.inventory,
                                 selectedCategory = selectedShopFilter,
                                 onSelectCategory = { selectedShopFilter = it },
-                                onBuy = onBuyItem
+                                onBuy = onBuyItem,
+                                onEquip = onEquipItem
                             )
                         } else {
                             Text("Esperando los datos de Mochi para este perfil.")
@@ -1025,7 +1026,8 @@ internal fun TiendaRoomSection(
     inventory: List<InventoryItem>,
     selectedCategory: ShopCategory?,
     onSelectCategory: (ShopCategory?) -> Unit,
-    onBuy: (ShopItem) -> Unit
+    onBuy: (ShopItem) -> Unit,
+    onEquip: ((InventoryItem) -> Unit)? = null
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var onlyOwned by rememberSaveable { mutableStateOf(false) }
@@ -1034,7 +1036,7 @@ internal fun TiendaRoomSection(
     val goal = remember(context, pet.userId) { context.shopGoal(pet.userId) }
     var wishId by remember(goal) { mutableStateOf(goal.current()) }
     var pendingPurchase by remember(pet.userId) { mutableStateOf<ShopConfirmation?>(null) }
-    var detailId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
     val stockByProfile = remember(pet.userId, inventory) { ShopStock(pet.userId, inventory) }
@@ -1043,6 +1045,8 @@ internal fun TiendaRoomSection(
     if (detail != null) {
         val stock = quantity(detail)
         val owned = !detail.consumable && stock > 0L
+        val equipment = stockByProfile.equipment(detail)
+        val equipped = pet.equippedFor(detail.category) == detail.catalogId
         val eligibility = stockByProfile.purchaseBlock(detail, eduCoins)
         AlertDialog(onDismissRequest = { detailId = null }, title = { Text(detail.name) }, text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1052,12 +1056,25 @@ internal fun TiendaRoomSection(
                 Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
                 if (!owned && eligibility != null) Text(eligibility, style = MaterialTheme.typography.bodySmall)
             }
-        }, confirmButton = { TextButton(enabled = eligibility == null, onClick = {
-            if (detailId == detail.catalogId && pendingPurchase == null) {
-                detailId = null
-                pendingPurchase = ShopConfirmation(detail)
+        }, confirmButton = {
+            if (equipment != null && onEquip != null) {
+                TextButton(onClick = {
+                    if (detailId == detail.catalogId && pendingPurchase == null) {
+                        detailId = null
+                        onEquip(equipment)
+                    }
+                }, modifier = Modifier.testTag("shop_equip")) {
+                    Text(if (equipped) "Desequipar" else "Equipar")
+                }
+            } else {
+                TextButton(enabled = eligibility == null, onClick = {
+                    if (detailId == detail.catalogId && pendingPurchase == null) {
+                        detailId = null
+                        pendingPurchase = ShopConfirmation(detail)
+                    }
+                }) { Text("Comprar") }
             }
-        }) { Text("Comprar") } }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
+        }, dismissButton = { TextButton(onClick = { detailId = null }) { Text("Cerrar") } })
     }
     val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
     pendingPurchase?.let { request ->
@@ -1257,7 +1274,7 @@ private fun HabitacionRoomSection(
     inventory: List<InventoryItem>,
     onEquip: (InventoryItem) -> Unit
 ) {
-    val categories = listOf(ShopCategory.SKIN, ShopCategory.ROPA, ShopCategory.ACCESORIO, ShopCategory.DECORACION)
+    val categories = ShopStock.equipmentCategories
     var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
     var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     val owned = inventory.filter { it.userId == pet.userId && it.quantity > 0L &&
@@ -1273,12 +1290,7 @@ private fun HabitacionRoomSection(
         else -> pet
     }
     val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
-    val equipped = when (category) {
-        ShopCategory.SKIN -> pet.equippedSkin
-        ShopCategory.ROPA -> pet.equippedOutfit
-        ShopCategory.ACCESORIO -> pet.equippedAccessory
-        else -> pet.equippedDecor
-    }
+    val equipped = pet.equippedFor(category)
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Vestidor de ${pet.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1585,4 +1597,12 @@ private fun MochiCollectionsPreview() {
             }
         }
     }
+}
+
+private fun VirtualPet.equippedFor(category: ShopCategory): String? = when (category) {
+    ShopCategory.SKIN -> equippedSkin
+    ShopCategory.ROPA -> equippedOutfit
+    ShopCategory.ACCESORIO -> equippedAccessory
+    ShopCategory.DECORACION -> equippedDecor
+    else -> null
 }
