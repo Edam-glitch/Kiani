@@ -2158,3 +2158,5 @@ CI 51941356620 aprobada en 2558d7d. Pasaron 561 pruebas JUnit sin fallos, errore
 
 ### Repasos restaurados desde Inicio · base 9590224
 CI previa 51941356620 aprobada. Inicio indica nivel y cantidad de repasos en la sección. Nueva prueba con fechas vencidas en primaria y secundaria y apertura sin calificación. Pendiente CI. Sin APK.
+
+CI 51942470452 aprobada en 251fdcb. Pasaron 562 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. En Robolectric, Inicio mostró un repaso de primaria, abrió Porcentajes sin registrar evaluación y excluyó Agua de secundaria. Siguiente tarea comprobar el acceso desde Progreso al calendario restaurado y su actualización al finalizar. Pendiente validación física. Sin APK.
