@@ -2369,3 +2369,6 @@ CI 52018353765 aprobada en 7a728c3 con 595 JUnit sin fallos, errores ni omisione
 VerifiedPracticeCatalog.kt reconoce ejemplos de las cuatro operaciones y comparte criterios entre pistas y evaluación. VerifiedPracticeCatalogTest.kt y VerifiedMathPracticeUiTest.kt cubren respuestas y calificación. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI y Android físico. Sin APK.
 
 CI 52019520584 aprobada en 7d225c0 con 596 JUnit sin fallos, errores ni omisiones. Robolectric confirmó 3 de 3 con la explicación de resta. Pasaron 25 Node y se reprodujeron 11 escenas. Reconocimiento por patrones limitados. Siguiente tarea priorizar la integración de los cinco videojuegos con el progreso educativo y la tienda según el estado registrado. Pendiente Android físico. Sin APK.
+
+### Sala de juegos · base 4610e22 · CI previa 52019520584 aprobada
+PetWorldScreen.kt enlaza el objetivo de tienda con lecciones y saldo de la sala compartida. ShopGoalUiTest.kt cubre cambio de perfil, saldo y categoría. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.

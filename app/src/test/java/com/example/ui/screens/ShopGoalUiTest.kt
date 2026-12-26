@@ -29,6 +29,29 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun arcadeGoalTracksLearningAndBalanceWithoutMixingProfiles() {
+        val owner = mutableStateOf("arcade-owner")
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        RuntimeEnvironment.getApplication().shopGoal(owner.value).select(item.catalogId)
+        val balance = mutableStateOf(0L)
+        val opened = mutableListOf<ShopCategory>()
+        val foreign = InventoryItem(userId = "other", catalogId = item.catalogId,
+            category = item.category.key, quantity = 1L)
+        compose.setContent {
+            ArcadeShopGoal(owner.value, 7L, balance.value, listOf(foreign)) { opened.add(it) }
+        }
+        compose.onNodeWithText("Lecciones completadas: 7 · Saldo: 0 Koins").assertExists()
+        compose.onNodeWithText("Ya puedes comprar este artículo.").assertDoesNotExist()
+        compose.runOnIdle { balance.value = item.price }
+        compose.onNodeWithText("Ya puedes comprar este artículo.").assertExists()
+        compose.onNodeWithTag("arcade_shop_goal").performClick()
+        compose.runOnIdle {
+            check(opened == listOf(item.category))
+            owner.value = "other"
+        }
+        compose.onNodeWithTag("arcade_shop_goal").assertDoesNotExist()
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "w640dp-h320dp-land")
     fun shortShopDialogsKeepActionsAvailableWhileReading() {

@@ -319,11 +319,18 @@ fun PetWorldScreen(
                         }
                     }
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        val lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }
+                        if (pet.userId == profile.userId) {
+                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, data.inventory) { category ->
+                                selectedShopFilter = category
+                                currentRoom = PetRoom.TIENDA
+                            }
+                        }
                         MochiArcadeSection(
                             sessions = arcadeSessions,
                             sharedSpeed = sharedSpeed,
                             profileId = profile.userId,
-                            lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) },
+                            lessons = lessons,
                             level = profile.level
                         )
                         Arcade3DSection(profileId = profile.userId)
@@ -1027,6 +1034,32 @@ internal fun ShopConfirmationDialog(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ArcadeShopGoal(
+    owner: String,
+    lessons: Long,
+    balance: Long,
+    inventory: List<InventoryItem>,
+    onOpen: (ShopCategory) -> Unit
+) {
+    if (owner.isBlank()) return
+    val context = LocalContext.current.applicationContext
+    val id = remember(context, owner) { context.shopGoal(owner).current() } ?: return
+    val item = ShopCatalog.byId(id) ?: return
+    val stock = ShopStock(owner, inventory)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Lecciones completadas: $lessons · Saldo: $balance Koins")
+        Text("Mi objetivo: ${item.name}", fontWeight = FontWeight.Bold)
+        stock.goalProgress(item, balance)?.let { fraction ->
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+        }
+        Text(stock.goalStatus(item, balance))
+        TextButton(onClick = { onOpen(item.category) }, modifier = Modifier.testTag("arcade_shop_goal")) {
+            Text("Ver objetivo en la tienda")
+        }
+    }
+}
+
 @Composable
 internal fun TiendaRoomSection(
     pet: VirtualPet,
