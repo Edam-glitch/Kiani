@@ -859,6 +859,10 @@ internal fun VerifiedMathPractice(
                     Text(it, modifier = Modifier.testTag("kale_review_date"))
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
+                    if (practiceGame == MochiArcade.Game.MEMORY && memory.value.started && evidenceStatus == "saved") {
+                        Text("Al repetir la práctica empezarás otra partida de Memoria. Tu resultado anterior queda guardado.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                     Button(enabled = !pendingSave, onClick = {
                         previousResult = assessment.retrySummary(method)
                         // Accepting the proposed retry is an explicit choice, just like using the picker.

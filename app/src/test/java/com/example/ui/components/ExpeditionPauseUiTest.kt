@@ -14,6 +14,11 @@ import com.example.data.preferences.AccessibilitySettings
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.theme.MentiTheme
+import com.example.data.local.KianiEducationRepository
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.ui.pedagogy.profile.ProfileRoomFixture
+import com.example.ui.pedagogy.profile.exampleOwner
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,37 +32,64 @@ class ExpeditionPauseUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun readingBreakKeepsMemoryTileAndSavedAttemptAcrossReview() {
-        val game = MochiArcade.practiceGame(PracticeCourse.READING, 1, 1)
-        assertEquals(MochiArcade.Game.MEMORY, game)
-        val attempts = mutableListOf<String>()
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent {
-            MentiTheme(accessibility = AccessibilitySettings()) {
-                VerifiedMathPractice("reading-break", PedagogicalStrategy.CARGA_COGNITIVA,
-                    null, {}, PracticeCourse.READING, practiceGame = game,
-                    onRecordEvidence = { _, _, _, _, id -> attempts.add(id); Result.success(Unit) })
+        ProfileRoomFixture().use { fx ->
+            val account = exampleOwner.account
+            runBlocking { fx.useOwner(exampleOwner) }
+            val repo = KianiEducationRepository(fx.db.protectEducationWith(fx.vault))
+            val game = MochiArcade.practiceGame(PracticeCourse.READING, 1, 1)
+            assertEquals(MochiArcade.Game.MEMORY, game)
+            val attempts = mutableListOf<VerifiedPracticeEvidence>()
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    VerifiedMathPractice(account, PedagogicalStrategy.CARGA_COGNITIVA,
+                        null, {}, PracticeCourse.READING, practiceGame = game,
+                        onRecordEvidence = { course, method, correct, total, id ->
+                            val evidence = VerifiedPracticeEvidence(course, method, correct, total, id)
+                            repo.recordVerified(account, evidence)
+                            attempts.add(evidence)
+                            Result.success(Unit)
+                        })
+                }
             }
+            fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            click("verified_math_start")
+            repeat(2) {
+                click("verified_choice_0")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty() }
+            click("kale_practice_game")
+            click("memory_tile_0")
+            compose.onNodeWithText("Pausar").performScrollTo().performClick()
+            click("kale_result_review_main-idea")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("lesson_return").performClick()
+            compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)
+            click("kale_practice_game")
+            compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+            compose.onNodeWithText("Pausar").performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty() }
+            compose.runOnIdle { assertEquals(1, attempts.size) }
+            click("kale_adaptive_retry")
+            click("verified_math_start")
+            for (choice in listOf(1, 0)) {
+                click("verified_choice_$choice")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty() }
+            click("kale_practice_game")
+            repeat(12) { compose.onNodeWithTag("memory_tile_$it").assertIsEnabled() }
+            compose.onNodeWithText("Pausar").performScrollTo().performClick()
+            compose.runOnIdle { assertEquals(2, attempts.map { it.documentId }.distinct().size) }
+            fx.reopen()
+            val reopened = KianiEducationRepository(fx.db.protectEducationWith(fx.vault))
+            val history = runBlocking { reopened.learning(account).second }
+            assertEquals(attempts.reversed().map { it.documentId }, history.map { it.id })
+            assertEquals(attempts.reversed().map { it.correct.toLong() }, history.map { it.correctCount })
         }
-        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
-        click("verified_math_start")
-        repeat(2) {
-            click("verified_choice_0")
-            click("verified_math_check")
-            click("verified_math_next")
-        }
-        compose.onNodeWithTag("kale_evidence_saved").assertExists()
-        click("kale_practice_game")
-        click("memory_tile_0")
-        compose.onNodeWithText("Pausar").performScrollTo().performClick()
-        click("kale_result_review_main-idea")
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithTag("lesson_return").performClick()
-        compose.onNodeWithTag("kale_practice_game").assertTextContains("Reanudar", substring = true)
-        click("kale_practice_game")
-        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
-        compose.onNodeWithText("Pausar").performScrollTo().performClick()
-        compose.onNodeWithTag("kale_evidence_saved").assertExists()
-        compose.runOnIdle { assertEquals(1, attempts.size) }
     }
 
     @Test fun scienceResultKeepsPausedGameAcrossLessonWithoutSavingAnotherAttempt() {

@@ -2299,3 +2299,6 @@ CI 51998428380 interrumpida por descargas de Maven. e7684e3 amplía el espejo al
 CI previa 51998996616 y QA 51998996683 aprobadas. Descanso voluntario desde una lección completada o nivel 2, con estado por intento. Pendiente verificar pausa, repaso y restauración en CI. Sin APK.
 
 CI 52000823943 aprobada en 76c2def. Pasaron 579 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric confirmó que Memoria conserva la ficha tras pausar, consultar la idea principal y restaurar la interfaz con un único registro de evaluación. Siguiente tarea verificar que el reintento adaptativo de lectura comienza con tablero nuevo y conserva ambos resultados en el historial. Pendiente Android físico. Sin APK.
+
+### Reintento de lectura y Memoria · base 4a892fd
+CI anterior 52000823943 aprobada. Aviso de reinicio de partida con nota guardada y prueba ampliada con Room, dos intentos y doce fichas. Pendiente CI y Android físico. Sin APK.
