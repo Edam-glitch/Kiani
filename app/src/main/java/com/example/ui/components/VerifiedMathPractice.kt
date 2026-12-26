@@ -672,6 +672,9 @@ internal fun VerifiedMathPractice(
                     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                         Text(if (result == MathAnswer.CORRECT) "Respuesta correcta" else "Respuesta incorrecta",
                             style = MaterialTheme.typography.titleMedium)
+                        if (result == MathAnswer.INCORRECT && exercise is ReviewedOpenResponse) {
+                            exercise.partialHint(answer)?.let { Text(it, modifier = Modifier.testTag("open_partial_hint")) }
+                        }
                         Text(exercise.explanation)
                     }
                     if (canReview) {
@@ -957,7 +960,8 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
                 } else task.correctionHint
             }
             MathAnswer.CORRECT -> "Incluiste las ideas clave. Compara tu razonamiento con este ejemplo. ${task.explanation}"
-            else -> "Revisa tu explicación con este ejemplo e inténtalo de nuevo. ${task.explanation}"
+            else -> task.partialHint(draft)
+                ?: "Revisa tu explicación con este ejemplo e inténtalo de nuevo. ${task.explanation}"
         }
     }, modifier = Modifier.testTag("recovery_check")) { Text("Revisar explicación") }
     feedback?.let {

@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun readingHintTargetsOnlyTheMissingConceptWithoutEchoingTheAnswer() {
+        val task = PracticeCourse.READING.openResponse()
+        val evidence = "La inferencia usa pistas del texto."
+        val guess = "Una suposición añade algo sin respaldo."
+        assertTrue(task.partialHint(evidence)?.startsWith("¿Qué sería una suposición?") == true)
+        assertTrue(task.partialHint(guess)?.startsWith("¿Qué pista del texto") == true)
+        assertEquals(MathAnswer.INCORRECT, task.evaluate(evidence))
+        for (answer in listOf("", "No lo sé", "$evidence $guess", "$guess ana@example.org", "$evidence 12345678")) {
+            assertEquals(null, task.partialHint(answer))
+        }
+    }
+
     @Test fun rejectsOverflowEvenWhenThePrefixIsCorrect() {
         val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
         val limit = task.explanation.padEnd(240, '.')

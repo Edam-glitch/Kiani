@@ -2309,3 +2309,6 @@ CI 52002033583 agotó el tiempo esperando el segundo resultado. Con ritmo breve 
 CI previa 52002931415 aprobada. Nueva guía para distinguir inferencia y suposición. Pruebas de reintento automático y breve con historial Room y Memoria. Pendiente CI y Android físico. Sin APK.
 
 CI 52004429840 aprobada en e825699 con 580 JUnit sin fallos, errores ni omisiones. Pasaron 25 Node y 11 escenas reproducibles. Robolectric verificó la espera hasta el reto abierto, 3/3 automático y 2/2 breve, ambos intentos por recorrido en Room y las 12 fichas disponibles al repetir. Siguiente tarea mejorar la retroalimentación de lectura para respuestas que explican solo una de las dos ideas. Pendiente Android físico. Sin APK.
+
+### Pistas de lectura · base ede7994
+CI previa 52004429840 aprobada. Retroalimentación por concepto ausente en evaluación y recuperación, sin cambiar la nota. Pendiente CI y Android físico. Sin APK.

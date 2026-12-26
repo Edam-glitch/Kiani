@@ -46,9 +46,11 @@ internal class ReviewedOpenResponse(
     override val explanation: String,
     private val requiredConcepts: List<Set<String>>,
     private val contradictions: Set<String> = emptySet(),
-    private val sharesCode: Regex? = null
+    private val sharesCode: Regex? = null,
+    private val conceptHints: List<String> = emptyList()
 ) : CheckedPracticeExercise {
     init {
+        require(conceptHints.isEmpty() || conceptHints.size == requiredConcepts.size)
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
     }
 
@@ -81,10 +83,17 @@ internal class ReviewedOpenResponse(
         val clean = " ${normalized(answer)} "
         if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT
-        return if (requiredConcepts.all { alternatives ->
-                alternatives.any { " ${normalized(it)} " in clean }
-            }
-        ) MathAnswer.CORRECT else MathAnswer.INCORRECT
+        return if (requiredConcepts.all { matchesConcept(clean, it) }) MathAnswer.CORRECT else MathAnswer.INCORRECT
+    }
+
+    private fun matchesConcept(clean: String, alternatives: Set<String>) =
+        alternatives.any { " ${normalized(it)} " in clean }
+
+    fun partialHint(answer: String): String? {
+        if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
+        val clean = " ${normalized(answer)} "
+        val missing = requiredConcepts.indices.singleOrNull { !matchesConcept(clean, requiredConcepts[it]) }
+        return missing?.let { conceptHints[it] }
     }
 }
 
@@ -197,7 +206,11 @@ internal enum class PracticeCourse(
         READING -> ReviewedOpenResponse(
             "Explica qué diferencia una inferencia respaldada de una suposición.",
             "Una inferencia usa pistas o evidencia del texto; una suposición agrega algo sin respaldo.",
-            listOf(setOf("pista", "pistas", "evidencia", "evidencias", "texto"), setOf("sin respaldo", "suposicion", "inventa"))
+            listOf(setOf("pista", "pistas", "evidencia", "evidencias", "texto"), setOf("sin respaldo", "suposicion", "inventa")),
+            conceptHints = listOf(
+                "¿Qué pista del texto te permite justificar la inferencia? Señala un detalle concreto.",
+                "¿Qué sería una suposición? Da un ejemplo de algo que la lectura no permite asegurar."
+            )
         )
         WATER -> ReviewedOpenResponse(
             "Explica qué ocurre cuando el vapor del aire forma gotas en una superficie fría.",
