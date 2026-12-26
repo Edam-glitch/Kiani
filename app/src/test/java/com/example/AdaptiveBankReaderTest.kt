@@ -174,8 +174,10 @@ class AdaptiveBankReaderTest {
         """.trimIndent()))
         composeRule.setContent { MentiTheme { AdaptiveBankReader(item, "test", { _,_,_ -> true }) } }
         composeRule.onNodeWithText("12").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("narration_speed").performScrollTo().performClick()
         composeRule.onNodeWithText("4").performScrollTo().performClick()
         composeRule.onNodeWithText("6").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
     }
 
     @Test fun orderedGameRequiresExactPracticeBeforeQuestion() {

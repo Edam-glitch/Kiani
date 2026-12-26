@@ -147,7 +147,7 @@ fun AdaptiveBankReader(
                 when (format) {
                     "lectura_inmersiva" -> ReadingStudy(body, key, speed)
                     "debate_conversacion" -> DebateStudy(body, key, speed)
-                    "simulacion" -> SimulationStudy(body, key)
+                    "simulacion" -> SimulationStudy(body, key, speed)
                     "exploracion_visual" -> VisualStudy(body, key, speed)
                     "juegos_educativos" -> GameStudy(body, key) { explorationReady = it }
                     "casos_practicos" -> CaseStudy(body, key, speed)
@@ -269,7 +269,7 @@ private fun DebateStudy(body: JSONObject, key: String, speed: MutableState<Float
 }
 
 @Composable
-private fun SimulationStudy(body: JSONObject, key: String) {
+private fun SimulationStudy(body: JSONObject, key: String, speed: MutableState<Float>) {
     Text(body.value("supuestos_modelo"))
     Text(body.value("actividad_exploracion"))
     val states = body.rows("estados")
@@ -277,7 +277,8 @@ private fun SimulationStudy(body: JSONObject, key: String) {
     var stateId by rememberSaveable(key) { mutableStateOf(initial) }
     val current = states.firstOrNull { it.getString("id") == stateId } ?: states.firstOrNull()
     if (current != null) {
-        body.rows("controles").forEach { control ->
+        val controls = body.rows("controles")
+        controls.forEach { control ->
             val id = control.getString("id")
             Text(control.getString("etiqueta") + " (" + control.value("unidad") + ")", fontWeight = FontWeight.Bold)
             val values = control.getJSONArray("valores")
@@ -297,8 +298,14 @@ private fun SimulationStudy(body: JSONObject, key: String) {
                 )
             }
         }
+        val outputs = current.getJSONObject("salidas").fields()
+        NarrationControl(
+            text = simulationSpeech(body.value("supuestos_modelo"), body.value("actividad_exploracion"),
+                controls, current.getJSONObject("entradas"), outputs),
+            label = "Escuchar simulación", speedState = speed
+        )
         StudyCard("Resultado del modelo") {
-            current.getJSONObject("salidas").fields().forEach { (name, value) ->
+            outputs.forEach { (name, value) ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(name.replace('_', ' '), modifier = Modifier.weight(1f))
                     Text(value, fontWeight = FontWeight.Bold)

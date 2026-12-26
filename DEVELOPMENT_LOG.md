@@ -1962,3 +1962,6 @@ CI 51871101667 y 51871154687 aprobadas. En 7402353 pasaron 523 pruebas JUnit sin
 ### Exploración visual narrada · base 8fe2574
 - CI anterior 51871154687 aprobada. Dibujo, texto y voz filtran las conexiones con ambos extremos visibles. Mochi lee el diagrama o el elemento elegido y expresa área y volumen en unidades cuadradas y cúbicas.
 - Pasaron 2 pruebas JVM de VisualStudyPresentationTest. Nueva prueba Compose de selección, ocultación de capa y velocidad al abrir el reto. Siguiente tarea. Verificar CI y revisar narración de simulaciones. Sin APK.
+
+### Simulaciones narradas · base cfdb211
+- Durante CI 51872245804 se añadió lectura de los supuestos, consigna, parámetros actuales con unidades y salidas del modelo. Pasó la prueba JVM con org.json para dos valores de masa. Se configuró Robolectric para Android y se amplió la prueba Compose de velocidad. Verificar CI y continuar con juegos educativos.
