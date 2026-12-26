@@ -1198,3 +1198,6 @@ CI 51902141638 aprobada en 71ac560 con 546 pruebas JUnit sin fallos, errores ni 
 CI previa 51902141638 aprobada. El botón anticipa el método recomendado y el resultado muestra los aciertos y el método del intento anterior en la misma sesión. Prueba de dos intentos con restauración pendiente de CI. Sin APK.
 
 CI 51903137479 aprobada en f59bf55. Pasaron 547 pruebas JUnit sin fallos, errores ni omisiones. La prueba de microaprendizaje a dominio verificó dos identificadores distintos, resultados 0/2 y 1/2 y ausencia de marcas heredadas tras restaurar. Pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea integrar esta comparación en la narración de resultados y comprobar ritmos de distinta longitud. Pendiente validación física. Sin APK.
+
+### Comparación narrada · base 03d0bea
+CI previa 51903137479 aprobada. Mochi anuncia método, aciertos, total y porcentaje de cada intento. Pruebas pendientes de CI para ritmos de dos y tres retos en ambos sentidos y narración independiente de soluciones. Sin APK.

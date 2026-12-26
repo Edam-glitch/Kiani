@@ -757,7 +757,7 @@ internal fun VerifiedMathPractice(
                     explanation != null -> PracticeNarration(
                         "Escuchar el ejemplo y la regla", explanation.forPracticeSpeech()
                     )
-                    else -> assessment.resultNarration(course, assessmentView)
+                    else -> assessment.resultNarration(course, assessmentView, previousResult, method)
                 }
                 NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
@@ -803,7 +803,7 @@ internal fun VerifiedMathPractice(
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
                     Button(enabled = !pendingSave, onClick = {
-                        previousResult = "Intento anterior con ${method.label} · $score de ${sessionPlan.maxStage}"
+                        previousResult = assessment.retrySummary(method)
                         // Accepting the proposed retry is an explicit choice, just like using the picker.
                         methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key

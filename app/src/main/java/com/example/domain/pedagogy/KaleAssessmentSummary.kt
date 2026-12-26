@@ -62,16 +62,32 @@ internal data class KaleAssessmentSummary(
             "Reto $number. ${item.prompt} Corrección. ${item.explanation}"
         }.forPracticeSpeech()
 
-    fun resultNarration(course: PracticeCourse, view: AssessmentView): PracticeNarration {
+    fun retrySummary(method: KaleMethod): String =
+        "Intento anterior con ${method.label} · $correct de $total ($percent%)"
+
+    fun resultNarration(
+        course: PracticeCourse,
+        view: AssessmentView,
+        previousResult: String? = null,
+        currentMethod: KaleMethod? = null
+    ): PracticeNarration {
+        val comparison = previousResult != null && currentMethod != null
+        val summary = if (previousResult != null && currentMethod != null) {
+            "${previousResult.replace(" · ", ". ")}. Ahora con ${currentMethod.label}. ${spokenSummary(course)}"
+        } else spokenSummary(course)
         val scenario = course.everydayCase()
         if (scenario == null) return PracticeNarration(
-            "Escuchar resultado y próximo paso", spokenSummary(course).forPracticeSpeech()
+            if (!comparison) "Escuchar resultado y próximo paso" else "Escuchar comparación y próximo paso",
+            summary.forPracticeSpeech()
         )
         val prompt = "Caso cotidiano sin nota. ${scenario.question}"
         return if (view == AssessmentView.APPLICATION) {
             PracticeNarration("Escuchar caso y solución", "$prompt Solución. ${scenario.explanation}".forPracticeSpeech())
         } else {
-            PracticeNarration("Escuchar resultado y caso", "${spokenSummary(course)} $prompt".forPracticeSpeech())
+            PracticeNarration(
+                if (!comparison) "Escuchar resultado y caso" else "Escuchar comparación y caso",
+                "$summary $prompt".forPracticeSpeech()
+            )
         }
     }
 

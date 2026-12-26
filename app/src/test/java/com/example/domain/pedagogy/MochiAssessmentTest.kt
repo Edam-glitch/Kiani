@@ -6,6 +6,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun retrySpeechKeepsEachMethodsOwnDenominatorAndLeavesSolutionsSeparate() {
+        val brief = MochiAssessment.summarize(1, 2, KaleMethod.MICROAPRENDIZAJE)
+        val full = MochiAssessment.summarize(2, 3, KaleMethod.DOMINIO)
+        for (course in PracticeCourse.entries) {
+            val previous = brief.retrySummary(KaleMethod.MICROAPRENDIZAJE)
+            val voice = full.resultNarration(course, AssessmentView.SUMMARY, previous, KaleMethod.DOMINIO)
+            assertTrue(voice.text.contains("1 de 2 (50 por ciento)"))
+            assertTrue(voice.text.contains("Acertaste 2 de 3. 67 por ciento"))
+            assertTrue(voice.text.contains(KaleMethod.MICROAPRENDIZAJE.label))
+            assertTrue(voice.text.contains(KaleMethod.DOMINIO.label))
+            val reverse = brief.resultNarration(course, AssessmentView.SUMMARY,
+                full.retrySummary(KaleMethod.DOMINIO), KaleMethod.MICROAPRENDIZAJE)
+            assertTrue(reverse.text.contains("2 de 3 (67 por ciento)"))
+            assertTrue(reverse.text.contains("Acertaste 1 de 2. 50 por ciento"))
+            if (course.everydayCase() != null) {
+                assertEquals(full.resultNarration(course, AssessmentView.APPLICATION),
+                    full.resultNarration(course, AssessmentView.APPLICATION, previous, KaleMethod.DOMINIO))
+            }
+        }
+    }
+
     @Test fun onlyFinanceCasesLinkToEachOther() {
         val linked = PracticeCourse.entries.filter { it.relatedFinancePractice() != null }
         assertEquals(setOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS), linked.toSet())
