@@ -294,14 +294,16 @@ internal fun VerifiedMathPractice(
     val readerRecall = stage == 0 && (recallBeforePractice || (recallFirst && !showExample))
     val recallKey = if (recallBeforePractice) "$scope:scheduled:$dueDay" else "$scope:methodRecall"
     var readingWaterCycle by rememberSaveable(scope) { mutableStateOf(false) }
-    if (readingWaterCycle && course == PracticeCourse.WATER && stage == 0) {
+    if (readingWaterCycle && course == PracticeCourse.WATER && !practice && !pendingSave) {
         OfflineLessonReader(
             id = OpenMaicVerifiedWaterCycle.card.id,
-            preferredMedia = mediaPlan.reviewFormat(null, if (methodChosenByLearner) mediaPlan.primary else suggestion),
+            preferredMedia = mediaPlan.reviewFormat(
+                if (stage > sessionPlan.maxStage) MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision else null,
+                if (methodChosenByLearner) mediaPlan.primary else suggestion),
             narrationSpeed = narrationSpeed,
             onExit = { readingWaterCycle = false },
             modifier = Modifier.fillMaxSize(),
-            returnLabel = "Volver a la práctica del agua"
+            returnLabel = if (stage == 0) "Volver a la práctica del agua" else "Volver al resultado"
         )
         return
     }
@@ -743,6 +745,13 @@ internal fun VerifiedMathPractice(
                             modifier = Modifier.testTag("kale_correction_$number")
                         )
                     }
+                }
+                if (reinforcement != null && course == PracticeCourse.WATER) {
+                    TextButton(
+                        enabled = !pendingSave,
+                        onClick = { readingWaterCycle = true },
+                        modifier = Modifier.testTag("kale_result_review_water_cycle")
+                    ) { Text("Repasar el ciclo del agua sin cambiar la nota") }
                 }
                 if (reinforcement != null && reviewLesson != null) {
                     TextButton(

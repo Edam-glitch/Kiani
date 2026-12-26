@@ -581,7 +581,30 @@ class IntegratedProfileTest {
             find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
             find("kale_review_example").assertExists()
             assertEquals(attempt, savedAttempt())
+            click("kale_result_review_water_cycle")
+            ui.onNodeWithText("En un patio impermeable", substring = true).assertExists()
+            find("lesson_return").performClick()
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            click("kale_finish")
+            find("nav_tab_learn").performClick()
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_open_practice_library"))
+            click("learn_open_practice_library")
+            find("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_water_cycle"))
+            click("offline_lesson_water_cycle")
+            find("offline_next").performClick()
+            for (choice in listOf(1, 0, 2)) {
+                click("offline_option_$choice")
+                find("offline_next").performClick()
+                find("offline_next").performClick()
+            }
+            click("lesson_practice_mochi")
+            find("verified_math_start")
             unmount()
+            fx.reopen()
+            assertEquals(attempt, savedAttempt())
+            val original = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+                .single { it.id == attempt }
+            assertEquals(1L, original.correctCount)
         }
     }
 

@@ -1426,3 +1426,6 @@ CI 51981540817 aprobada en a75f8bb. Pasaron 576 pruebas JUnit sin fallos, errore
 CI previa 51981540817 aprobada. Se elimina la promesa de acceso sin conexión y se añade el recorrido de Agua con corrección de condensación y vuelta a KALE sin nota. Pendiente validar en CI y Android físico. Sin APK.
 
 CI 51982902658 aprobada en 1919fc3. Pasaron 577 pruebas JUnit sin fallos, errores ni omisiones. En la nube pasaron 25 pruebas Node y se reprodujeron 11 escenas. Robolectric confirmó la corrección de un único error y el regreso a Agua sin crear nota. Siguiente tarea comprobar que una nota previa de Agua se conserva al repetir desde la biblioteca y reabrir Room. Pendiente Android físico. Sin APK.
+
+### Refuerzo de Agua tras la evaluación · base 3a25dc1
+CI anterior 51982902658 aprobada. Nuevo acceso desde el resultado al ciclo del agua con formato adaptado. Prueba ampliada para verificar el intento tras completar la biblioteca y reabrir Room. Pendiente CI y dispositivo físico. Sin APK.
