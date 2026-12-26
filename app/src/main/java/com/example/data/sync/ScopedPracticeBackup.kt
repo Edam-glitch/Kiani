@@ -1,6 +1,7 @@
 package com.example.data.sync
 
 import android.content.Context
+import com.example.data.model.EducationLevels
 import android.content.SharedPreferences
 import com.example.data.preferences.AccessibilityPreferences
 import com.example.data.preferences.AccessibilitySettings
@@ -35,8 +36,25 @@ internal class ScopedPracticeBackup(
         return setOf(key, "$key:read")
     }
 
+    // Portable keys always name the level, even when local legacy keys do not.
+    private fun portableKeys(id: String) = EducationLevels.labels.keys.flatMap { grade ->
+        mathKeys("$id:grade:$grade")
+    }.toSet()
+
+    private fun practiceSnapshot(id: String): JSONObject {
+        val grade = math.getString("$id:review_grade", null)
+        val result = capture(math, portableKeys(id))
+        val local = capture(math, mathKeys(id))
+        for (key in local.keys()) {
+            val target = if (grade != null && grade in EducationLevels.labels.keys)
+                "$id:grade:$grade" + key.removePrefix(id) else key
+            result.put(target, local.get(key))
+        }
+        return result
+    }
+
     fun snapshot(id: String): JSONObject = JSONObject()
-        .put("math", capture(math, mathKeys(id)))
+        .put("math", practiceSnapshot(id))
         .put("manga", capture(manga, mangaKeys(id)))
 
     suspend fun snapshotSettings(): JSONObject {
@@ -78,7 +96,7 @@ internal class ScopedPracticeBackup(
 
     fun validate(id: String, payload: JSONObject) {
         require(payload.keys().asSequence().toSet() == setOf("math", "manga"))
-        for ((name, keys) in listOf("math" to mathKeys(id), "manga" to mangaKeys(id))) {
+        for ((name, keys) in listOf("math" to (mathKeys(id) + portableKeys(id)), "manga" to mangaKeys(id))) {
             val entries = payload.getJSONObject(name)
             require(entries.keys().asSequence().all { key ->
                 if (key !in keys) return@all false
@@ -102,7 +120,20 @@ internal class ScopedPracticeBackup(
 
     fun restore(id: String, payload: JSONObject) {
         validate(id, payload)
-        fillMissing(math, payload.getJSONObject("math"))
+        val entries = payload.getJSONObject("math")
+        val restored = JSONObject()
+        val initial = math.getString("$id:review_grade", null)
+        val prefix = "$id:grade:$initial:"
+        for (key in entries.keys()) {
+            val target = if (initial != null && key.startsWith(prefix))
+                "$id:" + key.removePrefix(prefix) else key
+            restored.put(target, entries.get(key))
+        }
+        if (initial == null && entries.keys().asSequence().any { it.startsWith("$id:grade:") }) {
+            // A fresh installation with scoped dates needs no legacy binding.
+            check(math.edit().putString("$id:review_grade", "").commit())
+        }
+        fillMissing(math, restored)
         fillMissing(manga, payload.getJSONObject("manga"))
     }
 

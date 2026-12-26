@@ -302,7 +302,11 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_scroll").assertExists()
         compose.onNodeWithTag("lesson_recall").assertDoesNotExist()
         compose.onNodeWithTag("verified_math_exit").assertDoesNotExist()
+        val other = PracticeSchedule.owner(prefs, owner, grade)
+        assertEquals(emptyList<PracticeCourse>(), PracticeSchedule.dueCourses(other, prefs.all, 3L, emptySet()))
+        prefs.edit().putLong(PracticeSchedule.dueKey(PracticeCourse.WATER, other), 9L).apply()
         assertEquals(2L, prefs.getLong(waterKey, 0L))
+        assertEquals(9L, prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.WATER, other), 0L))
     }
 
     @Test fun selectedTopicOpensExistingVerifiedTeacherWithoutRequestingRemoteLesson() {

@@ -2145,3 +2145,6 @@ CI 51938027950 aprobada en 4606724 tras reintentar la resolución del complement
 CI anterior 51938027950 aprobada. Progreso reinicia la posición de lectura al cambiar de perfil o nivel. Prueba ampliada con guardado válido en secundaria, cambio a primaria y regreso a secundaria. Pendiente CI. Sin APK.
 
 CI 51939130568 aprobada en cf3ac22. Pasaron 559 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Progreso mostró 2 de 3 en un intento en secundaria, lo ocultó en primaria y lo recuperó al volver. Siguiente tarea comprobar el aislamiento de las fechas de repaso entre niveles. Pendiente validación física. Sin APK.
+
+### Calendario por nivel · base 652ef6c
+CI previa 51939130568 aprobada. Inicio, Aprender, Progreso y prácticas usan el mismo calendario por nivel. El primer nivel consultado conserva las claves antiguas sin grado. La copia convierte claves locales a niveles explícitos. Pendiente CI con cambio de grado y restauración inversa. Sin APK.

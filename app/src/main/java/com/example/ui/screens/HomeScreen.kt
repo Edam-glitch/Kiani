@@ -107,6 +107,11 @@ internal fun HomeScreen(
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
+    val reviewPrefs = androidx.compose.ui.platform.LocalContext.current
+        .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+    val reviewOwner = remember(reviewPrefs, profile.userId, profile.grade) {
+        PracticeSchedule.owner(reviewPrefs, profile.userId, profile.grade)
+    }
     val coursesById = remember { PracticeCourse.entries.associateBy { it.id } }
     val practice = remember(profile.userId, data.evaluations, onOpenPractice != null) {
         if (onOpenPractice == null) null else KaleVerifiedEvidenceSnapshot.homePractice(
@@ -116,9 +121,9 @@ internal fun HomeScreen(
     val recent = practice?.recent
     val review = practice?.additionalReview
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
-        LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE).all
+        reviewPrefs.all
     val reviewDay = currentReviewDay()
-    val reminders = PracticeSchedule.homeReviews(profile.userId, schedule, reviewDay,
+    val reminders = PracticeSchedule.homeReviews(reviewOwner, schedule, reviewDay,
         setOfNotNull(recent?.topicId?.removePrefix("verified_"), review?.course?.id))
     val dueCourses = reminders.pending
     val openReminder = onOpenScheduledReview ?: onOpenPractice
@@ -282,7 +287,7 @@ internal fun HomeScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.testTag("home_previous_score"))
                         }
-                        val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
+                        val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
                         PracticeSchedule.notice(due, reviewDay)?.let { notice ->
                             Text(notice, modifier = Modifier.testTag("home_review_date"))
                             if (recent.correct < recent.total && due > reviewDay) {

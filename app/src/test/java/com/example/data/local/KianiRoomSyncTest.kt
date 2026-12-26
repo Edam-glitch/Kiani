@@ -37,6 +37,27 @@ class KianiRoomSyncTest {
         override fun open(localId:String,ciphertext:String)=SyncCrypto.open(key,localId,ciphertext)
     }
     private fun db()=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),KianiDatabase::class.java).build()
+    @Test fun portableReviewsRetainBothGradesWhenDestinationStartsInReverseOrder() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = context.getSharedPreferences("kiani_math_review", android.content.Context.MODE_PRIVATE)
+        val backup = ScopedPracticeBackup(context)
+        val id = "review-transfer"
+        val key = "$id:review_grade"
+        try {
+            prefs.edit().putString(key, "primaria").putLong("$id:due", 5L)
+                .putLong("$id:grade:secundaria:due", 9L).commit()
+            val saved = backup.snapshot(id)
+            prefs.edit().remove("$id:due").remove("$id:grade:secundaria:due")
+                .putString(key, "secundaria").commit()
+            backup.restore(id, saved)
+            assertEquals(9L, prefs.getLong("$id:due", 0L))
+            assertEquals(5L, prefs.getLong("$id:grade:primaria:due", 0L))
+        } finally {
+            prefs.edit().remove(key).remove("$id:due").remove("$id:grade:primaria:due")
+                .remove("$id:grade:secundaria:due").commit()
+        }
+    }
+
     @Test fun encryptedSnapshotRestoresAccountWithoutWalletOrCrossAccountOverwrite()=runBlocking {
         val first=db();val second=db()
         try {

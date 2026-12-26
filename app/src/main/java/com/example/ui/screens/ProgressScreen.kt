@@ -62,10 +62,14 @@ fun ProgressScreen(
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
+    val reviewPrefs = androidx.compose.ui.platform.LocalContext.current
+        .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+    val reviewOwner = remember(reviewPrefs, profile.userId, profile.grade) {
+        PracticeSchedule.owner(reviewPrefs, profile.userId, profile.grade)
+    }
     val reviewDay = currentReviewDay()
     val schedule = if (onOpenScheduledReview != null) {
-        androidx.compose.ui.platform.LocalContext.current
-            .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE).all
+        reviewPrefs.all
     } else emptyMap<String, Any>()
     val catalog = remember { PracticeCourse.entries.associateBy { it.id } }
     val (academic, practice) = remember(profile.userId, data.evaluations) {
@@ -250,7 +254,7 @@ fun ProgressScreen(
                                 }
                                 if (onOpenScheduledReview != null) {
                                     val course = catalog.getValue(id)
-                                    val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, profile.userId)])
+                                    val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
                                     PracticeSchedule.notice(due, reviewDay)?.let { notice ->
                                         Text(notice, modifier = Modifier.testTag("progress_schedule_$id"))
                                         if (PracticeSchedule.isDue(due, reviewDay)) {

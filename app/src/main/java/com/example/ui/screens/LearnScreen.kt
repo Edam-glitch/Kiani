@@ -96,6 +96,11 @@ internal fun LearnScreen(
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
+    val reviewPrefs = androidx.compose.ui.platform.LocalContext.current
+        .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+    val reviewOwner = remember(reviewPrefs, profile.userId, profile.grade) {
+        PracticeSchedule.owner(reviewPrefs, profile.userId, profile.grade)
+    }
     val narrationSpeed = sharedSpeed ?: rememberStudySpeed(profile.userId, profile.grade)
     val listState = androidx.compose.runtime.key(profile.userId, profile.grade) {
         rememberLazyListState()
@@ -213,7 +218,7 @@ internal fun LearnScreen(
         val stateKey = course.progressScope(profile.userId) + ":" + profile.grade
         practiceState.SaveableStateProvider(stateKey) {
             VerifiedMathPractice(
-                profile.userId,
+                reviewOwner,
                 decision.strategy,
                 pet = data.pet,
                 onExit = {
@@ -244,7 +249,7 @@ internal fun LearnScreen(
         androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
             TopicMockExam(active, speed = narrationSpeed, practice = { method, back ->
                 VerifiedMathPractice(
-                    profile.userId, method.strategy, pet = data.pet,
+                    reviewOwner, method.strategy, pet = data.pet,
                     recommendationNotice = "El simulacro no afecta tu nota. Esta práctica se evalúa por separado. Pulsa Volver para consultar el simulacro.",
                     sharedSpeed = narrationSpeed,
                     course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
@@ -253,11 +258,11 @@ internal fun LearnScreen(
         }
         return
     }
-    val schedule = LocalContext.current.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+    val schedule = reviewPrefs
     val today = currentReviewDay()
     val stored = schedule.all
-    val dueCourses = PracticeSchedule.dueCourses(profile.userId, stored, today, emptySet())
-    val upcoming = PracticeSchedule.nextReview(profile.userId, stored, today)
+    val dueCourses = PracticeSchedule.dueCourses(reviewOwner, stored, today, emptySet())
+    val upcoming = PracticeSchedule.nextReview(reviewOwner, stored, today)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("learn_scroll"),
@@ -360,7 +365,7 @@ internal fun LearnScreen(
                             if (course == PracticeCourse.PERCENTAGE) "learn_open_verified_math" else "learn_open_${course.id}"
                         )
                     ) { Text(course.title) }
-                    PracticeSchedule.laterNotice(profile.userId, course, stored, today, upcoming?.date)?.let { date ->
+                    PracticeSchedule.laterNotice(reviewOwner, course, stored, today, upcoming?.date)?.let { date ->
                         Text(date, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.testTag("learn_later_${course.id}"))
                     }

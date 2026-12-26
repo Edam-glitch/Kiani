@@ -14,6 +14,15 @@ internal enum class PracticeEntry {
 /** The existing spaced-review timestamps count UTC days since the epoch. */
 internal object PracticeSchedule {
     const val PREFERENCES = "kiani_math_review"
+    // Keep existing practice keys for the first level seen after upgrading.
+    @Synchronized
+    fun owner(prefs: android.content.SharedPreferences, id: String, grade: String): String {
+        val key = "$id:review_grade"
+        val initial = prefs.getString(key, null)
+        if (initial == null) prefs.edit().putString(key, grade).apply()
+        return if (initial == null || initial == grade) id else "$id:grade:$grade"
+    }
+
     private const val DAY_MS = 86_400_000L
 
     fun millisUntilNextDay(now: Long = System.currentTimeMillis()): Long =
