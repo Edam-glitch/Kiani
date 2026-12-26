@@ -217,6 +217,23 @@ fun ProgressScreen(
             }
         }
 
+        // A portable calendar can arrive before any local attempt.
+        if (onOpenScheduledReview != null) {
+            catalog.values.filterNot { it.id in practice }.forEach { course ->
+                val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
+                if (due > 0L) {
+                    item(key = "calendar_${course.id}") {
+                        MentiCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(18.dp)) {
+                                Text(course.title, fontWeight = FontWeight.Bold)
+                                ReviewDate(course, due, reviewDay, onOpenScheduledReview)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (practice.isNotEmpty()) {
             item {
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -255,15 +272,7 @@ fun ProgressScreen(
                                 if (onOpenScheduledReview != null) {
                                     val course = catalog.getValue(id)
                                     val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
-                                    PracticeSchedule.notice(due, reviewDay)?.let { notice ->
-                                        Text(notice, modifier = Modifier.testTag("progress_schedule_$id"))
-                                        if (PracticeSchedule.isDue(due, reviewDay)) {
-                                            androidx.compose.material3.TextButton(
-                                                onClick = { onOpenScheduledReview(id) },
-                                                modifier = Modifier.testTag("progress_due_$id")
-                                            ) { Text("Abrir repaso programado de ${course.title}") }
-                                        }
-                                    }
+                                    ReviewDate(course, due, reviewDay, onOpenScheduledReview)
                                 }
                                 result.previous?.let { previous ->
                                     val method = previous.recordedMethod?.let { " · ${it.label}" }.orEmpty()
@@ -431,5 +440,17 @@ fun ProgressScreen(
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun ReviewDate(course: PracticeCourse, due: Long, today: Long, open: (String) -> Unit) {
+    val notice = PracticeSchedule.notice(due, today) ?: return
+    Text(notice, modifier = Modifier.testTag("progress_schedule_${course.id}"))
+    if (PracticeSchedule.isDue(due, today)) {
+        androidx.compose.material3.TextButton(
+            onClick = { open(course.id) },
+            modifier = Modifier.testTag("progress_due_${course.id}")
+        ) { Text("Abrir repaso programado de ${course.title}") }
     }
 }

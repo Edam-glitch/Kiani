@@ -252,6 +252,53 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun restoredProgressOpensWithoutHistoryAndMovesToNextDateAfterPractice() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            val dates = org.json.JSONObject()
+                .put(PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, "$id:grade:primaria"), 2L)
+                .put(PracticeSchedule.dueKey(PracticeCourse.WATER, "$id:grade:secundaria"), 1L)
+            com.example.data.sync.ScopedPracticeBackup(fx.context).restore(id,
+                org.json.JSONObject().put("math", dates).put("manga", org.json.JSONObject()))
+            repeat(11) { answer(it) }
+            finish()
+            fun progress(tag: String) {
+                find("nav_tab_profile").performClick()
+                find("profile_scroll").performScrollToNode(hasTestTag("profile_open_progress"))
+                click("profile_open_progress")
+                find("progress_scroll").performScrollToNode(hasTestTag(tag))
+            }
+            progress("progress_due_percent")
+            ui.onNodeWithTag("practice_progress_percent").assertDoesNotExist()
+            ui.onNodeWithTag("progress_due_water").assertDoesNotExist()
+            click("progress_due_percent")
+            find("lesson_recall").assertTextContains("fracciones", substring = true)
+            find("lesson_return").performClick()
+            assertEquals(0, requireNotNull(model.dashboard.value).evaluations.size)
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            val start = PracticeSchedule.today()
+            for (response in listOf("14", "102")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            click("kale_finish")
+            progress("progress_schedule_percent")
+            val prefs = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+            val owner = PracticeSchedule.owner(prefs, id, "primaria")
+            val due = prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner), 0L)
+            assertTrue(due in (start + 3)..(PracticeSchedule.today() + 3))
+            find("progress_schedule_percent").assertTextEquals(requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today())))
+            ui.onNodeWithTag("progress_due_percent").assertDoesNotExist()
+            unmount()
+        }
+    }
+
     @Test fun overduePracticeFromHomeAdvancesScheduleAndSurvivesReopening() {
         ProfileRoomFixture().use { fx ->
             host(fx)

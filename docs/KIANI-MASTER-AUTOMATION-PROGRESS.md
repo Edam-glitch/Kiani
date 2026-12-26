@@ -1317,3 +1317,6 @@ CI 51941356620 aprobada en 2558d7d. Pasaron 561 pruebas JUnit sin fallos, errore
 CI previa 51941356620 aprobada. Inicio indica nivel y cantidad de repasos en la sección. Nueva prueba con fechas vencidas en primaria y secundaria y apertura sin calificación. Pendiente CI. Sin APK.
 
 CI 51942470452 aprobada en 251fdcb. Pasaron 562 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. En Robolectric, Inicio mostró un repaso de primaria, abrió Porcentajes sin registrar evaluación y excluyó Agua de secundaria. Siguiente tarea comprobar el acceso desde Progreso al calendario restaurado y su actualización al finalizar. Pendiente validación física. Sin APK.
+
+### Calendario de Progreso sin historial · base e6e992e
+CI previa 51942470452 aprobada. Progreso muestra fechas restauradas sin inventar intentos y reutiliza el mismo control de repaso con historial. Pendiente CI de apertura, práctica y actualización. Sin APK.
