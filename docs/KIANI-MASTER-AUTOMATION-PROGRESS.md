@@ -1431,3 +1431,6 @@ CI 51982902658 aprobada en 1919fc3. Pasaron 577 pruebas JUnit sin fallos, errore
 CI anterior 51982902658 aprobada. Nuevo acceso desde el resultado al ciclo del agua con formato adaptado. Prueba ampliada para verificar el intento tras completar la biblioteca y reabrir Room. Pendiente CI y dispositivo físico. Sin APK.
 
 CI 51984056136 falló al leer Room en la prueba. Tras reconectar la protección de la instancia de prueba, CI 51984991018 aprobada en 6a695f0 con 577 JUnit sin fallos, errores ni omisiones. Robolectric confirmó el regreso al resultado y el mismo intento 1/2 después de resolver los tres retos de biblioteca y reabrir Room. Pasaron 25 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea integrar la recuperación activa de conocimientos en el repaso del ciclo del agua según la decisión de Mochi Evaluador. Pendiente Android físico. Sin APK.
+
+### Recuperación activa de Agua · base 045caa2
+CI previa 51984991018 aprobada. El lector compartido aplica la decisión de Mochi al resultado de Agua y conserva pistas por escena e intento. Prueba de salida, reanudación y revelación pendiente de CI. Sin APK.

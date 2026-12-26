@@ -294,37 +294,39 @@ internal fun VerifiedMathPractice(
     val readerRecall = stage == 0 && (recallBeforePractice || (recallFirst && !showExample))
     val recallKey = if (recallBeforePractice) "$scope:scheduled:$dueDay" else "$scope:methodRecall"
     var readingWaterCycle by rememberSaveable(scope) { mutableStateOf(false) }
-    if (readingWaterCycle && course == PracticeCourse.WATER && !practice && !pendingSave) {
-        OfflineLessonReader(
-            id = OpenMaicVerifiedWaterCycle.card.id,
-            preferredMedia = mediaPlan.reviewFormat(
-                if (stage > sessionPlan.maxStage) MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision else null,
-                if (methodChosenByLearner) mediaPlan.primary else suggestion),
-            narrationSpeed = narrationSpeed,
-            onExit = { readingWaterCycle = false },
-            modifier = Modifier.fillMaxSize(),
-            returnLabel = if (stage == 0) "Volver a la práctica del agua" else "Volver al resultado"
-        )
-        return
+    val waterLessonId = OpenMaicVerifiedWaterCycle.card.id
+    val activeLessonId = when {
+        readingWaterCycle && course == PracticeCourse.WATER -> waterLessonId
+        reviewingLesson -> reviewLesson?.lessonId
+        else -> null
     }
-    if (reviewingLesson && !pendingSave && !practice && reviewLesson != null) {
+    if (activeLessonId != null && !pendingSave && !practice) {
+        val closeReader = {
+            readingWaterCycle = false
+            reviewingLesson = false
+        }
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
         } else null
-        val recall = readerRecall || reviewDecision?.promptsRecall == true
-        val reviewKey = if (readerRecall) recallKey else "$scope:${reviewLesson.lessonId}" + if (recall) ":recall:$attemptId" else ""
+        val openingRecall = readerRecall && !readingWaterCycle
+        val recall = openingRecall || reviewDecision?.promptsRecall == true
+        val reviewKey = if (openingRecall) recallKey else "$scope:$activeLessonId" + if (recall) ":recall:$attemptId" else ""
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
-                id = reviewLesson.lessonId,
+                id = activeLessonId,
                 recallFirst = recall,
                 preferredMedia = mediaPlan.reviewFormat(reviewDecision, if (methodChosenByLearner) mediaPlan.primary else suggestion),
                 narrationSpeed = narrationSpeed,
-                onExit = { reviewingLesson = false },
+                onExit = closeReader,
                 modifier = Modifier.fillMaxSize(),
-                returnLabel = "Volver a ${course.title.lowercase()}",
+                returnLabel = when {
+                    reviewDecision != null -> "Volver al resultado"
+                    readingWaterCycle -> "Volver a la práctica del agua"
+                    else -> "Volver a ${course.title.lowercase()}"
+                },
                 onCompletedExit = {
                     reviewState.removeState(reviewKey)
-                    reviewingLesson = false
+                    closeReader()
                 }
             )
         }
@@ -857,6 +859,7 @@ internal fun VerifiedMathPractice(
                         methodKey = decision.recommendedMethod.key
                         strategyKey = decision.recommendedMethod.strategy.key
                         reviewLesson?.let { reviewState.removeState("$scope:${it.lessonId}:recall:$attemptId") }
+                        reviewState.removeState("$scope:$waterLessonId:recall:$attemptId")
                         assessmentView = AssessmentView.SUMMARY
                         attemptId = ""
                         evidenceStatus = "idle"
