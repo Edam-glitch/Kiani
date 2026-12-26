@@ -70,6 +70,23 @@ class NarrationFallbackUiTest {
         return events
     }
 
+    @Test fun problemSolvingUpdatesTheHintAsThePlanDevelops() {
+        val events = mountRecovery(PracticeCourse.PROBLEM_SOLVING, unavailable = true)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        val goal = "Mi objetivo es llegar a clase a tiempo."
+        val plan = "$goal Comparo dos opciones de transporte."
+        for ((draft, expected) in listOf(goal to "Compara dos opciones", plan to "comprobarías el resultado")) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+            click("recovery_check")
+            compose.onNodeWithTag("recovery_feedback").assertTextContains(expected, substring = true)
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextContains(expected, substring = true)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+    }
+
     @Test fun budgetDraftAdvancesFromExpensesToBalanceWithoutReadingAmounts() {
         val events = mountRecovery(PracticeCourse.BUDGET)
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()

@@ -6,6 +6,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun everydayDecisionsTargetMissingStepsInAnyOrder() {
+        fun check(course: PracticeCourse, steps: List<String>, hints: List<String>) {
+            val task = course.openResponse()
+            for (missing in steps.indices) {
+                val draft = steps.filterIndexed { i, _ -> i != missing }.reversed().joinToString(" ")
+                assertEquals(MathAnswer.INCORRECT, task.evaluate(draft))
+                assertTrue(task.partialHint(draft)?.contains(hints[missing]) == true)
+                assertEquals(null, task.partialHint("$draft alumno@example.org"))
+            }
+            val complete = steps.joinToString(" ")
+            assertEquals(MathAnswer.CORRECT, task.evaluate(complete))
+            assertEquals(null, task.partialHint(complete))
+        }
+        check(PracticeCourse.PROBLEM_SOLVING,
+            listOf("Defino el objetivo.", "Comparo dos opciones.", "Comprobaría si funciona."),
+            listOf("tu objetivo", "dos opciones", "el resultado"))
+        check(PracticeCourse.CITIZENSHIP,
+            listOf("Hablaría con ambas partes.", "Respeto sus derechos.", "Busco un acuerdo."),
+            listOf("escucharías", "derechos", "acuerdo concreto"))
+    }
+
     @Test fun financeHintsGuideOneMissingConceptAtATime() {
         val budget = PracticeCourse.BUDGET.openResponse()
         val savings = PracticeCourse.SAVINGS.openResponse()

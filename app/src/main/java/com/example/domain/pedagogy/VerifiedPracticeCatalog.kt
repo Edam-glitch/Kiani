@@ -260,7 +260,12 @@ internal enum class PracticeCourse(
         CITIZENSHIP -> ReviewedOpenResponse(
             "Explica una forma respetuosa de resolver un desacuerdo en tu comunidad.",
             "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
-            listOf(setOf("escuchar", "escucharia", "dialogo", "hablar"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica"))
+            listOf(setOf("escuchar", "escucharia", "dialogo", "hablar", "hablaría"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica")),
+            conceptHints = listOf(
+                "¿Cómo escucharías a cada persona antes de responder? Resume lo que preocupa a cada una.",
+                "¿Qué derechos debes respetar aunque no compartas la opinión de la otra persona?",
+                "Propón un acuerdo concreto. ¿Qué podría hacer cada parte para resolver el desacuerdo de forma pacífica?"
+            )
         )
         FIRST_AID -> ReviewedOpenResponse(
             "Una persona está herida y la escena sigue siendo peligrosa. ¿Cómo te protegerías, a quién avisarías y qué datos del lugar darías?",
@@ -280,7 +285,12 @@ internal enum class PracticeCourse(
         PROBLEM_SOLVING -> ReviewedOpenResponse(
             "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",
             "Aclararía el problema y la meta, compararía otras opciones, elegiría un plan seguro y comprobaría el resultado para ajustarlo.",
-            listOf(setOf("problema", "meta"), setOf("opcion", "opciones", "plan", "alternativa", "alternativas"), setOf("comprobar", "revisar", "ajustar", "resultado"))
+            listOf(setOf("problema", "meta", "objetivo"), setOf("opcion", "opciones", "plan", "alternativa", "alternativas"), setOf("comprobar", "comprobaría", "revisar", "revisaría", "ajustar", "ajustaría", "resultado")),
+            conceptHints = listOf(
+                "¿Cuál es tu objetivo? Describe el problema y cómo sabrás que lo resolviste.",
+                "Compara dos opciones. ¿Cuál puedes poner en práctica con el tiempo y los recursos disponibles?",
+                "¿Cómo comprobarías el resultado? Explica qué cambiarías si el plan falla."
+            )
         )
     }
 
