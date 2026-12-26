@@ -350,6 +350,49 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Mejor resultado en este ritmo: 2 de 2").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun weeklyReviewReturnsToTomorrowAfterAnError() {
+        val owner = "weekly-percent"
+        val course = PracticeCourse.PERCENTAGE
+        val due = PracticeSchedule.dueKey(course, owner)
+        val level = "${course.progressScope(owner)}:level"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val day = mutableStateOf(20000L)
+        prefs.edit().putLong(due, day.value).putInt(level, 1).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                androidx.compose.runtime.key(day.value) {
+                    VerifiedMathPractice(owner, PedagogicalStrategy.CARGA_COGNITIVA, null, {}, course,
+                        readDay = { day.value })
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun complete(first: String, second: String) {
+            click("verified_math_start")
+            for (response in listOf(first, second)) {
+                compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+        }
+        complete("12", "102")
+        compose.onNodeWithTag("kale_review_completed").assertExists()
+        compose.onNodeWithTag("kale_review_tomorrow").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(20007L, prefs.getLong(due, 0L))
+            assertEquals(2, prefs.getInt(level, -1))
+            day.value = 20007L
+        }
+        complete("0", "10")
+        compose.onNodeWithTag("kale_review_completed").assertDoesNotExist()
+        compose.onNodeWithTag("kale_review_tomorrow").assertTextContains("Porcentajes", substring = true)
+        compose.runOnIdle {
+            assertEquals(20008L, prefs.getLong(due, 0L))
+            assertEquals(0, prefs.getInt(level, -1))
+        }
+    }
+
     @Test fun restoringAnOrdinaryPracticeAfterMidnightPreservesThePendingReview() {
         val owner = "budget-midnight"
         val course = PracticeCourse.BUDGET

@@ -800,6 +800,9 @@ internal fun VerifiedMathPractice(
                 if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
                     Text("Completaste el repaso de ${course.title}. Ya tienes una nueva fecha para practicar.",
                         modifier = Modifier.testTag("kale_review_completed"))
+                } else if (sessionReviewLevel != null && score < sessionPlan.maxStage && dueDay == today + 1L) {
+                    Text("Mañana volverás a practicar ${course.title}. Hoy puedes revisar los errores con Mochi.",
+                        modifier = Modifier.testTag("kale_review_tomorrow"))
                 }
                 Text(course.rule)
                 PracticeSchedule.notice(dueDay, today)?.let {

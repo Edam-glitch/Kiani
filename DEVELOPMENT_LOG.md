@@ -2086,3 +2086,6 @@ CI 51911532924 aprobada en 2b064a9. Pasaron 551 pruebas JUnit sin fallos, errore
 CI previa 51911532924 aprobada. Mochi confirma el repaso vencido completado con todos los aciertos. Se amplió IntegratedProfileTest para comprobar el intervalo de tres días, la fecha en tres pantallas y el registro de un único intento adicional. Pendiente CI. Sin APK.
 
 CI 51912502448 aprobada en 9fae500. Pasaron 551 pruebas JUnit sin fallos, errores ni omisiones. Con vencimiento simulado se comprobó el avance al nivel 1, tres días de intervalo, fecha idéntica en resultado, Inicio y Progreso y tres registros distintos en Room con los dos anteriores intactos. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea verificar el intervalo de siete días y el retorno al día siguiente tras un error. Pendiente validación física. Sin APK.
+
+### Refuerzo tras el repaso semanal · base 1a8f081
+CI anterior 51912502448 aprobada. Mochi indica cuándo volver tras un error en un repaso vencido. Nueva prueba Compose con días simulados para el intervalo semanal y el retorno al nivel inicial. Pendiente CI. Sin APK.
