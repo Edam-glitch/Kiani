@@ -350,6 +350,10 @@ internal fun LearnScreen(
         if (upcoming != null) {
             item(key = "upcoming_review") {
                 Column(Modifier.testTag("learn_upcoming_review")) {
+                    if (reviewGroups.isEmpty()) {
+                        Text("Estás al día con tus repasos", style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.testTag("learn_reviews_current"))
+                    }
                     PracticeSchedule.notice(upcoming.date, today)?.let {
                         Text(it, style = MaterialTheme.typography.labelLarge)
                     }

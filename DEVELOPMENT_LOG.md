@@ -2180,3 +2180,6 @@ CI 51945661703 aprobada en 15f25d3. Pasaron 565 pruebas JUnit sin fallos, errore
 CI previa 51945661703 aprobada. Se marcaron los días como encabezados accesibles y se amplió la prueba de Aprender para completar Porcentajes y conservar Agua. Pendiente CI. Sin APK.
 
 CI 51946850015 aprobada en 1ff8fa9. Pasaron 565 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó que el contador baja de dos a uno, Agua conserva la fecha y Porcentajes se programa a tres días con una sola escritura de evidencia. Siguiente tarea comprobar la desaparición del encabezado tras completar el último repaso y la persistencia al reabrir. Pendiente Android físico. Sin APK.
+
+### Último repaso · base 199f674
+CI previa 51946850015 aprobada. Aprender indica que los repasos están al día solo con agenda futura y sin vencidos. Pruebas de restauración y de pendientes simultáneos en espera de CI. Sin APK.

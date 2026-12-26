@@ -307,8 +307,22 @@ class KaleTopicPracticeUiTest {
         }
         assertEquals(emptyList<PracticeCourse>(), writes)
 
+        val start = completePercentReview()
+        show("learn_upcoming_review")
+        compose.onNodeWithTag("learn_reviews_current").assertDoesNotExist()
+        show("learn_review_day_$date")
+        compose.onNodeWithTag("learn_review_day_$date").assertTextContains("1 repaso pendiente", substring = true)
+        show("learn_due_water")
+        compose.onNodeWithTag("learn_due_water").assertIsDisplayed()
+        compose.onNodeWithTag("learn_due_percent").assertDoesNotExist()
+        assertEquals(date, prefs.getLong(waterKey, 0L))
+        assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
+        org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
+    }
+
+    private fun completePercentReview(): Long {
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
-        show("learn_due_percent")
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_due_percent"))
         click("learn_due_percent")
         compose.onNodeWithTag("lesson_return").performClick()
         click("kale_pace_picker")
@@ -322,14 +336,50 @@ class KaleTopicPracticeUiTest {
         }
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         click("kale_finish")
+        return start
+    }
+
+    @Test fun lastReviewClearsDayAndKeepsNextDateAfterRestoration() {
+        val writes = mutableListOf<PracticeCourse>()
+        val owner = "last-review-learn"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val percentKey = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner)
+        val date = PracticeSchedule.today() - 1
+        prefs.edit().putLong(percentKey, date).apply()
+        val grade = "primaria"
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { course, _, _, _, _ ->
+                        writes.add(course)
+                        Result.success(Unit)
+                    }
+                )
+            }
+        }
+        fun show(tag: String) {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+        }
         show("learn_review_day_$date")
-        compose.onNodeWithTag("learn_review_day_$date").assertTextContains("1 repaso pendiente", substring = true)
-        show("learn_due_water")
-        compose.onNodeWithTag("learn_due_water").assertIsDisplayed()
-        compose.onNodeWithTag("learn_due_percent").assertDoesNotExist()
-        assertEquals(date, prefs.getLong(waterKey, 0L))
-        assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
-        org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
+        compose.onNodeWithTag("learn_review_day_$date").assertIsDisplayed()
+        val start = completePercentReview()
+        val next = prefs.getLong(percentKey, 0L)
+        org.junit.Assert.assertTrue(next in (start + 3)..(PracticeSchedule.today() + 3))
+        repeat(2) { pass ->
+            if (pass == 1) restoration.emulateSavedInstanceStateRestore()
+            show("learn_upcoming_review")
+            compose.onNodeWithTag("learn_reviews_current").assertIsDisplayed()
+            compose.onNodeWithTag("learn_review_day_$date").assertDoesNotExist()
+            compose.onNodeWithTag("learn_due_percent").assertDoesNotExist()
+            compose.onNodeWithText(requireNotNull(PracticeSchedule.notice(next, PracticeSchedule.today()))).assertIsDisplayed()
+            assertEquals(next, prefs.getLong(percentKey, 0L))
+            assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
+        }
     }
 
     @Test fun dueShortcutOpensChosenRecallAndReturnsToTheSamePractice() {
