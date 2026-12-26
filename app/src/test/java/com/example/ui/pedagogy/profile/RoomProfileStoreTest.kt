@@ -174,6 +174,51 @@ class RoomProfileStoreTest {
         assertFalse(KianiEducationRepository(db).dashboard(exampleOwner.account).first.testCompleted)
     }
 
+    @Test fun reopenAfterFailedWriteRepeatsOnlyUnsavedQuestion() = interruptedAnswer(false)
+
+    @Test fun reopenAfterLostReceiptSkipsAlreadySavedQuestion() = interruptedAnswer(true)
+
+    private fun interruptedAnswer(commitBeforeFailure: Boolean) = checkRoom {
+        val lease = useOwner(exampleOwner)
+        val actual = store()
+        val interrupted = object : AsyncProfileStore by actual {
+            override suspend fun commit(
+                lease: ProfileLease, expectedRevision: Long, next: ProfileSnapshot
+            ): ProfileSnapshot {
+                if (next.revision != 3L) return actual.commit(lease, expectedRevision, next)
+                if (commitBeforeFailure) actual.commit(lease, expectedRevision, next)
+                throw IOException()
+            }
+        }
+        val session = ProfileSession(lease, interrupted).settled().act(START)
+        session.answer()
+        session.settled()
+        val second = session.question.activity.id
+        session.answer()
+        assertEquals(ProfilePage.Problem(Issue.SAVE), session.settled().page)
+        session.detach()
+
+        reopen()
+        val fresh = useOwner(exampleOwner)
+        val resumed = ProfileSession(fresh, store()).settled()
+        val count = if (commitBeforeFailure) 2 else 1
+        assertEquals(ProfilePage.Pause(count, false), resumed.page)
+        resumed.act(RESUME)
+        assertEquals(count, resumed.question.activity.step)
+        if (!commitBeforeFailure) {
+            assertEquals(second, resumed.question.activity.id)
+            resumed.answer()
+            resumed.settled()
+        }
+        assertEquals(2, resumed.question.activity.step)
+        val saved = store().read(fresh)
+        assertEquals(3L, saved.revision)
+        assertEquals(2, CheckpointCodec.decode(saved.draft!!.checkpoint).responses.size)
+        resumed.detach()
+        reopen()
+        assertEquals(saved, store().read(useOwner(exampleOwner)))
+    }
+
     @Test fun lostCommitReceiptCannotAppendTwiceOrReplaceTheConfirmedPrefix() = checkRoom {
         val lease = useOwner(exampleOwner)
         val actual = store()
