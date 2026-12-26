@@ -351,7 +351,19 @@ internal fun LearnScreen(
                         selectedCourse = due.id
                     },
                     modifier = Modifier.fillMaxWidth().testTag("learn_due_${due.id}")
-                ) { Text("Recordar ${due.title} sin calificación") }
+                ) {
+                    Text(if (due == PracticeCourse.WATER) "Recordar la energía en un ecosistema sin calificación"
+                        else "Recordar ${due.title} sin calificación")
+                }
+                if (due == PracticeCourse.WATER) {
+                    OutlinedButton(
+                        onClick = {
+                            entry = PracticeEntry.WATER_CYCLE_REMINDER
+                            selectedCourse = due.id
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("learn_due_water_cycle")
+                    ) { Text("Recordar el ciclo del agua sin calificación") }
+                }
             }
         }
 

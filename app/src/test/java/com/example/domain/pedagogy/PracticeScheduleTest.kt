@@ -89,6 +89,7 @@ class PracticeScheduleTest {
             assertTrue(PracticeEntry.TOPIC_REVIEW.opensReader(due, 10L))
             assertFalse(PracticeEntry.PRACTICE.opensReader(due, 10L))
             assertEquals(due in 1L..10L, PracticeEntry.REMINDER.opensReader(due, 10L))
+            assertEquals(due in 1L..10L, PracticeEntry.WATER_CYCLE_REMINDER.opensReader(due, 10L))
         }
     }
 

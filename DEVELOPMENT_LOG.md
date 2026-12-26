@@ -2284,3 +2284,6 @@ CI 51986360412 aprobada en 5922caa. Pasaron 577 pruebas JUnit sin fallos, errore
 CI previa 51986360412 aprobada. Inicio ofrece el ciclo del agua junto a Ecosistema en el mismo recordatorio. La pista se guarda por perfil, nivel, escena y fecha programada. Pendiente CI y Android físico. Sin APK.
 
 CI 51987579387 aprobada en 0171be9. Pasaron 577 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Robolectric confirmó la pregunta y la pista al reabrir desde Inicio y la presencia de Ecosistema. Siguiente tarea extender la selección de escena a los repasos pendientes en Aprender y comprobar que ambos accesos respeten la misma fecha. Pendiente Android físico. Sin APK.
+
+### Repaso de Agua en Aprender · base 2a295f8
+CI previa 51987579387 aprobada. Dos escenas comparten un único vencimiento y separan las pistas. Pruebas ampliadas para fechas y navegación desde Inicio y Aprender. Pendiente CI y Android físico. Sin APK.

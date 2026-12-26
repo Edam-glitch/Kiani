@@ -5,10 +5,10 @@ import java.util.Date
 import java.util.TimeZone
 
 internal enum class PracticeEntry {
-    PRACTICE, REMINDER, TOPIC_REVIEW;
+    PRACTICE, REMINDER, WATER_CYCLE_REMINDER, TOPIC_REVIEW;
 
     fun opensReader(due: Long, today: Long) =
-        this == TOPIC_REVIEW || (this == REMINDER && PracticeSchedule.isDue(due, today))
+        this == TOPIC_REVIEW || ((this == REMINDER || this == WATER_CYCLE_REMINDER) && PracticeSchedule.isDue(due, today))
 }
 
 /** The existing spaced-review timestamps count UTC days since the epoch. */

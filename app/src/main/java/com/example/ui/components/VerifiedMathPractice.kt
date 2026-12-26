@@ -293,7 +293,9 @@ internal fun VerifiedMathPractice(
         (!presentationPlan.revealRuleInitially && (method.recallFirst || opening.recallFirst))
     val readerRecall = stage == 0 && (recallBeforePractice || (recallFirst && !showExample))
     val recallKey = if (recallBeforePractice) "$scope:scheduled:$dueDay" else "$scope:methodRecall"
-    var readingWaterCycle by rememberSaveable(scope) { mutableStateOf(false) }
+    var readingWaterCycle by rememberSaveable(scope) {
+        mutableStateOf(reviewingLesson && course == PracticeCourse.WATER && entry == PracticeEntry.WATER_CYCLE_REMINDER)
+    }
     val waterLessonId = OpenMaicVerifiedWaterCycle.card.id
     val activeLessonId = when {
         readingWaterCycle && course == PracticeCourse.WATER -> waterLessonId
@@ -308,9 +310,10 @@ internal fun VerifiedMathPractice(
         val reviewDecision = if (stage > sessionPlan.maxStage) {
             MochiAssessment.summarize(sessionScore(), sessionPlan.maxStage, method).decision
         } else null
-        val openingRecall = readerRecall && !readingWaterCycle
+        val openingRecall = readerRecall && (!readingWaterCycle || recallBeforePractice)
         val recall = openingRecall || reviewDecision?.promptsRecall == true
-        val reviewKey = if (openingRecall) recallKey else "$scope:$activeLessonId" + if (recall) ":recall:$attemptId" else ""
+        val reviewKey = if (openingRecall && readingWaterCycle) "$recallKey:$waterLessonId"
+            else if (openingRecall) recallKey else "$scope:$activeLessonId" + if (recall) ":recall:$attemptId" else ""
         reviewState.SaveableStateProvider(reviewKey) {
             OfflineLessonReader(
                 id = activeLessonId,
@@ -566,7 +569,10 @@ internal fun VerifiedMathPractice(
                 }
                 Button(onClick = {
                     sessionReviewLevel = PracticeSchedule.startingLevel(dueDay, reviewLevel, readDay())
-                    if (recallBeforePractice) reviewState.removeState(recallKey)
+                    if (recallBeforePractice) {
+                        reviewState.removeState(recallKey)
+                        reviewState.removeState("$recallKey:$waterLessonId")
+                    }
                     reviewState.removeState("$scope:methodRecall")
                     manualRecall = false
                     if (attemptId.isBlank()) attemptId = UUID.randomUUID().toString()

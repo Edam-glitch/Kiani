@@ -746,6 +746,15 @@ class IntegratedProfileTest {
             find("lesson_return").performClick()
             find("verified_math_start")
             ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
+            click("verified_math_exit")
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_due_water_cycle"))
+            find("learn_due_water").assertTextContains("ecosistema", substring = true)
+            click("learn_due_water_cycle")
+            find("lesson_recall").assertTextContains("charco", substring = true)
+            find("lesson_return").performClick()
+            find("verified_math_start")
+            val schedule = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+            assertEquals(2L, schedule.getLong(PracticeSchedule.dueKey(PracticeCourse.WATER, id), 0L))
             unmount()
         }
     }
