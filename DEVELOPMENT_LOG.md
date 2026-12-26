@@ -1982,3 +1982,6 @@ CI 51873303783 y 51873439257 aprobadas. En fca3ca2 pasaron 530 pruebas JUnit sin
 - CI previa 51873439257 aprobada. Laboratorio de patrones y Misión ingenio usan la velocidad del perfil y grado al abrirse desde la sala o desde la práctica de Mochi. La preferencia se conserva fuera del diálogo.
 - Pasaron 7 pruebas JVM de GameRoundSpeechTest y LearnNarrationTest. ExpeditionPauseUiTest comprueba el cambio de ritmo entre juegos y tras recrear la pantalla sin mezclar los avances.
 - Siguiente tarea. Confirmar CI y revisar accesibilidad de Parejas de Mochi sin descubrir cartas ocultas. Sin APK ni audio físico.
+
+### Parejas de Mochi · base ebe9af5
+- Durante CI 51874458832 se añadió narración del tablero, progreso y acción disponible. Solo se nombran las fichas visibles. Pasaron 2 pruebas JVM de MemoryBoardSpeechTest. Se amplió la prueba de recreación y aislamiento de perfil en Compose. Verificar CI y continuar con Taller cromático.

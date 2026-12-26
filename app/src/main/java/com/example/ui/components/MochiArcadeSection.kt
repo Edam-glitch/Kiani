@@ -99,7 +99,7 @@ internal fun ArcadeGameDialog(selected: MochiArcade.Game, expedition: Expedition
                     }
                 }
                 when (selected) {
-                    MochiArcade.Game.MEMORY -> MemoryArcade(memory)
+                    MochiArcade.Game.MEMORY -> MemoryArcade(memory, speed)
                     MochiArcade.Game.COLOR_SORT -> ColorSortArcade(colors)
                     MochiArcade.Game.EXPEDITION -> MochiExpeditionArcade(expedition)
                     else -> ReasoningArcade(selected, reasoning.getValue(selected), speed)
@@ -118,12 +118,14 @@ private fun rememberMemoryRun() = rememberSaveable(
 ) { mutableStateOf(MemoryRun()) }
 
 @Composable
-private fun MemoryArcade(session: MutableState<MemoryRun>) {
+private fun MemoryArcade(session: MutableState<MemoryRun>, speed: MutableState<Float>) {
     val (deck, first, second, matched) = session.value
     val symbols = listOf("🍎", "🌙", "⭐", "🌻", "🐾", "🎈")
     val names = listOf("Manzana", "Luna", "Estrella", "Girasol", "Huella", "Globo")
     Text("${matched.size / 2} de 6 parejas", style = MaterialTheme.typography.titleMedium)
     LinearProgressIndicator(progress = { matched.size / 12f }, modifier = Modifier.fillMaxWidth())
+    NarrationControl(text = memoryBoardSpeech(deck, names, first, second, matched),
+        label = "Escuchar tablero", speedState = speed)
     Text("Descubre dos fichas. Si no coinciden, puedes mirarlas antes de ocultarlas.")
     for (row in deck.indices.chunked(3)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

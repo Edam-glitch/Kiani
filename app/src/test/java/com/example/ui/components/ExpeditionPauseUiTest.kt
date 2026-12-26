@@ -193,6 +193,7 @@ class ExpeditionPauseUiTest {
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         click("arcade_memory")
+        click("narration_speed")
         click("memory_tile_0")
         compose.onNodeWithText("Pausar").performClick()
         compose.runOnIdle { inRoom.value = false }
@@ -200,10 +201,12 @@ class ExpeditionPauseUiTest {
         compose.runOnIdle { owner.value = "luz"; inRoom.value = true }
         click("arcade_memory")
         compose.onNodeWithTag("memory_tile_0").assertIsEnabled()
+        compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
         compose.runOnIdle { owner.value = "ana" }
         compose.onNodeWithTag("arcade_memory").assertTextContains("Reanudar", substring = true)
         click("arcade_memory")
         compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
         compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
     }
 
