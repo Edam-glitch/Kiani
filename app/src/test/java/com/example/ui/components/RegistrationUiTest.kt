@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import android.os.Looper
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.assertTextContains
+import com.example.ui.screens.ProgressScreen
 import com.example.ui.pedagogy.profile.ProfileOwner
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleMethod
@@ -122,9 +125,29 @@ class RegistrationUiTest {
                 org.junit.Assert.assertTrue(late.exceptionOrNull() is IllegalStateException)
                 assertEquals(0, repo.learning(id).second.size)
             }
+            compose.setContent {
+                val data by model.dashboard.collectAsState()
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    data?.let { ProgressScreen(it, onOpenPractice = {}) }
+                }
+            }
+            val resultTag = "practice_progress_percent"
+            fun checkProgress() {
+                compose.onNodeWithTag("progress_scroll").performScrollToNode(hasTestTag(resultTag))
+                compose.onNodeWithTag(resultTag).assertTextContains("Último resultado: 2 de 3 aciertos · 1 intento")
+            }
+            runBlocking {
+                model.recordVerifiedPractice(original.copy(grade = "secundaria"), PracticeCourse.PERCENTAGE,
+                    KaleMethod.DOMINIO, 2, 3, "00000000-0000-4000-8000-000000000002").getOrThrow()
+            }
+            checkProgress()
             compose.runOnIdle { model.settings("Luz", original.grade, 2, 3.0) }
             awaitGrade(original.grade)
             assertEquals(0, runBlocking { repo.learning(id).second.size })
+            compose.onNodeWithTag(resultTag).assertDoesNotExist()
+            compose.runOnIdle { model.settings("Luz", "secundaria", 2, 3.0) }
+            awaitGrade("secundaria")
+            checkProgress()
         } finally {
             compose.runOnIdle { store.clear() }
             db.close()

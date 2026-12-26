@@ -85,7 +85,11 @@ fun ProgressScreen(
         }
     }
 
+    val progressState = androidx.compose.runtime.key(profile.userId, profile.grade) {
+        androidx.compose.foundation.lazy.rememberLazyListState()
+    }
     LazyColumn(
+        state = progressState,
         modifier = Modifier.fillMaxSize().testTag("progress_scroll"),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
