@@ -164,18 +164,22 @@ private fun rememberReasoningRun(game: MochiArcade.Game) = rememberSaveable(
 
 @Composable
 private fun ReasoningArcade(game: MochiArcade.Game, session: MutableState<ReasoningRun>) {
+    val speed = rememberSaveable(game) { mutableStateOf(.95f) }
     val challenges = remember(game) { MochiArcade.challenges(game) }
     val (answers, selected, checked) = session.value
     val index = answers.size
     val correct = session.value.score(challenges)
     if (index >= challenges.size) {
         Text("¡Misión completada!", style = MaterialTheme.typography.headlineSmall)
-        Text("$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo.")
+        val summary = "$correct de ${challenges.size} respuestas correctas. Puedes practicar de nuevo."
+        Text(summary)
+        NarrationControl(text = summary, label = "Escuchar resultado", speedState = speed)
         Button(onClick = { session.value = ReasoningRun() }, modifier = Modifier.fillMaxWidth()) { Text("Volver a practicar") }
         return
     }
     val q = challenges[index]
-    Text("Reto ${index + 1} de ${challenges.size}", style = MaterialTheme.typography.labelLarge)
+    val position = "Reto ${index + 1} de ${challenges.size}"
+    Text(position, style = MaterialTheme.typography.labelLarge)
     Text(q.prompt, style = MaterialTheme.typography.titleMedium)
     q.options.forEachIndexed { i, choice ->
         Surface(onClick = { session.value = session.value.copy(selected = i) }, enabled = !checked,
@@ -193,10 +197,16 @@ private fun ReasoningArcade(game: MochiArcade.Game, session: MutableState<Reason
             }
         }
     }
-    if (checked) Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
+    val explanation = if (checked) q.explanation else null
+    if (explanation != null) Text(explanation, style = MaterialTheme.typography.bodyMedium)
     Button(onClick = {
         session.value = session.value.advance()
     }, enabled = selected >= 0, modifier = Modifier.fillMaxWidth().testTag("arcade_check")) {
         Text(if (checked) "Continuar" else "Comprobar")
     }
+    NarrationControl(
+        text = reasoningSpeech(position, q.prompt, q.options, selected, explanation),
+        label = if (checked) "Escuchar explicación" else "Escuchar reto",
+        speedState = speed
+    )
 }

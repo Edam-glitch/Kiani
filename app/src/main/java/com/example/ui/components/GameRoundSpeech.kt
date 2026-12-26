@@ -24,3 +24,22 @@ internal fun gameRoundSpeech(
     }
     add(feedback)
 }.filter { it.isNotBlank() }.joinToString(" ") { if (it.last() in ".!?") it else "$it." }
+
+internal fun reasoningSpeech(
+    position: String,
+    prompt: String,
+    options: List<String>,
+    selected: Int,
+    visibleExplanation: String?
+): String {
+    fun verbalize(text: String) = text.replace("▲", "triángulo,")
+        .replace("●", "círculo,").replace("■", "cuadrado,")
+        .replace("…", "¿qué sigue?").trimEnd(',')
+    return buildList {
+        add(position)
+        add(verbalize(prompt))
+        options.forEachIndexed { index, option -> add("Opción ${index + 1}. ${verbalize(option)}") }
+        options.getOrNull(selected)?.let { add("Elegiste ${verbalize(it)}") }
+        visibleExplanation?.let { add(it) }
+    }.joinToString(" ") { if (it.endsWith('?') || it.endsWith('.')) it else "$it." }
+}

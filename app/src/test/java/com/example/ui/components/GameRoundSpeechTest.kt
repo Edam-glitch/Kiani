@@ -22,4 +22,15 @@ class GameRoundSpeechTest {
         assertFalse(text.contains("Posición"))
         assertFalse(text.contains("missing"))
     }
+
+    @Test fun verbalizesShapePatternsAndOnlyVisibleExplanations() {
+        fun read(explanation: String?) = reasoningSpeech(
+            "Reto 3 de 3", "▲ ● ● …", listOf("▲", "●", "■"), 2, explanation
+        )
+        val prompt = read(null)
+        assertTrue(prompt.contains("triángulo, círculo, círculo, ¿qué sigue?"))
+        assertTrue(prompt.endsWith("Elegiste cuadrado."))
+        assertFalse(prompt.contains("Se repite"))
+        assertTrue(read("Se repite el grupo.").endsWith("Se repite el grupo."))
+    }
 }

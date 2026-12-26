@@ -1972,3 +1972,6 @@ CI 51872245804 y 51872351003 aprobadas. En c572ec4 pasaron 527 pruebas JUnit sin
 - CI anterior 51872351003 aprobada. El banco narra la ronda, cartas, selección y pista visible sin consultar la solución. Reordenar borra la pista anterior. La velocidad se comparte hasta el reto.
 - Pasaron 2 pruebas JVM de GameRoundSpeechTest. AdaptiveBankReaderTest comprueba el intento incorrecto, reinicio, bloqueo del reto y velocidad tras acertar.
 - Siguiente tarea. Verificar CI y revisar la transición a la práctica desde los cinco juegos de la sala. Sin APK ni prueba física.
+
+### Voz en Laboratorio de patrones y Misión ingenio · base ff2240a
+- Durante CI 51873303783 se añadió voz para el enunciado, opciones, elección y resultado. Las figuras se nombran en español y la explicación se incluye después de comprobar. Pasaron las 3 pruebas JVM de GameRoundSpeechTest. Siguiente tarea. Confirmar CI y conservar la velocidad al pausar y reanudar ambos juegos.
