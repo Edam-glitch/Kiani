@@ -1320,3 +1320,5 @@ CI 51942470452 aprobada en 251fdcb. Pasaron 562 pruebas JUnit sin fallos, errore
 
 ### Calendario de Progreso sin historial · base e6e992e
 CI previa 51942470452 aprobada. Progreso muestra fechas restauradas sin inventar intentos y reutiliza el mismo control de repaso con historial. Pendiente CI de apertura, práctica y actualización. Sin APK.
+
+CI 51943580006 aprobada en b497bd4. Pasaron 563 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. En Robolectric, Progreso abrió Porcentajes sin historial ni calificación del repaso y mostró la próxima fecha a tres días tras dos aciertos. Siguiente tarea ordenar los repasos restaurados por vencimiento y verificar varios cursos simultáneos. Pendiente validación física. Sin APK.
