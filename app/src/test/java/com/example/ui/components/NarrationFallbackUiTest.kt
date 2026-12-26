@@ -9,6 +9,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.forPracticeSpeech
 import org.junit.Assert.assertEquals
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,5 +80,45 @@ class NarrationFallbackUiTest {
             assertEquals(listOf("0.8 ${task.prompt.forPracticeSpeech()}", "closed",
                 "0.8 ${task.explanation.forPracticeSpeech()}", "closed"), events)
         }
+    }
+
+    @Test fun backgroundStopsSpeechAndRequiresANewForegroundClick() {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        val events = mutableListOf<String>()
+        val player = object : NarrationPlayer {
+            override val preparing = false
+            override var playing = false
+            override val message: String? = null
+            override fun play(text: String, speed: Float) {
+                events.add(text)
+                playing = true
+            }
+            override fun stop() {
+                if (playing) events.add("stop")
+                playing = false
+            }
+            override fun close() = stop()
+        }
+        val factory: (android.content.Context) -> NarrationPlayer = { player }
+        fun move(state: Lifecycle.State) = compose.runOnIdle { owner.lifecycle.currentState = state }
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalNarrationFactory provides factory) {
+                NarrationControl("Consigna")
+            }
+        }
+        move(Lifecycle.State.RESUMED)
+        val button = compose.onNodeWithTag("narration_control")
+        button.performClick()
+        move(Lifecycle.State.STARTED)
+        compose.runOnIdle { assertEquals(listOf("Consigna", "stop"), events) }
+        button.performClick()
+        move(Lifecycle.State.CREATED)
+        button.performClick()
+        move(Lifecycle.State.RESUMED)
+        compose.runOnIdle { assertEquals(listOf("Consigna", "stop"), events) }
+        button.performClick()
+        compose.runOnIdle { assertEquals(listOf("Consigna", "stop", "Consigna"), events) }
     }
 }

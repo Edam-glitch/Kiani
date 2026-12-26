@@ -257,7 +257,12 @@ internal fun NarrationControl(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = { if (session.playing || session.preparing) session.stop() else session.play(text, speed.value) },
+                onClick = {
+                    if (session.playing || session.preparing) session.stop()
+                    else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        session.play(text, speed.value)
+                    }
+                },
                 modifier = Modifier.testTag("narration_control")
             ) {
                 if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

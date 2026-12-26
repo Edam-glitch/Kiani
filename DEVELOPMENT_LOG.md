@@ -2220,3 +2220,6 @@ CI 51967218518 aprobada en abe867d. Pasaron 566 pruebas JUnit sin fallos, errore
 CI previa 51967218518 aprobada. Reproductor sustituible en Compose para comprobar texto, velocidad y cierre al revisar y salir. Pendiente CI. Sin APK.
 
 CI 51968401540 aprobada en 26a5d3b. Pasaron 567 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. El lector simulado recibió solo consigna y ejemplo a 0,8× y se cerró al revisar y salir. Pendiente audio en Android físico. Siguiente tarea comprobar la interrupción al pasar a segundo plano y evitar reinicio automático. Sin APK.
+
+### Narración en segundo plano · base 163901a
+CI previa 51968401540 aprobada. Se bloquea el inicio de voz fuera de RESUMED. Prueba de pausa, parada y regreso pendiente de CI. Sin APK.
