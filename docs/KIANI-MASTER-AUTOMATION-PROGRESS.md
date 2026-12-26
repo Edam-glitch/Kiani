@@ -1499,3 +1499,5 @@ CI 52011445463 aprobada en 3452544. Pasaron 588 JUnit sin fallos, errores ni omi
 
 ### Contradicciones de ciudadanía · base 1bf7b85
 CI previa 52011445463 aprobada. Reglas locales para negativa a escuchar y propuestas de ignorar derechos. Pistas prioritarias, pruebas de negación y narración simulada pendientes de CI. Sin APK.
+
+CI 52012631292 aprobada en 0c07325. Pasaron 590 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Se comprobaron negaciones, contradicciones mixtas, exclusión de correo y narración simulada tras corregir. Cobertura limitada a expresiones explícitas. Siguiente tarea revisar el reto de seguridad digital para orientar la verificación por canales oficiales sin solicitar ni narrar códigos. Pendiente Android físico. Sin APK.
