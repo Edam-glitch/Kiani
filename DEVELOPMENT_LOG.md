@@ -2079,3 +2079,5 @@ CI 51910467078 aprobada en e71e24d. Pasaron 551 pruebas JUnit sin fallos, errore
 
 ### Repaso programado desde Progreso · base e4b851a
 CI previa 51910467078 aprobada. Progreso comparte calendario y navegación de Inicio. Se muestra la fecha aunque el resultado sea perfecto y se habilita el acceso al vencer. Pendiente CI con fecha simulada y dos intentos Room. Sin APK.
+
+CI 51911532924 aprobada en 2b064a9. Pasaron 551 pruebas JUnit sin fallos, errores ni omisiones. IntegratedProfileTest verificó fecha futura, acceso con fecha vencida simulada y salida sin alterar fecha ni dos intentos de Porcentajes en Room. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea verificar reprogramación al completar el repaso vencido y coherencia entre Inicio y Progreso. Pendiente validación física. Sin APK.
