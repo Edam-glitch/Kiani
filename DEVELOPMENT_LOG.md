@@ -2026,3 +2026,6 @@ CI 51899014323 aprobada en cd2bcda. Pasaron 543 pruebas JUnit sin errores, fallo
 CI previa 51899014323 aprobada. Título y cuerpo de ficha y confirmación se desplazan juntos con acciones separadas. Nueva prueba de lectura, cancelación y compra a 640 × 320 dp y 160%. Pendiente CI y verificación física. Sin APK.
 
 CI 51899964129 aprobada en 1f2280a. Pasaron 544 pruebas JUnit sin fallos, errores ni omisiones, incluida la compra horizontal con cancelación y una única confirmación. También pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea verificar el paso de una respuesta incorrecta de Mochi Evaluador al repaso guiado por Mochi Profesor. Pendiente validación física. Sin APK.
+
+### Repaso tras un error · base 1b89e94
+CI previa 51899964129 aprobada. Se puede consultar y escuchar el ejemplo KALE de Mochi Profesor tras fallar sin cambiar la respuesta evaluada. Nueva prueba de restauración y avance al refuerzo en presupuesto. Pendiente CI y audio físico. Sin APK.

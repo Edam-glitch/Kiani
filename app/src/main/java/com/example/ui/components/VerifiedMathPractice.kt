@@ -551,7 +551,12 @@ internal fun VerifiedMathPractice(
                 }
                 if (stage == 2 && !firstCorrect) Text(course.reinforcement)
                 Text(exercise.prompt, style = MaterialTheme.typography.titleMedium)
-                val speech = exercise.narration(result)
+                var showGuidance by rememberSaveable(scope, attemptId, stage) { mutableStateOf(false) }
+                val canReview = result == MathAnswer.INCORRECT && KaleMediaMode.EXAMPLE in mediaPlan.available
+                val guidance = if (canReview && showGuidance)
+                    mediaPlan.explanation(course, includeExample = true) else null
+                val speech = if (guidance == null) exercise.narration(result)
+                    else PracticeNarration("Escuchar el repaso de Mochi Profesor", guidance.forPracticeSpeech())
                 NarrationControl(text = speech.text, label = speech.label, speedState = narrationSpeed)
                 if (exercise is ChoicePracticeExercise) {
                     Column(Modifier.selectableGroup()) {
@@ -622,6 +627,18 @@ internal fun VerifiedMathPractice(
                         Text(if (result == MathAnswer.CORRECT) "Respuesta correcta" else "Respuesta incorrecta",
                             style = MaterialTheme.typography.titleMedium)
                         Text(exercise.explanation)
+                    }
+                    if (canReview) {
+                        TextButton(
+                            onClick = { showGuidance = !showGuidance },
+                            modifier = Modifier.testTag("mochi_guidance_toggle")
+                        ) {
+                            Text(if (showGuidance) "Cerrar repaso" else "Repasar con Mochi Profesor")
+                        }
+                        if (guidance != null) {
+                            Text(guidance, modifier = Modifier.testTag("mochi_guidance")
+                                .semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                     }
                     Button(onClick = ::advancePractice, modifier = Modifier.fillMaxWidth().testTag("verified_math_next")) {
                         Text("Continuar")

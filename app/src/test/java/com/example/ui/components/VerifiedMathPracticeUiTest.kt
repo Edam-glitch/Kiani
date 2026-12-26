@@ -36,6 +36,32 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun incorrectAnswerOpensTeacherGuidanceWithoutChangingAttempt() {
+        val restoration = StateRestorationTester(compose)
+        val course = PracticeCourse.BUDGET
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("teacher-review", PedagogicalStrategy.CARGA_COGNITIVA, null, {}, course,
+                    onRecordEvidence = { _, _, _, _, _ -> error("Registro prematuro") })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("verified_math_start")
+        compose.onNodeWithTag("mochi_guidance_toggle").assertDoesNotExist()
+        click("verified_choice_2")
+        click("verified_math_check")
+        click("mochi_guidance_toggle")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("mochi_guidance").assertTextContains(course.exampleExplanation, substring = true)
+        compose.onNodeWithTag("narration_control").assertTextContains("Escuchar el repaso", substring = true)
+        click("mochi_guidance_toggle")
+        compose.onNodeWithTag("mochi_guidance").assertDoesNotExist()
+        click("mochi_guidance_toggle")
+        click("verified_math_next")
+        compose.onNodeWithTag("mochi_guidance").assertDoesNotExist()
+        compose.onNodeWithText(course.reinforcement).assertExists()
+    }
+
     @Test fun narratedExampleKeepsTheRecommendedMethodAndOffersVisibleText() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
