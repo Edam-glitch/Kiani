@@ -2123,3 +2123,5 @@ CI 51932286768 aprobada en 8dd4114. Pasaron 556 pruebas JUnit sin fallos, errore
 CI previa 51932286768 aprobada. Room registra y filtra el nivel en prácticas verificadas. Los intentos antiguos sin nivel se asocian al nivel activo antes del primer cambio porque no se conoce su origen. Pendiente CI de ida y vuelta entre primaria y secundaria. Sin APK.
 
 CI 51933760880 detectó que la copia rechazaba el nuevo campo del perfil. Se incluye en la lista permitida con validación de nivel. Pendiente CI.
+
+CI 51934415295 aprobada en e191316 con 557 pruebas JUnit sin fallos, errores ni omisiones. Room recuperó por separado 3/3 en primaria y 1/3 en secundaria. Restauración del perfil aprobada. Pasaron 24 pruebas Node y diez escenas reproducibles. Siguiente tarea probar registros antiguos sin nivel y reintentos entre niveles. Sin APK.
