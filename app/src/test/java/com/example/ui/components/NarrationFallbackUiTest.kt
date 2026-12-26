@@ -41,14 +41,14 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("narration_script").assertDoesNotExist()
     }
 
-    private fun mountRecovery(course: PracticeCourse): List<String> {
+    private fun mountRecovery(course: PracticeCourse, unavailable: Boolean = false): List<String> {
         val events = mutableListOf<String>()
         val rate = mutableStateOf(.8f)
         val factory: (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
                 override val preparing = false
                 override var playing = false
-                override val message: String? = null
+                override val message: String? = if (unavailable) "Voz no disponible" else null
                 override fun play(text: String, speed: Float) {
                     events.add("$speed $text")
                     playing = true
@@ -68,6 +68,37 @@ class NarrationFallbackUiTest {
             }
         }
         return events
+    }
+
+    @Test fun unavailableVoiceShowsOnlyCurrentReadingMaterial() {
+        val course = PracticeCourse.READING
+        val task = course.openResponse()
+        val events = mountRecovery(course, unavailable = true)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun read(label: String, expected: String) {
+            compose.onNodeWithTag("narration_read").assertTextEquals(label)
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextEquals(expected.forPracticeSpeech())
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        fun edit(value: String) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(value)
+            compose.onNodeWithTag("recovery_feedback").assertDoesNotExist()
+            read("Leer la consigna de Mochi", task.prompt)
+            click("recovery_check")
+        }
+        click("recovery_toggle")
+        val clue = "Mi respuesta privada usa pistas del texto."
+        val guess = "Una suposición agrega algo sin respaldo."
+        for (draft in listOf(clue, guess)) {
+            edit(draft)
+            read("Leer la pista de Mochi", requireNotNull(task.partialHint(draft)))
+        }
+        edit("$clue $guess")
+        read("Leer el ejemplo de Mochi", task.explanation)
+        edit("privado@example.org")
+        read("Leer la consigna de Mochi", task.prompt)
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
     }
 
     @Test fun readingNarratesOnlyCatalogHintsAndDiscardsPrivateInput() {

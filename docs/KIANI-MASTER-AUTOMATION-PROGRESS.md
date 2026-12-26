@@ -1481,3 +1481,6 @@ CI 52006740016 aprobada en fa692b4. Pasaron 582 JUnit sin fallos, errores ni omi
 CI anterior 52006740016 aprobada. Aviso de privacidad junto al borrador y narrador de prueba para registrar ambas pistas, ejemplo y consigna tras detectar un correo. Pendiente CI y audio físico. Sin APK.
 
 CI 52007917253 aprobada en e49d799. Pasaron 583 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. El narrador simulado recibió solo dos pistas, ejemplo y consigna, sin borrador ni correo. Siguiente tarea comprobar que la transcripción alternativa sin motor de voz también excluye el borrador y descarta la pista anterior al editar. Pendiente audio en Android físico. Sin APK.
+
+### Transcripción de lectura · base 6b99d9d
+CI anterior 52007917253 aprobada. Etiqueta contextual para consigna, pista y ejemplo sin voz. Prueba con borradores privados y correo pendiente de CI. Sin APK.

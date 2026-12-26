@@ -239,7 +239,8 @@ internal fun NarrationControl(
     text: String,
     modifier: Modifier = Modifier,
     label: String = "Escuchar",
-    speedState: MutableState<Float>? = null
+    speedState: MutableState<Float>? = null,
+    transcriptLabel: String = "Leer la narración"
 ) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -274,16 +275,16 @@ internal fun NarrationControl(
                 speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }
-        session.message?.let { NarrationFallback(it, text) }
+        session.message?.let { NarrationFallback(it, text, transcriptLabel) }
     }
 }
 
 @Composable
-internal fun NarrationFallback(message: String, text: String) {
+internal fun NarrationFallback(message: String, text: String, label: String = "Leer la narración") {
     var open by remember(text) { mutableStateOf(false) }
     Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     TextButton(onClick = { open = true }, modifier = Modifier.testTag("narration_read")) {
-        Text("Leer la narración")
+        Text(label)
     }
     if (open) {
         AlertDialog(

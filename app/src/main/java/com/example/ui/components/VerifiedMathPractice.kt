@@ -933,13 +933,15 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
     var reviewed by remember(course) { mutableStateOf(false) }
     Text(task.prompt)
     // Only catalog text can reach the speech engine.
+    val resource = when {
+        hint != null -> "la pista de Mochi"
+        reviewed -> "el ejemplo de Mochi"
+        else -> "la consigna de Mochi"
+    }
     NarrationControl(
         text = (hint ?: if (reviewed) task.explanation else task.prompt).forPracticeSpeech(),
-        label = when {
-            hint != null -> "Escuchar la pista de Mochi"
-            reviewed -> "Escuchar el ejemplo de Mochi"
-            else -> "Escuchar la consigna de Mochi"
-        },
+        label = "Escuchar $resource",
+        transcriptLabel = "Leer $resource",
         speedState = speed
     )
     OutlinedTextField(
