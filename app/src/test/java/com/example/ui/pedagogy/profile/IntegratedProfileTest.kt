@@ -601,10 +601,12 @@ class IntegratedProfileTest {
             find("verified_math_start")
             unmount()
             fx.reopen()
+            fx.db.protectEducationWith(fx.vault)
             assertEquals(attempt, savedAttempt())
             val original = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
                 .single { it.id == attempt }
             assertEquals(1L, original.correctCount)
+            assertEquals(2L, original.totalCount)
         }
     }
 
