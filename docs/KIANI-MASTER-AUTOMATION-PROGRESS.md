@@ -1258,3 +1258,6 @@ CI 51914629165 aprobada en 10ff75b. Pasaron 553 pruebas JUnit sin errores, fallo
 CI previa 51914629165 aprobada. KALE busca estrategias válidas por asignatura antes de usar la general. Prueba de regresión para Álgebra y Porcentajes pendiente de CI. Siguiente tarea verificar navegación desde perfil. Sin APK.
 
 CI 51928452894 aprobada en 5a7913a con 554 pruebas JUnit sin fallos, errores ni omisiones. Ecuaciones conserva recuperación activa y Porcentajes usa la estrategia general. Pasaron 24 pruebas Node y diez escenas reproducibles. MainActivity conecta Inicio y Progreso con la práctica. Siguiente tarea verificar el recorrido desde la confirmación del perfil hasta esa práctica. Sin APK.
+
+### Perfil confirmado y primera práctica · base e98319c
+CI anterior 51928452894 aprobada. LearnScreen espera la recomendación al cambiar las evidencias. Se amplió la prueba Room desde la confirmación del perfil privado hasta la selección del método en Porcentajes. Pendiente CI y navegación física. Sin APK.

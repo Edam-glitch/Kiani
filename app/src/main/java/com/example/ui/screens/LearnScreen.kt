@@ -179,7 +179,7 @@ internal fun LearnScreen(
         var preferredMedia by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             mutableStateOf<com.example.domain.pedagogy.KaleMediaMode?>(null)
         }
-        var checking by remember(profile.userId, profile.grade, course.id, needsCheck) { mutableStateOf(needsCheck) }
+        var checking by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) { mutableStateOf(needsCheck) }
         var recommendation by remember(profile.userId, profile.grade, course.id, needsCheck, verifiedEvidence) {
             mutableStateOf(initialDecision.strategy)
         }
@@ -191,9 +191,8 @@ internal fun LearnScreen(
                 try {
                     val advice = connectedRecommendation?.invoke(course.id)
                     preferredMedia = advice?.media
-                    val base = advice?.strategy ?: PedagogicalStrategy.CONSTRUCTIVISMO
-                    val decision = KaleVerifiedPractice.recommendationFromVerifiedEvidence(
-                        course, profile.userId, verifiedEvidence, base
+                    val decision = KaleVerifiedPractice.forConfirmedProfile(
+                        course, profile.userId, verifiedEvidence, advice
                     )
                     recommendation = decision.strategy
                     recommendationNotice = decision.notice

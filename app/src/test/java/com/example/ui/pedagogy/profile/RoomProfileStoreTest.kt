@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.first
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleMediaMode
+import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.KaleMethod
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +53,12 @@ class RoomProfileStoreTest {
         assertEquals(ProfileRoute.Home, navigation.route.first { it != ProfileRoute.Checking })
         assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO.key,
             navigation.recommendedMethodKey(exampleOwner, "percent"))
+        val course = PracticeCourse.PERCENTAGE
+        val firstPractice = KaleVerifiedPractice.forConfirmedProfile(
+            course, exampleOwner.account, emptyList(), navigation.recommendedAdvice(exampleOwner, course.id)
+        )
+        assertEquals(0, firstPractice.attemptCount)
+        assertEquals(KaleMethod.DOMINIO, KaleMethod.fromStrategy(firstPractice.strategy, course, false))
         assertEquals(KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
         assertNull(navigation.recommendedAdvice(otherOwner, "water"))
         assertNull(navigation.recommendedAdvice(exampleOwner.copy(grade = "primaria"), "water"))

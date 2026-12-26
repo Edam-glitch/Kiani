@@ -71,6 +71,15 @@ internal object KaleVerifiedPractice {
                 ?.let { PedagogicalStrategy.fromKey(it.key) }
     }
 
+    fun forConfirmedProfile(
+        course: PracticeCourse,
+        ownerId: String,
+        evaluations: List<KaleVerifiedEvidenceSnapshot>,
+        advice: KaleProfileAdvice?
+    ) = recommendationFromVerifiedEvidence(
+        course, ownerId, evaluations, advice?.strategy ?: PedagogicalStrategy.CONSTRUCTIVISMO
+    )
+
     /**
      * Uses the existing synchronized profile projection only after test completion.
      * A chosen format is an invitation to try a method, never an ability label.
