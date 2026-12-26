@@ -1316,16 +1316,17 @@ private fun HabitacionRoomSection(
                         Text("Probar")
                     }
                 }
-            }
-            if (preview != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { previewId = null }) { Text("Cancelar prueba") }
-                    Button(enabled = selectedOwned != null, onClick = {
-                        selectedOwned?.let(onEquip)
-                        previewId = null
-                    }) { Text(if (equipped == previewId) "Desequipar" else "Equipar") }
+                if (preview == item) {
+                    WardrobeActions(
+                        owned = selectedOwned != null,
+                        equipped = equipped == item.catalogId,
+                        onCancel = { previewId = null },
+                        onEquip = {
+                            selectedOwned?.let(onEquip)
+                            previewId = null
+                        }
+                    )
                 }
-                if (selectedOwned == null) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
             }
             Text("Colores, cabello, formas corporales y accesorios por capas: próximamente con el catálogo nuevo.", style = MaterialTheme.typography.labelSmall)
         }
@@ -1639,4 +1640,20 @@ internal fun RoomDecoration(id: String?, modifier: Modifier, centered: Boolean =
             drawCircle(gold, unit * .09f, star)
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun WardrobeActions(owned: Boolean, equipped: Boolean, onCancel: () -> Unit, onEquip: () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(enabled = owned, onClick = onEquip) {
+            Text(if (equipped) "Desequipar" else "Equipar")
+        }
+        OutlinedButton(onClick = onCancel) { Text("Cancelar prueba") }
+    }
+    if (!owned) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
 }

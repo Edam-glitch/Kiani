@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +28,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun narrowWardrobeWrapsActionsWithLargeTextAndProtectsUnownedItems() {
+        val owned = mutableStateOf(true)
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                Column(Modifier.width(240.dp).verticalScroll(rememberScrollState())) {
+                    WardrobeActions(owned.value, owned.value,
+                        onCancel = { calls.add("cancel") }, onEquip = { calls.add("equip") })
+                }
+            }
+        }
+        val remove = compose.onNodeWithText("Desequipar")
+        val cancel = compose.onNodeWithText("Cancelar prueba")
+        remove.assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+        cancel.assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+        org.junit.Assert.assertTrue(cancel.fetchSemanticsNode().boundsInRoot.top >=
+            remove.fetchSemanticsNode().boundsInRoot.bottom)
+        remove.performClick()
+        compose.runOnIdle { owned.value = false }
+        compose.onNodeWithText("Equipar").assertIsNotEnabled()
+        cancel.performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(listOf("equip", "cancel"), calls) }
+    }
 
     @Test fun previewChangesOnlyTheSelectedLayerAndCancelRestoresTheRoom() {
         val pet = VirtualPet(userId = "preview")
