@@ -2205,3 +2205,6 @@ CI 51962542733 aprobada en 031232b. Pasaron 566 pruebas JUnit sin fallos, errore
 CI anterior 51962542733 aprobada. Actividad local con revisión de conceptos y ejemplo del curso, sin persistir el borrador. Pendiente verificar nota, intentos y agenda en CI. Sin APK.
 
 CI 51963715101 aprobada en 6c76933 tras reintentar por fallo de descarga Maven de Robolectric. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. La explicación de Porcentajes mantuvo dos intentos con notas 2/2 y 1/2 y la misma fecha. Siguiente tarea probar borrado de datos personales y edición tras una explicación incompleta. Pendiente Android físico. Sin APK.
+
+### Privacidad del borrador · base c2e8b1e
+CI previa 51963715101 aprobada. Se explica el borrado preventivo al revisar. Prueba integrada de correo, teléfono, edición y reapertura pendiente de CI. Sin APK.

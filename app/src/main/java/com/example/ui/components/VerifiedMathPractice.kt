@@ -895,8 +895,10 @@ private fun RecoveryExplanation(course: PracticeCourse) {
         focus.clearFocus()
         feedback = when (task.evaluate(draft)) {
             MathAnswer.INVALID -> {
-                if (task.containsPrivateData(draft)) draft = ""
-                task.correctionHint
+                if (task.containsPrivateData(draft)) {
+                    draft = ""
+                    "Borramos el borrador porque podría contener datos personales o códigos. " + task.correctionHint
+                } else task.correctionHint
             }
             MathAnswer.CORRECT -> "Incluiste las ideas clave. Compara tu razonamiento con este ejemplo. ${task.explanation}"
             else -> "Revisa tu explicación con este ejemplo e inténtalo de nuevo. ${task.explanation}"
