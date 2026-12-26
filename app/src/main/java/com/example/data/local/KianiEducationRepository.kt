@@ -110,12 +110,17 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     }
 
     // Append only. A retry never changes the original order, grade threshold or wallet.
-    internal suspend fun recordVerified(accountId: String, evidence: VerifiedPracticeEvidence) {
+    internal suspend fun recordVerified(accountId: String, evidence: VerifiedPracticeEvidence, expectedLevel: String? = null) {
         database.withTransaction {
             require(activeAccount() == accountId)
+            val settings = JSONObject(requireNotNull(dao.get(accountId, "profile", "student")).payload)
+            val level = settings.getString("educationLevel")
+            require(expectedLevel == null || expectedLevel == level)
             val previous = education.get(accountId, "verified_practice", evidence.attemptId)
             if (previous != null) {
                 val old = JSONObject(previous.payload)
+                val legacyLevel = settings.optString("legacyVerifiedLevel", level)
+                require(old.optString("educationLevel", legacyLevel) == level)
                 require(old.getString("course") == evidence.course.id &&
                     old.getString("method") == evidence.method.key &&
                     old.getInt("correct") == evidence.correct && old.getInt("total") == evidence.total)

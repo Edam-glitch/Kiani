@@ -2125,3 +2125,6 @@ CI previa 51932286768 aprobada. Room registra y filtra el nivel en prácticas ve
 CI 51933760880 detectó que la copia rechazaba el nuevo campo del perfil. Se incluye en la lista permitida con validación de nivel. Pendiente CI.
 
 CI 51934415295 aprobada en e191316 con 557 pruebas JUnit sin fallos, errores ni omisiones. Room recuperó por separado 3/3 en primaria y 1/3 en secundaria. Restauración del perfil aprobada. Pasaron 24 pruebas Node y diez escenas reproducibles. Siguiente tarea probar registros antiguos sin nivel y reintentos entre niveles. Sin APK.
+
+### Reintentos por nivel · base 7fe3015
+CI previa 51934415295 aprobada. Room contrasta el nivel del modelo de vista dentro de la transacción y rechaza reintentos de otro nivel. Prueba con registro antiguo sin nivel y dos cambios pendiente de CI. Sin APK.

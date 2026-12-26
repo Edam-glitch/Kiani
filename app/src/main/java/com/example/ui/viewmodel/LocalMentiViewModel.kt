@@ -488,7 +488,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         return commitLocalPractice(
             write = {
                 try {
-                    repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId))
+                    repository.recordVerified(owner.account, VerifiedPracticeEvidence(course, method, correct, total, attemptId), owner.grade)
                 } catch (full: android.database.sqlite.SQLiteFullException) {
                     throw com.example.ui.components.PracticeStorageFull(full)
                 }

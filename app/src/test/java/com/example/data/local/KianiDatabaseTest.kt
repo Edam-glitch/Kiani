@@ -83,9 +83,35 @@ class KianiDatabaseTest {
                 return repo.learning(owner).second.map { it.kaleSnapshot().correct }
             }
             assertTrue(scores("secundaria").isEmpty())
+            assertTrue(runCatching { repo.recordVerified(owner, first) }.exceptionOrNull() is IllegalArgumentException)
+            val delayed = first.copy(attemptId = "00000000-0000-4000-8000-000000000003")
+            assertTrue(runCatching { repo.recordVerified(owner, delayed, "primaria") }.exceptionOrNull() is IllegalArgumentException)
             repo.recordVerified(owner, first.copy(correct = 1, attemptId = "00000000-0000-4000-8000-000000000002"))
             assertEquals(listOf(3L), scores("primaria"))
             assertEquals(listOf(1L), scores("secundaria"))
+        } finally { db.close() }
+    }
+
+    @Test fun legacyAttemptKeepsOriginalLevelAndOnlyRetriesThere() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "primaria")
+            val attempt = VerifiedPracticeEvidence(PracticeCourse.PERCENTAGE, KaleMethod.DOMINIO, 2, 3,
+                "00000000-0000-4000-8000-000000000001")
+            val legacy = org.json.JSONObject().put("course", attempt.course.id).put("method", attempt.method.key)
+                .put("correct", 2).put("total", 3).put("sequence", 1).put("passed", true)
+            db.records().insert(KianiRecord(owner, "verified_practice", attempt.attemptId, legacy.toString(), 1))
+            assertEquals(2L, repo.learning(owner).second.single().correctCount)
+            for (level in listOf("secundaria", "decimo")) {
+                repo.updateSettings(owner, "Luz", level, 2, 3.0)
+                assertTrue(repo.learning(owner).second.isEmpty())
+                assertTrue(runCatching { repo.recordVerified(owner, attempt) }.exceptionOrNull() is IllegalArgumentException)
+            }
+            repo.updateSettings(owner, "Luz", "primaria", 2, 3.0)
+            repo.recordVerified(owner, attempt)
+            assertEquals(2L, repo.learning(owner).second.single().correctCount)
         } finally { db.close() }
     }
 
