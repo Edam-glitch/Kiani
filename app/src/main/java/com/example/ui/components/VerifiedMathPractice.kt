@@ -706,7 +706,7 @@ internal fun VerifiedMathPractice(
                     if (correctionsExpanded) for (number in missed) {
                         val item = exerciseAt(number)
                         if (number in reviewedStages) {
-                            Text("Reto $number · Consultaste el ejemplo de Mochi Profesor. Intenta explicar el primer paso sin mirarlo.",
+                            Text("Reto $number · ${assessment.reviewPrompt}",
                                 modifier = Modifier.testTag("mochi_reviewed_$number"))
                         }
                         Text(
@@ -752,7 +752,7 @@ internal fun VerifiedMathPractice(
                 }
                 val speech = when {
                     correctionsExpanded && missed.isNotEmpty() -> PracticeNarration(
-                        "Escuchar correcciones", assessment.spokenCorrections(sessionResults(), ::exerciseAt)
+                        "Escuchar correcciones", assessment.spokenCorrections(sessionResults(), reviewedStages, ::exerciseAt)
                     )
                     explanation != null -> PracticeNarration(
                         "Escuchar el ejemplo y la regla", explanation.forPracticeSpeech()

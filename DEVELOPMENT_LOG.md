@@ -2046,3 +2046,6 @@ CI 51903137479 aprobada en f59bf55. Pasaron 547 pruebas JUnit sin fallos, errore
 CI previa 51903137479 aprobada. Mochi anuncia método, aciertos, total y porcentaje de cada intento. Pruebas pendientes de CI para ritmos de dos y tres retos en ambos sentidos y narración independiente de soluciones. Sin APK.
 
 CI 51904274259 aprobada en cddafc2. Pasaron 548 pruebas JUnit sin fallos, errores ni omisiones. Se verificaron textos de 1/2 y 2/3 en ambos órdenes para todos los cursos y el control de voz de Compose. Pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Pendiente audio físico. Siguiente tarea revisar que el repaso narrado de correcciones incluya la orientación de los retos consultados. Sin APK.
+
+### Orientación en correcciones narradas · base 35800fc
+CI anterior 51904274259 aprobada. Se comparte el aviso del repaso entre texto y voz. Solo se narra antes de corregir el reto fallado donde se abrió el ejemplo. Pendiente CI para comprobar orden, duplicados y marcas ajenas. Sin APK.

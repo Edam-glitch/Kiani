@@ -75,6 +75,21 @@ class MochiAssessmentTest {
         assertEquals(AssessmentView.SUMMARY, example.toggle(AssessmentView.EXAMPLE))
     }
 
+    @Test fun reviewPromptIsSpokenOnceBeforeTheMatchingCorrectionOnly() {
+        val summary = MochiAssessment.summarize(1, 3, KaleMethod.DOMINIO)
+        val results = listOf(false, true, false)
+        fun speech(vararg reviewed: Int) = summary.spokenCorrections(results, reviewed.toList()) {
+            LinearEquationExercise(3, 5, -7)
+        }
+        val original = speech()
+        assertEquals(original, speech(2, 4))
+        val guided = speech(2, 3, 3)
+        val prompt = summary.reviewPrompt
+        assertTrue(guided.indexOf(prompt) > guided.indexOf("Reto 3."))
+        assertTrue(guided.contains("$prompt Corrección."))
+        assertEquals(original, guided.replaceFirst("$prompt ", ""))
+    }
+
     @Test fun correctionSpeechReadsOnlyMissedExercisesInOrder() {
         val summary = MochiAssessment.summarize(1, 3, KaleMethod.DOMINIO)
         val visited = mutableListOf<Int>()

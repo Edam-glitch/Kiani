@@ -56,10 +56,18 @@ internal data class KaleAssessmentSummary(
         return results.mapIndexedNotNull { index, passed -> if (passed) null else index + 1 }
     }
 
-    fun spokenCorrections(results: List<Boolean>, exerciseAt: (Int) -> CheckedPracticeExercise): String =
+    val reviewPrompt: String
+        get() = "Consultaste el ejemplo de Mochi Profesor. Intenta explicar el primer paso sin mirarlo."
+
+    fun spokenCorrections(
+        results: List<Boolean>,
+        reviewedStages: Collection<Int> = emptyList(),
+        exerciseAt: (Int) -> CheckedPracticeExercise
+    ): String =
         missedStages(results).joinToString(" ") { number ->
             val item = exerciseAt(number)
-            "Reto $number. ${item.prompt} Corrección. ${item.explanation}"
+            val guidance = if (number in reviewedStages) "$reviewPrompt " else ""
+            "Reto $number. ${item.prompt} ${guidance}Corrección. ${item.explanation}"
         }.forPracticeSpeech()
 
     fun retrySummary(method: KaleMethod): String =
