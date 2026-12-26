@@ -2031,3 +2031,6 @@ CI 51899964129 aprobada en 1f2280a. Pasaron 544 pruebas JUnit sin fallos, errore
 CI previa 51899964129 aprobada. Se puede consultar y escuchar el ejemplo KALE de Mochi Profesor tras fallar sin cambiar la respuesta evaluada. Nueva prueba de restauración y avance al refuerzo en presupuesto. Pendiente CI y audio físico. Sin APK.
 
 CI 51901087832 aprobada en 0caaaf7. Pasaron 545 pruebas JUnit sin fallos, errores ni omisiones. Se verificaron restauración del ejemplo, etiqueta de narración y transición al refuerzo en presupuesto. Pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea comprobar la puntuación final y el registro único de evidencia tras repasar en ejercicios numéricos. Falta reproducción física. Sin APK.
+
+### Repaso numérico · base ca9f06e
+CI previa 51901087832 aprobada. Las correcciones identifican los retos donde se consultó el ejemplo durante el intento y proponen explicar el primer paso. Nueva prueba de puntuación y registro único tras dos restauraciones. Pendiente CI. Sin APK.

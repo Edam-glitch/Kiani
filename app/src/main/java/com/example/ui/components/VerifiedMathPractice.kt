@@ -150,6 +150,7 @@ internal fun VerifiedMathPractice(
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
     val retryScope = rememberCoroutineScope()
+    var reviewedStages by rememberSaveable(scope, attemptId) { mutableStateOf(arrayListOf<Int>()) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -630,7 +631,12 @@ internal fun VerifiedMathPractice(
                     }
                     if (canReview) {
                         TextButton(
-                            onClick = { showGuidance = !showGuidance },
+                            onClick = {
+                                showGuidance = !showGuidance
+                                if (showGuidance && stage !in reviewedStages) {
+                                    reviewedStages = ArrayList(reviewedStages).apply { add(stage) }
+                                }
+                            },
                             modifier = Modifier.testTag("mochi_guidance_toggle")
                         ) {
                             Text(if (showGuidance) "Cerrar repaso" else "Repasar con Mochi Profesor")
@@ -695,6 +701,10 @@ internal fun VerifiedMathPractice(
                     ) { Text(if (correctionsExpanded) "Ocultar correcciones" else "Revisar mis errores") }
                     if (correctionsExpanded) for (number in missed) {
                         val item = exerciseAt(number)
+                        if (number in reviewedStages) {
+                            Text("Reto $number · Consultaste el ejemplo de Mochi Profesor. Intenta explicar el primer paso sin mirarlo.",
+                                modifier = Modifier.testTag("mochi_reviewed_$number"))
+                        }
                         Text(
                             "Reto $number · ${item.prompt}\n${item.explanation}",
                             modifier = Modifier.testTag("kale_correction_$number")

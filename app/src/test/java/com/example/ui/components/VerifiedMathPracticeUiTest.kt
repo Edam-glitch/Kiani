@@ -36,6 +36,43 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun numericReviewKeepsFirstScoreAndRecordsOnceAcrossRestoration() {
+        val restoration = StateRestorationTester(compose)
+        val ids = mutableListOf<String>()
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("numeric-review", PedagogicalStrategy.CARGA_COGNITIVA, null, {},
+                    onRecordEvidence = { course, _, score, total, id ->
+                        assertEquals(PracticeCourse.PERCENTAGE, course)
+                        assertEquals(1, score)
+                        assertEquals(2, total)
+                        ids.add(id)
+                        Result.success(Unit)
+                    })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(value: String) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(value)
+            click("verified_math_check")
+        }
+        click("verified_math_start")
+        answer("1")
+        repeat(3) { click("mochi_guidance_toggle") }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { assertEquals(0, ids.size) }
+        click("verified_math_next")
+        answer("10")
+        click("verified_math_next")
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+        compose.runOnIdle { assertEquals(1, ids.size) }
+        restoration.emulateSavedInstanceStateRestore()
+        click("kale_toggle_corrections")
+        compose.onNodeWithTag("mochi_reviewed_1").assertExists()
+        compose.onNodeWithTag("mochi_reviewed_2").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, ids.size) }
+    }
+
     @Test fun incorrectAnswerOpensTeacherGuidanceWithoutChangingAttempt() {
         val restoration = StateRestorationTester(compose)
         val course = PracticeCourse.BUDGET
