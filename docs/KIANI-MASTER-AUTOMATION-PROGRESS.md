@@ -1496,3 +1496,6 @@ CI 52010192693 aprobada en 76b8ab0. Pasaron 586 JUnit sin fallos, errores ni omi
 CI previa 52010192693 aprobada. Seis pistas de resolución de problemas y ciudadanía, con nuevas variantes de vocabulario. Pruebas de conceptos omitidos, datos privados y transcripción pendientes de CI. Sin APK.
 
 CI 52011445463 aprobada en 3452544. Pasaron 588 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Pruebas de seis conceptos omitidos y exclusión de correos. Robolectric verificó que la pista visible y la transcripción cambian al añadir opciones al objetivo. Siguiente tarea mejorar el tratamiento de respuestas contradictorias en ciudadanía para evitar dar por válida una propuesta de ignorar derechos. Pendiente Android físico. Sin APK.
+
+### Contradicciones de ciudadanía · base 1bf7b85
+CI previa 52011445463 aprobada. Reglas locales para negativa a escuchar y propuestas de ignorar derechos. Pistas prioritarias, pruebas de negación y narración simulada pendientes de CI. Sin APK.

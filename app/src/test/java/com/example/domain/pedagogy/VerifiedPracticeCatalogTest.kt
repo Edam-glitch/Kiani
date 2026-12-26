@@ -6,6 +6,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerifiedPracticeCatalogTest {
+    @Test fun citizenshipDistinguishesViolationsFromRefusals() {
+        val task = PracticeCourse.CITIZENSHIP.openResponse()
+        for (action in listOf("ignoraría sus derechos", "NO respetaría los derechos",
+            "sin respetar su derecho", "no ignoraría sus derechos pero violaría los derechos del otro")) {
+            val answer = "Escucharía a todos y buscaría un acuerdo, pero $action."
+            assertEquals(answer, MathAnswer.INCORRECT, task.evaluate(answer))
+            assertTrue(task.partialHint(answer)?.contains("protegerías") == true)
+            assertEquals(null, task.partialHint("$answer ana@example.org"))
+        }
+        for (action in listOf("no ignoraría sus derechos", "sin ignorar los derechos",
+            "nunca vulneraría sus derechos", "no debemos ignorar sus derechos")) {
+            assertEquals(MathAnswer.CORRECT, task.evaluate("Escucharía para lograr un acuerdo, $action."))
+        }
+        val refusal = "No escucharía a nadie. Buscaría un acuerdo con respeto."
+        assertEquals(MathAnswer.INCORRECT, task.evaluate(refusal))
+        assertTrue(task.partialHint(refusal)?.contains("escucharías") == true)
+    }
+
     @Test fun everydayDecisionsTargetMissingStepsInAnyOrder() {
         fun check(course: PracticeCourse, steps: List<String>, hints: List<String>) {
             val task = course.openResponse()

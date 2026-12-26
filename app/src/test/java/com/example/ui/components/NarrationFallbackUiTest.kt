@@ -70,6 +70,25 @@ class NarrationFallbackUiTest {
         return events
     }
 
+    @Test fun citizenshipCorrectsContradictionsBeforeShowingTheExample() {
+        val course = PracticeCourse.CITIZENSHIP
+        val events = mountRecovery(course)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        val unsafe = "Escucharía y propondría un acuerdo pero ignoraría sus derechos."
+        for (draft in listOf(unsafe, unsafe.replace("pero", "pero no"))) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+            click("recovery_check")
+            click("narration_control")
+        }
+        click("recovery_toggle")
+        val task = course.openResponse()
+        compose.runOnIdle {
+            assertEquals(listOf("0.8 ${requireNotNull(task.partialHint(unsafe)).forPracticeSpeech()}", "closed",
+                "0.8 ${task.explanation.forPracticeSpeech()}", "closed"), events)
+        }
+    }
+
     @Test fun problemSolvingUpdatesTheHintAsThePlanDevelops() {
         val events = mountRecovery(PracticeCourse.PROBLEM_SOLVING, unavailable = true)
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()

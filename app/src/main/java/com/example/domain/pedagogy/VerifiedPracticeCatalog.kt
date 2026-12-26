@@ -37,6 +37,16 @@ internal data class LinearEquationExercise(
     override fun evaluate(answer: String) = checkNumericAnswer(answer, BigDecimal.valueOf(solution.toLong()))
 }
 
+// Input is lowercase, accent-free and space-delimited. Check each clause independently
+// so a refusal cannot mask a later proposal to disregard someone else's rights.
+private val citizenshipCorrections = mapOf(
+    Regex("""\b(?:no|nunca|jamas|sin) (?:respetar|respeto|respetaria|respetare|respetamos) (?:los |sus |el |su )?derechos?\b""" +
+        """|(?<!no )(?<!sin )(?<!nunca )(?<!jamas )(?<!evito )(?<!evitaria )(?<!no debemos )(?<!no se debe )\b(?:ignorar|ignoraria|ignoro|ignorare|ignorando|vulnerar|vulneraria|violar|violaria) (?:los |sus |el |su )?derechos?\b""") to
+        "Revisa cómo protegerías los derechos de ambas partes. ¿Qué cambiarías para que el acuerdo los respete?",
+    Regex("""\b(?:no|nunca|jamas|sin) (?:escuchar|escucharia|escucho|escuchare)\b""") to
+        "Antes de decidir, ¿cómo escucharías a las dos partes y comprobarías que entendiste sus razones?"
+)
+
 /**
  * A small, reviewed rubric for an open explanation. It stays on-device and
  * checks explicit key ideas only; it never claims semantic or psychological analysis.
@@ -47,7 +57,8 @@ internal class ReviewedOpenResponse(
     private val requiredConcepts: List<Set<String>>,
     private val contradictions: Set<String> = emptySet(),
     private val sharesCode: Regex? = null,
-    private val conceptHints: List<String> = emptyList()
+    private val conceptHints: List<String> = emptyList(),
+    private val contradictionHints: Map<Regex, String> = emptyMap()
 ) : CheckedPracticeExercise {
     init {
         require(conceptHints.isEmpty() || conceptHints.size == requiredConcepts.size)
@@ -81,6 +92,7 @@ internal class ReviewedOpenResponse(
     override fun evaluate(answer: String): MathAnswer {
         if (answer.length > MAX_LENGTH || answer.trim().length < 6 || containsPrivateData(answer)) return MathAnswer.INVALID
         val clean = " ${normalized(answer)} "
+        if (contradictionHints.keys.any { it.containsMatchIn(clean) }) return MathAnswer.INCORRECT
         if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT
         return if (requiredConcepts.all { matchesConcept(clean, it) }) MathAnswer.CORRECT else MathAnswer.INCORRECT
@@ -92,6 +104,7 @@ internal class ReviewedOpenResponse(
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
+        contradictionHints.entries.firstOrNull { it.key.containsMatchIn(clean) }?.let { return it.value }
         // Guide one step at a time, but keep the full example for unrelated answers.
         if (requiredConcepts.none { matchesConcept(clean, it) }) return null
         val missing = requiredConcepts.indices.firstOrNull { !matchesConcept(clean, requiredConcepts[it]) }
@@ -261,6 +274,7 @@ internal enum class PracticeCourse(
             "Explica una forma respetuosa de resolver un desacuerdo en tu comunidad.",
             "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
             listOf(setOf("escuchar", "escucharia", "dialogo", "hablar", "hablaría"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica")),
+            contradictionHints = citizenshipCorrections,
             conceptHints = listOf(
                 "¿Cómo escucharías a cada persona antes de responder? Resume lo que preocupa a cada una.",
                 "¿Qué derechos debes respetar aunque no compartas la opinión de la otra persona?",
