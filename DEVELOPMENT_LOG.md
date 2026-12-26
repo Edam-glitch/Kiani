@@ -2240,3 +2240,5 @@ CI 51974295426 aprobada en b190514 en el primer intento. Pasaron 569 pruebas JUn
 
 ### Diagnóstico interrumpido · base 553fa83
 CI previa 51974295426 aprobada. Se inyecta fallo de E/S antes y después de escribir la segunda respuesta con Room. Pendiente CI para comprobar dos reaperturas y ausencia de duplicados. Sin APK.
+
+CI 51975579591 aprobada en 8081233. Pasaron 571 pruebas JUnit sin fallos, errores ni omisiones, 24 Node y diez escenas reproducibles. Robolectric con SQLite nativo confirmó que solo se repite la pregunta no guardada. Tras dos reaperturas ambos casos conservan dos respuestas y revisión 3. Siguiente tarea verificar pérdida de confirmación al finalizar el diagnóstico y disponibilidad del perfil para KALE. Pendiente Android físico. Sin APK.
