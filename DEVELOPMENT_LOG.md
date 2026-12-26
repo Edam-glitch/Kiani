@@ -2069,3 +2069,5 @@ CI 51908452625 aprobada en 5037d8a. Pasaron 550 pruebas JUnit sin fallos, errore
 
 ### Repaso dinámico · base e0fc9c8
 CI anterior 51908452625 aprobada. Progreso indica qué resultado motivó el repaso y reconoce los últimos intentos perfectos. Prueba Compose pendiente de CI para cambio de curso, cierre y reaparición del refuerzo. Sin APK.
+
+CI 51909437848 aprobada en da0b3d9. Pasaron 551 pruebas JUnit sin errores, fallos ni omisiones. Compose verificó con datos simulados la transición Ecuaciones → Agua → últimos intentos perfectos → Ecuaciones. También pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea verificar que la entrega real de evidencia en Room actualiza Progreso sin reabrir la aplicación. Pendiente validación física. Sin APK.
