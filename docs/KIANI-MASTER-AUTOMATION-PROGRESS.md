@@ -1392,3 +1392,5 @@ CI 51971566689 aprobada en d4ddccb al reintentar tras fallo intermitente de Asyn
 
 ### Perfil asíncrono · base c73ce05
 CI anterior 51971566689 aprobada al reintentar. Se espera tanto el estado como el nodo de Compose en bienvenida, guardado, bloqueo y pregunta. Se mantienen las aserciones y el límite de cinco segundos. Pendiente CI. Sin APK.
+
+CI 51974295426 aprobada en b190514 en el primer intento. Pasaron 569 pruebas JUnit sin fallos, errores ni omisiones, 24 Node y diez escenas reproducibles. Vigilar recurrencia en próximas ejecuciones. Siguiente tarea comprobar que el diagnóstico interrumpido durante el guardado se reanude sin duplicar respuestas tras reabrir Room. Pendiente Android físico. Sin APK.
