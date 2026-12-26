@@ -1081,3 +1081,8 @@ Verificar resultados del CI maestro, corregir fallos reales y probar continuidad
 - Siguiente tarea. Confirmar CI y revisar la continuidad de la velocidad de voz al salir del refuerzo de Inicio hacia Mochi. Sin APK.
 
 CI 51866710787 de 736b5c0 aprobada. Pasaron las 517 pruebas JUnit sin errores ni omisiones. Sigue pendiente la continuidad de voz entre Inicio y Mochi.
+
+### Velocidad entre pestañas · base 8297eb1
+- CI 51866710787 aprobada. La navegación comparte la velocidad del perfil y grado actuales entre Inicio, Aprender y la biblioteca de Perfil. El cambio de grado también cierra la biblioteca de Perfil.
+- Pasaron 10 pruebas JVM de LearnNarrationTest, NarrationCoordinatorTest y NarrationStartupTest. IntegratedProfileTest sigue el ajuste de 1,15× desde el refuerzo de ecuaciones, pasando por Mochi, hasta la biblioteca.
+- Siguiente tarea. Verificar CI y revisar la narración del contenido multimedia de ciencias. Sin APK.

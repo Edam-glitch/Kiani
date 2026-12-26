@@ -69,15 +69,17 @@ fun ProfileScreen(
     onSaveProfileSettings: (nickname: String, grade: String, dailyGoal: Int, passingGrade: Double) -> Unit,
     onRetakeTest: () -> Unit,
     onSignOut: () -> Unit,
+    sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     privateProfile: Boolean = false,
     onOpenProgress: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val profile = data.profile ?: return
-    var showBankLab by remember { mutableStateOf(false) }
+    var showBankLab by remember(profile.userId, profile.grade) { mutableStateOf(false) }
     if (showBankLab) {
-        DiagnosticBankLab(onClose = { showBankLab = false }, profileId = profile.userId)
+        DiagnosticBankLab(onClose = { showBankLab = false }, profileId = profile.userId,
+            educationGrade = profile.grade.takeIf { it.isNotBlank() }, narrationSpeed = sharedSpeed)
         return
     }
 

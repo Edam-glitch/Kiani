@@ -102,6 +102,7 @@ internal fun HomeScreen(
     onPostponeSurprise: () -> Unit,
     onRetrySync: () -> Unit = {},
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
+    sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onOpenScheduledReview: ((String) -> Unit)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
@@ -167,6 +168,7 @@ internal fun HomeScreen(
                 lessonStates.SaveableStateProvider(lessonKey) {
                     OfflineLessonReader(
                         id = lesson.lessonId,
+                        narrationSpeed = sharedSpeed,
                         preferredMedia = rememberLessonMedia(activeCourse.id, lessonAdvice),
                         onExit = { reviewCourseId = null },
                         returnLabel = "Volver a Inicio",

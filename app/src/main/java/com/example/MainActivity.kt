@@ -103,6 +103,7 @@ import com.example.firebase.configureAppCheck
 import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.rememberStudySpeed
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.screens.LessonPlayerScreen
@@ -604,6 +605,7 @@ internal fun KianiMainShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
+    val studySpeed = profile?.let { rememberStudySpeed(it.userId, it.grade) }
     var pendingPractice by rememberSaveable(profile?.userId, profile?.grade,
         saver = Saver<MutableState<PendingPractice?>, Any>(
             save = { it.value?.save(profile?.userId, profile?.grade) },
@@ -709,6 +711,7 @@ internal fun KianiMainShell(
                                 if (profile == null) {
                                     BasicClassicPanel("Inicio", basicSyncMessage ?: "Configura tu perfil cuando dispongas de la autorización necesaria.", onConfigureRegistration, onSignOut, onRetrySync, { navigateToTab(ROUTE_LEARN) })
                                 } else HomeScreen(
+                                    sharedSpeed = studySpeed,
                                     data = data,
                                     generatingTopics = generatingTopics,
                                     surpriseDismissed = surpriseDismissed,
@@ -740,6 +743,7 @@ internal fun KianiMainShell(
                                 if (profile == null) {
                                     com.example.ui.screens.DiagnosticBankLab(onClose = { navigateToTab(ROUTE_HOME) }, profileId = "", persistReading = false, educationGrade = enrollmentGrade)
                                 } else LearnScreen(
+                                    sharedSpeed = studySpeed,
                                     data = data,
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
@@ -798,6 +802,7 @@ internal fun KianiMainShell(
                                 if (profile == null) {
                                     BasicClassicPanel("Perfil", basicSyncMessage ?: "Completa tu registro cuando dispongas de autorización.", onConfigureRegistration, onSignOut, onRetrySync)
                                 } else ProfileScreen(
+                                    sharedSpeed = studySpeed,
                                     data = data,
                                     accessibility = accessibility,
                                     onSetThemeMode = onSetThemeMode,

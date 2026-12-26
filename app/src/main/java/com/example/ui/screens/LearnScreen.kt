@@ -88,6 +88,7 @@ internal fun LearnScreen(
     onDeleteTopic: (String) -> Unit,
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
+    sharedSpeed: MutableState<Float>? = null,
     requestedPractice: String? = null,
     requestedRecall: Boolean = false,
     onPracticeConsumed: () -> Unit = {},
@@ -95,12 +96,7 @@ internal fun LearnScreen(
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
-    val narrationSpeed = rememberSaveable(profile.userId, profile.grade,
-        stateSaver = Saver<Float, Any>(
-            save = { listOf(profile.userId, profile.grade, it) },
-            restore = { restoredNarrationSpeed(it, profile.userId, profile.grade) ?: .95f }
-        )
-    ) { mutableStateOf(.95f) }
+    val narrationSpeed = sharedSpeed ?: rememberStudySpeed(profile.userId, profile.grade)
     val listState = androidx.compose.runtime.key(profile.userId, profile.grade) {
         rememberLazyListState()
     }
@@ -704,3 +700,12 @@ internal fun practiceCourseIdSaver(owner: String, grade: String) = Saver<Mutable
         PracticeCourse.entries.find { it.id == id }?.let { mutableStateOf<String?>(it.id) }
     }
 )
+
+@Composable
+internal fun rememberStudySpeed(owner: String, grade: String): MutableState<Float> =
+    rememberSaveable(owner, grade,
+        stateSaver = Saver<Float, Any>(
+            save = { listOf(owner, grade, it) },
+            restore = { restoredNarrationSpeed(it, owner, grade) ?: .95f }
+        )
+    ) { mutableStateOf(.95f) }
