@@ -126,6 +126,9 @@ class KaleTopicPracticeUiTest {
         )) {
             compose.onNodeWithTag(tag).performScrollTo().performTextInput(response)
             compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+            if (tag == "verified_open_answer") {
+                compose.onNodeWithTag("open_partial_hint").assertTextContains("restas tres", substring = true)
+            }
             compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         }
         compose.onNodeWithTag("kale_evidence_connection").performScrollTo().assertIsDisplayed()

@@ -145,6 +145,21 @@ class VerifiedPracticeCatalogTest {
         ))
     }
 
+    @Test fun equationsGuideEachMissingIdeaAndCheckNegatedEquality() {
+        val task = PracticeCourse.EQUATIONS.openResponse()
+        for ((draft, cue) in listOf(
+            "La misma operación conserva la igualdad." to "otro",
+            "Ambos lados mantienen el equilibrio." to "restas tres",
+            "Hago lo mismo en cada lado." to "relación",
+            "La misma operación en ambos lados no conserva la igualdad." to "cinco"
+        )) {
+            assertEquals(draft, MathAnswer.INCORRECT, task.evaluate(draft))
+            assertTrue(draft, task.partialHint(draft)?.contains(cue) == true)
+        }
+        assertEquals(MathAnswer.CORRECT, task.evaluate("Resto el mismo número a ambos miembros y siguen siendo iguales."))
+        assertEquals(null, task.partialHint("Ambos lados test@example.org"))
+    }
+
     @Test fun percentRejectsExplicitlySwappedAmountsEvenWithAllNumbers() {
         val task = PracticeCourse.PERCENTAGE.openResponse()
         for ((draft, cue) in listOf(

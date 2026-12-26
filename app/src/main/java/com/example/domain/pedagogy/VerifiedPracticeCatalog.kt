@@ -232,7 +232,20 @@ internal enum class PracticeCourse(
         EQUATIONS -> ReviewedOpenResponse(
             "Explica por qué debes hacer la misma operación en ambos lados de una ecuación.",
             "Hacer la misma operación en ambos lados conserva la igualdad o el equilibrio.",
-            listOf(setOf("misma", "ambos lados", "dos lados"), setOf("igualdad", "equilibrio"))
+            listOf(
+                setOf("ambos lados", "dos lados", "cada lado", "ambos miembros", "dos miembros"),
+                setOf("misma operación", "misma cantidad", "mismo número", "lo mismo", "por igual"),
+                setOf("igualdad", "equilibrio", "siguen siendo iguales", "siguen valiendo lo mismo")
+            ),
+            conceptHints = listOf(
+                "Imagina una balanza. Si quitas peso de un plato, ¿qué debes hacer en el otro?",
+                "Si restas tres a la izquierda, ¿qué operación y qué cantidad necesitas a la derecha?",
+                "Piensa en una balanza equilibrada. ¿Qué relación se conserva entre los dos lados?"
+            ),
+            contradictionHints = mapOf(
+                Regex(" no (?:se )?(?:conserva|mantiene) (?:la igualdad|el equilibrio) ") to
+                    "Prueba con cinco igual a cinco. Resta dos a cada lado y compara los resultados."
+            )
         )
         READING -> ReviewedOpenResponse(
             "Explica qué diferencia una inferencia respaldada de una suposición.",
