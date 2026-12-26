@@ -2099,3 +2099,5 @@ CI 51914629165 aprobada en 10ff75b. Pasaron 553 pruebas JUnit sin errores, fallo
 
 ### Perfil y práctica · base d1c7254
 CI previa 51914629165 aprobada. KALE busca estrategias válidas por asignatura antes de usar la general. Prueba de regresión para Álgebra y Porcentajes pendiente de CI. Siguiente tarea verificar navegación desde perfil. Sin APK.
+
+CI 51928452894 aprobada en 5a7913a con 554 pruebas JUnit sin fallos, errores ni omisiones. Ecuaciones conserva recuperación activa y Porcentajes usa la estrategia general. Pasaron 24 pruebas Node y diez escenas reproducibles. MainActivity conecta Inicio y Progreso con la práctica. Siguiente tarea verificar el recorrido desde la confirmación del perfil hasta esa práctica. Sin APK.
