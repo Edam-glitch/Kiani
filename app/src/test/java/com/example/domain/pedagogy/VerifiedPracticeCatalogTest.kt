@@ -145,6 +145,21 @@ class VerifiedPracticeCatalogTest {
         ))
     }
 
+    @Test fun concreteOperationsCountOnlyWhenAppliedToBothSides() {
+        val task = PracticeCourse.EQUATIONS.openResponse()
+        for (example in listOf("Resto tres a ambos lados", "Sumamos 12 a los dos miembros",
+            "Divido cada lado entre dos", "Multiplico ambos lados por 4")) {
+            assertEquals(example, MathAnswer.CORRECT, task.evaluate("$example y mantengo la igualdad."))
+            assertTrue(example, task.partialHint(example)?.contains("relación") == true)
+        }
+        for (draft in listOf("No resto tres a ambos lados y mantengo la igualdad.",
+            "Resto tres a la izquierda y ambos lados siguen valiendo lo mismo.",
+            "Divido ambos lados entre 0 y mantengo la igualdad.",
+            "Resto tres a ambos lados y no se conserva la igualdad.")) {
+            assertEquals(draft, MathAnswer.INCORRECT, task.evaluate(draft))
+        }
+    }
+
     @Test fun equationsGuideEachMissingIdeaAndCheckNegatedEquality() {
         val task = PracticeCourse.EQUATIONS.openResponse()
         for ((draft, cue) in listOf(

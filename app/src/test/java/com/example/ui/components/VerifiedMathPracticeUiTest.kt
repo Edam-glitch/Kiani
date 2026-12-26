@@ -712,7 +712,7 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText("Respuesta correcta").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         compose.onNodeWithTag("verified_open_answer").performScrollTo()
-            .performTextInput("La misma operación en ambos lados conserva la igualdad.")
+            .performTextInput("Resto tres a ambos lados y mantengo la igualdad.")
         compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
         compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         compose.onNodeWithText("Resultado tradicional: 100% (3 de 3) · Dominio comprobado")

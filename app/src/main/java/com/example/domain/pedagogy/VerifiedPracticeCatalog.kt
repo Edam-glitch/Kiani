@@ -61,9 +61,11 @@ internal class ReviewedOpenResponse(
     private val contradictions: Set<String> = emptySet(),
     private val sharesCode: Regex? = null,
     private val conceptHints: List<String> = emptyList(),
+    private val conceptPatterns: Map<Int, Regex> = emptyMap(),
     private val contradictionHints: Map<Regex, String> = emptyMap()
 ) : CheckedPracticeExercise {
     init {
+        require(conceptPatterns.keys.all { it in requiredConcepts.indices })
         require(conceptHints.isEmpty() || conceptHints.size == requiredConcepts.size)
         require(requiredConcepts.isNotEmpty() && requiredConcepts.all { it.isNotEmpty() })
     }
@@ -98,11 +100,11 @@ internal class ReviewedOpenResponse(
         if (contradictionHints.keys.any { it.containsMatchIn(clean) }) return MathAnswer.INCORRECT
         if (sharesCode?.containsMatchIn(clean) == true) return MathAnswer.INCORRECT
         if (contradictions.any { " ${normalized(it)} " in clean }) return MathAnswer.INCORRECT
-        return if (requiredConcepts.all { matchesConcept(clean, it) }) MathAnswer.CORRECT else MathAnswer.INCORRECT
+        return if (requiredConcepts.indices.all { matchesConcept(clean, it) }) MathAnswer.CORRECT else MathAnswer.INCORRECT
     }
 
-    private fun matchesConcept(clean: String, alternatives: Set<String>) =
-        alternatives.any { " ${normalized(it)} " in clean }
+    private fun matchesConcept(clean: String, index: Int) =
+        conceptPatterns[index]?.containsMatchIn(clean) == true || requiredConcepts[index].any { " ${normalized(it)} " in clean }
 
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
@@ -111,8 +113,8 @@ internal class ReviewedOpenResponse(
         if (sharesCode != null && contradictions.any { " ${normalized(it)} " in clean }) return VERIFY_SEPARATELY
         contradictionHints.entries.firstOrNull { it.key.containsMatchIn(clean) }?.let { return it.value }
         // Guide one step at a time, but keep the full example for unrelated answers.
-        if (requiredConcepts.none { matchesConcept(clean, it) }) return null
-        val missing = requiredConcepts.indices.firstOrNull { !matchesConcept(clean, requiredConcepts[it]) }
+        if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
+        val missing = requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
         return missing?.let { conceptHints[it] }
     }
 }
@@ -212,6 +214,14 @@ internal enum class PracticeCourse(
         PROBLEM_SOLVING -> problemSolving[(reviewLevel?.takeIf { it in 0..2 } ?: -1) + 1]
     }
 
+    private fun equationOperation(): Regex {
+        val amount = "(?:[1-9][0-9]*|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)"
+        val sides = "(?:ambos lados|los dos lados|cada lado|ambos miembros|los dos miembros)"
+        val addOrSubtract = "(?:sumo|resto|sumamos|restamos|sumar|restar) $amount (?:a|en|de) $sides"
+        val scale = "(?:multiplico $sides por|divido $sides entre) $amount"
+        return Regex(" (?<!no )(?:$addOrSubtract|$scale|(?<!valiendo )lo mismo) ")
+    }
+
     fun openResponse(): ReviewedOpenResponse = when (this) {
         PERCENTAGE -> ReviewedOpenResponse(
             "Explica con tus palabras por qué un descuento del 25 % sobre 80 deja un precio final de 60.",
@@ -234,9 +244,10 @@ internal enum class PracticeCourse(
             "Hacer la misma operación en ambos lados conserva la igualdad o el equilibrio.",
             listOf(
                 setOf("ambos lados", "dos lados", "cada lado", "ambos miembros", "dos miembros"),
-                setOf("misma operación", "misma cantidad", "mismo número", "lo mismo", "por igual"),
+                setOf("misma operación", "misma cantidad", "mismo número", "por igual"),
                 setOf("igualdad", "equilibrio", "siguen siendo iguales", "siguen valiendo lo mismo")
             ),
+            conceptPatterns = mapOf(1 to equationOperation()),
             conceptHints = listOf(
                 "Imagina una balanza. Si quitas peso de un plato, ¿qué debes hacer en el otro?",
                 "Si restas tres a la izquierda, ¿qué operación y qué cantidad necesitas a la derecha?",
