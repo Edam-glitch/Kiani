@@ -46,6 +46,18 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String, speed: Mut
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
+        val resumable = MochiArcade.Game.entries.filter { item ->
+            MochiArcade.unlocked(item, lessons, level) && when (item) {
+                MochiArcade.Game.MEMORY -> memory.value.started
+                MochiArcade.Game.COLOR_SORT -> colors.value.started
+                MochiArcade.Game.EXPEDITION ->
+                    MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value)
+                else -> reasoning[item]?.value?.started == true
+            }
+        }
+        if (resumable.isNotEmpty()) {
+            Text("Partidas para reanudar: ${resumable.size}", modifier = Modifier.testTag("arcade_resume_count"))
+        }
         MochiArcade.Game.entries.forEach { item ->
             val unlocked = MochiArcade.unlocked(item, lessons, level)
             Surface(
@@ -63,11 +75,7 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String, speed: Mut
                         Text(item.description, style = MaterialTheme.typography.bodySmall)
                         val action = when {
                             !unlocked -> item.unlockText
-                            reasoning[item]?.value?.started == true -> "Reanudar"
-                            item == MochiArcade.Game.MEMORY && memory.value.started -> "Reanudar"
-                            item == MochiArcade.Game.COLOR_SORT && colors.value.started -> "Reanudar"
-                            item == MochiArcade.Game.EXPEDITION &&
-                                MochiExpeditionRules.hasProgress(expedition.stage.intValue, expedition.run.value) -> "Reanudar"
+                            item in resumable -> "Reanudar"
                             else -> "Jugar"
                         }
                         Text(action, style = MaterialTheme.typography.labelMedium)

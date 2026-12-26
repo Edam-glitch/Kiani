@@ -71,6 +71,58 @@ class ShopGoalUiTest {
         compose.runOnIdle { check(exits == 1) }
     }
 
+    @Test fun shopVisitPreservesFourIndependentGamesInPetWorld() {
+        val owner = "world-four-games"
+        RuntimeEnvironment.getApplication().shopGoal(owner).select("decoracion_habitacion")
+        val data = com.example.ui.viewmodel.DashboardData(
+            profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, level = 5L),
+            pet = VirtualPet(userId = owner)
+        )
+        compose.setContent {
+            PetWorldScreen(data, { _, _ -> }, { error("Compra inesperada") }, {}, {}, {})
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun pause() = compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        fun showRoom() = compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        click("pet_room_sala_juegos")
+        showRoom()
+        compose.onNodeWithTag("arcade_resume_count").assertDoesNotExist()
+        click("arcade_color_sort")
+        click("sort_tube_0")
+        click("sort_tube_2")
+        pause()
+        click("arcade_logic")
+        click("arcade_choice_0")
+        click("arcade_check")
+        pause()
+        click("arcade_pattern")
+        click("arcade_choice_1")
+        pause()
+        click("arcade_expedition")
+        click("expedition_tile_1")
+        click("expedition_tile_6")
+        pause()
+        showRoom()
+        click("arcade_shop_goal")
+        showRoom()
+        click("shop_return_arcade")
+        showRoom()
+        compose.onNodeWithTag("arcade_resume_count").assertTextContains("Partidas para reanudar: 4")
+        click("arcade_expedition")
+        compose.onNodeWithTag("expedition_lives").assertTextContains("♥ ♥ ♡", substring = true)
+        pause()
+        click("arcade_pattern")
+        compose.onNodeWithTag("arcade_check").assertIsEnabled().assertTextContains("Comprobar")
+        pause()
+        click("arcade_logic")
+        click("arcade_check")
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+        pause()
+        click("arcade_color_sort")
+        compose.onNodeWithText("Deshacer").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
+    }
+
     @Test fun memorySurvivesShopVisitAndRecreation() {
         val owner = "memory-shop"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
