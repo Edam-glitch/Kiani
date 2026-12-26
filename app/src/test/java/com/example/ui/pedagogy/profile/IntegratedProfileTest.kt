@@ -151,11 +151,11 @@ class IntegratedProfileTest {
         return profile.userId
     }
 
-    private fun answer(step: Int) {
+    private fun answer(step: Int, preference: Int = 0) {
         await { ui.onAllNodesWithText("Actividad ${step + 1}", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
         val card = ui.runOnIdle { (navigation.route.value as ProfileRoute.Diagnostic).session.question.activity }
         assertEquals(step, card.step)
-        val choice = if (card.multiple) 0 else card.challenge().key
+        val choice = if (card.multiple) preference else card.challenge().key
         click("option-${card.options.indexOfFirst { it.id == choice }}")
         click("submit")
     }
@@ -703,6 +703,38 @@ class IntegratedProfileTest {
             find("lesson_return").performClick()
             find("verified_math_start")
             ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
+            unmount()
+        }
+    }
+
+    @Test fun waterReaderUsesNewVoicePreferenceFromHomeAfterRetake() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            begin()
+            repeat(11) { answer(it) }
+            finish()
+            fun openWater(format: String) {
+                find("nav_tab_home").performClick()
+                find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
+                find("home_topic_search").performTextReplacement("Ciclo del agua")
+                click("home_practice_water")
+                find("kale_media_recommendation").performScrollTo().assertTextContains(format, substring = true)
+            }
+            openWater("Manga visual")
+            click("verified_math_exit")
+            openProfile()
+            click("repeat")
+            answer(0, preference = 2)
+            for (step in 1..10) answer(step)
+            finish()
+            openWater("Voz y audio")
+            click("kale_review_ecosystem")
+            val voice = find("narration_control").getUnclippedBoundsInRoot().top
+            val concept = ui.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top
+            assertTrue(voice < concept)
+            find("lesson_return").performClick()
+            find("kale_media_recommendation").assertTextContains("Voz y audio", substring = true)
             unmount()
         }
     }
