@@ -1645,15 +1645,19 @@ internal fun RoomDecoration(id: String?, modifier: Modifier, centered: Boolean =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WardrobeActions(owned: Boolean, equipped: Boolean, onCancel: () -> Unit, onEquip: () -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Button(enabled = owned, onClick = onEquip) {
-            Text(if (equipped) "Desequipar" else "Equipar")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 320.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = if (compact) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(enabled = owned, onClick = onEquip) {
+                Text(if (equipped) "Desequipar" else "Equipar")
+            }
+            OutlinedButton(onClick = onCancel) { Text("Cancelar prueba") }
         }
-        OutlinedButton(onClick = onCancel) { Text("Cancelar prueba") }
     }
     if (!owned) Text("Puedes adquirir este artículo en la tienda.", style = MaterialTheme.typography.bodySmall)
 }

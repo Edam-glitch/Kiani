@@ -2012,3 +2012,5 @@ CI 51895862736 aprobada para ac5d0e1 con 541 pruebas JUnit sin fallos, errores n
 
 ### Vestidor adaptable · base 64a3346
 CI previa 51895862736 aprobada. Se colocaron los controles junto al artículo seleccionado con salto de línea automático. ShopGoalUiTest cubre 240 dp y texto al 160%, cancelación y bloqueo de artículos ajenos al inventario. Pendiente CI y revisión física. Sin APK.
+
+CI 51896881451 detectó que FlowRow conservaba ambos botones en la misma fila. Se fija una columna por debajo de 320 dp o con escala superior a 1,2. Se conserva la prueba original para verificar la corrección.
