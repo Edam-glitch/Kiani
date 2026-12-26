@@ -1268,3 +1268,6 @@ CI 51929501052 aprobada en 6194a55. Pasaron 554 pruebas JUnit sin fallos, errore
 CI anterior 51929501052 aprobada. LearnScreen conserva la consulta del perfil durante la práctica y recalcula el método al cambiar resultados sin volver a la pantalla de carga. Prueba con evidencia simulada 3/3 y preferencia de voz pendiente de CI. Sin APK.
 
 CI 51930519820 aprobada en 5847e9a. Pasaron 555 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Con 3/3 simulado KALE pasó de dominio a repetición espaciada conservando voz. Siguiente tarea probar persistencia y relectura del resultado desde Room. Pendientes interfaz y audio físicos. Sin APK.
+
+### Persistencia del primer resultado · base accf4c7
+CI previa 51930519820 aprobada. Nueva prueba de integración con cierre de Room, lectura antes del reintento y verificación de método, voz y ausencia de duplicados. Pendiente CI. Sin APK.

@@ -2,6 +2,9 @@ package com.example.ui.pedagogy.profile
 
 import com.example.data.local.KianiEducationRepository
 import com.example.data.local.KianiRecord
+import com.example.data.repository.VerifiedPracticeEvidence
+import com.example.domain.pedagogy.kaleSnapshot
+import com.example.domain.pedagogy.KaleMediaPlanner
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.sync.KianiRoomSyncStore
 import com.example.domain.pedagogy.profile.*
@@ -95,6 +98,38 @@ class RoomProfileStoreTest {
         assertEquals(original, fresh.read(useOwner(exampleOwner)))
         assertEquals(initial(otherOwner), fresh.read(useOwner(otherOwner)))
         assertEquals(initial(sibling.owner), fresh.read(useOwner(sibling.owner)))
+    }
+
+    @Test fun savedPracticeAndVoiceSurviveDatabaseCloseAndRetry() = checkRoom {
+        val lease = useOwner(exampleOwner)
+        val session = ProfileSession(lease, store()).settled().act(START)
+        session.send(ProfileEvent.Choose(2))
+        session.send(SUBMIT)
+        session.settled()
+        repeat(11) { session.answer(); session.settled() }
+        session.act(FINISH)
+        session.detach()
+
+        val owner = exampleOwner.account
+        val course = PracticeCourse.PERCENTAGE
+        val attempt = VerifiedPracticeEvidence(course, KaleMethod.DOMINIO, 3, 3,
+            "00000000-0000-4000-8000-000000000003")
+        KianiEducationRepository(db).recordVerified(owner, attempt)
+        reopen()
+        val activeLease = useOwner(exampleOwner)
+        val restored = store().read(activeLease)
+        val repository = KianiEducationRepository(db)
+        val evidence = repository.learning(owner).second.map { it.kaleSnapshot() }
+        assertEquals(3L, evidence.single().correct)
+        val decision = KaleVerifiedPractice.forConfirmedProfile(ownerId = owner, course = course,
+            evaluations = evidence, advice = restored.confirmedAdvice(course))
+        assertEquals(1, decision.attemptCount)
+        assertEquals(PedagogicalStrategy.REPETICION_ESPACIADA, decision.strategy)
+        val method = KaleMethod.fromStrategy(decision.strategy, course, false)
+        assertEquals(KaleMediaMode.VOICE,
+            KaleMediaPlanner.plan(course, method, false, decision.preferredMedia).primary)
+        repository.recordVerified(owner, attempt)
+        assertEquals(evidence, repository.learning(owner).second.map { it.kaleSnapshot() })
     }
 
     @Test fun confirmedProfileAndUnfinishedRetakeSurviveMultipleReopens() = checkRoom {
