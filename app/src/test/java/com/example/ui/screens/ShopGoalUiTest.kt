@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import com.example.ui.components.MochiArcadeSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +31,39 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun memorySurvivesShopVisitAndRecreation() {
+        val owner = "memory-shop"
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        RuntimeEnvironment.getApplication().shopGoal(owner).select(item.catalogId)
+        val category = mutableStateOf<ShopCategory?>(null)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val sessions = rememberSaveableStateHolder()
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (category.value == null) {
+                    ArcadeShopGoal(owner, 0L, item.price, emptyList()) { category.value = it }
+                    MochiArcadeSection(0L, 1L, owner, sessions)
+                } else {
+                    ArcadeReturnButton { category.value = null }
+                    TiendaRoomSection(VirtualPet(userId = owner), item.price, emptyList(),
+                        emptyList(), category.value, {}, { error("Compra inesperada") })
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("arcade_memory")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        click("arcade_shop_goal")
+        compose.onNodeWithTag("shop_goal_detail").assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        click("shop_return_arcade")
+        compose.onNodeWithTag("arcade_memory").assertTextContains("Reanudar", substring = true)
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
+    }
 
     @Test fun arcadeGoalTracksLearningAndBalanceWithoutMixingProfiles() {
         val owner = mutableStateOf("arcade-owner")

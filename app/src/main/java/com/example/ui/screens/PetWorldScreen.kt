@@ -169,6 +169,7 @@ fun PetWorldScreen(
     if (walletOpen) KoinsWalletDialog(profile.eduCoins) { walletOpen = false }
     val arcadeSessions = rememberSaveableStateHolder()
     var currentRoom by rememberSaveable { mutableStateOf(PetRoom.CASA) }
+    var fromArcade by rememberSaveable(profile.userId) { mutableStateOf(false) }
     var selectedShopFilter by rememberSaveable(profile.userId) { mutableStateOf<ShopCategory?>(null) }
     var requestedActivity by remember(currentRoom) { mutableStateOf<String?>(null) }
     var activityRequestId by remember(currentRoom) { mutableStateOf(0) }
@@ -234,6 +235,7 @@ fun PetWorldScreen(
                 Surface(
                     onClick = {
                         if (currentRoom != room) MochiAudio.play(gameAudioContext, "room")
+                        if (currentRoom != room) fromArcade = false
                         currentRoom = room
                     },
                     shape = RoundedCornerShape(20.dp),
@@ -304,6 +306,10 @@ fun PetWorldScreen(
                     }
                     PetRoom.TIENDA -> key(profile.userId) {
                         if (profile.userId.isNotBlank() && pet.userId == profile.userId) {
+                            if (fromArcade) ArcadeReturnButton {
+                                fromArcade = false
+                                currentRoom = PetRoom.SALA_JUEGOS
+                            }
                             TiendaRoomSection(
                                 pet = pet,
                                 eduCoins = profile.eduCoins,
@@ -323,6 +329,7 @@ fun PetWorldScreen(
                         if (pet.userId == profile.userId) {
                             ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, data.inventory) { category ->
                                 selectedShopFilter = category
+                                fromArcade = true
                                 currentRoom = PetRoom.TIENDA
                             }
                         }
@@ -1034,6 +1041,14 @@ internal fun ShopConfirmationDialog(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ArcadeReturnButton(onReturn: () -> Unit) {
+    BackHandler(onBack = onReturn)
+    TextButton(onClick = onReturn, modifier = Modifier.testTag("shop_return_arcade")) {
+        Text("Volver a la sala de juegos")
+    }
+}
+
 @Composable
 internal fun ArcadeShopGoal(
     owner: String,
