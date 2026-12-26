@@ -1350,3 +1350,5 @@ CI 51949053749 aprobada en f0c9180. Pasaron 566 pruebas JUnit sin fallos, errore
 
 ### Mochi Evaluador al reintentar · base dd040c1
 CI previa 51949053749 aprobada. Consejo del último intento válido del curso y perfil antes de iniciar si hubo errores. Pendiente verificar fecha y ocultación durante ejercicios en CI. Sin APK.
+
+CI 51961361776 aprobada en 30b7d90. Pasaron 566 pruebas JUnit sin fallos, errores ni omisiones, 24 pruebas Node y diez escenas reproducibles. Robolectric confirmó el consejo tras acertar una de dos preguntas, fecha intacta al consultarlo y ocultación al empezar. Siguiente tarea comprobar que el consejo anterior desaparezca al dominar el curso y reabrir Room. Pendiente Android físico. Sin APK.
