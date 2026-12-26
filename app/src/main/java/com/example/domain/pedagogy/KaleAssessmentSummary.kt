@@ -77,12 +77,14 @@ internal data class KaleAssessmentSummary(
         course: PracticeCourse,
         view: AssessmentView,
         previousResult: String? = null,
-        currentMethod: KaleMethod? = null
+        currentMethod: KaleMethod? = null,
+        reviewNotice: String? = null
     ): PracticeNarration {
         val comparison = previousResult != null && currentMethod != null
-        val summary = if (previousResult != null && currentMethod != null) {
+        val result = if (previousResult != null && currentMethod != null) {
             "${previousResult.replace(" · ", ". ")}. Ahora con ${currentMethod.label}. ${spokenSummary(course)}"
         } else spokenSummary(course)
+        val summary = listOfNotNull(result, reviewNotice).joinToString(" ")
         val scenario = course.everydayCase()
         if (scenario == null) return PracticeNarration(
             if (!comparison) "Escuchar resultado y próximo paso" else "Escuchar comparación y próximo paso",

@@ -757,7 +757,10 @@ internal fun VerifiedMathPractice(
                     explanation != null -> PracticeNarration(
                         "Escuchar el ejemplo y la regla", explanation.forPracticeSpeech()
                     )
-                    else -> assessment.resultNarration(course, assessmentView, previousResult, method)
+                    else -> assessment.resultNarration(
+                        course, assessmentView, previousResult, method,
+                        reviewNotice = PracticeSchedule.spokenNotice(dueDay, today)
+                    )
                 }
                 NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))

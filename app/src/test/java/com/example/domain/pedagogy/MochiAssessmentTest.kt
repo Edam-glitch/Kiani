@@ -6,6 +6,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun resultAnnouncesSpanishReviewDateBeforeTheCaseWithoutGivingAwayItsSolution() {
+        val result = MochiAssessment.summarize(1, 2, KaleMethod.DOMINIO)
+        val notice = requireNotNull(PracticeSchedule.spokenNotice(20001L, 20000L))
+        assertTrue(notice.contains("mañana"))
+        assertTrue(notice.contains("5 de octubre de 2024"))
+        assertFalse(requireNotNull(PracticeSchedule.spokenNotice(20007L, 20000L)).contains("mañana"))
+        assertEquals("Tu repaso está disponible.", PracticeSchedule.spokenNotice(20000L, 20000L))
+        assertEquals(null, PracticeSchedule.spokenNotice(0L, 20000L))
+        for (course in PracticeCourse.entries) {
+            val speech = result.resultNarration(course, AssessmentView.SUMMARY, reviewNotice = notice).text
+            assertTrue(speech.contains(notice))
+            val scenario = course.everydayCase() ?: continue
+            assertTrue(speech.indexOf(notice) < speech.indexOf(scenario.question.forPracticeSpeech()))
+            assertFalse(speech.contains(scenario.explanation.forPracticeSpeech()))
+            assertEquals(result.resultNarration(course, AssessmentView.APPLICATION),
+                result.resultNarration(course, AssessmentView.APPLICATION, reviewNotice = notice))
+        }
+    }
+
     @Test fun retrySpeechKeepsEachMethodsOwnDenominatorAndLeavesSolutionsSeparate() {
         val brief = MochiAssessment.summarize(1, 2, KaleMethod.MICROAPRENDIZAJE)
         val full = MochiAssessment.summarize(2, 3, KaleMethod.DOMINIO)

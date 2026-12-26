@@ -1248,3 +1248,6 @@ CI 51912502448 aprobada en 9fae500. Pasaron 551 pruebas JUnit sin fallos, errore
 CI anterior 51912502448 aprobada. Mochi indica cuándo volver tras un error en un repaso vencido. Nueva prueba Compose con días simulados para el intervalo semanal y el retorno al nivel inicial. Pendiente CI. Sin APK.
 
 CI 51913640351 aprobada en 11d4885. Pasaron 552 pruebas JUnit sin errores, fallos ni omisiones. Con días simulados, Porcentajes avanzó del nivel 1 al 2 por siete días y volvió al nivel 0 con refuerzo al día siguiente tras un error. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea comprobar que la narración del resultado comunique la próxima fecha de repaso sin revelar soluciones. Pendiente validación física. Sin APK.
+
+### Calendario narrado · base c797c2d
+CI anterior 51913640351 aprobada. La narración del resultado anuncia el día en español de Colombia según el calendario UTC del curso. Se mantiene independiente la lectura de soluciones. Pendiente CI y audio físico. Sin APK.

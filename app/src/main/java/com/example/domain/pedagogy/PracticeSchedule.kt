@@ -79,6 +79,14 @@ internal object PracticeSchedule {
         return HomeReviews(visible.toSet(), pending)
     }
 
+    fun spokenNotice(due: Long, today: Long): String? {
+        if (day(due) == 0L || isDue(due, today)) return notice(due, today)
+        val date = DateFormat.getDateInstance(DateFormat.LONG, java.util.Locale("es", "CO"))
+        date.timeZone = TimeZone.getTimeZone("UTC")
+        val whenToReview = if (due == today + 1L) "mañana," else "el"
+        return "Te sugiero repasar $whenToReview ${date.format(Date(due * DAY_MS))}."
+    }
+
     fun notice(due: Long, today: Long): String? {
         if (day(due) == 0L) return null
         if (isDue(due, today)) return "Tu repaso está disponible."
