@@ -2074,3 +2074,5 @@ CI 51909437848 aprobada en da0b3d9. Pasaron 551 pruebas JUnit sin errores, fallo
 
 ### Progreso después de guardar · base 34bf67a
 CI previa 51909437848 aprobada. Se identifica el paso de un resultado parcial a todos los aciertos en un curso. IntegratedProfileTest consulta Progreso después de cada guardado de Porcentajes en Room sin reiniciar. Pendiente CI. Sin APK.
+
+CI 51910467078 aprobada en e71e24d. Pasaron 551 pruebas JUnit sin fallos, errores ni omisiones. Room y Compose verificaron 1/2 → 2/2 en Porcentajes, dos intentos distintos, método de recuperación y retirada del refuerzo sin reinicio. Pasaron 24 pruebas Node y diez escenas OpenMAIC reproducibles. Siguiente tarea comprobar el acceso al repaso programado tras resolver los errores del curso. Pendiente validación física. Sin APK.
