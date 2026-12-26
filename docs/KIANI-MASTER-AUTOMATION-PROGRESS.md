@@ -1421,3 +1421,6 @@ CI anterior 51979115723 aprobada. Escena integrada en biblioteca y práctica de 
 CI 51980525380 no resolvió el complemento de Compose. CI 51980781348 compiló y detectó que faltaba el enlace inverso de la nueva escena a Agua. Se añade y se comprueban las once correspondencias.
 
 CI 51981540817 aprobada en a75f8bb. Pasaron 576 pruebas JUnit sin fallos, errores ni omisiones, 25 Node y once escenas reproducibles. Robolectric comprobó desde Agua el lector con voz prioritaria y el regreso para abrir Ecosistema. Siguiente tarea comprobar el recorrido de las tres preguntas desde la biblioteca, corrección y regreso a KALE sin calificación adicional. Pendiente Android físico. Sin APK.
+
+### Biblioteca de repaso · base a21a016
+CI previa 51981540817 aprobada. Se elimina la promesa de acceso sin conexión y se añade el recorrido de Agua con corrección de condensación y vuelta a KALE sin nota. Pendiente validar en CI y Android físico. Sin APK.

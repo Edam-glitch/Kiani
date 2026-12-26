@@ -243,7 +243,7 @@ class RegistrationUiTest {
         compose.onNodeWithTag("onboarding_save_error").assertIsDisplayed()
         compose.onNodeWithText("Solicitar revisión").assertDoesNotExist()
         compose.onNodeWithText("Aprender sin conexión").assertDoesNotExist()
-        compose.onNodeWithText("Biblioteca sin conexión").assertDoesNotExist()
+        compose.onNodeWithText("Biblioteca de repaso").assertDoesNotExist()
         next.performClick()
         compose.runOnIdle {
             assertEquals(2, submissions)

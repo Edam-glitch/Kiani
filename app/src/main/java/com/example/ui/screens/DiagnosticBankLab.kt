@@ -213,7 +213,7 @@ private fun PracticeLibrary(
                 }
                 if (selectedFormat == null) {
                     item {
-                        Text("Biblioteca sin conexión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Biblioteca de repaso", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
                         educationGrade?.let { Text("Nivel educativo de tu matrícula: $it", style = MaterialTheme.typography.labelLarge) }
                     }

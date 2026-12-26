@@ -707,6 +707,41 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun waterLibraryCorrectsOnlyCondensationAndReturnsWithoutGrading() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            find("nav_tab_learn").performClick()
+            find("learn_scroll").performScrollToNode(hasTestTag("learn_open_practice_library"))
+            click("learn_open_practice_library")
+            find("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_water_cycle"))
+            click("offline_lesson_water_cycle")
+            find("offline_next").performClick()
+            fun respond(choice: Int) {
+                click("offline_option_$choice")
+                find("offline_next").performClick()
+                find("offline_next").performClick()
+            }
+            respond(1)
+            respond(1)
+            respond(2)
+            click("lesson_retry_missed")
+            find("offline_option_0").assertTextContains("Condensación", substring = true)
+            respond(0)
+            find("lesson_retry_progress").assertTextContains("3 de 3", substring = true)
+            ui.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
+            click("lesson_practice_mochi")
+            find("verified_math_start").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("${PracticeCourse.WATER.title} con Mochi").assertExists()
+            val history = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertTrue(history.none { it.topicId == "verified_water" })
+            unmount()
+        }
+    }
+
     @Test fun waterReaderUsesNewVoicePreferenceFromHomeAfterRetake() {
         ProfileRoomFixture().use { fx ->
             host(fx)
