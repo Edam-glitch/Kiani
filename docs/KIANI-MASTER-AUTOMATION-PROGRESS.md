@@ -1142,3 +1142,5 @@ CI 51873303783 y 51873439257 aprobadas. En fca3ca2 pasaron 530 pruebas JUnit sin
 
 ### Parejas de Mochi · base ebe9af5
 - Durante CI 51874458832 se añadió narración del tablero, progreso y acción disponible. Solo se nombran las fichas visibles. Pasaron 2 pruebas JVM de MemoryBoardSpeechTest. Se amplió la prueba de recreación y aislamiento de perfil en Compose. Verificar CI y continuar con Taller cromático.
+
+CI 51874568051 de 00e0117 aprobada con 532 pruebas JUnit sin fallos, errores ni omisiones. Incluye los cambios de ebe9af5 cuya CI 51874458832 no pudo resolver Compose. Pendientes Taller cromático y comprobación física de audio. Sin APK.
