@@ -2349,3 +2349,6 @@ CI 52012631292 aprobada en 0c07325. Pasaron 590 JUnit sin fallos, errores ni omi
 CI previa 52012631292 aprobada. Pistas de protección del código y verificación independiente. Pruebas de enlaces, negaciones y narración sin dígitos pendientes de CI. Sin APK.
 
 CI 52014790624 aprobada en 42e46c4. Pasaron 592 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Se verificaron expresiones explícitas de divulgación y enlaces, negación y dígitos Unicode. El narrador simulado recibió la pista y la consigna sin el código. Siguiente tarea añadir pistas de transferencia en matemáticas para separar cálculo de descuento y precio final. Pendiente Android físico. Sin APK.
+
+### Mochi Evaluador · base 303326f
+CI previa 52014790624 aprobada. Pistas para porcentaje, ahorro y pago con pruebas de rúbrica y recuperación narrada. Pendiente CI y Android físico. Sin APK.

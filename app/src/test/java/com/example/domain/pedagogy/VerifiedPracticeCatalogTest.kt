@@ -145,6 +145,20 @@ class VerifiedPracticeCatalogTest {
         ))
     }
 
+    @Test fun percentHintsSeparateRateSavingsAndPayment() {
+        val task = PracticeCourse.PERCENTAGE.openResponse()
+        for ((draft, cue) in listOf(
+            "Ahorro 20 y pago 60." to "porcentaje",
+            "Con el 25 % pago 60." to "entre cuatro",
+            "El 25 % equivale a 20." to "Resta el ahorro"
+        )) {
+            assertTrue(draft, task.partialHint(draft)?.contains(cue) == true)
+        }
+        for (draft in listOf(task.explanation, "Primero calculo el descuento.", "25 % test@example.org")) {
+            assertEquals(null, task.partialHint(draft))
+        }
+    }
+
     @Test fun percentRubricRequiresWholeNumbersRatherThanEmbeddedDigits() {
         val task = PracticeCourse.PERCENTAGE.openResponse()
         for (answer in listOf("El 125 % da 20 y quedan 60", "El 25 % da 200 y quedan 600",

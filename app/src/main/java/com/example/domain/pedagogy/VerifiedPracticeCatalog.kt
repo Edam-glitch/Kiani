@@ -216,7 +216,12 @@ internal enum class PracticeCourse(
         PERCENTAGE -> ReviewedOpenResponse(
             "Explica con tus palabras por qué un descuento del 25 % sobre 80 deja un precio final de 60.",
             "El 25 % de 80 es 20. Al restar 20 de 80, el precio final es 60.",
-            listOf(setOf("25"), setOf("20"), setOf("60"))
+            listOf(setOf("25"), setOf("20"), setOf("60")),
+            conceptHints = listOf(
+                "¿Qué porcentaje del precio original representa el descuento? Escríbelo junto al cálculo.",
+                "Divide el precio original entre cuatro. ¿Cuánto dinero ahorras antes de calcular lo que pagas?",
+                "Resta el ahorro al precio original. ¿Cuánto pagas después del descuento?"
+            )
         )
         EQUATIONS -> ReviewedOpenResponse(
             "Explica por qué debes hacer la misma operación en ambos lados de una ecuación.",
