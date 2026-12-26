@@ -36,6 +36,49 @@ import org.robolectric.annotation.Config
 class VerifiedMathPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun adaptiveRetrySeparatesScoresMethodsAndGuidanceAcrossRestoration() {
+        val restoration = StateRestorationTester(compose)
+        val attempts = mutableListOf<Triple<String, KaleMethod, Int>>()
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("retry-history", PedagogicalStrategy.CARGA_COGNITIVA, null, {},
+                    onRecordEvidence = { _, method, score, total, id ->
+                        assertEquals(2, total)
+                        attempts.add(Triple(id, method, score))
+                        Result.success(Unit)
+                    })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(value: String, review: Boolean = false) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(value)
+            click("verified_math_check")
+            if (review) click("mochi_guidance_toggle")
+            click("verified_math_next")
+        }
+        click("kale_pace_picker")
+        compose.onNodeWithText("Breve").performClick()
+        click("verified_math_start")
+        answer("1", review = true)
+        answer("1")
+        compose.onNodeWithTag("kale_previous_result").assertDoesNotExist()
+        click("kale_adaptive_retry")
+        restoration.emulateSavedInstanceStateRestore()
+        click("verified_math_start")
+        answer("1")
+        answer("10")
+        compose.onNodeWithTag("kale_previous_result").assertTextContains("0 de 2", substring = true)
+        compose.onNodeWithTag("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+        click("kale_toggle_corrections")
+        compose.onNodeWithTag("kale_correction_1").assertExists()
+        compose.onNodeWithTag("mochi_reviewed_1").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(0, 1), attempts.map { it.third })
+            assertEquals(2, attempts.map { it.first }.distinct().size)
+            assertEquals(listOf(KaleMethod.MICROAPRENDIZAJE, KaleMethod.DOMINIO), attempts.map { it.second })
+        }
+    }
+
     @Test fun numericReviewKeepsFirstScoreAndRecordsOnceAcrossRestoration() {
         val restoration = StateRestorationTester(compose)
         val ids = mutableListOf<String>()

@@ -150,6 +150,7 @@ internal fun VerifiedMathPractice(
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
     val retryScope = rememberCoroutineScope()
+    var previousResult by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var reviewedStages by rememberSaveable(scope, attemptId) { mutableStateOf(arrayListOf<Int>()) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
     var showExample by rememberSaveable(scope) { mutableStateOf(false) }
@@ -691,6 +692,9 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("kale_traditional_result")
                 )
+                previousResult?.let {
+                    Text(it, modifier = Modifier.testTag("kale_previous_result"))
+                }
                 val missed = assessment.missedStages(sessionResults())
                 if (missed.isNotEmpty()) {
                     TextButton(
@@ -799,6 +803,7 @@ internal fun VerifiedMathPractice(
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {
                     Button(enabled = !pendingSave, onClick = {
+                        previousResult = "Intento anterior con ${method.label} · $score de ${sessionPlan.maxStage}"
                         // Accepting the proposed retry is an explicit choice, just like using the picker.
                         methodChosenByLearner = true
                         methodKey = decision.recommendedMethod.key
@@ -816,7 +821,7 @@ internal fun VerifiedMathPractice(
                         resultName = null
                         showExample = false
                     }, modifier = Modifier.fillMaxWidth().testTag("kale_adaptive_retry")) {
-                        Text("Practicar de nuevo")
+                        Text("Practicar de nuevo con ${decision.recommendedMethod.label}")
                     }
                 }
                 if (practiceGame != null && !pendingSave) {

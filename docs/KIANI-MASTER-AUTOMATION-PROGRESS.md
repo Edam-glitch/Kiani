@@ -1193,3 +1193,6 @@ CI 51901087832 aprobada en 0caaaf7. Pasaron 545 pruebas JUnit sin fallos, errore
 CI previa 51901087832 aprobada. Las correcciones identifican los retos donde se consultó el ejemplo durante el intento y proponen explicar el primer paso. Nueva prueba de puntuación y registro único tras dos restauraciones. Pendiente CI. Sin APK.
 
 CI 51902141638 aprobada en 71ac560 con 546 pruebas JUnit sin fallos, errores ni omisiones. La prueba Compose conservó 1 de 2 y una llamada al registro de evidencia tras restaurar la pantalla dos veces. Pasaron 24 pruebas Node y se reprodujeron diez escenas OpenMAIC. Siguiente tarea comprobar que el reintento con otro método conserva el historial y empieza sin marcas de repaso anteriores. Pendiente validación física. Sin APK.
+
+### Comparación de reintentos · base e9441a9
+CI previa 51902141638 aprobada. El botón anticipa el método recomendado y el resultado muestra los aciertos y el método del intento anterior en la misma sesión. Prueba de dos intentos con restauración pendiente de CI. Sin APK.
