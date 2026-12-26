@@ -1417,3 +1417,5 @@ CI 51979115723 aprobada en a9d9f43. Pasaron 576 pruebas JUnit sin fallos, errore
 
 ### Ciclo del agua · base dd6baa6
 CI anterior 51979115723 aprobada. Escena integrada en biblioteca y práctica de Agua con tres preguntas, pistas y narración. Ecosistema permanece disponible. Pasaron 25 pruebas Node y once escenas reproducibles. Pendiente CI Android. Sin APK.
+
+CI 51980525380 no resolvió el complemento de Compose. CI 51980781348 compiló y detectó que faltaba el enlace inverso de la nueva escena a Agua. Se añade y se comprueban las once correspondencias.

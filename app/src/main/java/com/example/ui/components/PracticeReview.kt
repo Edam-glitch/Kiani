@@ -5,6 +5,7 @@ import com.example.domain.pedagogy.PracticeCourse
 internal data class PracticeReview(val lessonId: String, val introduction: String, val button: String)
 
 internal fun practiceForLesson(lessonId: String): PracticeCourse? =
+    if (lessonId == OpenMaicVerifiedWaterCycle.card.id) PracticeCourse.WATER else
     PracticeCourse.entries.singleOrNull { it.optionalReview()?.lessonId == lessonId }
 
 internal fun PracticeCourse.optionalReview(): PracticeReview? = when (this) {

@@ -31,7 +31,8 @@ class PracticeReviewTest {
             PracticeCourse.WATER to "ecosystem"
         )
         assertEquals(PracticeCourse.entries.toSet(), expected.keys)
-        assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet())
+        assertEquals(OfflineLearningLibrary.cards.map { it.id }.toSet(), expected.values.toSet() + "water_cycle")
+        assertEquals(PracticeCourse.WATER, practiceForLesson("water_cycle"))
         assertNull(practiceForLesson("unknown"))
         assertNull(practiceForLesson("percent"))
         for ((course, lessonId) in expected) assertEquals(course, practiceForLesson(lessonId))
