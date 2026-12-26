@@ -105,9 +105,10 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
                     val profile=JSONObject(payload)
                     require(RegistrationPolicy.nickname(profile.getString("nickname"))!=null)
                     EducationLevels.requireValid(profile.getString("educationLevel"))
+                    if (profile.has("legacyVerifiedLevel")) EducationLevels.requireValid(profile.getString("legacyVerifiedLevel"))
                     require(profile.getBoolean("onboardingCompleted"))
                     profile.getBoolean("testCompleted")
-                    require(profile.keys().asSequence().all { it in setOf("nickname","educationLevel","onboardingCompleted","testCompleted","dailyGoal","passingGrade") })
+                    require(profile.keys().asSequence().all { it in setOf("nickname","educationLevel","onboardingCompleted","testCompleted","dailyGoal","passingGrade","legacyVerifiedLevel") })
                 }
                 "diagnostic" -> if(k=="checkpoint") JSONArray(payload) else {require(k=="analysis");JSONObject(payload)}
                 "pet" -> {require(k=="mochi");JSONObject(payload)}
