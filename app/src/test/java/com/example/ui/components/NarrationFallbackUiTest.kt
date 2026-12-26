@@ -41,10 +41,8 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("narration_script").assertDoesNotExist()
     }
 
-    @Test fun recoveryReadsOnlyCatalogTextAndClosesActivePlayback() {
+    private fun mountRecovery(course: PracticeCourse): List<String> {
         val events = mutableListOf<String>()
-        val course = PracticeCourse.PERCENTAGE
-        val task = course.openResponse()
         val rate = mutableStateOf(.8f)
         val factory: (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
@@ -69,6 +67,39 @@ class NarrationFallbackUiTest {
                 }
             }
         }
+        return events
+    }
+
+    @Test fun readingNarratesOnlyCatalogHintsAndDiscardsPrivateInput() {
+        val course = PracticeCourse.READING
+        val task = course.openResponse()
+        val events = mountRecovery(course)
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun review(draft: String) {
+            compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+            click("recovery_check")
+            click("narration_control")
+        }
+        click("recovery_toggle")
+        val clue = "Mi borrador A menciona pistas del texto."
+        val guess = "Mi borrador B menciona una suposición."
+        review(clue)
+        review(guess)
+        review("$clue $guess")
+        review("Mi correo privado es ejemplo@example.org")
+        compose.onNodeWithTag("recovery_feedback").assertTextContains("Borramos el borrador", substring = true)
+        click("recovery_toggle")
+        compose.runOnIdle {
+            val catalog = listOf(requireNotNull(task.partialHint(clue)), requireNotNull(task.partialHint(guess)),
+                task.explanation, task.prompt)
+            assertEquals(catalog.flatMap { listOf("0.8 ${it.forPracticeSpeech()}", "closed") }, events)
+        }
+    }
+
+    @Test fun recoveryReadsOnlyCatalogTextAndClosesActivePlayback() {
+        val course = PracticeCourse.PERCENTAGE
+        val task = course.openResponse()
+        val events = mountRecovery(course)
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         click("recovery_toggle")
         compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement("Mi borrador privado")

@@ -951,7 +951,7 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
             feedback = null
         },
         label = { Text("Tu explicación sin datos personales") },
-        supportingText = { Text("${draft.length}/${ReviewedOpenResponse.MAX_LENGTH}") },
+        supportingText = { Text("${draft.length}/${ReviewedOpenResponse.MAX_LENGTH} · La voz de Mochi solo lee material de la clase. Tu borrador se borra al cerrar.") },
         modifier = Modifier.fillMaxWidth().testTag("recovery_draft")
     )
     TextButton(onClick = {

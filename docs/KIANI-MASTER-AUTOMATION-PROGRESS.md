@@ -1476,3 +1476,6 @@ CI 52005569090 aprobada en f35fe50. Pasaron 581 JUnit sin fallos, errores ni omi
 CI previa 52005569090 aprobada. La narración usa la pista visible del catálogo en vez de adelantar el ejemplo completo. Prueba Compose con dos notas en Room pendiente de CI. Sin APK.
 
 CI 52006740016 aprobada en fa692b4. Pasaron 582 JUnit sin fallos, errores ni omisiones, 25 Node y 11 escenas reproducibles. Compose con Robolectric verificó las dos pistas, los controles de narración y los identificadores y notas intactos en Room. Siguiente tarea comprobar mediante un narrador de prueba el texto enviado a voz y excluir borradores privados. Pendiente audio en Android físico. Sin APK.
+
+### Privacidad del borrador · base dfde37d
+CI anterior 52006740016 aprobada. Aviso de privacidad junto al borrador y narrador de prueba para registrar ambas pistas, ejemplo y consigna tras detectar un correo. Pendiente CI y audio físico. Sin APK.
