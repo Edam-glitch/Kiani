@@ -797,6 +797,10 @@ internal fun VerifiedMathPractice(
                 Text("Siguiente método sugerido: ${decision.recommendedMethod.label}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
+                if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
+                    Text("Completaste el repaso de ${course.title}. Ya tienes una nueva fecha para practicar.",
+                        modifier = Modifier.testTag("kale_review_completed"))
+                }
                 Text(course.rule)
                 PracticeSchedule.notice(dueDay, today)?.let {
                     Text(it, modifier = Modifier.testTag("kale_review_date"))

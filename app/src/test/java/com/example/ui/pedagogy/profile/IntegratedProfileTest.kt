@@ -375,6 +375,32 @@ class IntegratedProfileTest {
             assertEquals(1L, prefs.getLong(key, 0L))
             val after = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
             assertEquals(2, after.count { it.topicId == "verified_percent" })
+            val reviewStart = PracticeSchedule.today()
+            click("verified_math_start")
+            for (response in listOf("14", "102")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            find("kale_review_completed").assertTextContains("Porcentajes", substring = true)
+            val newDay = prefs.getLong(key, 0L)
+            assertTrue(newDay in (reviewStart + 3)..(PracticeSchedule.today() + 3))
+            assertEquals(1, prefs.getInt("$id:level", -1))
+            val notice = requireNotNull(PracticeSchedule.notice(newDay, PracticeSchedule.today()))
+            find("kale_review_date").assertTextEquals(notice)
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_percent"))
+            find("home_review_date").assertTextEquals(notice)
+            openProgressAt("progress_schedule_percent")
+            find("progress_schedule_percent").assertTextEquals(notice)
+            ui.onNodeWithTag("progress_due_percent").assertDoesNotExist()
+            val updated = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+                .filter { it.topicId == "verified_percent" }
+            assertEquals(listOf(2L, 2L, 1L), updated.map { it.correctCount })
+            assertEquals(attempts.map { it.id }, updated.drop(1).map { it.id })
+            assertEquals(3, updated.map { it.id }.distinct().size)
             unmount()
         }
     }
