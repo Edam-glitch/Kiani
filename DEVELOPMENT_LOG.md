@@ -2510,3 +2510,5 @@ CI 52070088436 aprobada en 17c33b6 con 614 JUnit sin fallos, errores ni omisione
 
 ### Error en repaso vencido · base 7715a8f
 CI previa 52070088436 aprobada. ProgressScreen distingue práctica inmediata y repaso de mañana. IntegratedProfileTest verifica el tercer intento de agua y el calendario de ecuaciones. Pendiente CI. Sin APK.
+
+CI 52071159660 falló en IntegratedProfileTest:744 al consultar el título antes de esperar el botón de inicio. Se invierte el orden manteniendo ambas comprobaciones. Pendiente repetir CI.
