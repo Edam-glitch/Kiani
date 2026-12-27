@@ -1659,3 +1659,6 @@ CI 52058065243 aprobada en a4d1436 con 614 JUnit sin fallos, errores ni omisione
 CI previa 52058065243 aprobada. ProgressScreen cuenta los repasos futuros de prácticas completadas. IntegratedProfileTest completa Ciclo del agua y comprueba ambas fechas tras reabrir Room. Pendiente CI. Sin APK.
 
 CI 52069120475 aprobada en 0891f15 con 614 JUnit sin fallos, errores ni omisiones. Robolectric confirmó que al resolver Ciclo del agua desaparece la recomendación y persisten ambos repasos con sus fechas tras reabrir Room. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar el paso de repaso futuro a vencido y su apertura desde Progreso. Pendientes Android físico y TalkBack. Sin APK.
+
+### Repasos disponibles y futuros · base a4c6d6b
+CI previa 52069120475 aprobada. ProgressScreen separa ambos recuentos. IntegratedProfileTest simula el vencimiento de Ciclo del agua en preferencias, abre la lectura y verifica ambas fechas. Pendiente CI. Sin APK.

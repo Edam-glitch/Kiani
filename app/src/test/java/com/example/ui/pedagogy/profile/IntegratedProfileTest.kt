@@ -797,6 +797,22 @@ class IntegratedProfileTest {
             find("progress_schedule_equations").assertExists()
             assertEquals(equationsDue, due(PracticeCourse.EQUATIONS))
             assertEquals(waterDue, due(PracticeCourse.WATER))
+            ui.onNodeWithTag("progress_available_reviews").assertDoesNotExist()
+            find("nav_tab_home").performClick()
+            find("home_scroll").assertExists()
+            val yesterday = PracticeSchedule.today() - 1
+            prefs.edit().putLong(PracticeSchedule.dueKey(PracticeCourse.WATER, id), yesterday).apply()
+            openProgressAt("progress_due_water")
+            find("progress_available_reviews").assertTextContains("un repaso programado", substring = true)
+            find("progress_future_reviews").assertTextContains("un repaso programado", substring = true)
+            ui.onNodeWithTag("progress_due_equations").assertDoesNotExist()
+            click("progress_due_water")
+            find("lesson_recall").assertTextContains("energía", substring = true)
+            find("lesson_return").performClick()
+            find("verified_math_start")
+            ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
+            assertEquals(yesterday, due(PracticeCourse.WATER))
+            assertEquals(equationsDue, due(PracticeCourse.EQUATIONS))
             unmount()
         }
     }

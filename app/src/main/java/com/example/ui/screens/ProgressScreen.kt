@@ -249,9 +249,18 @@ fun ProgressScreen(
                                     "Acertaste todos los retos en el último intento de cada práctica registrada.",
                                     modifier = Modifier.testTag("progress_review_complete")
                                 )
-                                val scheduled = practice.keys.count { id ->
+                                val dates = practice.keys.map { id ->
                                     val key = PracticeSchedule.dueKey(catalog.getValue(id), reviewOwner)
-                                    PracticeSchedule.day(schedule[key]) > reviewDay
+                                    PracticeSchedule.day(schedule[key])
+                                }
+                                val available = dates.count { PracticeSchedule.isDue(it, reviewDay) }
+                                val scheduled = dates.count { it > reviewDay }
+                                if (available > 0) {
+                                    Text(
+                                        if (available == 1) "Ya puedes hacer un repaso programado."
+                                        else "Ya puedes hacer $available repasos programados.",
+                                        modifier = Modifier.testTag("progress_available_reviews")
+                                    )
                                 }
                                 if (scheduled > 0) {
                                     Text(
