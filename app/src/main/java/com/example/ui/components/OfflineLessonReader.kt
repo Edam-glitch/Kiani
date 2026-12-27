@@ -407,8 +407,13 @@ internal fun RecallPrompt(
     }
     if (showHint) Text(recallPrompt.hint, modifier = Modifier.testTag("lesson_hint")
         .semantics { liveRegion = LiveRegionMode.Polite })
-    if (showHint && recallPrompt == OpenMaicVerifiedFractions.card.recall) FractionSheets()
-    NarrationControl(text = recallPrompt.speech(showHint).spokenNotation(),
+    val script = if (showHint && recallPrompt == OpenMaicVerifiedFractions.card.recall) {
+        var stacked by rememberSaveable(id) { mutableStateOf(false) }
+        FractionSheets(stacked) { stacked = !stacked }
+        if (stacked) "${recallPrompt.question} Hojas superpuestas. $STACKED_SHEETS_DESCRIPTION"
+        else recallPrompt.speech(true)
+    } else recallPrompt.speech(showHint)
+    NarrationControl(text = script.spokenNotation(),
         label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
         speedState = speed)
 }

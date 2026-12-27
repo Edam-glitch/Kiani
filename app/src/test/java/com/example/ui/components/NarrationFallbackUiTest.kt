@@ -109,14 +109,21 @@ class NarrationFallbackUiTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Las zonas marcadas coinciden.", substring = true)
             .performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Separar hojas").performScrollTo().performClick()
-        compose.onNodeWithText("Hoja 2 · 2/4").assertExists()
+        val stacked = "0.95 ${content.card.recall.question} Hojas superpuestas. " +
+            "Las zonas marcadas coinciden. Dos cuartos cubren la misma superficie que un medio."
+        val separate = "0.95 ${content.card.recall.question} Pista. Imagina dos hojas del mismo tamaño. " +
+            "Colorea un medio de una y dos cuartos de la otra. ¿Qué observas al superponerlas?"
         compose.runOnIdle { assertEquals(emptyList<String>(), events) }
         click("narration_control")
-        compose.runOnIdle {
-            assertEquals("0.95 ${content.card.recall.question} Pista. Imagina dos hojas del mismo tamaño. " +
-                "Colorea un medio de una y dos cuartos de la otra. ¿Qué observas al superponerlas?", events.single())
-        }
+        compose.onNodeWithText("Separar hojas").performScrollTo().performClick()
+        compose.onNodeWithText("Hoja 2 · 2/4").assertExists()
+        compose.runOnIdle { assertEquals(listOf(stacked, "closed"), events) }
+        click("narration_control")
+        compose.onNodeWithText("Superponer hojas").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf(stacked, "closed", separate, "closed"), events) }
+        click("lesson_toggle_hint")
+        click("lesson_toggle_hint")
+        compose.onNodeWithText("Hoja 1 · 1/2").assertExists()
         click("recall_show_lesson")
         compose.waitForIdle()
         restoration.emulateSavedInstanceStateRestore()

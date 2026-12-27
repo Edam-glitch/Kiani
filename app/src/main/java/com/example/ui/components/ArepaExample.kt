@@ -43,13 +43,14 @@ internal fun ArepaExample(speed: MutableState<Float>) {
         transcriptLabel = "Leer fracción", tagPrefix = "arepa", alwaysOfferTranscript = true)
 }
 
+internal const val STACKED_SHEETS_DESCRIPTION =
+    "Las zonas marcadas coinciden. Dos cuartos cubren la misma superficie que un medio."
+
 @Composable
-internal fun FractionSheets() {
-    var stacked by rememberSaveable { mutableStateOf(false) }
+internal fun FractionSheets(stacked: Boolean, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val description = if (stacked)
-            "Las zonas marcadas coinciden. Dos cuartos cubren la misma superficie que un medio."
+        val description = if (stacked) STACKED_SHEETS_DESCRIPTION
         else "En dos hojas iguales se marca una de dos partes y dos de cuatro partes, desde el mismo borde."
         for (parts in if (stacked) listOf(4) else listOf(2, 4)) {
             Text(if (stacked) "Hojas superpuestas" else "Hoja ${parts / 2} · ${parts / 2}/$parts",
@@ -75,7 +76,7 @@ internal fun FractionSheets() {
             }
         }
         Text(description, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        OutlinedButton(onClick = { stacked = !stacked }) {
+        OutlinedButton(onClick = onToggle) {
             Text(if (stacked) "Separar hojas" else "Superponer hojas")
         }
     }
