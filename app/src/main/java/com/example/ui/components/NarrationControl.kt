@@ -287,7 +287,15 @@ internal fun NarrationControl(
 @Composable
 internal fun NarrationFallback(message: String?, text: String, label: String = "Leer la narración",
                                tagPrefix: String = "narration") {
-    var open by remember(text) { mutableStateOf(false) }
+    // Save only an identifier for open dialogs, never a copy of the narration.
+    fun scriptId(): ByteArray = java.security.MessageDigest.getInstance("SHA-256")
+        .digest("${tagPrefix.length}:$tagPrefix$text".toByteArray(Charsets.UTF_8))
+    var open by rememberSaveable(text, tagPrefix,
+        stateSaver = androidx.compose.runtime.saveable.Saver<Boolean, ByteArray>(
+            save = { if (it) scriptId() else null },
+            restore = { it.contentEquals(scriptId()) }
+        )
+    ) { mutableStateOf(false) }
     if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     TextButton(onClick = { open = true }, modifier = Modifier.testTag("${tagPrefix}_read")) {
         Text(label)
