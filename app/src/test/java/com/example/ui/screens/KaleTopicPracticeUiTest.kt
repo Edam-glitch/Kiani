@@ -75,7 +75,13 @@ class KaleTopicPracticeUiTest {
         fun next() = compose.onNodeWithTag("mock_next").performScrollTo().performClick()
         openMock()
         compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
-        for (value in listOf("4", "4", "0")) {
+        enter("4,")
+        next()
+        compose.onNodeWithTag("numeric_format_hint").assertTextContains("coma o el punto", substring = true)
+        compose.onNodeWithTag("mock_answer").performScrollTo().performTextReplacement("4,00")
+        compose.onNodeWithTag("numeric_format_hint").assertDoesNotExist()
+        next()
+        for (value in listOf("4", "0")) {
             enter(value)
             next()
         }
@@ -122,8 +128,16 @@ class KaleTopicPracticeUiTest {
         compose.runOnIdle { assertEquals(0, writes.size) }
         compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
         compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
+        val numeric = compose.onNodeWithTag("verified_math_answer")
+        numeric.performScrollTo().performTextReplacement("4,000")
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("numeric_format_hint").assertTextContains("hasta dos decimales", substring = true)
+        compose.onNodeWithTag("verified_math_next").assertDoesNotExist()
+        numeric.performScrollTo().performTextReplacement("4,0")
+        compose.onNodeWithTag("numeric_format_hint").assertDoesNotExist()
+        compose.onNodeWithTag("verified_math_check").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_next").performScrollTo().performClick()
         for ((tag, response) in listOf(
-            "verified_math_answer" to "4",
             "verified_math_answer" to "0",
             "verified_open_answer" to "Intenté despejar la incógnita en ambos lados."
         )) {

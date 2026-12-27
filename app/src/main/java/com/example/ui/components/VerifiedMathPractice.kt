@@ -671,11 +671,10 @@ internal fun VerifiedMathPractice(
                     }) { Text(if (answer.startsWith('-')) "Quitar el signo menos" else "Poner el signo menos") }
                 }
                 if (result == MathAnswer.INVALID) {
-                    Text(if (exercise is ReviewedOpenResponse)
-                            exercise.correctionHint
-                        else "Escribe solo el número, con hasta dos decimales y sin separadores de miles.",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    if (exercise is ReviewedOpenResponse) {
+                        Text(exercise.correctionHint, color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    } else NumericFormatHint(answer)
                 }
                 if (result == MathAnswer.INCORRECT || result == MathAnswer.CORRECT) {
                     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -987,4 +986,21 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
         Text(it, modifier = Modifier.testTag("recovery_feedback")
             .semantics { liveRegion = LiveRegionMode.Polite })
     }
+}
+
+@Composable
+internal fun NumericFormatHint(answer: String) {
+    val value = answer.trim()
+    val hint = when {
+        value.matches(Regex("-?[0-9]{1,7}[.,]")) ->
+            "Añade una o dos cifras después de la coma o el punto, o quita el separador si es un entero."
+        value.matches(Regex("-?[0-9]{1,7}[.,][0-9]{3,}")) ->
+            "Usa hasta dos decimales. Escribe los miles sin separador."
+        value.matches(Regex("-?[0-9]{8,}([.,][0-9]+)?")) ->
+            "Usa hasta siete cifras antes de la coma o el punto."
+        else -> "Escribe solo el número, sin unidades ni separadores de miles. Usa coma o punto para los decimales, como en 2,5 o 2.5."
+    }
+    Text("$hint Puedes corregirlo sin perder el intento.",
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag("numeric_format_hint").semantics { liveRegion = LiveRegionMode.Polite })
 }

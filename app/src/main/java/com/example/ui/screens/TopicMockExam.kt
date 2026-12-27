@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalFocusManager
+import com.example.ui.components.NumericFormatHint
 import com.example.ui.components.NarrationControl
 import com.example.ui.components.OfflineLessonReader
 import com.example.ui.components.optionalReview
@@ -145,7 +146,7 @@ internal fun TopicMockExam(
                             invalid = false
                         }, label = { Text("Respuesta numérica") }, singleLine = true,
                             isError = invalid, modifier = Modifier.testTag("mock_answer"))
-                        if (invalid) Text("Escribe un número sin unidades, con hasta dos decimales.")
+                        if (invalid) NumericFormatHint(answer)
                     }
                     Button(enabled = answer.isNotBlank(), onClick = {
                         if (progress.results == results) {

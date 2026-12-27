@@ -1607,3 +1607,6 @@ CI 52046551951 aprobada en 9bfa60b con 610 JUnit sin fallos, errores ni omisione
 CI anterior 52046551951 aprobada. VerifiedPracticeCatalog, PracticeMockExam y VerifiedMathPractice comparten el filtro existente del simulacro. PracticeMockExamTest y KaleTopicPracticeUiTest cubren decimales, exceso de cifras y texto durante el reintento. Pendiente CI y prueba física. Sin APK.
 
 CI 52047670967 aprobada en 7292873 con 611 JUnit sin fallos, errores ni omisiones. Robolectric conservó el reintento tras descartar texto y eliminó ocho cifras al recrear la práctica. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea mejorar la explicación de formatos numéricos inválidos en Mochi Evaluador y simulacros, incluyendo coma decimal. Pendientes TalkBack y Android físico. Sin APK.
+
+### Corrección numérica · base 6102719
+CI anterior 52047670967 aprobada. VerifiedMathPractice y TopicMockExam comparten avisos accesibles según el formato. KaleTopicPracticeUiTest corrige 4, y 4,000 con coma decimal en la misma pregunta. Pendiente CI y TalkBack físico. Sin APK.
