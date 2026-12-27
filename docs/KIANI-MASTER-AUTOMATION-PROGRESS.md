@@ -1756,3 +1756,5 @@ CI previa 52091378571 aprobada. PrivateEntry captura LessonSessionUiState por in
 
 ### Pistas y pasajes privados · base 99917be
 CI 52092830089 aprobada. LocalMentiViewModel usa privateActivities de LessonActions para conservar pasajes y pistas por pregunta. LessonPlayerScreen incluye en la narración las ayudas visibles. LessonActionsTest recorre el catálogo. Pendiente CI. Sin APK.
+
+CI 52102997896 aprobada en add86c7 con 637 JUnit sin fallos, errores ni omisiones. Verificados intentos repetidos, pistas y pasajes de las 11 clases. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea comprobar con reproductor simulado que LessonPlayerScreen omite ayudas ocultas y actualiza la voz al revelar pistas. Pendientes Android físico y TalkBack. Sin APK.
