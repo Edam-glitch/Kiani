@@ -1936,3 +1936,6 @@ CI 52158767000 aprobada para 2b13f57 en los tres trabajos. Pasaron 35 pruebas No
 
 ### Transcripción del recuerdo · base eb628aee
 47cc87f y 2513e61 habilitan la lectura opcional con o sin voz y prueban pregunta, pista, superposición, separación y ocultación sin reproducción automática. CI 52159950665 aprobada en los tres trabajos. Pasaron 664 pruebas JUnit sin fallos, errores ni omisiones y 35 pruebas Node. Siguiente tarea conservar la transcripción abierta al recrear la pantalla solo si sigue vigente el mismo guion. Pendientes voz real, TalkBack y Android físico. Sin APK.
+
+### Restauración de transcripciones · base 0790338c
+6c5dbbe y 887cf33 conservan el diálogo abierto solo para el mismo guion y control, sin guardar el texto. CI 52161187479 aprobada con 665 pruebas JUnit sin fallos, errores ni omisiones y 35 pruebas Node aprobadas. Siguiente tarea verificar que las transcripciones largas recuperen la posición de lectura y que al cambiar de guion empiecen arriba. Pendientes voz real, Android físico y TalkBack. Sin APK.
