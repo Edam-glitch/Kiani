@@ -1563,3 +1563,6 @@ CI 52035036750 aprobada en 6401c0a con 602 JUnit sin fallos, errores ni omisione
 PetWorldScreen.kt filtra inventario por perfil y mascota. ShopGoalUiTest.kt prueba despensa mixta y KianiRoomSyncTest.kt dos compras y dos consumos con reaperturas. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52036138367 aprobada en 95f1ad8 con 604 JUnit sin fallos, errores ni omisiones. Robolectric confirmó despensa aislada y Room conservó dos cargos, saldo e inventario de 2 a 1 y 0 tras tres reaperturas. Rechazó perfil ajeno, acción incompatible y consumo sin existencias. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea verificar que las lecciones de otros perfiles no desbloqueen juegos ni alteren el contador. Pendiente Android físico. Sin APK.
+
+### Lecciones por perfil · base 8ac15fa · CI previa 52036138367 aprobada
+PetWorldScreen.kt filtra temas por perfil y mascota antes de deduplicar por identificador. ShopGoalUiTest.kt prueba contador, desbloqueo y selección de práctica. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.

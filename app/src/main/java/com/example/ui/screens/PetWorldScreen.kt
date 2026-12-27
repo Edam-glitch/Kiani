@@ -161,7 +161,11 @@ fun PetWorldScreen(
 ) {
     val profile = data.profile ?: return
     val pet = data.pet ?: return
-    val profileInventory = if (profile.userId.isNotBlank() && pet.userId == profile.userId) {
+    val sameOwner = profile.userId.isNotBlank() && pet.userId == profile.userId
+    val profileTopics = if (sameOwner) {
+        data.topics.filter { it.userId == profile.userId && it.id.isNotBlank() }.distinctBy { it.id }
+    } else emptyList()
+    val profileInventory = if (sameOwner) {
         data.inventory.filter { it.userId == profile.userId }
     } else emptyList()
     val gameAudioContext = LocalContext.current
@@ -299,7 +303,7 @@ fun PetWorldScreen(
                     PetRoom.BANO -> Text("Toca la tina para bañar a ${pet.name}.", style = MaterialTheme.typography.bodyMedium)
                     PetRoom.ESCUELA -> EscuelaRoomSection(
                         pet = pet,
-                        topics = data.topics,
+                        topics = profileTopics,
                         hasSchoolKit = profileInventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
                         onStudyTogether = { onCareAction("study_school", null) }
                     )
@@ -314,7 +318,7 @@ fun PetWorldScreen(
                             onPlay={requestActivity("play_park")},onAffection={onCareAction("hug",null)})
                     }
                     PetRoom.TIENDA -> key(profile.userId) {
-                        if (profile.userId.isNotBlank() && pet.userId == profile.userId) {
+                        if (sameOwner) {
                             if (fromArcade) ArcadeReturnButton { navigateBack() }
                             TiendaRoomSection(
                                 pet = pet,
@@ -331,8 +335,8 @@ fun PetWorldScreen(
                         }
                     }
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        val lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }
-                        if (pet.userId == profile.userId) {
+                        val lessons = profileTopics.sumOf { it.completedLessons.coerceAtLeast(0L) }
+                        if (sameOwner) {
                             ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, profileInventory, data.transactions) { category ->
                                 selectedShopFilter = category
                                 fromArcade = true
@@ -347,7 +351,7 @@ fun PetWorldScreen(
                             level = profile.level
                         )
                         Arcade3DSection(profileId = profile.userId)
-                        SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
+                        SalaJuegosRoomSection(topics = profileTopics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         HabitacionRoomSection(pet = pet, inventory = profileInventory, onEquip = onEquipItem)

@@ -123,6 +123,42 @@ class ShopGoalUiTest {
         compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
     }
 
+    @Test fun onlyDistinctLessonsFromTheActiveProfileUnlockGames() {
+        val owner = "ana"
+        val topic = com.example.data.model.LearningTopic(id = "fractions", userId = owner,
+            title = "Fracciones", completedLessons = 1L)
+        val topics = mutableStateOf(listOf(
+            topic.copy(userId = "luz", completedLessons = 8L),
+            topic, topic,
+            topic.copy(id = "foreign", userId = "luz", completedLessons = 8L),
+            topic.copy(id = "", completedLessons = 8L)
+        ))
+        val launched = mutableListOf<String>()
+        compose.setContent {
+            val data = com.example.ui.viewmodel.DashboardData(
+                profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, level = 1L),
+                pet = VirtualPet(userId = owner), topics = topics.value
+            )
+            PetWorldScreen(data, { _, _ -> }, {}, {}, { launched.add(it.userId) }, {})
+        }
+        compose.onNodeWithTag("pet_room_sala_juegos").performScrollTo().performClick()
+        compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        compose.onNodeWithText("Clases completadas: 1 · Nivel 1").assertExists()
+        compose.onNodeWithTag("arcade_memory").assertIsEnabled()
+        for (game in listOf("color_sort", "pattern", "expedition", "logic")) {
+            compose.onNodeWithTag("arcade_$game").assertIsNotEnabled()
+        }
+        compose.onNodeWithTag("sala_minigame_foreign").assertDoesNotExist()
+        compose.onNodeWithTag("sala_minigame_fractions").performScrollTo().performClick()
+        compose.runOnIdle {
+            check(launched == listOf(owner))
+            topics.value = topics.value + topic.copy(id = "equations", title = "Ecuaciones")
+        }
+        compose.onNodeWithText("Clases completadas: 2 · Nivel 1").assertExists()
+        compose.onNodeWithTag("arcade_color_sort").assertIsEnabled()
+        compose.onNodeWithTag("arcade_pattern").assertIsNotEnabled()
+    }
+
     @Test fun pantryOnlyShowsTheActiveOwnersFood() {
         val fruit = InventoryItem(userId = "ana", catalogId = "fruta_lulo",
             category = ShopCategory.COMIDA.key, name = "Lulo", quantity = 2L)
