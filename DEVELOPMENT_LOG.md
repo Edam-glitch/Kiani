@@ -2564,3 +2564,5 @@ CI 52082734500 aprobada en 0acae3f con 622 JUnit sin fallos, errores ni omisione
 
 ### Cadena alimentaria · base 51c0a47
 CI previa 52082734500 aprobada. OfflineLessonReader integra GardenChain con VisualStudyPresentation, narración y transcripción por organismo. compile.test.mjs comprueba el pasaje del jardín. Pasaron 32 Node y 11 escenas reproducibles. Pendiente CI de GardenChainUiTest. Sin APK.
+
+CI 52083863287 aprobada en dabcf45 con 623 JUnit sin fallos, errores ni omisiones. Robolectric verificó transcripciones por organismo, ambas transferencias de la oruga y restauración de su selección. Siguiente tarea vincular evidencias del pasaje de main-idea.scene.json con su idea principal en el lector. Pendientes Android físico y TalkBack. Sin APK.
