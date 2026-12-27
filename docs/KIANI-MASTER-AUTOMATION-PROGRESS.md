@@ -1796,3 +1796,5 @@ CI 52111098755 aprobada en 909b1db con 644 JUnit sin fallos, errores ni omisione
 
 ### Recuperación protegida al reabrir · base 08ae5a0
 CI previa 52111098755 aprobada. KianiEducationRepository vuelve a comprobar el perfil y el registro dentro de la transacción. EducationBackupIntegrationTest reabre Room con el almacén de prueba y lanza dos recuperaciones con un pendiente ilegible y otro válido. Pendiente CI. Sin APK.
+
+CI 52112238744 aprobada en be144fc con 645 JUnit sin fallos, errores ni omisiones. Room en disco con TestVault rechazó otro perfil y dos recuperaciones concurrentes sumaron un resultado, saldo 75 y un pendiente ilegible conservado. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea integrar la recomendación de repaso de Mochi Evaluador tras recuperar resultados de bajo dominio. Pendientes Android físico y Keystore real. Sin APK.
