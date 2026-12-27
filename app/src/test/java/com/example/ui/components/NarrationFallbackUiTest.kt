@@ -78,6 +78,33 @@ class NarrationFallbackUiTest {
         }
     }
 
+    @Test fun spacedRecallPrecedesExplanationWithoutSpendingHintsOrScoring() {
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        val topic = LearningTopic(id = "fractions")
+        val state = mutableStateOf(content.privateSession(topic, EvaluationType.REPASO_ESPACIADO))
+        var starts = 0
+        compose.setContent {
+            LessonPlayerScreen(state.value, null, 1L, 3.0, false, { starts++ },
+                { error("Paid hint") }, {}, { error("Grading") },
+                { _, _, _ -> error("Scoring") }, {})
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithText(content.card.recall.question).assertExists()
+        compose.onNodeWithTag("lesson_start_practice_button").assertDoesNotExist()
+        click("lesson_toggle_hint")
+        compose.onNodeWithText(content.card.recall.hint).assertExists()
+        click("recall_show_lesson")
+        compose.onNodeWithTag("lesson_recall").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, starts) }
+        click("lesson_start_practice_button")
+        compose.runOnIdle {
+            assertEquals(1, starts)
+            state.value = content.privateSession(topic, EvaluationType.REPASO_ESPACIADO)
+        }
+        compose.onNodeWithTag("lesson_recall").assertExists()
+        compose.onNodeWithTag("lesson_hint").assertDoesNotExist()
+    }
+
     @Test fun optionalResultSpeechFollowsGradeRewardsAndNextReview() {
         val result = AssessmentOutcome(3.5, true, 75L, 10L, emptyList(),
             MasteryStatus.COMPRENDIDO, 1, 0L, null)

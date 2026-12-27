@@ -71,6 +71,9 @@ import com.example.ui.components.ColombianGradeBadge
 import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.LearningRichText
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.ui.components.RecallPrompt
+import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.NarrationControl
 import com.example.ui.components.resultSpeech
 import com.example.ui.components.reviewTiming
@@ -223,7 +226,23 @@ fun LessonPlayerScreen(
                 }
 
                 state.lesson != null && state.showingIntro -> {
-                    LessonMicroIntroView(
+                    val lesson = state.lesson
+                    val attempt = state.attemptId
+                    val recall = if (lesson.evaluationType == com.example.data.model.EvaluationType.REPASO_ESPACIADO &&
+                        lesson.activities.firstOrNull()?.id == "local_0")
+                        OfflineLearningLibrary.open(lesson.topicId)?.card?.recall else null
+                    val reviewed = rememberSaveable { mutableStateOf<String?>(null) }
+                    if (recall != null && attempt != null && reviewed.value != attempt) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Antes de repasar", style = MaterialTheme.typography.headlineSmall)
+                            androidx.compose.runtime.key(attempt) { RecallPrompt(recall, attempt) }
+                            Button(onClick = { reviewed.value = attempt },
+                                modifier = Modifier.fillMaxWidth().testTag("recall_show_lesson")) {
+                                Text("Ver explicación")
+                            }
+                        }
+                    } else LessonMicroIntroView(
                         lesson = state.lesson,
                         pet = pet,
                         onStartPractice = onBeginActivities

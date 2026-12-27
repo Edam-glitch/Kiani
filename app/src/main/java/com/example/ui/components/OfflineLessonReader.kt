@@ -84,21 +84,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         LaunchedEffect(id, stage, checked, recalling) { scroll.scrollTo(0) }
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
-                recalling -> {
-                    val recallPrompt = lesson.card.recall
-                    var showHint by rememberSaveable(id) { mutableStateOf(false) }
-                    Text(recallPrompt.question, modifier = Modifier.testTag("lesson_recall"))
-                    Text("Puedes pensarlo o decirlo en voz alta. No se registra ni se califica.")
-                    TextButton(onClick = { showHint = !showHint },
-                        modifier = Modifier.testTag("lesson_toggle_hint")) {
-                        Text(if (showHint) "Ocultar pista" else "Ver una pista")
-                    }
-                    if (showHint) Text(recallPrompt.hint, modifier = Modifier.testTag("lesson_hint")
-                        .semantics { liveRegion = LiveRegionMode.Polite })
-                    NarrationControl(text = recallPrompt.speech(showHint),
-                        label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
-                        speedState = speed)
-                }
+                recalling -> RecallPrompt(lesson.card.recall, id, speed)
                 stage < 0 -> {
                     var manualOrder by rememberSaveable(id) { mutableStateOf<Boolean?>(null) }
                     val format = lessonOrder(preferredMedia, manualOrder)
@@ -404,4 +390,24 @@ private fun WaterCycleExample(speed: MutableState<Float>) {
         label = "Escuchar viñeta", speedState = speed, transcriptLabel = "Leer viñeta",
         tagPrefix = "water_panel", alwaysOfferTranscript = true
     )
+}
+
+@Composable
+internal fun RecallPrompt(
+    recallPrompt: com.example.domain.pedagogy.LessonRecall,
+    id: String,
+    speed: MutableState<Float>? = null
+) {
+    var showHint by rememberSaveable(id) { mutableStateOf(false) }
+    Text(recallPrompt.question, modifier = Modifier.testTag("lesson_recall"))
+    Text("Puedes pensarlo o decirlo en voz alta. No se registra ni se califica.")
+    TextButton(onClick = { showHint = !showHint },
+        modifier = Modifier.testTag("lesson_toggle_hint")) {
+        Text(if (showHint) "Ocultar pista" else "Ver una pista")
+    }
+    if (showHint) Text(recallPrompt.hint, modifier = Modifier.testTag("lesson_hint")
+        .semantics { liveRegion = LiveRegionMode.Polite })
+    NarrationControl(text = recallPrompt.speech(showHint),
+        label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
+        speedState = speed)
 }
