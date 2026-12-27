@@ -577,6 +577,7 @@ internal fun KianiMainShell(
     onRetryLessonSave: (() -> Unit)? = null,
     onAdvanceMinigameRound: (RoundSubmission) -> Unit,
     onCloseMinigame: () -> Unit,
+    onRetryGame: (() -> Unit)? = null,
     onCareForPet: (String, InventoryItem?) -> Unit,
     onBuyShopItem: (ShopItem) -> Unit,
     onEquipItem: (InventoryItem) -> Unit,
@@ -864,7 +865,8 @@ internal fun KianiMainShell(
                     passingGrade = profile.passingGrade,
                     hapticsEnabled = accessibility.hapticsEnabled,
                     onAdvanceRound = { won -> onAdvanceMinigameRound(RoundSubmission(minigameState, won)) },
-                    onClose = onCloseMinigame
+                    onClose = onCloseMinigame,
+                    onRetrySave = onRetryGame
                 )
             }
         }

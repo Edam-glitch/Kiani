@@ -59,7 +59,8 @@ fun MinigameScreen(
     passingGrade: Double,
     hapticsEnabled: Boolean,
     onAdvanceRound: (Boolean) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onRetrySave: (() -> Unit)? = null
 ) {
     val playing = state.game != null && state.outcome == null && state.error == null && !state.loading
     var paused by rememberSaveable(state.game, state.currentRoundIndex) { mutableStateOf(false) }
@@ -137,10 +138,18 @@ fun MinigameScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No pudimos iniciar el minijuego", style = MaterialTheme.typography.headlineMedium)
+                        val retry = onRetrySave.takeIf { state.game != null }
+                        Text(when {
+                            retry == null -> "No pudimos iniciar el minijuego"
+                            state.savedOutcome != null -> "Reto guardado"
+                            else -> "Guardado pendiente"
+                        }, style = MaterialTheme.typography.headlineMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(state.error, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(16.dp))
+                        if (retry != null) Button(onClick = retry) {
+                            Text(if (state.savedOutcome == null) "Reintentar guardado" else "Actualizar progreso")
+                        }
                         Button(onClick = onClose) { Text("Volver") }
                     }
                 }

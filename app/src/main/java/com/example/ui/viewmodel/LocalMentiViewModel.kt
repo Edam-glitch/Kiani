@@ -567,20 +567,27 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                 q.choices[q.correctIndex], q.explanation, q.explanation) }))
     }
     fun advanceGame(submission: RoundSubmission) {
-        val state = submission.shown
-        val game = state.game ?: return
         val claimed = submission.claim(_minigame) ?: return
-        if (!claimed.loading) return
-        val count = claimed.correctRounds
+        if (claimed.loading) saveGame(claimed)
+    }
+
+    fun retryGame(state: MinigameUiState) {
+        state.retryGameSave(_minigame)?.let { saveGame(it) }
+    }
+
+    private fun saveGame(claimed: MinigameUiState) {
+        val game = requireNotNull(claimed.game)
         val attempt = gameAttempt
         viewModelScope.launch {
-            try {
-                val result = repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,
-                    EvaluationType.MINIJUEGO, count, game.rounds.size)
-                refresh()
-                if (gameAttempt == attempt) _minigame.value = state.copy(correctRounds = count, outcome = result)
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (gameAttempt == attempt) _minigame.value = state.copy(error = "No se guardó el reto local.") }
+            val next = savePractice(claimed.savedOutcome, {
+                repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,
+                    EvaluationType.MINIJUEGO, claimed.correctRounds, game.rounds.size)
+            }, { refresh() }) { result, failure ->
+                claimed.copy(loading = false, error = failure,
+                    outcome = result.takeIf { failure == null },
+                    savedOutcome = result.takeIf { failure != null })
+            }
+            if (gameAttempt == attempt) _minigame.compareAndSet(claimed, next)
         }
     }
     fun closeGame() { if (!_minigame.value.loading) { gameAttempt = ""; _minigame.value = MinigameUiState() } }

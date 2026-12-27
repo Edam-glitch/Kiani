@@ -56,15 +56,27 @@ internal suspend fun LessonSessionUiState.finishPrivateSave(
     record: suspend () -> com.example.data.repository.AssessmentOutcome,
     refresh: suspend () -> Unit
 ): LessonSessionUiState {
+    return savePractice(savedOutcome, record, refresh) { result, failure ->
+        copy(loading = false, outcome = result.takeIf { failure == null },
+            savedOutcome = result.takeIf { failure != null }, error = failure)
+    }
+}
+
+internal suspend fun <T> savePractice(
+    savedOutcome: com.example.data.repository.AssessmentOutcome?,
+    record: suspend () -> com.example.data.repository.AssessmentOutcome,
+    refresh: suspend () -> Unit,
+    complete: (com.example.data.repository.AssessmentOutcome?, String?) -> T
+): T {
     var confirmed = savedOutcome
     return try {
         confirmed = confirmed ?: record()
         refresh()
-        copy(loading = false, outcome = confirmed, savedOutcome = null, error = null)
+        complete(confirmed, null)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
-        copy(loading = false, savedOutcome = confirmed, error = if (confirmed == null)
+        complete(confirmed, if (confirmed == null)
             "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu resultado."
         else "Tu práctica está guardada. Reintenta para actualizar tu progreso.")
     }

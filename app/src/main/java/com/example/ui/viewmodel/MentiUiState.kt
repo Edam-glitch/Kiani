@@ -58,6 +58,7 @@ data class MinigameUiState(
     val correctRounds: Int = 0,
     val outcome: AssessmentOutcome? = null,
     val error: String? = null,
+    val savedOutcome: AssessmentOutcome? = null,
     val sessionId: String? = game?.let { java.util.UUID.randomUUID().toString() }
 )
 

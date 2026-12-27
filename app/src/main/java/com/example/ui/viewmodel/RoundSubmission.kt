@@ -17,3 +17,10 @@ data class RoundSubmission(val shown: MinigameUiState, val won: Boolean) {
         return if (flow.compareAndSet(shown, next)) next else null
     }
 }
+
+internal fun MinigameUiState.retryGameSave(flow: MutableStateFlow<MinigameUiState>): MinigameUiState? {
+    val rounds = game?.rounds ?: return null
+    if (loading || error == null || outcome != null || sessionId == null ||
+        rounds.isEmpty() || currentRoundIndex != rounds.lastIndex) return null
+    return copy(loading = true, error = null).takeIf { flow.compareAndSet(this, it) }
+}

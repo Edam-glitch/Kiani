@@ -5,7 +5,11 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.MinigameRound
-import com.example.ui.viewmodel.MinigameUiState
+import com.example.ui.viewmodel.*
+import com.example.data.repository.AssessmentOutcome
+import com.example.data.model.MasteryStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,6 +23,36 @@ class MinigamePauseUiTest {
     @get:Rule val compose = createComposeRule()
     private val advances = mutableListOf<Boolean>()
     private var exits = 0
+
+    @Test fun retryRefreshPreservesFinalRoundAndReward() {
+        val round = MinigameRound("2+2", "", listOf("3", "4"), "4", "", "")
+        val game = AdaptiveMinigame("Sumas", "math", "Cálculo", "", "", "", listOf(round))
+        val flow = MutableStateFlow(MinigameUiState(game = game))
+        val pending = requireNotNull(RoundSubmission(flow.value, true).claim(flow))
+        val reward = AssessmentOutcome(5.0, true, 25L, 10L, emptyList(), MasteryStatus.COMPRENDIDO, 1, 1L, null)
+        var writes = 0
+        val failed = runBlocking {
+            savePractice(null, { writes++; reward }, { error("lectura") }) { result, failure ->
+                pending.copy(loading = false, savedOutcome = result, error = failure)
+            }
+        }
+        flow.value = failed
+        compose.setContent {
+            MinigameScreen(failed, null, 3.0, false, { advances.add(it) }, { exits++ },
+                onRetrySave = { failed.retryGameSave(flow) })
+        }
+        compose.onNodeWithText("Actualizar progreso").performClick()
+        compose.waitForIdle()
+        assertEquals(true, flow.value.loading)
+        assertEquals(null, failed.retryGameSave(flow))
+        assertEquals(1, flow.value.correctRounds)
+        val result = runBlocking {
+            savePractice(flow.value.savedOutcome, { writes++; reward }, {}) { value, _ -> value }
+        }
+        assertEquals(reward, result)
+        assertEquals(1, writes)
+        assertEquals(0, advances.size)
+    }
 
     private fun open(): StateRestorationTester {
         val round = MinigameRound("¿Cuánto es dos más dos?", "Piensa", listOf("3", "4"), "4", "Bien", "Revisa la suma")
