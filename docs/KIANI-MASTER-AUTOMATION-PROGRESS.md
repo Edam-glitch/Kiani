@@ -1838,3 +1838,5 @@ CI 52121729172 aprobada en c818ac8 con 651 JUnit sin fallos, errores ni omisione
 
 ### Notación matemática narrada · base d5ac3ff
 CI previa 52121729172 aprobada. MinigameScreen y LessonPlayerScreen reutilizan spokenNotation de LessonQuestionSpeech para leer fracciones sin simplificarlas y verbalizar operaciones. NarrationFallbackUiTest compara los guiones de dos rondas antes y después de responder. Pendiente CI. Sin APK.
+
+CI 52123000659 aprobada en 8a76d8e con 652 JUnit sin fallos, errores ni omisiones. Compose y Robolectric con reproductor simulado verificaron dos rondas, cuatro guiones, opciones sin simplificar, 2/4 visible y explicación posterior a responder. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea verificar las expresiones de las lecciones de ecuaciones y sus ayudas narradas. Pendientes voz real y TalkBack en Android físico. Sin APK.
