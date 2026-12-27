@@ -4,6 +4,7 @@ import com.example.domain.pedagogy.kaleSnapshot
 import android.content.Context
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.viewmodel.privateSession
+import com.example.ui.viewmodel.resultReview
 import com.example.ui.viewmodel.submitActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.data.repository.VerifiedPracticeEvidence
@@ -45,6 +46,11 @@ class KianiDatabaseTest {
                 requireNotNull(flow.value.submitActivity(flow, won, if (won) 1.0 else 0.0, null))
             }
             assertEquals(listOf(2, 0), flow.value.missedIndices)
+            assertEquals(content.intro, session.resultReview())
+            val review = flow.value.resultReview()
+            assertTrue(review.contains("Reto 1. ${content.questions[0].reviewHint}"))
+            assertTrue(review.contains("Reto 3. ${content.questions[2].reviewHint}"))
+            assertFalse(review.contains("Reto 2."))
             repo.saveFinalPractice(id, "second", "fractions", type, 1, 3, flow.value.missedIndices)
             assertEquals(listOf(2, 0), topic().localReviewIndices)
             repo.saveFinalPractice(id, "third", "fractions", type, 3, 3)

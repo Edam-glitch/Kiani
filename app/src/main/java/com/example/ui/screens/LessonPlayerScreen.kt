@@ -82,6 +82,7 @@ import com.example.ui.components.PetAvatarView
 import com.example.ui.components.triggerOptionalHaptic
 import com.example.ui.theme.MentiAmber
 import com.example.ui.viewmodel.LessonSessionUiState
+import com.example.ui.viewmodel.resultReview
 import java.util.Locale
 
 @Composable
@@ -215,7 +216,7 @@ fun LessonPlayerScreen(
                         outcome = state.outcome,
                         pet = pet,
                         passingGrade = passingGrade,
-                        reviewSummary = state.lesson?.reviewSummary.orEmpty(),
+                        reviewSummary = state.resultReview(),
                         guided = state.lesson?.evaluationType == com.example.data.model.EvaluationType.MINITEST_ADAPTATIVO,
                         onDone = onClose
                     )

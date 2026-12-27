@@ -110,3 +110,12 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
             else "Practica a tu ritmo con Mochi.",
         activities = ordered, learningObjective = card.summary, reviewSummary = intro))
 }
+
+internal fun LessonSessionUiState.resultReview(): String {
+    val current = lesson ?: return ""
+    val summary = current.reviewSummary.orEmpty()
+    if (missedIndices.isEmpty() || current.activities.any { !it.id.startsWith("local_") }) return summary
+    val advice = OfflineLearningLibrary.open(current.topicId)?.reviewAdvice(missedIndices.toIntArray())
+        ?: return summary
+    return "Repasa estos retos según su número original. $advice"
+}
