@@ -1891,3 +1891,5 @@ CI 52147823705 aprobada para 11968a0. Pasaron 657 pruebas JUnit sin errores, fal
 
 ### Recuperación selectiva · base 8d84472
 Inicio envía perfil e identificador del tema a una transacción específica. Las pruebas Room y Compose cubren dos temas ocultos, registro ajeno, repetición y conservación del progreso. Pendiente CI. Sin APK.
+
+CI 52148929863 aprobada para 161c91c. Pasaron 658 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea abrir directamente la tarjeta recuperada en Aprender y verificar el desplazamiento cuando hay varios temas. Pendientes Android físico y TalkBack. Sin APK.
