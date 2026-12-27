@@ -1926,3 +1926,5 @@ CI 52156331258 aprobada para 2bb281b. Pasaron 663 pruebas JUnit sin errores, fal
 
 ### Comparación de hojas · base e30513a
 La pista de fracciones permite superponer y separar hojas con tramas, divisiones y descripción accesible. NarrationFallbackUiTest comprueba el control y la restauración. Pendiente CI y TalkBack físico. Sin APK.
+
+CI 52157509062 aprobada para a824bbf. Pasaron 663 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea sincronizar la narración opcional de la pista con la superposición de hojas y comprobar ambos guiones. Pendientes voz real, Android físico y TalkBack. Sin APK.
