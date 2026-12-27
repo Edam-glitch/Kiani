@@ -133,3 +133,8 @@ test('las decisiones guiadas mantienen el orden de los ejemplos revisados', () =
   assert.match(source('citizenship').example, /propuestas por escrito.*horarios posibles y sus costos.*un mes.*asistencia/);
   assert.match(source('digital_safety').example, /marcador habitual.*canal oficial.*confirma el engaño.*reportar fraude.*bloquea/);
 });
+
+test('las rutas y la alerta eléctrica mantienen los datos de sus escenas', () => {
+  assert.match(source('problem_solving').example, /antes de las nueve puedes gastar hasta 8\. Una ruta de 6 llega a las ocho y media y otra de 7 llega a las ocho y cincuenta/);
+  assert.match(source('first_aid').example, /cable caído.*zona segura.*emergencias.*calle.*referencia.*mantengan lejos/);
+});

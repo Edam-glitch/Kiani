@@ -1733,3 +1733,6 @@ CI 52084876948 aprobada en b165777 con 624 JUnit sin fallos, errores ni omisione
 CI previa 52084876948 aprobada. OfflineLessonReader integra DecisionPractice en ciudadanía y seguridad digital con cinco decisiones, corrección, narración y lectura. Pasaron 34 Node con compile.test.mjs y 11 escenas reproducibles. Pendiente CI de DecisionPracticeUiTest. Sin APK.
 
 CI 52086114363 aprobada en d5f2216 con 626 JUnit sin fallos, errores ni omisiones. Robolectric verificó ambos recorridos, corrección, reinicio, lectura de pista y restauración del segundo paso de ciudadanía. Siguiente tarea comparar costos y márgenes de retraso en problem_solving.scene.json y reutilizar DecisionPractice en first_aid.scene.json. Pendientes Android físico y TalkBack. Sin APK.
+
+### Rutas y primeros auxilios · base 08987a7
+CI previa 52086114363 aprobada. OfflineLessonReader integra RouteComparison con cuatro retrasos. DecisionPractice añade dos decisiones sobre aviso seguro ante un cable caído. Pasaron 35 Node con compile.test.mjs y 11 escenas reproducibles. Pendiente CI de DecisionPracticeUiTest. Sin APK.

@@ -68,4 +68,39 @@ class DecisionPracticeUiTest {
         click("Repetir caso")
         compose.onNodeWithText("Decisión 1 de 2").assertExists()
     }
+
+    @Test fun fallenCableRequiresSafeReportingAndPreciseLocation() {
+        open("first_aid")
+        click("Esperar a que alguien más avise")
+        compose.onNodeWithText("Siguiente decisión").assertDoesNotExist()
+        click("Avisar a emergencias desde una zona segura")
+        click("Leer caso")
+        compose.onNodeWithTag("decision_script").assertTextContains("No te acerques", substring = true)
+        compose.onNodeWithText("Cerrar").performClick()
+        click("Siguiente decisión")
+        click("Solo el nombre del barrio")
+        compose.onNodeWithText("Repetir caso").assertDoesNotExist()
+        click("Ubicación precisa, persona en el suelo y cable caído")
+        click("Repetir caso")
+        compose.onNodeWithText("Decisión 1 de 2").assertExists()
+    }
+
+    @Test fun routesRequireArrivalStrictlyBeforeNine() {
+        val restoration = open("problem_solving")
+        fun expect(fragment: String) = compose.onNodeWithText(fragment, substring = true).assertExists()
+        expect("Ambas sirven")
+        click("Retraso de 10 minutos")
+        restoration.emulateSavedInstanceStateRestore()
+        expect("Llegada a las 9:00")
+        expect("Solo la primera")
+        click("Retraso de 20 minutos")
+        expect("Llegada a las 9:10")
+        click("Retraso de 30 minutos")
+        expect("Ninguna sirve")
+        click("Leer rutas")
+        compose.onNodeWithTag("routes_script").assertTextContains("8 menos 6 igual a 2", substring = true)
+        compose.onNodeWithText("Cerrar").performClick()
+        click("Sin retraso")
+        expect("Ambas sirven")
+    }
 }

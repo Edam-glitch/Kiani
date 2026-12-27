@@ -17,6 +17,16 @@ private data class Decision(
 )
 
 private val scenarios = mapOf(
+    "first_aid" to listOf(
+        Decision("Ves una persona en el suelo junto a un cable caído. ¿Qué haces primero?",
+            listOf("Avisar a emergencias desde una zona segura", "Esperar a que alguien más avise"), 0,
+            "Evita demoras. Mantente lejos del cable y de la persona y pide ayuda de inmediato.",
+            "El cable puede seguir bajo tensión. No te acerques ni toques a la persona. Avisa a emergencias y mantén a los demás lejos."),
+        Decision("Desde un lugar seguro, ¿qué información das a emergencias?",
+            listOf("Solo el nombre del barrio", "Ubicación precisa, persona en el suelo y cable caído"), 1,
+            "El barrio es una zona amplia. Indica la calle, una referencia y el peligro eléctrico.",
+            "La ubicación y el riesgo eléctrico ayudan a coordinar el rescate. Sigue las instrucciones de emergencias sin acercarte.")
+    ),
     "citizenship" to listOf(
         Decision("¿Cómo incluirías a quienes trabajan durante la reunión?",
             listOf("Votar solo entre asistentes", "Aceptar propuestas por escrito"), 1,
