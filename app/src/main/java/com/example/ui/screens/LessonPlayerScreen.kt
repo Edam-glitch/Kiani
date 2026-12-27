@@ -492,6 +492,8 @@ private fun LessonActivityView(
                 activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
         }.joinToString("\n\n")
         NarrationControl(text = speech.spokenNotation(),
+            alwaysOfferTranscript = state.showHint,
+            transcriptLabel = if (state.showHint) "Leer reto y pista" else "Leer el reto",
             label = if (readExplanation) "Escuchar reto y explicación" else "Escuchar reto")
 
         // Render interactive control according to ActivityKind

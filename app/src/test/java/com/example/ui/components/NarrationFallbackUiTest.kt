@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.room.Room
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.KianiDatabase
@@ -297,6 +298,40 @@ class NarrationFallbackUiTest {
         assertEquals("Próximo repaso hoy", result.copy(nextReviewDays = 0).reviewTiming())
     }
 
+    @Test fun retryHintCanBeReadSilentlyBeforeCheckingOnlyMissedQuestions() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, unavailable = true)
+        val questions = OpenMaicVerifiedSavings.lesson().questions
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                OfflineLessonReader("savings", onExit = {}, modifier = androidx.compose.ui.Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun next() = compose.onNodeWithTag("offline_next").performClick()
+        next()
+        questions.forEachIndexed { index, q ->
+            compose.onNodeWithTag("retry_hint_${index}_read").assertDoesNotExist()
+            val choice = if (index == 0) q.correctIndex else (q.correctIndex + 1) % q.choices.size
+            click("offline_option_$choice")
+            next()
+            next()
+        }
+        click("lesson_retry_missed")
+        for (index in 1..2) {
+            val q = questions[index]
+            click("retry_hint_${index}_read")
+            compose.onNodeWithTag("retry_hint_${index}_script").assertTextEquals(requireNotNull(q.reviewHint))
+            compose.onNodeWithText(q.explanation).assertDoesNotExist()
+            compose.onNodeWithText("Cerrar").performClick()
+            click("offline_option_${q.correctIndex}")
+            next()
+            compose.onNodeWithTag("retry_hint_${index}_read").assertDoesNotExist()
+            next()
+        }
+        compose.runOnIdle { check(events.isEmpty()) }
+    }
+
     @Test fun equationSpeechIncludesVisibleHelpAndExplainsOnlyAfterChecking() {
         val content = requireNotNull(OfflineLearningLibrary.open("equations"))
         val topic = LearningTopic(id = content.card.id, title = content.card.title)
@@ -316,6 +351,11 @@ class NarrationFallbackUiTest {
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         click("narration_control")
         click("lesson_hint_button")
+        click("narration_read")
+        compose.onNodeWithTag("narration_script")
+            .assertTextContains("Pista. ${content.questions[1].reviewHint}", substring = true)
+            .assert(hasText("Explicación.", substring = true).not())
+        compose.onNodeWithText("Cerrar").performClick()
         click("narration_control")
         click("lesson_alt_example_button")
         click("narration_control")

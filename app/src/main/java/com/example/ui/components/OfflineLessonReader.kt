@@ -138,6 +138,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     var showConcept by rememberSaveable(id, stage, checked) { mutableStateOf(false) }
                     if (!checked) {
+                        if (retrying && !showConcept) {
+                            q.reviewHint?.let { hint ->
+                                NarrationFallback(
+                                    message = null, text = hint, label = "Leer pista de repaso",
+                                    tagPrefix = "retry_hint_${order[stage]}"
+                                )
+                            }
+                        }
                         TextButton(
                             onClick = { showConcept = !showConcept },
                             modifier = Modifier.testTag("lesson_toggle_concept")
