@@ -2431,3 +2431,5 @@ CI 52041348373 aprobada en c28beb5 con 608 JUnit sin fallos, errores ni omisione
 
 ### Práctica a sala · base bc47f84 · CI previa 52041348373 aprobada
 VerifiedMathPractice.kt comunica el guardado a accesibilidad. RegistrationUiTest.kt conecta dos pantallas con navegación de prueba, modelo privado y Room. Agua precargada, ecuaciones por interfaz. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52042491871 en 69bc850 aprobada al repetir solo unit-tests con 609 JUnit sin fallos, errores ni omisiones. Primer intento con IllegalArgumentException en KaleTopicPracticeUiTest.kt línea 182 al cambiar de grado, sin causa confirmada. Pasaron 25 Node y 11 escenas. Robolectric verificó respuestas en pantalla, guardado en Room y Colores disponible con dos lecciones y cero Koins mediante navegación de prueba. Siguiente tarea aislar el fallo intermitente de la biblioteca al cambiar de grado. Pendientes navegación real, TalkBack y Android físico. Sin APK.
