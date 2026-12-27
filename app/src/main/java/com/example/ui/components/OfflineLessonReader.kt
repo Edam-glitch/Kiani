@@ -125,6 +125,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 if (id == "savings" && content == lesson.example) SavingsExample(speed)
                                 if (id == "fractions" && content == lesson.example) ArepaExample(speed)
                                 if (id == "equations" && content == lesson.example) TicketEquation(speed)
+                                if (id == "water_cycle" && content == lesson.example) WaterCycleExample(speed)
                             }
                         }
                     }
@@ -375,4 +376,28 @@ private fun TicketEquation(speed: MutableState<Float>) {
     }
     NarrationControl(text = explanation, speedState = speed, label = "Escuchar paso",
         transcriptLabel = "Leer paso", tagPrefix = "ticket", alwaysOfferTranscript = true)
+}
+
+@Composable
+private fun WaterCycleExample(speed: MutableState<Float>) {
+    val comic = WaterJourneyComic.content
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val panel = comic.panels[index]
+    val caption = (listOfNotNull(panel.narration) + panel.dialogues.map { it.text }).joinToString(" ")
+    Text(comic.title, style = MaterialTheme.typography.titleMedium)
+    Text("El agua de un lago también se evapora como la del charco. Sigue su recorrido con Mochi.")
+    WaterJourneyArt(panel)
+    val position = "Viñeta ${index + 1} de ${comic.panels.size}"
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Text(position, style = MaterialTheme.typography.labelLarge)
+        Text(caption)
+    }
+    OutlinedButton(onClick = { index = (index + 1) % comic.panels.size }) {
+        Text(if (index == comic.panels.lastIndex) "Repetir recorrido" else "Siguiente viñeta")
+    }
+    NarrationControl(
+        text = "$position. ${panel.sceneDescription} $caption",
+        label = "Escuchar viñeta", speedState = speed, transcriptLabel = "Leer viñeta",
+        tagPrefix = "water_panel", alwaysOfferTranscript = true
+    )
 }
