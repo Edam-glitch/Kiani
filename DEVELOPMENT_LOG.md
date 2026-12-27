@@ -2739,3 +2739,5 @@ CI 52148929863 aprobada para 161c91c. Pasaron 658 pruebas JUnit sin errores, fal
 
 ### Acceso al tema recuperado · base 99ae835
 Aprender recibe el identificador tras recuperar el tema, espera la lista y desplaza la vista a su tarjeta. KaleTopicPracticeUiTest cubre carga diferida y dos destinos en doce temas. Pendiente CI y Android físico. Sin APK.
+
+CI 52150192987 aprobada para c195b01. Pasaron 659 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea conservar el destino pendiente al recrear la actividad Android, limitado al perfil y nivel actuales. Pendientes Android físico y TalkBack. Sin APK.
