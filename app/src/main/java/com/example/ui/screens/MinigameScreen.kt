@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.resultSpeech
+import com.example.ui.components.reviewTiming
 import com.example.ui.components.spokenNotation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -180,6 +182,8 @@ fun MinigameScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        Text(state.outcome.reviewTiming(), style = MaterialTheme.typography.bodyMedium)
+                        NarrationControl(text = state.outcome.resultSpeech(), label = "Escuchar resultado")
                         Spacer(modifier = Modifier.height(24.dp))
                         Button(
                             onClick = onClose,

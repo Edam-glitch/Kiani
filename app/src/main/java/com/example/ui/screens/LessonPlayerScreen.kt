@@ -72,6 +72,8 @@ import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.LearningRichText
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.resultSpeech
+import com.example.ui.components.reviewTiming
 import com.example.ui.components.spokenNotation
 import com.example.ui.components.ObjectiveAnswerRules
 import com.example.ui.components.MochiAudio
@@ -948,11 +950,7 @@ private fun LessonOutcomeView(
                         Text("+${outcome.coinsEarned}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Koins", style = MaterialTheme.typography.labelSmall)
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Text("${outcome.nextReviewDays}d", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Próx. repaso", style = MaterialTheme.typography.labelSmall)
-                    }
+
                 }
 
                 if (outcome.rewardDetails.isNotEmpty()) {
@@ -989,6 +987,9 @@ private fun LessonOutcomeView(
                 }
             }
         }
+
+        Text(outcome.reviewTiming(), style = MaterialTheme.typography.bodyMedium)
+        NarrationControl(text = outcome.resultSpeech(reviewSummary, "Koins"), label = "Escuchar resultado")
 
         if (reviewSummary.isNotBlank()) {
             MentiCard(modifier = Modifier.fillMaxWidth()) {

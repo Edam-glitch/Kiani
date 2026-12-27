@@ -23,6 +23,9 @@ import com.example.ui.viewmodel.privateGame
 import com.example.ui.viewmodel.privateSession
 import com.example.ui.viewmodel.RoundSubmission
 import com.example.data.model.LearningTopic
+import com.example.data.model.MasteryStatus
+import com.example.data.repository.AssessmentOutcome
+import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.privateActivities
 import com.example.domain.pedagogy.forPracticeSpeech
@@ -41,6 +44,41 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun optionalResultSpeechFollowsGradeRewardsAndNextReview() {
+        val result = AssessmentOutcome(3.5, true, 75L, 10L, emptyList(),
+            MasteryStatus.COMPRENDIDO, 1, 0L, null)
+        val lesson = requireNotNull(OfflineLearningLibrary.open("fractions"))
+            .privateSession(LearningTopic(id = "fractions"), EvaluationType.QUIZ_LECCION)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val game = mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                if (!game.value) LessonPlayerScreen(lesson.copy(showingIntro = false, outcome = result,
+                    lesson = requireNotNull(lesson.lesson).copy(reviewSummary = "1/2 equivale a 2/4.")),
+                    null, 0L, 3.0, false, {}, {}, {}, {}, { _, _, _ -> }, { game.value = true })
+                else MinigameScreen(MinigameUiState(outcome = result.copy(grade = 2.0, passed = false,
+                    coinsEarned = 0L, xpEarned = 0L, nextReviewDays = 3)),
+                    null, 3.0, false, {}, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithText("Próximo repaso mañana").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+        click("narration_control")
+        click("lesson_outcome_done_button")
+        compose.onNodeWithText("Próximo repaso en 3 días").performScrollTo().assertIsDisplayed()
+        click("narration_control")
+        compose.runOnIdle {
+            assertEquals(listOf(
+                "0.95 Tu nota es 3 coma 5 sobre 5. Aprobaste. Ganaste 10 puntos de experiencia y 75 Koins. Próximo repaso mañana. Para recordar. un medio equivale a dos cuartos.",
+                "closed",
+                "0.95 Tu nota es 2 sobre 5. Puedes seguir practicando. Ganaste 0 puntos de experiencia y 0 EduCoins. Próximo repaso en 3 días."
+            ), events)
+        }
+        assertEquals("Próximo repaso hoy", result.copy(nextReviewDays = 0).reviewTiming())
+    }
 
     @Test fun equationSpeechIncludesVisibleHelpAndExplainsOnlyAfterChecking() {
         val content = requireNotNull(OfflineLearningLibrary.open("equations"))

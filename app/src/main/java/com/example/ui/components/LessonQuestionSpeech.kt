@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import com.example.domain.pedagogy.forPracticeSpeech
+import com.example.data.repository.AssessmentOutcome
 
 // Preserve the written fractions: simplifying them would give away the exercise.
 private val fractionNames = mapOf(
@@ -44,4 +45,22 @@ internal fun String.spokenNotation(): String {
 internal fun retrySpeech(position: Int, total: Int, original: Int, script: String): String {
     require(position in 1..total && original >= position)
     return "Repaso. Reto $position de $total. Reto original $original. $script"
+}
+
+internal fun AssessmentOutcome.reviewTiming(): String = when {
+    nextReviewDays <= 0 -> "Próximo repaso hoy"
+    nextReviewDays == 1 -> "Próximo repaso mañana"
+    else -> "Próximo repaso en $nextReviewDays días"
+}
+
+internal fun AssessmentOutcome.resultSpeech(summary: String = "", currency: String = "EduCoins"): String {
+    val score = java.lang.String.format(java.util.Locale.US, "%.1f", grade)
+        .removeSuffix(".0").replace(".", " coma ")
+    return buildList {
+        add("Tu nota es $score sobre 5.")
+        add(if (passed) "Aprobaste." else "Puedes seguir practicando.")
+        add("Ganaste $xpEarned puntos de experiencia y $coinsEarned $currency.")
+        add("${reviewTiming()}.")
+        if (summary.isNotBlank()) add("Para recordar. ${summary.spokenNotation()}")
+    }.joinToString(" ")
 }
