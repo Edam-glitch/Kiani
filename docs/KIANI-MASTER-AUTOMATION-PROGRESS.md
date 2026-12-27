@@ -1571,3 +1571,5 @@ CI 52037192704 aprobada en 12eee62 con 605 JUnit sin fallos, errores ni omisione
 
 ### Lecciones aprobadas · base b412f38 · CI previa 52037192704 aprobada
 KianiEducationRepository.kt cuenta cada tema con aprobación registrada una sola vez. KianiRoomSyncTest.kt prueba fallos, repetición, repaso y Koins. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52038275680 aprobada en d6f50b9 con 606 JUnit sin fallos, errores ni omisiones. Room en Robolectric confirmó cero lecciones y Koins tras dos fallos, una aprobación conservada al repasar sin duplicar recompensa y dos al aprobar el segundo tema. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar cómo se reflejan las prácticas verificadas de KALE en el progreso educativo sin duplicar temas. Pendiente Android físico. Sin APK.
