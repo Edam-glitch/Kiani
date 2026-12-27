@@ -78,6 +78,32 @@ class NarrationFallbackUiTest {
         }
     }
 
+    @Test fun transcriptRestoresOnlyForTheSameScriptAndControl() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        var script = "Primera pregunta"
+        var prefix = "recall"
+        restoration.setContent { NarrationFallback(null, script, tagPrefix = prefix) }
+        fun open() = compose.onNodeWithTag("${prefix}_read").performClick()
+        fun dialog() = compose.onNodeWithTag("${prefix}_script")
+        open()
+        restoration.emulateSavedInstanceStateRestore()
+        dialog().assertTextContains(script)
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        dialog().assertDoesNotExist()
+        open()
+        dialog().assertExists()
+        script = "Segunda pregunta"
+        restoration.emulateSavedInstanceStateRestore()
+        dialog().assertDoesNotExist()
+        open()
+        dialog().assertTextContains(script)
+        prefix = "review"
+        restoration.emulateSavedInstanceStateRestore()
+        dialog().assertDoesNotExist()
+    }
+
     @Test fun fractionTranscriptFollowsVisibleSheetsWithoutVoice() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events, unavailable = true)
