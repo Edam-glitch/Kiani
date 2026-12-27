@@ -33,6 +33,11 @@ import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
+import com.example.ui.viewmodel.LessonSessionUiState
+import com.example.ui.viewmodel.privateSession
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.domain.pedagogy.LocalLearningRecommendation
+import com.example.data.model.EvaluationType
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +49,47 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun recoveredScoreOpensGuidedPracticeFromHome() {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        val data = try {
+            runBlocking {
+                val repo = KianiEducationRepository(db)
+                val owner = repo.register("Estudiante", "secundaria")
+                repo.addTopics(owner, "Matematicas")
+                repo.stagePractice(owner, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
+                repo.recoverPractices(owner)
+                val (topics, results) = repo.learning(owner)
+                DashboardData(profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
+                    topics = topics, evaluations = results,
+                    stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
+            }
+        } finally { db.close() }
+        var session by mutableStateOf(LessonSessionUiState())
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                if (session.lesson == null) HomeScreen(
+                    data = data, generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { topic, index, type ->
+                        assertEquals(0, index)
+                        session = requireNotNull(OfflineLearningLibrary.open(topic.id)).privateSession(topic, type)
+                    },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {}
+                ) else LessonPlayerScreen(session, null, 0L, 3.0, false,
+                    { session = session.copy(showingIntro = false) }, {}, {}, {}, { _, _, _ -> }, {})
+            }
+        }
+        compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_adaptive_support"))
+        compose.onNodeWithTag("home_adaptive_support").performClick()
+        compose.onNodeWithTag("lesson_start_practice_button").performScrollTo().performClick()
+        val lesson = requireNotNull(session.lesson)
+        assertEquals("fractions", lesson.topicId)
+        assertEquals(EvaluationType.MINITEST_ADAPTATIVO, lesson.evaluationType)
+        compose.onNodeWithText(lesson.activities.first().contextCard).performScrollTo().assertIsDisplayed()
+    }
 
     @Test fun homeReviewReusesAttemptAfterLostAcknowledgement() {
         val db = Room.inMemoryDatabaseBuilder(

@@ -1,6 +1,10 @@
 package com.example.ui.viewmodel
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.data.model.EvaluationType
+import com.example.data.model.GeneratedLesson
+import com.example.data.model.LearningTopic
+import java.util.UUID
 import com.example.data.model.ActivityKind
 import com.example.data.model.LessonActivity
 import com.example.ui.components.OfflineLearningLibrary
@@ -85,4 +89,18 @@ internal suspend fun <T> savePractice(
             "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu resultado."
         else "Tu práctica está guardada. Reintenta para actualizar tu progreso.")
     }
+}
+
+internal fun OfflineLearningLibrary.Lesson.privateSession(
+    topic: LearningTopic, type: EvaluationType
+): LessonSessionUiState {
+    require(card.id == topic.id)
+    val guided = type == EvaluationType.MINITEST_ADAPTATIVO
+    return LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
+        topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = if (guided) "Repaso guiado · ${topic.title}" else topic.title,
+        evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
+        microIntroTitle = topic.title, microIntroBody = intro, colombianExample = example,
+        petEncouragement = if (guided) "Antes de elegir, explica con tus palabras cómo lo resolverías."
+            else "Practica a tu ritmo con Mochi.",
+        activities = privateActivities(guided), learningObjective = card.summary, reviewSummary = intro))
 }

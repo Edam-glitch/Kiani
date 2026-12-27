@@ -19,7 +19,6 @@ import com.example.domain.pedagogy.DynamicDiagnosticController
 import com.example.domain.pedagogy.LocalLearningRecommendation
 import com.example.domain.pet.MochiAnimationController
 import com.example.ui.components.OfflineLearningLibrary
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -528,14 +527,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (_lesson.value.loading || _minigame.value.loading || _lesson.value.lesson != null || _minigame.value.game != null) return
         val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
         if (index != 0) return
-        val guided = type == EvaluationType.MINITEST_ADAPTATIVO
-        _lesson.value = LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
-            topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = topic.title,
-            evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
-            microIntroTitle = topic.title, microIntroBody = content.intro, colombianExample = content.example,
-            petEncouragement = if (guided) "Antes de elegir, explica con tus palabras cómo lo resolverías."
-                else "Practica a tu ritmo con Mochi.",
-            activities = content.privateActivities(guided), learningObjective = content.card.summary, reviewSummary = content.intro))
+        _lesson.value = content.privateSession(topic, type)
     }
     fun beginActivities(state: LessonSessionUiState) {
         if (state.lesson != null && state.showingIntro) _lesson.compareAndSet(state, state.copy(showingIntro = false))
