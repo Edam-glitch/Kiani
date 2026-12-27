@@ -35,6 +35,9 @@ import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.privateSession
+import com.example.ui.viewmodel.submitActivity
+import com.example.ui.viewmodel.finishPrivateSave
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.domain.pedagogy.LocalLearningRecommendation
 import com.example.data.model.EvaluationType
@@ -54,19 +57,25 @@ class KaleTopicPracticeUiTest {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
         ).build()
-        val data = try {
-            runBlocking {
-                val repo = KianiEducationRepository(db)
-                val owner = repo.register("Estudiante", "secundaria")
-                repo.addTopics(owner, "Matematicas")
-                repo.stagePractice(owner, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
-                repo.recoverPractices(owner)
-                val (topics, results) = repo.learning(owner)
-                DashboardData(profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
-                    topics = topics, evaluations = results,
-                    stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
-            }
-        } finally { db.close() }
+        try { completeGuidedReview(db) } finally { db.close() }
+    }
+
+    private fun completeGuidedReview(db: KianiDatabase) {
+        val repo = KianiEducationRepository(db)
+        val owner = runBlocking {
+            val id = repo.register("Estudiante", "secundaria")
+            repo.addTopics(id, "Matematicas")
+            repo.stagePractice(id, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
+            repo.recoverPractices(id)
+            id
+        }
+        suspend fun dashboard(): DashboardData {
+            val (topics, results) = repo.learning(owner)
+            return DashboardData(profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
+                topics = topics, evaluations = results,
+                stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
+        }
+        var data by mutableStateOf(runBlocking { dashboard() })
         var session by mutableStateOf(LessonSessionUiState())
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -79,7 +88,10 @@ class KaleTopicPracticeUiTest {
                     },
                     onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {}
                 ) else LessonPlayerScreen(session, null, 0L, 3.0, false,
-                    { session = session.copy(showingIntro = false) }, {}, {}, {}, { _, _, _ -> }, {})
+                    { session = session.copy(showingIntro = false) }, {}, {}, {},
+                    { correct, score, weak ->
+                        session = requireNotNull(session.submitActivity(MutableStateFlow(session), correct, score, weak))
+                    }, { session = LessonSessionUiState() })
             }
         }
         compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_adaptive_support"))
@@ -89,6 +101,28 @@ class KaleTopicPracticeUiTest {
         assertEquals("fractions", lesson.topicId)
         assertEquals(EvaluationType.MINITEST_ADAPTATIVO, lesson.evaluationType)
         compose.onNodeWithText(lesson.activities.first().contextCard).performScrollTo().assertIsDisplayed()
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        for (activity in lesson.activities) {
+            click("activity_option_${activity.options.indexOf(activity.correctAnswer)}")
+            click("lesson_check_button")
+            click("lesson_next_button")
+        }
+        compose.waitForIdle()
+        val pending = session
+        assertEquals(true, pending.loading)
+        assertEquals(3, pending.correctCount)
+        runBlocking {
+            session = pending.finishPrivateSave({
+                repo.saveFinalPractice(owner, requireNotNull(pending.attemptId), lesson.topicId,
+                    lesson.evaluationType, pending.correctCount, lesson.activities.size)
+            }, { data = dashboard() })
+            assertEquals(75L, repo.offlineWallet(owner).balance)
+        }
+        assertEquals(true, session.outcome?.passed)
+        compose.onNodeWithText("Finalizar repaso").performScrollTo().performClick()
+        compose.onNodeWithTag("home_scroll").assertIsDisplayed()
+        assertEquals(null, data.stagnationTopicId)
+        compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 
     @Test fun homeReviewReusesAttemptAfterLostAcknowledgement() {

@@ -213,6 +213,7 @@ fun LessonPlayerScreen(
                         pet = pet,
                         passingGrade = passingGrade,
                         reviewSummary = state.lesson?.reviewSummary.orEmpty(),
+                        guided = state.lesson?.evaluationType == com.example.data.model.EvaluationType.MINITEST_ADAPTATIVO,
                         onDone = onClose
                     )
                 }
@@ -895,6 +896,7 @@ private fun LessonOutcomeView(
     pet: VirtualPet?,
     passingGrade: Double,
     reviewSummary: String,
+    guided: Boolean,
     onDone: () -> Unit
 ) {
     Column(
@@ -999,7 +1001,7 @@ private fun LessonOutcomeView(
                 .height(56.dp)
                 .testTag("lesson_outcome_done_button")
         ) {
-            Text("Continuar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (guided) "Finalizar repaso" else "Continuar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
