@@ -2569,3 +2569,5 @@ CI 52083863287 aprobada en dabcf45 con 623 JUnit sin fallos, errores ni omisione
 
 ### Evidencias de lectura · base 99a584e
 CI previa 52083863287 aprobada. OfflineLessonReader integra ReadingEvidence con selección múltiple, pistas y explicación narrada. compile.test.mjs coteja las acciones con el pasaje. Pasaron 33 Node y 11 escenas reproducibles. Pendiente CI de ReadingEvidenceUiTest. Sin APK.
+
+CI 52084876948 aprobada en b165777 con 624 JUnit sin fallos, errores ni omisiones. Robolectric verificó suposición, pista, restauración, explicación, lectura y reinicio. Siguiente tarea integrar decisiones de participación ciudadana en el ejemplo de horarios de biblioteca de citizenship.scene.json. Pendientes Android físico y TalkBack. Sin APK.
