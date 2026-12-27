@@ -1736,3 +1736,5 @@ CI 52086114363 aprobada en d5f2216 con 626 JUnit sin fallos, errores ni omisione
 
 ### Rutas y primeros auxilios · base 08987a7
 CI previa 52086114363 aprobada. OfflineLessonReader integra RouteComparison con cuatro retrasos. DecisionPractice añade dos decisiones sobre aviso seguro ante un cable caído. Pasaron 35 Node con compile.test.mjs y 11 escenas reproducibles. Pendiente CI de DecisionPracticeUiTest. Sin APK.
+
+CI 52087207512 aprobada en 63aab5a con 628 JUnit sin fallos, errores ni omisiones. Robolectric verificó límite de las nueve, restauración y transcripción de rutas, aviso desde zona segura, ubicación y reinicio. Siguiente tarea revisar cobertura específica de MinigameScreen y GameRoundSpeech y abordar una brecha del paso 11 en descanso o recompensas. Pendientes Android físico y TalkBack. Sin APK.
