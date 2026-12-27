@@ -2529,3 +2529,6 @@ CI 52074356428 aprobada en 839be2f con 615 JUnit sin fallos, errores ni omisione
 Tras CI 52074356428, finance.mjs y compile.mjs generan constantes de OpenMaicVerifiedBudget desde el ejemplo narrado. OfflineLessonReader calcula saldos y proporciones con ellas. README actualizado. Pasaron 27 pruebas Node, incluidas las mutaciones de finance.test.mjs, y 11 escenas reproducibles. Pendiente CI Android. Sin APK.
 
 CI 52075326934 aprobada en 0439e42 con 615 JUnit sin fallos, errores ni omisiones. CI anterior 52075039766 también aprobada. Comprobación local adicional del saldo disponible antes del ajuste de 50 rechazó 49 y aceptó 50 y 51. Siguiente tarea integrar una visualización semanal de Ahorro desde savings.scene.json y comprobar su última aportación parcial. Pendiente TalkBack en dispositivo. Sin APK.
+
+### Ahorro semanal · base 431cb23
+CI previa 52075326934 aprobada. finance.mjs y compile.mjs generan los saldos de OpenMaicVerifiedSavings desde la narración. OfflineLessonReader permite avanzar hasta la meta y reiniciar. Pasaron 29 pruebas Node con finance.test.mjs y 11 escenas reproducibles. Pendiente CI de OpenMaicBudgetUiTest. Sin APK.

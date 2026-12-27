@@ -78,3 +78,13 @@ export function budgetConstants(example) {
     '    const val initialReserve = ' + reserve,
   ];
 }
+
+export function savingsConstants(example) {
+  const [goal, initial, gap, weekly, fourWeeks, final] = amounts(example,
+    /^Necesitas (\d+) para reparar una bicicleta y ya tienes (\d+)\. Faltan (\d+)\. Si puedes apartar hasta (\d+) por semana, en cuatro semanas reunirás (\d+) más\. En la quinta semana basta con aportar los (\d+) restantes\. El cálculo supone que el precio se mantiene y que el ahorro no genera intereses\.$/);
+  if (goal > 2147483647n || initial + gap !== goal || weekly * 4n !== fourWeeks ||
+      fourWeeks + final !== gap || final === 0n || final > weekly)
+    throw new Error('Invalid savings example');
+  const balances = Array.from({ length: 5 }, (_, i) => initial + BigInt(i) * weekly);
+  return ['    val balances = listOf(' + [...balances, goal].join(', ') + ')'];
+}

@@ -122,6 +122,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(content, style = MaterialTheme.typography.bodyLarge)
                                 if (id == "budget" && content == lesson.example) BudgetExample()
+                                if (id == "savings" && content == lesson.example) SavingsExample()
                             }
                         }
                     }
@@ -299,5 +300,27 @@ private fun BudgetExample() {
     }
     OutlinedButton(onClick = { extra = !extra }) {
         Text(if (extra) "Volver al ejemplo" else "Reservar 50 más")
+    }
+}
+
+@Composable
+private fun SavingsExample() {
+    val balances = OpenMaicVerifiedSavings.balances
+    var week by rememberSaveable { mutableIntStateOf(0) }
+    val saved = balances[week]
+    val goal = balances.last()
+    val finished = week == balances.lastIndex
+    Text("Ahorro para la bicicleta", style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Text(if (week == 0) "Ahorro inicial" else "Semana $week · Aporte: ${saved - balances[week - 1]}")
+        Text("Ahorrado: $saved de $goal")
+        Box(Modifier.fillMaxWidth()) {
+            Surface(Modifier.fillMaxWidth().height(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {}
+            Surface(Modifier.fillMaxWidth(saved / goal.toFloat()).height(10.dp), color = MaterialTheme.colorScheme.primary) {}
+        }
+        Text(if (finished) "¡Meta alcanzada!" else "Faltan ${goal - saved}")
+    }
+    OutlinedButton(onClick = { week = (week + 1) % balances.size }) {
+        Text(if (finished) "Volver al inicio del ahorro" else "Avanzar una semana")
     }
 }

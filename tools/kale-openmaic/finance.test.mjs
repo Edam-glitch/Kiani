@@ -63,3 +63,22 @@ test('rechaza totales incoherentes y reservas que dejarían saldo negativo', () 
   lesson.example = lesson.example.replace('70', '180').replace('150', '40');
   assert.throws(() => compileLesson(lesson), /Invalid budget example/);
 });
+
+test('el ahorro semanal termina con el aporte exacto de la quinta semana', () => {
+  const lesson = source('savings');
+  assert.ok(compileLesson(lesson).includes('listOf(70, 100, 130, 160, 190, 200)'));
+  lesson.example = lesson.example.replace('200', '210').replace('130', '140').replace('10 restantes', '20 restantes');
+  assert.ok(compileLesson(lesson).includes('listOf(70, 100, 130, 160, 190, 210)'));
+});
+
+test('rechaza saldos incoherentes y aportes finales fuera del límite', () => {
+  for (const final of [0, 31]) {
+    const lesson = source('savings');
+    lesson.example = lesson.example.replace('200', String(190 + final)).replace('130', String(120 + final))
+      .replace('10 restantes', final + ' restantes');
+    assert.throws(() => compileLesson(lesson), /Invalid savings example/);
+  }
+  const lesson = source('savings');
+  lesson.example = lesson.example.replace('120', '121');
+  assert.throws(() => compileLesson(lesson), /Invalid savings example/);
+});
