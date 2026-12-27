@@ -2661,3 +2661,5 @@ CI 52115861664 aprobada en 59a602b con 647 JUnit sin fallos, errores ni omisione
 CI previa 52115861664 aprobada. Lecciones y minijuegos registran índices de errores en Room. El siguiente minitest prioriza esas preguntas y reutiliza las pistas disponibles. KianiDatabaseTest cubre recuperación, reordenación y aprobación. Pendiente CI. Sin APK.
 
 CI 52117090995 detectó que IntArray no admite mapNotNull. LessonActions usa asList para seleccionar las pistas.
+
+CI 52117459652 aprobada en a7bc60d con 648 JUnit sin fallos, errores ni omisiones. Room verificó prioridad de errores recuperados, identificación original tras cambiar el orden y retirada al aprobar. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea comprobar el paso desde los errores del minijuego hasta las pistas del repaso en Compose. Pendiente Android físico. Sin APK.
