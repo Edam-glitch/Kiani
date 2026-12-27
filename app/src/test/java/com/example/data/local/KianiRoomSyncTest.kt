@@ -165,6 +165,52 @@ class KianiRoomSyncTest {
         } finally {first.close();second.close()}
     }
 
+    @Test fun foodStockAndCareSurviveReopensWithoutExtraCharges() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "purchase-${UUID.randomUUID()}.db"
+        suspend fun <T> session(block: suspend (KianiEducationRepository) -> T): T {
+            val db = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+            return try { block(KianiEducationRepository(db)) } finally { db.close() }
+        }
+        val fruit = requireNotNull(com.example.data.model.ShopCatalog.byId("fruta_lulo"))
+        try {
+            val (owner, balance) = session { repo ->
+                val id = repo.register("Estudiante", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                val card = OfflineLearningLibrary.cards.first()
+                repo.addTopics(id, card.title)
+                val count = requireNotNull(OfflineLearningLibrary.open(card.id)).questions.size
+                repo.recordPractice(id, "attempt-${card.id}", card.id,
+                    com.example.data.model.EvaluationType.QUIZ_LECCION, count, count)
+                val earned = repo.offlineWallet(id).balance
+                repeat(2) { repo.buyOffline(id, fruit.catalogId) }
+                id to (earned - 2 * fruit.price)
+            }
+            val xp = session { repo ->
+                assertTrue(runCatching { repo.careWithOfflineItem("other", "feed_item", fruit.catalogId) }.isFailure)
+                assertTrue(runCatching { repo.careWithOfflineItem(owner, "give_gift", fruit.catalogId) }.isFailure)
+                assertEquals(2L, repo.offlineWallet(owner).inventory.single().quantity)
+                repo.careWithOfflineItem(owner, "feed_item", fruit.catalogId).updatedPet.petXp
+            }
+            session { repo ->
+                assertEquals(xp, requireNotNull(repo.dashboard(owner).second).petXp)
+                assertEquals(1L, repo.offlineWallet(owner).inventory.single().quantity)
+                repo.careWithOfflineItem(owner, "feed_item", fruit.catalogId)
+                assertTrue(runCatching { repo.careWithOfflineItem(owner, "feed_item", fruit.catalogId) }.isFailure)
+            }
+            session { repo ->
+                val wallet = repo.offlineWallet(owner)
+                assertTrue(wallet.inventory.isEmpty())
+                assertEquals(balance, wallet.balance)
+                assertEquals(2, wallet.transactions.count { it.txType == "spend" })
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun earnedCoinsAndSinglePurchaseSurviveRoomReopens() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "purchase-${UUID.randomUUID()}.db"

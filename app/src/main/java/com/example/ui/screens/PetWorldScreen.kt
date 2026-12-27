@@ -161,6 +161,9 @@ fun PetWorldScreen(
 ) {
     val profile = data.profile ?: return
     val pet = data.pet ?: return
+    val profileInventory = if (profile.userId.isNotBlank() && pet.userId == profile.userId) {
+        data.inventory.filter { it.userId == profile.userId }
+    } else emptyList()
     val gameAudioContext = LocalContext.current
     LaunchedEffect(gameAudioContext) { MochiAudio.preload(gameAudioContext) }
 
@@ -290,24 +293,24 @@ fun PetWorldScreen(
                 when (currentRoom) {
                     PetRoom.CASA -> CasaRoomSection(
                         pet = pet,
-                        foodInventory = data.inventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
+                        foodInventory = profileInventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
                         onCare = onCareAction
                     )
                     PetRoom.BANO -> Text("Toca la tina para bañar a ${pet.name}.", style = MaterialTheme.typography.bodyMedium)
                     PetRoom.ESCUELA -> EscuelaRoomSection(
                         pet = pet,
                         topics = data.topics,
-                        hasSchoolKit = data.inventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
+                        hasSchoolKit = profileInventory.any { it.catalogId == "material_escolar" && it.quantity > 0L },
                         onStudyTogether = { onCareAction("study_school", null) }
                     )
                     PetRoom.GIMNASIO -> GimnasioRoomSection(
                         pet = pet,
-                        hasSportGear = data.inventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
+                        hasSportGear = profileInventory.any { it.catalogId == "accesorio_deportivo" && it.quantity > 0L },
                         onTrain = { requestActivity("train_gym") }
                     )
                     PetRoom.PARQUE -> Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         ParqueRoomSection(pet=pet,
-                            hasToy=data.inventory.any { it.catalogId=="juguete_basico"&&it.quantity>0L },
+                            hasToy=profileInventory.any { it.catalogId=="juguete_basico"&&it.quantity>0L },
                             onPlay={requestActivity("play_park")},onAffection={onCareAction("hug",null)})
                     }
                     PetRoom.TIENDA -> key(profile.userId) {
@@ -317,7 +320,7 @@ fun PetWorldScreen(
                                 pet = pet,
                                 eduCoins = profile.eduCoins,
                                 transactions = data.transactions.filter { it.userId == profile.userId },
-                                inventory = data.inventory,
+                                inventory = profileInventory,
                                 selectedCategory = selectedShopFilter,
                                 onSelectCategory = { selectedShopFilter = it },
                                 onBuy = onBuyItem,
@@ -330,7 +333,7 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }
                         if (pet.userId == profile.userId) {
-                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, data.inventory, data.transactions) { category ->
+                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, profileInventory, data.transactions) { category ->
                                 selectedShopFilter = category
                                 fromArcade = true
                                 currentRoom = PetRoom.TIENDA
@@ -347,9 +350,9 @@ fun PetWorldScreen(
                         SalaJuegosRoomSection(topics = data.topics, onLaunchMinigame = onLaunchMinigame)
                     }
                     PetRoom.HABITACION -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        HabitacionRoomSection(pet = pet, inventory = data.inventory, onEquip = onEquipItem)
+                        HabitacionRoomSection(pet = pet, inventory = profileInventory, onEquip = onEquipItem)
                         MochiWardrobeGallery(pet = pet)
-                        MochiAnimationPreviewLab(pet = pet, inventory = data.inventory)
+                        MochiAnimationPreviewLab(pet = pet, inventory = profileInventory)
                     }
                 }
             }

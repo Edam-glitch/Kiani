@@ -123,6 +123,20 @@ class ShopGoalUiTest {
         compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
     }
 
+    @Test fun pantryOnlyShowsTheActiveOwnersFood() {
+        val fruit = InventoryItem(userId = "ana", catalogId = "fruta_lulo",
+            category = ShopCategory.COMIDA.key, name = "Lulo", quantity = 2L)
+        val data = com.example.ui.viewmodel.DashboardData(
+            profile = com.example.data.model.StudentProfile(userId = "ana", age = 20L),
+            pet = VirtualPet(userId = "ana"),
+            inventory = listOf(fruit, fruit.copy(userId = "luz", quantity = 7L))
+        )
+        compose.setContent { PetWorldScreen(data, { _, _ -> }, {}, {}, {}, {}) }
+        compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        compose.onNodeWithText("Lulo (x2)").assertExists()
+        compose.onNodeWithText("Lulo (x7)").assertDoesNotExist()
+    }
+
     @Test fun confirmedGoalPurchaseSurvivesWalletReloadAndKeepsMemory() {
         val owner = "shop-wallet"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))

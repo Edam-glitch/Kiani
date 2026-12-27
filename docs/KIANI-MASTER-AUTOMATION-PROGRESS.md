@@ -1558,3 +1558,6 @@ CI 52033998359 aprobada en 347e621 con 601 JUnit sin fallos, errores ni omisione
 OfflineWallet.kt reutiliza la validación de tienda. KianiRoomSyncTest.kt verifica recompensas, compra, reapertura, rechazo de duplicado con saldo suficiente y segunda reapertura. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52035036750 aprobada en 6401c0a con 602 JUnit sin fallos, errores ni omisiones. Room sobre archivo en Robolectric conservó saldo, lámpara y recibo tras dos reaperturas y rechazó la segunda compra. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea verificar compra y consumo de artículos apilables tras reinicio con aislamiento de perfiles. Pendiente Android físico. Sin APK.
+
+### Despensa · base 963028e · CI previa 52035036750 aprobada
+PetWorldScreen.kt filtra inventario por perfil y mascota. ShopGoalUiTest.kt prueba despensa mixta y KianiRoomSyncTest.kt dos compras y dos consumos con reaperturas. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
