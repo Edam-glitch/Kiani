@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.ui.pedagogy.profile.ProfileOwner
 import com.example.ui.viewmodel.PracticeReload
+import com.example.ui.viewmodel.RecoveryNotice
+import com.example.data.local.KianiEducationRepository.Recovery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Rule
@@ -25,6 +27,33 @@ class PracticeReloadNoticeTest {
     private val request = PracticeReload(ProfileOwner("ana", "student", "9"))
     private val grade = mutableStateOf("9")
     private val decisions = mutableListOf<Boolean>()
+
+    @Test fun mixedRecoveryWaitsForTheProfileAndClosesOnProfileChange() {
+        val account = mutableStateOf<String?>(null)
+        val notice = RecoveryNotice("ana", Recovery(2, 1))
+        val dismissed = mutableListOf<RecoveryNotice>()
+        compose.setContent {
+            SnackbarHost(host)
+            PracticeRecoveryNotice(host, notice, account.value) { dismissed.add(it) }
+        }
+        compose.runOnIdle {
+            check(host.currentSnackbarData == null && dismissed.isEmpty())
+            account.value = "ana"
+        }
+        compose.onNodeWithText("Resultados recuperados: 2. Pendientes: 1.", substring = true).assertIsDisplayed()
+        compose.runOnIdle { account.value = "otro" }
+        compose.runOnIdle {
+            check(host.currentSnackbarData == null)
+            assertEquals(listOf(notice), dismissed)
+        }
+    }
+
+    @Test fun recoveryDistinguishesUnknownStatusFromPendingAndSuccess() {
+        check(RecoveryNotice("a", null).message.startsWith("No pudimos comprobar"))
+        check(RecoveryNotice("a", Recovery(0, 3)).message.contains("Pendientes: 3"))
+        assertEquals("Recuperamos un resultado pendiente.", RecoveryNotice("a", Recovery(1, 0)).message)
+        assertEquals("Recuperamos 2 resultados pendientes.", RecoveryNotice("a", Recovery(2, 0)).message)
+    }
 
     private fun show() {
         compose.setContent {

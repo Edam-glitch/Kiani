@@ -21,6 +21,7 @@ import com.example.ui.viewmodel.LocalMentiViewModel
 import com.example.ui.pedagogy.profile.ProfileHost
 import com.example.ui.pedagogy.profile.ProfileOwner
 import com.example.ui.viewmodel.PracticeReload
+import com.example.ui.viewmodel.RecoveryNotice
 import com.example.ui.pedagogy.profile.ProfileRoute
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,6 +83,8 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     }
     val data = dashboard
     val profile = data?.profile
+    val recovery by model.recoveryNotice.collectAsStateWithLifecycle()
+    PracticeRecoveryNotice(snackbar, recovery, profile?.userId, model::dismissRecovery)
     val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
     PracticeReloadNotice(snackbar, pendingReload, profile?.userId, profile?.grade, model::resolvePracticeReload)
     var showSync by remember { mutableStateOf(false) }
@@ -253,5 +256,25 @@ internal fun PracticeReloadNotice(
             duration = SnackbarDuration.Indefinite
         ) == SnackbarResult.ActionPerformed
         resolve(request, retry)
+    }
+}
+
+@Composable
+internal fun PracticeRecoveryNotice(
+    snackbar: SnackbarHostState,
+    notice: RecoveryNotice?,
+    account: String?,
+    dismiss: (RecoveryNotice) -> Unit
+) {
+    LaunchedEffect(snackbar, notice, account) {
+        if (notice == null || account == null) return@LaunchedEffect
+        if (notice.account == account) {
+            snackbar.showSnackbar(
+                message = notice.message,
+                withDismissAction = true,
+                duration = SnackbarDuration.Long
+            )
+        }
+        dismiss(notice)
     }
 }

@@ -50,6 +50,13 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     val retaking = _retaking.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
+    private val _recoveryNotice = MutableStateFlow<RecoveryNotice?>(null)
+    internal val recoveryNotice = _recoveryNotice.asStateFlow()
+
+    internal fun dismissRecovery(notice: RecoveryNotice) {
+        _recoveryNotice.compareAndSet(notice, null)
+    }
+
     private val _practiceReload = MutableStateFlow<PracticeReload<ProfileOwner>?>(null)
     internal val practiceReload = _practiceReload.asStateFlow()
 
@@ -287,6 +294,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         }
         val saved = repository.activeAccount()
         if (accountId != saved) {
+            _recoveryNotice.value = null
             _dashboard.value = null
             _diagnostic.value = DiagnosticUiState()
             _retaking.value = false
@@ -297,18 +305,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         accountId = saved
         accountId?.let {
             repository.protectPreviousProgress(it)
-            try {
+            val notice = try {
                 val report = repository.recoverPractices(it)
-                when {
-                    report.pending > 0 && report.recovered > 0 ->
-                        _message.value = "Recuperamos parte de tu progreso. Conservamos los resultados pendientes para reintentarlo."
-                    report.pending > 0 ->
-                        _message.value = "Conservamos tus resultados pendientes. Volveremos a intentarlo al abrir Kiani."
-                    report.recovered > 0 -> _message.value = "Recuperamos tus resultados pendientes."
-                    else -> Unit
-                }
+                if (report.pending == 0 && report.recovered == 0) null else RecoveryNotice(it, report)
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { _message.value = "Hay resultados pendientes. Volveremos a intentarlo al abrir Kiani." }
+            catch (_: Exception) { RecoveryNotice(it, null) }
+            if (accountId == it) _recoveryNotice.value = notice
         }
         if(accountId==null) {
             _dashboard.value=null
@@ -602,4 +604,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
     fun remoteUnavailable() { _message.value = "Esta función necesita un servicio educativo autorizado; no se enviaron datos ni se modificaron Koins." }
     fun clearMessage() { _message.value = null }
+}
+
+internal class RecoveryNotice(val account: String, report: KianiEducationRepository.Recovery?) {
+    val message = when {
+        report == null -> "No pudimos comprobar tus resultados. Puedes seguir practicando. Lo intentaremos al abrir Kiani."
+        report.pending > 0 -> "Resultados recuperados: ${report.recovered}. Pendientes: ${report.pending}. " +
+            "Puedes seguir practicando. Reintentaremos al abrir Kiani."
+        report.recovered == 1 -> "Recuperamos un resultado pendiente."
+        else -> "Recuperamos ${report.recovered} resultados pendientes."
+    }
 }
