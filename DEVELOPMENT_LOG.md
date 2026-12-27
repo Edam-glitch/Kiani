@@ -2691,3 +2691,5 @@ CI 52124182051 aprobada en ca69e7a con 653 JUnit sin fallos, errores ni omisione
 
 ### Lectura de resultados · base b187905
 CI previa 52124182051 aprobada. LessonQuestionSpeech, LessonPlayerScreen y MinigameScreen ofrecen nota, recompensas y próximo repaso a petición. NarrationFallbackUiTest cubre ambos resultados y el resumen matemático. Pendiente CI. Sin APK.
+
+CI 52125427303 aprobada en 61e28a2. GitHub confirmó compilación y pruebas, revocación de Firestore y registro en emulador. Sin recuento JUnit verificable por restricción de acceso al registro. En la nube pasaron 35 pruebas Node y se comprobaron 11 escenas con compile.mjs --check. La prueba de narración usa un reproductor simulado. Pendientes voz real y TalkBack en Android físico. Siguiente tarea vincular el consejo de repaso a los errores concretos, preservando los índices originales en sesiones reordenadas. Sin APK.
