@@ -1598,3 +1598,5 @@ CI 52044644607 aprobada en 143e952 con 609 JUnit sin fallos, errores ni omisione
 
 ### Privacidad de práctica · base f663166
 CI previa 52044644607 aprobada. VerifiedMathPractice.kt limita la restauración a números y opciones del ejercicio. KaleTopicPracticeUiTest.kt cubre texto pegado, número negativo y cambio de perfil en biblioteca y práctica. Pendiente validar en CI y Android físico. Sin APK.
+
+CI 52045776882 tuvo un fallo entre 610 pruebas. KaleTopicPracticeUiTest.kt ahora completa la lección y abre la práctica desde Mochi antes de escribir. Pendiente nueva CI.

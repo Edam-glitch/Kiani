@@ -183,6 +183,12 @@ class KaleTopicPracticeUiTest {
         fun startEquations() {
             open("learn_scroll", "learn_open_practice_library")
             open("practice_library_scroll", "offline_lesson_equations")
+            compose.onNodeWithTag("offline_next").performClick()
+            for (choice in listOf(1, 2, 0)) {
+                compose.onNodeWithTag("offline_option_$choice").performScrollTo().performClick()
+                repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+            }
+            compose.onNodeWithTag("lesson_practice_mochi").performScrollTo().performClick()
             compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
         }
         startEquations()
