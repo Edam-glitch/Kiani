@@ -457,7 +457,7 @@ private fun LessonActivityView(
                 else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
             }
             if (state.showHint) add("Pista. ${activity.hint}")
-            if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) add(activity.alternativeExample)
+            if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
         }.joinToString("\n\n")
         NarrationControl(text = speech, label = "Escuchar reto")
 
@@ -693,6 +693,7 @@ private fun LessonActivityView(
         ) {
             TextButton(
                 onClick = onRequestHint,
+                enabled = !state.showHint,
                 modifier = Modifier.testTag("lesson_hint_button")
             ) {
                 Icon(imageVector = Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -705,7 +706,7 @@ private fun LessonActivityView(
             ) {
                 Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Ver otro ejemplo")
+                Text(if (state.showAlternativeExample) "Ocultar ejemplo" else "Ver otro ejemplo")
             }
         }
 

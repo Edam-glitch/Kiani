@@ -7,6 +7,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.data.model.GeneratedLesson
+import com.example.data.model.EvaluationType
+import com.example.ui.screens.LessonPlayerScreen
+import com.example.ui.viewmodel.LessonSessionUiState
+import com.example.ui.viewmodel.privateActivities
 import com.example.domain.pedagogy.forPracticeSpeech
 import org.junit.Assert.assertEquals
 import androidx.lifecycle.Lifecycle
@@ -23,6 +28,46 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun lessonSpeechTracksOnlyVisibleHelpAndStopsOldAudio() {
+        val content = requireNotNull(OfflineLearningLibrary.open("main-idea"))
+        val activities = content.privateActivities()
+        val lesson = GeneratedLesson(
+            topicId = content.card.id, topicTitle = content.card.title, lessonIndex = 0,
+            lessonTitle = content.card.title, evaluationType = EvaluationType.QUIZ_LECCION,
+            approachUsed = "lectura", estimatedMinutes = 5, microIntroTitle = content.card.title,
+            microIntroBody = content.intro, colombianExample = content.example,
+            petEncouragement = "Vamos", activities = activities
+        )
+        val state = mutableStateOf(LessonSessionUiState(lesson = lesson, showingIntro = false))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(state.value, null, 0L, 3.0, false, {},
+                    { state.value = state.value.copy(showHint = true) },
+                    { state.value = state.value.copy(showAlternativeExample = !state.value.showAlternativeExample) },
+                    {}, { _, _, _ -> }, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        val activity = activities.first()
+        val prompt = listOf(activity.prompt, activity.contextCard, activity.options.joinToString(". "))
+            .joinToString("\n\n")
+        val hinted = "$prompt\n\nPista. ${activity.hint}"
+        click("narration_control")
+        click("lesson_hint_button")
+        compose.onNodeWithTag("lesson_hint_button").assertIsNotEnabled()
+        click("narration_control")
+        click("lesson_alt_example_button")
+        click("narration_control")
+        click("lesson_alt_example_button")
+        click("narration_control")
+        compose.runOnIdle {
+            assertEquals(listOf("0.95 $prompt", "closed", "0.95 $hinted", "closed",
+                "0.95 $hinted\n\nOtro ejemplo. ${content.example}", "closed", "0.95 $hinted"), events)
+        }
+    }
 
     @Test fun balancesRemainReadableWithoutStartingSpeech() = checkBalances(false)
 
