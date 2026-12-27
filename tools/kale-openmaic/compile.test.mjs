@@ -158,3 +158,16 @@ test('review guidance must differ from the question, solution and every option',
     assert.throws(() => compileLesson(lesson), /Repeated review hint/, field);
   }
 });
+
+test('each missed question has its own review guidance within the lesson', () => {
+  const lesson = source('water_cycle');
+  const [first, second] = lesson.scene.content.questions;
+  const hints = reviewHints.get(lesson.card.id);
+  const duplicate = hints[first.id].toUpperCase().replaceAll(' ', '  ');
+  reviewHints.set(lesson.card.id, { ...hints, [second.id]: duplicate });
+  try {
+    assert.throws(() => compileLesson(lesson), /Duplicate review hint/);
+  } finally {
+    reviewHints.set(lesson.card.id, hints);
+  }
+});
