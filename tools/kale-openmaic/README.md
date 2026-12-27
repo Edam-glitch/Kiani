@@ -12,3 +12,16 @@ node --test *.test.mjs
 node compile.mjs --check
 ```
 Para regenerar el contenido, ejecuta `node compile.mjs`, revisa los cambios y ejecuta las pruebas Android. El compilador admite once escenas para diez cursos de KALE. Porcentajes usa `fractions` y Comprensión lectora usa `main-idea`. La práctica de Agua abre `water_cycle` desde su botón de estudio y mantiene `ecosystem` como ampliación y repaso programado. `PracticeReviewTest` verifica los enlaces de repaso e `IntegratedProfileTest` comprueba el acceso a ambas escenas desde Agua.
+
+### Comprobación en Android de Presupuesto mensual
+
+Al editar el ejemplo de `budget.scene.json`, revisar también `BudgetExample` en
+`OfflineLessonReader.kt`. El ejercicio nativo parte de los importes del texto
+narrado. Las barras comparan cada importe con los 220 que quedan tras los gastos.
+
+1. Con TalkBack activo, abrir el ejemplo y comprobar que se leen juntos la reserva de 70 y el disponible de 150.
+2. Pulsar «Reservar 50 más». Comprobar que se anuncian 120 y 100 y que la barra de reserva pasa a ser la más larga.
+3. Girar el dispositivo y comprobar que se mantiene el reparto. Pulsar «Volver al ejemplo» y verificar que se recuperan 70 y 150.
+
+`OpenMaicBudgetUiTest` comprueba los textos y la restauración de estado en Robolectric.
+La locución de TalkBack y el giro físico requieren verificación en dispositivo.

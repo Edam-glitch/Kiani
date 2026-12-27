@@ -2522,3 +2522,5 @@ CI 52073199471 aprobada en bb48f0f con 614 JUnit sin fallos, errores ni omisione
 
 ### Presupuesto interactivo · base be165c0
 CI previa 52073199471 aprobada. OfflineLessonReader añade dos barras y saldos accesibles al ejemplo OpenMAIC de presupuesto. OpenMaicBudgetUiTest verifica cambio, restauración y vuelta al reparto inicial. Pasaron 25 Node y compile.mjs --check. Pendiente CI Android. Sin APK.
+
+CI 52074356428 aprobada en 839be2f con 615 JUnit sin fallos, errores ni omisiones. Robolectric verificó el reparto 70/150, la restauración de 120/100 y el regreso a 70/150. 11 escenas reproducibles. tools/kale-openmaic/README.md recoge la prueba pendiente en Android físico con TalkBack. Siguiente tarea vincular los importes del gráfico al JSON revisado para evitar divergencias al editar la narración. Sin APK.
