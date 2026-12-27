@@ -53,8 +53,23 @@ class KianiDatabaseTest {
             assertFalse(review.contains("Reto 2."))
             repo.saveFinalPractice(id, "second", "fractions", type, 1, 3, flow.value.missedIndices)
             assertEquals(listOf(2, 0), topic().localReviewIndices)
-            repo.saveFinalPractice(id, "third", "fractions", type, 3, 3)
+            val reopened = content.privateSession(topic(), type)
+            val reviewLesson = requireNotNull(reopened.lesson)
+            assertEquals(listOf("local_0", "local_2", "local_1"), reviewLesson.activities.map { it.id })
+            assertEquals("${content.questions[0].reviewHint} ${content.questions[2].reviewHint}",
+                reviewLesson.microIntroBody)
+            val retry = MutableStateFlow(reopened.copy(showingIntro = false))
+            repeat(3) { requireNotNull(retry.value.submitActivity(retry, true, 1.0, null)) }
+            val saved = repo.saveFinalPractice(id, "third", "fractions", type,
+                retry.value.correctCount, 3, retry.value.missedIndices)
+            assertEquals("Corregiste 2 de 2 retos pendientes. ${content.intro}",
+                retry.value.copy(outcome = saved).resultReview())
             assertTrue(topic().localReviewIndices.isEmpty())
+            val cleared = content.privateSession(topic(), type)
+            assertTrue(cleared.initialReviewIndices.isEmpty())
+            val fresh = requireNotNull(cleared.lesson)
+            assertEquals(content.intro, fresh.microIntroBody)
+            assertEquals(listOf("local_0", "local_1", "local_2"), fresh.activities.map { it.id })
         } finally { db.close() }
     }
 

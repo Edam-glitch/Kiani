@@ -71,7 +71,7 @@ class NarrationFallbackUiTest {
         val reminder = "Próximo repaso mañana. Para recordar."
         compose.runOnIdle {
             assertEquals(listOf(
-                "$start Koin. $reminder Repasa estos retos según su número original. Reto 3. ${content.questions[2].reviewHint}",
+                "$start Koin. $reminder Corregiste 1 de 2 retos pendientes. Repasa estos retos según su número original. Reto 3. ${content.questions[2].reviewHint}",
                 "closed",
                 "$start EduCoin. $reminder Ronda 1. ${content.questions[0].reviewHint}"
             ), events)

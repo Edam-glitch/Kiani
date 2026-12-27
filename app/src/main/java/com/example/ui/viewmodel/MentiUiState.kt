@@ -49,7 +49,8 @@ data class LessonSessionUiState(
     val error: String? = null,
     val attemptId: String? = null,
     val savedOutcome: AssessmentOutcome? = null,
-    val missedIndices: List<Int> = emptyList()
+    val missedIndices: List<Int> = emptyList(),
+    val initialReviewIndices: List<Int> = emptyList()
 )
 
 data class MinigameUiState(

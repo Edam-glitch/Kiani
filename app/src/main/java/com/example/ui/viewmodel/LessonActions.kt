@@ -102,7 +102,8 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
     val missed = if (guided) retryOrder(topic.localReviewIndices.toIntArray()) else intArrayOf()
     val guidance = missed.asList().mapNotNull { questions[it].reviewHint }.distinct().joinToString(" ")
     val ordered = privateActivities(guided).withIndex().sortedBy { it.index !in missed }.map { it.value }
-    return LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
+    return LessonSessionUiState(attemptId = UUID.randomUUID().toString(),
+        initialReviewIndices = missed.toList(), lesson = GeneratedLesson(
         topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = if (guided) "Repaso guiado · ${topic.title}" else topic.title,
         evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
         microIntroTitle = topic.title, microIntroBody = guidance.ifBlank { intro }, colombianExample = example,
@@ -114,8 +115,15 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
 internal fun LessonSessionUiState.resultReview(): String {
     val current = lesson ?: return ""
     val summary = current.reviewSummary.orEmpty()
-    if (missedIndices.isEmpty() || current.activities.any { !it.id.startsWith("local_") }) return summary
+    if (current.activities.any { !it.id.startsWith("local_") }) return summary
+    val corrected = initialReviewIndices.count { it !in missedIndices }
+    val progress = when {
+        outcome == null || corrected == 0 -> ""
+        initialReviewIndices.size == 1 -> "Corregiste el reto pendiente. "
+        else -> "Corregiste $corrected de ${initialReviewIndices.size} retos pendientes. "
+    }
+    if (missedIndices.isEmpty()) return progress + summary
     val advice = OfflineLearningLibrary.open(current.topicId)?.reviewAdvice(missedIndices.toIntArray())
-        ?: return summary
-    return "Repasa estos retos según su número original. $advice"
+        ?: return progress + summary
+    return progress + "Repasa estos retos según su número original. $advice"
 }

@@ -2706,3 +2706,6 @@ CI aprobada para f73e005 (52140388361) y b6847d7 (52140485195). Pasaron 35 prueb
 La lectura distingue un punto y una moneda del plural. NarrationFallbackUiTest compara el guion completo del reto original 3 en repaso reordenado y de la ronda 1 en juego con reproductor simulado. Pendiente CI y Android físico. Sin APK.
 
 CI 52141517730 aprobada para f7fa889 en los tres trabajos. Pasaron 35 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea probar que el repaso guiado retire las pistas corregidas al guardar y volver a abrir el tema. Pendientes voz real y TalkBack en Android físico. Sin APK.
+
+### Correcciones del repaso guiado · base 12307e4
+Mochi cuenta los retos pendientes corregidos al cerrar el repaso y conserva las pistas de los errores actuales. KianiDatabaseTest reabre el tema tras corrección parcial y total. NarrationFallbackUiTest verifica el conteo hablado. Pendiente CI y Android físico. Sin APK.
