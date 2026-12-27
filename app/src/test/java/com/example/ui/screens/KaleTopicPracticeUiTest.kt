@@ -40,6 +40,64 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun savedMockReviewOpensFromHomeForItsOwnerOnly() {
+        var owner by mutableStateOf("pin-owner")
+        var home by mutableStateOf(false)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                if (home) HomeScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    onOpenPractice = { error("Expected pinned method") }
+                ) else LearnScreen(
+                    data = DashboardData(
+                        profile = StudentProfile(userId = owner, testCompleted = true),
+                        topics = listOf(LearningTopic(id = "linear", title = "Ecuaciones de primer grado",
+                            subject = "Álgebra", totalLessons = 1))
+                    ),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
+                )
+            }
+        }
+        fun openMock() {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_mock_linear"))
+            compose.onNodeWithTag("topic_mock_linear").performClick()
+        }
+        fun enter(text: String) {
+            compose.onNodeWithTag("learn_scroll").assertDoesNotExist()
+            compose.onNodeWithTag("mock_answer").performScrollTo()
+                .performTextInput(text)
+            compose.onNodeWithTag("mock_answer").assertTextContains(text)
+        }
+        fun next() = compose.onNodeWithTag("mock_next").performScrollTo().performClick()
+        openMock()
+        for (value in listOf("4", "4", "0")) {
+            enter(value)
+            next()
+        }
+        compose.onNodeWithTag("mock_pin").performScrollTo().performClick()
+        compose.runOnIdle { home = true }
+        fun clickHome(tag: String) {
+            compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        clickHome("home_mock_review")
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
+        compose.runOnIdle { owner = "other-owner" }
+        compose.onNodeWithTag("home_mock_review").assertDoesNotExist()
+        compose.runOnIdle { owner = "pin-owner" }
+        clickHome("home_mock_remove")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("home_mock_review").assertDoesNotExist()
+    }
+
     @Test fun mockRetryRestoresNumericDraftOnlyForTheSameProfile() {
         val writes = mutableListOf<String>()
         var owner by mutableStateOf("ana")

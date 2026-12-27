@@ -2460,3 +2460,6 @@ CI 52048780071 aprobada en b27e81d con 611 JUnit sin fallos, errores ni omisione
 CI previa 52048780071 aprobada. TopicMockExam y VerifiedMathPractice comparten el botón de signo sin recortar cifras. KaleTopicPracticeUiTest alterna el signo y recrea ambas pantallas. Pendiente CI y Android físico. Sin APK.
 
 CI 52049820532 aprobada en d7f2e98 con 611 JUnit sin fallos, errores ni omisiones. Robolectric alternó el signo y restauró -3 en simulacro y -4 en práctica. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea integrar el repaso de errores del simulacro con la recomendación de KALE en inicio, comprobando primero la cobertura existente. Pendientes TalkBack y Android físico. Sin APK.
+
+### Repaso opcional en Inicio · base 5cc4918
+CI previa 52049820532 aprobada. TopicMockExam y LearnScreen permiten guardar solo curso y método por perfil y grado. HomeScreen y MainActivity abren la práctica evaluada aparte y permiten quitar el recordatorio. KaleTopicPracticeUiTest cubre el recorrido y la restauración. Pendiente CI. Sin APK.

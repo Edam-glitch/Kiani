@@ -287,6 +287,8 @@ private fun LearnSession(
                     sharedSpeed = narrationSpeed,
                     course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
                 )
+            }, pinReview = { method ->
+                reviewPrefs.edit().putString("$reviewOwner:mock_review", "${active.id}:${method.key}").apply()
             }) { mockCourse = null }
         }
         return

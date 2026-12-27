@@ -726,6 +726,7 @@ internal fun KianiMainShell(
                                     surpriseDismissed = surpriseDismissed,
                                     lessonAdvice = connectedRecommendation.takeIf { privateProfile && data.hasEducationalProfile },
                                     onOpenScheduledReview = openScheduledReview,
+                                    onRecordVerifiedPractice = onRecordVerifiedPractice,
                                     onOpenPractice = openPractice,
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {

@@ -80,6 +80,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.domain.pedagogy.PracticeSchedule
 import com.example.ui.components.currentReviewDay
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMethod
+import com.example.ui.components.VerifiedMathPractice
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import java.text.Normalizer
 import com.example.ui.components.TopicDiscoveryCard
@@ -106,6 +108,7 @@ internal fun HomeScreen(
     onRetrySync: () -> Unit = {},
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
+    onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null,
     onOpenScheduledReview: ((String) -> Unit)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
@@ -125,6 +128,24 @@ internal fun HomeScreen(
     val review = practice?.additionalReview
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
         reviewPrefs.all
+    val pinKey = "$reviewOwner:mock_review"
+    val pin = schedule[pinKey] as? String
+    val pinnedCourse = pin?.let { coursesById[it.substringBefore(':')] }
+    val pinnedMethod = KaleMethod.entries.find { it.key == pin?.substringAfter(':', "") }
+    var dismissed by remember(pinKey, pin) { mutableStateOf(false) }
+    var activePin by rememberSaveable { mutableStateOf<String?>(null) }
+    val pinIdentity = "$pinKey:$pin"
+    if (!dismissed && pinnedCourse != null && pinnedMethod != null && activePin == pinIdentity) {
+        androidx.compose.runtime.key(pinIdentity) {
+            VerifiedMathPractice(
+                reviewOwner, pinnedMethod.strategy, pet = data.pet, course = pinnedCourse,
+                onExit = { activePin = null }, sharedSpeed = sharedSpeed,
+                recommendationNotice = "Guardaste este repaso tras el simulacro. La práctica se evalúa por separado.",
+                onRecordEvidence = onRecordVerifiedPractice
+            )
+        }
+        return
+    }
     val reviewDay = currentReviewDay()
     val reminders = PracticeSchedule.homeReviews(reviewOwner, schedule, reviewDay,
         setOfNotNull(recent?.topicId?.removePrefix("verified_"), review?.course?.id))
@@ -284,6 +305,22 @@ internal fun HomeScreen(
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }
+                }
+            }
+        }
+
+        if (!dismissed && pinnedCourse != null && pinnedMethod != null) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("Repaso del simulacro · ${pinnedCourse.title}", style = MaterialTheme.typography.titleMedium)
+                    Text("KALE recomienda ${pinnedMethod.label}.")
+                    Button(onClick = { activePin = pinIdentity }, modifier = Modifier.testTag("home_mock_review")) {
+                        Text("Practicar con Mochi")
+                    }
+                    TextButton(onClick = {
+                        reviewPrefs.edit().remove(pinKey).apply()
+                        dismissed = true
+                    }, modifier = Modifier.testTag("home_mock_remove")) { Text("Quitar de Inicio") }
                 }
             }
         }

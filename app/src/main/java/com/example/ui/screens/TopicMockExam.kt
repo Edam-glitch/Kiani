@@ -41,6 +41,7 @@ internal fun TopicMockExam(
     course: PracticeCourse,
     speed: MutableState<Float>,
     practice: @Composable (com.example.domain.pedagogy.KaleMethod, () -> Unit) -> Unit,
+    pinReview: (com.example.domain.pedagogy.KaleMethod) -> Unit,
     close: () -> Unit
 ) {
     val exam = remember(course) { PracticeMockExam(course) }
@@ -100,6 +101,13 @@ internal fun TopicMockExam(
                         Text("Practicar con la metodología recomendada")
                     }
                     if ('0' in results) {
+                        var pinned by remember(course, results) { mutableStateOf(false) }
+                        TextButton(enabled = !pinned, onClick = {
+                            pinReview(requireNotNull(recommended))
+                            pinned = true
+                        }, modifier = Modifier.testTag("mock_pin")) {
+                            Text(if (pinned) "Repaso guardado en Inicio" else "Guardar tema y método en Inicio")
+                        }
                         TextButton(onClick = { onlyMissed = !onlyMissed },
                             modifier = Modifier.testTag("mock_filter_errors")) {
                             Text(if (onlyMissed) "Mostrar todas las preguntas" else "Ver solo los errores")
