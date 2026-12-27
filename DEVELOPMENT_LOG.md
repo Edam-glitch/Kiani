@@ -2776,3 +2776,6 @@ CI 52157509062 aprobada para a824bbf. Pasaron 663 pruebas JUnit sin errores, fal
 La narración usa la descripción de las hojas superpuestas o la pista inicial según la vista. NarrationFallbackUiTest comprueba restauración, ambos guiones, cierre del audio y reapertura de la pista. Pendiente CI. Sin APK.
 
 CI 52158767000 aprobada para 2b13f57 en los tres trabajos. Pasaron 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea comprobar la transcripción accesible de ambas vistas cuando la voz no esté disponible. Pendientes Android físico y TalkBack. Sin APK.
+
+### Transcripción del recuerdo · base eb628aee
+47cc87f y 2513e61 habilitan la lectura opcional con o sin voz y prueban pregunta, pista, superposición, separación y ocultación sin reproducción automática. CI 52159950665 aprobada en los tres trabajos. Pasaron 664 pruebas JUnit sin fallos, errores ni omisiones y 35 pruebas Node. Siguiente tarea conservar la transcripción abierta al recrear la pantalla solo si sigue vigente el mismo guion. Pendientes voz real, TalkBack y Android físico. Sin APK.
