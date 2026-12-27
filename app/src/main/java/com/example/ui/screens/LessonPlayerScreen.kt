@@ -76,7 +76,7 @@ import com.example.ui.components.RecallPrompt
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.NarrationControl
 import com.example.ui.components.RecoveryExplanation
-import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.privateReflection
 import com.example.ui.components.resultSpeech
 import com.example.ui.components.reviewTiming
 import com.example.ui.components.spokenNotation
@@ -380,13 +380,9 @@ private fun LessonMicroIntroView(
         }
 
         if (attempt != null && lesson.activities.firstOrNull()?.id?.startsWith("local_") == true) {
-            val course = when (lesson.topicId) {
-                "water_cycle" -> PracticeCourse.WATER
-                "main-idea" -> PracticeCourse.READING
-                else -> PracticeCourse.entries.firstOrNull { it.id == lesson.topicId }
-            }
-            if (course != null) androidx.compose.runtime.key(attempt, course) {
-                RecoveryExplanation(course, speed, narrationTag = "lesson_reflection")
+            val task = remember(lesson.topicId) { privateReflection(lesson.topicId) }
+            if (task != null) androidx.compose.runtime.key(attempt, lesson.topicId) {
+                RecoveryExplanation(task, speed, narrationTag = "lesson_reflection")
             }
         }
 

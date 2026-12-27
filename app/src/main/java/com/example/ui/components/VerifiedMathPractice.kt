@@ -938,18 +938,26 @@ internal fun RecoveryExplanation(
     speed: androidx.compose.runtime.MutableState<Float>,
     narrationTag: String = "narration"
 ) {
-    var expanded by remember(course) { mutableStateOf(false) }
+    RecoveryExplanation(remember(course) { course.openResponse() }, speed, narrationTag)
+}
+
+@Composable
+internal fun RecoveryExplanation(
+    task: ReviewedOpenResponse,
+    speed: androidx.compose.runtime.MutableState<Float>,
+    narrationTag: String
+) {
+    var expanded by remember(task) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("recovery_toggle")) {
         Text(if (expanded) "Cerrar y borrar explicación" else "Explicar sin calificación")
     }
     if (!expanded) return
-    val task = remember(course) { course.openResponse() }
     // Keep this optional draft out of saved state and graded evidence.
-    var draft by remember(course) { mutableStateOf("") }
-    var feedback by remember(course) { mutableStateOf<String?>(null) }
+    var draft by remember(task) { mutableStateOf("") }
+    var feedback by remember(task) { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
-    var hint by remember(course) { mutableStateOf<String?>(null) }
-    var reviewed by remember(course) { mutableStateOf(false) }
+    var hint by remember(task) { mutableStateOf<String?>(null) }
+    var reviewed by remember(task) { mutableStateOf(false) }
     Text(task.prompt)
     // Only catalog text can reach the speech engine.
     val resource = when {
