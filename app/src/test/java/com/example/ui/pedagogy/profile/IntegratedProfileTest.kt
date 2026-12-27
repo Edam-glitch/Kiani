@@ -713,6 +713,65 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun progressMovesToNextWeakCourseAfterSuccessfulReview() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            unmount()
+            runBlocking {
+                val repo = KianiEducationRepository(fx.db)
+                repo.recordVerified(id, VerifiedPracticeEvidence(
+                    PracticeCourse.EQUATIONS, KaleMethod.DOMINIO, 1, 3, java.util.UUID.randomUUID().toString()
+                ))
+                repo.recordVerified(id, VerifiedPracticeEvidence(
+                    PracticeCourse.WATER, KaleMethod.VISUAL, 2, 3, java.util.UUID.randomUUID().toString()
+                ))
+            }
+            fx.reopen()
+            mount(fx)
+            fun openProgressAt(tag: String) {
+                find("nav_tab_profile").performClick()
+                find("profile_scroll").performScrollToNode(hasTestTag("profile_open_progress"))
+                click("profile_open_progress")
+                find("progress_scroll").performScrollToNode(hasTestTag(tag))
+            }
+            openProgressAt("progress_review_equations")
+            find("progress_review_reason").assertTextContains("1 de 3", substring = true)
+            click("progress_review_equations")
+            ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
+            find("verified_math_start")
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            // 2x + 4 = 16, then 3x + 5 = -7.
+            for (response in listOf("6", "-4")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            click("verified_math_exit")
+            openProgressAt("progress_review_water")
+            find("progress_review_transition").assertTextContains("Ecuaciones", substring = true)
+            find("progress_review_reason").assertTextContains("Ciclo del agua acertaste 2 de 3", substring = true)
+            ui.onNodeWithTag("progress_review_equations").assertDoesNotExist()
+            find("progress_scroll").performScrollToNode(hasTestTag("practice_recovered_equations"))
+            find("practice_progress_equations").assertTextContains("2 de 2 aciertos · 2 intentos", substring = true)
+            find("practice_previous_equations").assertTextContains("1 de 3", substring = true)
+            unmount()
+            fx.reopen()
+            mount(fx)
+            openProgressAt("progress_review_water")
+            click("progress_review_water")
+            find("verified_math_start")
+            ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
+            unmount()
+        }
+    }
+
     @Test fun privateHomeSearchOpensMatchingPracticeWithConfirmedProfile() {
         ProfileRoomFixture().use { fx ->
             host(fx)

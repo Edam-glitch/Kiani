@@ -2492,3 +2492,6 @@ CI 52055948201 aprobada en 7f8a762 con 613 JUnit sin fallos, errores ni omisione
 CI previa 52055948201 aprobada. ProgressScreen marca el encabezado de prácticas para accesibilidad. KaleTopicPracticeUiTest pasa las filas recuperadas tras reintentar a Progreso y comprueba puntaje, actividad, método, intento único y destino del botón. Pendiente CI. Sin APK.
 
 CI 52056992779 aprobada en 4eaa270 con 613 JUnit sin fallos, errores ni omisiones. Robolectric mostró en Progreso la fila de Room en memoria tras reintentar, una sola vez, con método, actividad y solicitud de Ecuaciones. La prueba entrega los datos a la pantalla y captura el destino. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar la navegación real desde Progreso a la práctica recomendada y su actualización al completarla. Pendientes Android físico y TalkBack. Sin APK.
+
+### Cambio de recomendación en Progreso · base 7cff98f
+CI previa 52056992779 aprobada. ProgressScreen explica el paso al siguiente tema al recuperar el último. IntegratedProfileTest navega desde Progreso, responde ecuaciones y vuelve a abrir la base para comprobar la siguiente práctica. Pendiente CI. Sin APK.

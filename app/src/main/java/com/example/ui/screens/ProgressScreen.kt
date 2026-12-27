@@ -250,6 +250,13 @@ fun ProgressScreen(
                                     modifier = Modifier.testTag("progress_review_complete")
                                 )
                             } else {
+                                val recent = practice.entries.first()
+                                val previous = recent.value.previous
+                                if (previous != null && previous.correct < previous.total &&
+                                    recent.value.latest.correct == recent.value.latest.total) {
+                                    Text("Acertaste todos los retos de ${catalog.getValue(recent.key).title}. Ahora puedes repasar ${review.course.title}.",
+                                        modifier = Modifier.testTag("progress_review_transition"))
+                                }
                                 Text("En ${review.course.title} acertaste ${review.correct} de ${review.total} retos en tu último intento.",
                                     modifier = Modifier.testTag("progress_review_reason"))
                                 review.guidance?.let { guidance ->
