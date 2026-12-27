@@ -1835,3 +1835,6 @@ CI 52120620309 aprobada en 201a4ba con 650 JUnit sin fallos, errores ni omisione
 CI previa 52120620309 aprobada. MinigameScreen reutiliza NarrationControl para pasaje, pregunta, opciones y explicación visible tras responder. NarrationFallbackUiTest comprueba guiones y cierre al pausar, responder y avanzar. Pendiente CI. Sin APK.
 
 CI 52121729172 aprobada en c818ac8 con 651 JUnit sin fallos, errores ni omisiones. Compose y Robolectric con reproductor simulado verificaron cuatro lecturas y tres cierres, sin anticipar la explicación. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea aplicar la pronunciación matemática existente a la narración de fracciones en minijuegos. Pendientes voz real y TalkBack en Android físico. Sin APK.
+
+### Notación matemática narrada · base d5ac3ff
+CI previa 52121729172 aprobada. MinigameScreen y LessonPlayerScreen reutilizan spokenNotation de LessonQuestionSpeech para leer fracciones sin simplificarlas y verbalizar operaciones. NarrationFallbackUiTest compara los guiones de dos rondas antes y después de responder. Pendiente CI. Sin APK.

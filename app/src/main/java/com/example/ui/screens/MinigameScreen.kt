@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.spokenNotation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -291,7 +292,7 @@ fun MinigameScreen(
                                 round.options.joinToString(". "),
                                 feedback
                             ).joinToString("\n\n")
-                            NarrationControl(text = script, label = "Escuchar ronda")
+                            NarrationControl(text = script.spokenNotation(), label = "Escuchar ronda")
                         }
 
                         round.options.forEachIndexed { idx, opt ->

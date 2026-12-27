@@ -35,7 +35,7 @@ internal fun OfflineLearningLibrary.Question.reviewSpeech(): String = buildStrin
     append(" ").append(explanation)
 }.spokenNotation()
 
-private fun String.spokenNotation(): String {
+internal fun String.spokenNotation(): String {
     val grouped = replace(" → ", ", luego ").replace("× (", "× abre paréntesis ").replace(") =", " cierra paréntesis =")
     return fraction.replace(grouped) { fractionNames[it.value] ?: it.value.replace("/", " sobre ") }
         .forPracticeSpeech()

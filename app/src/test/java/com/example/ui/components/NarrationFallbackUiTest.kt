@@ -41,6 +41,38 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun fractionGameSpeaksUnsimplifiedChoicesAndOnlyRevealsFeedbackAfterAnswer() {
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val state = mutableStateOf(content.privateGame(topic))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MinigameScreen(state.value, null, 3.0, false, { won ->
+                    state.value = requireNotNull(RoundSubmission(state.value, won).claim(MutableStateFlow(state.value)))
+                }, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_control")
+        compose.onNodeWithText("2/4").performScrollTo().assertIsDisplayed()
+        click("minigame_option_1")
+        click("narration_control")
+        click("minigame_next_button")
+        click("narration_control")
+        click("minigame_option_3")
+        click("narration_control")
+        compose.runOnIdle {
+            val first = "0.95 ¿Cuál representa la misma cantidad que un medio?\n\nun cuarto. dos cuartos. tres cuartos. dos tercios"
+            val second = "0.95 Si multiplicas el numerador y el denominador de dos tercios por 3, ¿qué obtienes?\n\ndos novenos. cinco sextos. seis tercios. seis novenos"
+            assertEquals(listOf(first, "closed",
+                "$first\n\ndos cuartos equivale a un medio porque ambos números se obtienen multiplicando por 2.",
+                "closed", second, "closed",
+                "$second\n\n2 por 3 igual a 6 y 3 por 3 igual a 9. La cantidad representada se conserva."), events)
+        }
+    }
+
     @Test fun gameNarrationStopsOnPauseAnswerAndAdvanceAndReadsOnlyVisibleFeedback() {
         val content = requireNotNull(OfflineLearningLibrary.open("main-idea"))
         val topic = LearningTopic(id = content.card.id, title = content.card.title)

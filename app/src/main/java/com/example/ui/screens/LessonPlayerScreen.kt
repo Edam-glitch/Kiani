@@ -72,6 +72,7 @@ import com.example.ui.components.MasteryBadge
 import com.example.ui.components.MentiCard
 import com.example.ui.components.LearningRichText
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.spokenNotation
 import com.example.ui.components.ObjectiveAnswerRules
 import com.example.ui.components.MochiAudio
 import androidx.compose.runtime.LaunchedEffect
@@ -290,7 +291,7 @@ private fun LessonMicroIntroView(
         }
         NarrationControl(
             text = listOf(lesson.microIntroTitle, lesson.learningObjective, lesson.microIntroBody, lesson.colombianExample)
-                .filter { it.isNotBlank() }.joinToString("\n\n"),
+                .filter { it.isNotBlank() }.joinToString("\n\n").spokenNotation(),
             label = "Escuchar clase"
         )
         MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -464,7 +465,7 @@ private fun LessonActivityView(
             if (state.showHint) add("Pista. ${activity.hint}")
             if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
         }.joinToString("\n\n")
-        NarrationControl(text = speech, label = "Escuchar reto")
+        NarrationControl(text = speech.spokenNotation(), label = "Escuchar reto")
 
         // Render interactive control according to ActivityKind
         when (activity.kind) {
