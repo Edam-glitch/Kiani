@@ -568,10 +568,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun startGame(topic: LearningTopic) {
         if (_lesson.value.lesson != null || _minigame.value.game != null) return
         val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
-        _minigame.value = MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
-            topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.",
-            content.questions.map { q -> MinigameRound(q.prompt, "Piensa a tu ritmo", q.choices,
-                q.choices[q.correctIndex], q.explanation, q.explanation) }))
+        _minigame.value = content.privateGame(topic)
     }
     fun advanceGame(submission: RoundSubmission) {
         val claimed = submission.claim(_minigame) ?: return

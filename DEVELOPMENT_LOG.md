@@ -2663,3 +2663,6 @@ CI previa 52115861664 aprobada. Lecciones y minijuegos registran índices de err
 CI 52117090995 detectó que IntArray no admite mapNotNull. LessonActions usa asList para seleccionar las pistas.
 
 CI 52117459652 aprobada en a7bc60d con 648 JUnit sin fallos, errores ni omisiones. Room verificó prioridad de errores recuperados, identificación original tras cambiar el orden y retirada al aprobar. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea comprobar el paso desde los errores del minijuego hasta las pistas del repaso en Compose. Pendiente Android físico. Sin APK.
+
+### Del minijuego al repaso · base fbf9d2f
+CI previa 52117459652 aprobada. LocalMentiViewModel y RoundSubmission incluyen pistas junto a la explicación al fallar. KaleTopicPracticeUiTest juega tres rondas y verifica las pistas y el orden del repaso en Compose. Pendiente CI. Sin APK.

@@ -1,6 +1,9 @@
 package com.example.ui.viewmodel
 
 import com.example.data.model.AdaptiveMinigame
+import com.example.data.model.LearningTopic
+import com.example.data.model.MinigameRound
+import com.example.ui.components.OfflineLearningLibrary
 import com.example.data.repository.AssessmentOutcome
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -37,4 +40,16 @@ internal suspend fun MinigameUiState.finishGameSave(
     copy(loading = false, error = failure,
         outcome = result.takeIf { failure == null },
         savedOutcome = result.takeIf { failure != null })
+}
+
+internal fun OfflineLearningLibrary.Lesson.privateGame(topic: LearningTopic): MinigameUiState {
+    require(card.id == topic.id)
+    val rounds = questions.map { question ->
+        MinigameRound(question.prompt, "Piensa a tu ritmo", question.choices,
+            question.choices[question.correctIndex], question.explanation,
+            listOfNotNull(question.explanation, question.reviewHint).filter { it.isNotBlank() }
+                .distinct().joinToString("\n\n"))
+    }
+    return MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
+        topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.", rounds))
 }

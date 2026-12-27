@@ -35,6 +35,9 @@ import com.example.ui.theme.MentiTheme
 import com.example.ui.viewmodel.DashboardData
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.privateSession
+import com.example.ui.viewmodel.privateGame
+import com.example.ui.viewmodel.RoundSubmission
+import com.example.ui.viewmodel.finishGameSave
 import com.example.ui.viewmodel.submitActivity
 import com.example.ui.viewmodel.finishPrivateSave
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,13 +63,22 @@ class KaleTopicPracticeUiTest {
         try { completeGuidedReview(db) } finally { db.close() }
     }
 
-    private fun completeGuidedReview(db: KianiDatabase) {
+    @Test fun gameMistakesDetermineReviewHintsAndOrder() {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        try { completeGuidedReview(db, playGame = true) } finally { db.close() }
+    }
+
+    private fun completeGuidedReview(db: KianiDatabase, playGame: Boolean = false) {
         val repo = KianiEducationRepository(db)
         val owner = runBlocking {
             val id = repo.register("Estudiante", "secundaria")
             repo.addTopics(id, "Matematicas")
-            repo.stagePractice(id, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
-            repo.recoverPractices(id)
+            if (!playGame) {
+                repo.stagePractice(id, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
+                repo.recoverPractices(id)
+            }
             id
         }
         suspend fun dashboard(): DashboardData {
@@ -76,10 +88,16 @@ class KaleTopicPracticeUiTest {
                 stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
         }
         var data by mutableStateOf(runBlocking { dashboard() })
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        var game by mutableStateOf(content.privateGame(data.topics.single { it.id == "fractions" }))
+        var playing by mutableStateOf(playGame)
         var session by mutableStateOf(LessonSessionUiState())
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                if (session.lesson == null) HomeScreen(
+                if (playing) MinigameScreen(game, null, 3.0, false, { won ->
+                    game = requireNotNull(RoundSubmission(game, won).claim(MutableStateFlow(game)))
+                }, { playing = false })
+                else if (session.lesson == null) HomeScreen(
                     data = data, generatingTopics = false, surpriseDismissed = true,
                     onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
                     onStartLesson = { topic, index, type ->
@@ -94,8 +112,33 @@ class KaleTopicPracticeUiTest {
                     }, { session = LessonSessionUiState() })
             }
         }
+        if (playGame) {
+            for ((index, question) in content.questions.withIndex()) {
+                val choice = if (index == 0) question.correctIndex else (question.correctIndex + 1) % question.choices.size
+                compose.onNodeWithTag("minigame_option_$choice").performScrollTo().performClick()
+                if (index > 0) compose.onNodeWithText(requireNotNull(question.reviewHint), substring = true)
+                    .performScrollTo().assertIsDisplayed()
+                compose.onNodeWithTag("minigame_next_button").performScrollTo().performClick()
+            }
+            compose.waitForIdle()
+            assertEquals(listOf(1, 2), game.missedIndices)
+            runBlocking {
+                game = game.finishGameSave({ attempt, challenge, correct ->
+                    repo.saveFinalPractice(owner, attempt, challenge.topicId, EvaluationType.MINIJUEGO,
+                        correct, challenge.rounds.size, game.missedIndices)
+                }, { data = dashboard() })
+            }
+            compose.onNodeWithTag("minigame_finish_button").performScrollTo().performClick()
+        }
         compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_adaptive_support"))
         compose.onNodeWithTag("home_adaptive_support").performClick()
+        if (playGame) {
+            val review = requireNotNull(session.lesson)
+            assertEquals(listOf("local_1", "local_2", "local_0"), review.activities.map { it.id })
+            val hints = content.questions.drop(1).joinToString(" ") { requireNotNull(it.reviewHint) }
+            assertEquals(hints, review.microIntroBody)
+            compose.onNodeWithText(hints).performScrollTo().assertIsDisplayed()
+        }
         compose.onNodeWithTag("lesson_start_practice_button").performScrollTo().performClick()
         val lesson = requireNotNull(session.lesson)
         assertEquals("fractions", lesson.topicId)
