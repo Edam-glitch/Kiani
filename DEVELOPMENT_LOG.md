@@ -2671,3 +2671,5 @@ CI 52119335936 aprobada en 9bbabb3 con 649 JUnit sin fallos, errores ni omisione
 
 ### Lectura en minijuegos · base 7ec0a19
 CI previa 52119335936 aprobada. AiModels y RoundSubmission conservan el pasaje de cada pregunta. MinigameScreen lo presenta antes del enunciado y separa el desplazamiento por ronda. MinigamePauseUiTest comprueba pausa, reanudación y retirada del pasaje. Pendiente CI. Sin APK.
+
+CI 52120620309 aprobada en 201a4ba con 650 JUnit sin fallos, errores ni omisiones. Compose y Robolectric verificaron el pasaje de La idea principal tras reanudar, dos aciertos y la tercera pregunta sin pasaje. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea integrar narración opcional del pasaje, enunciado y opciones del minijuego con parada al pausar o avanzar. Pendiente Android físico. Sin APK.
