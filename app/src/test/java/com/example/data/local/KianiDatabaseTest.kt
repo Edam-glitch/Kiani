@@ -21,6 +21,37 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun verifiedCompletionIsLevelScopedAndDoesNotDuplicateLocalLessons() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "primaria")
+            val library = com.example.ui.components.OfflineLearningLibrary
+            val card = library.cards.first { it.id == "equations" }
+            repo.addTopics(owner, card.title)
+            suspend fun completed() = repo.learning(owner).first.single().completedLessons
+            val failed = VerifiedPracticeEvidence(PracticeCourse.EQUATIONS, KaleMethod.VISUAL, 0, 3,
+                "00000000-0000-4000-8000-000000000001")
+            repo.recordVerified(owner, failed)
+            assertEquals(0L, completed())
+            val passed = failed.copy(correct = 3, attemptId = "00000000-0000-4000-8000-000000000002")
+            repo.recordVerified(owner, passed)
+            repo.recordVerified(owner, passed)
+            assertEquals(1L, completed())
+            assertEquals(0L, repo.offlineWallet(owner).balance)
+            repo.updateSettings(owner, "Luz", "secundaria", 2, 3.0)
+            assertEquals(0L, completed())
+            repo.updateSettings(owner, "Luz", "primaria", 2, 3.0)
+            assertEquals(1L, completed())
+            val total = requireNotNull(library.open(card.id)).questions.size
+            repo.recordPractice(owner, "local-equations", card.id, EvaluationType.QUIZ_LECCION, total, total)
+            assertEquals(1L, completed())
+            assertEquals(3, repo.learning(owner).second.size)
+            assertTrue(repo.offlineWallet(owner).balance > 0)
+        } finally { db.close() }
+    }
+
     @Test fun arcadeRequiresTheActiveLocalStudentAndRejectsOrphanedPointers() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

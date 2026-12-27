@@ -13,6 +13,7 @@ import com.example.domain.pet.MochiStateTransition
 import com.example.data.repository.AssessmentOutcome
 import com.example.data.security.RegistrationPolicy
 import com.example.ui.components.OfflineLearningLibrary
+import com.example.domain.pedagogy.KaleVerifiedPractice
 import java.text.Normalizer
 import java.util.Locale
 
@@ -108,7 +109,15 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 localMethodKey = method.key, aiFeedback = evidence.decision.message
             )
         }.sortedByDescending { it.first }.map { it.second }
-        topics to (verified + evaluations)
+        // Only credit enabled catalog topics matched by KALE at the current level.
+        // Keep local grades, review history and wallet independent from verified evidence.
+        val passedCourses = verified.asSequence().filter { it.passed }.map { it.topicId }.toSet()
+        val progress = topics.map { topic ->
+            if (topic.completedLessons > 0 || passedCourses.isEmpty()) return@map topic
+            val course = KaleVerifiedPractice.courseForTopic(topic.title, topic.subject) ?: return@map topic
+            if ("verified_${course.id}" in passedCourses) topic.copy(completedLessons = 1L) else topic
+        }
+        progress to (verified + evaluations)
     }
 
     // Append only. A retry never changes the original order, grade threshold or wallet.
