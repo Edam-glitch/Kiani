@@ -196,14 +196,21 @@ test('different challenges cannot silently reuse the same explanation', () => {
   assert.throws(() => compileLesson(lesson), /Duplicate explanation/);
 });
 
-test('saved review indices keep pointing to the same challenge after authoring reorders', () => {
-  for (const id of ['citizenship', 'first_aid', 'digital_safety', 'problem_solving']) {
+test('saved review indices survive every three-question authoring order', () => {
+  for (const id of reviewHints.keys()) {
     const lesson = source(id);
     const original = compileLesson(lesson);
     const questions = lesson.scene.content.questions;
-    questions.reverse();
-    assert.equal(compileLesson(lesson), original, id);
-    questions.push(questions.shift());
-    assert.equal(compileLesson(lesson), original, id);
+    assert.equal(questions.length, 3, id);
+    const [a, b, c] = questions;
+    for (const order of [[a,c,b], [b,a,c], [b,c,a], [c,a,b], [c,b,a]]) {
+      lesson.scene.content.questions = order;
+      const context = id + ' ' + order.map(q => q.id).join(',');
+      if (lesson.passage) {
+        assert.throws(() => compileLesson(lesson), /question order/, context);
+      } else {
+        assert.equal(compileLesson(lesson), original, context);
+      }
+    }
   }
 });
