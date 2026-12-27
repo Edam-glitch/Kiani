@@ -332,6 +332,42 @@ class NarrationFallbackUiTest {
         compose.runOnIdle { check(events.isEmpty()) }
     }
 
+    @Test fun openDraftSurvivesSilentHintAndRestorationButNotAnotherAttempt() {
+        val content = requireNotNull(OfflineLearningLibrary.open("equations"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val session = content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+        val lesson = requireNotNull(session.lesson)
+        val question = lesson.activities.first().copy(
+            kind = com.example.data.model.ActivityKind.OPEN_ENDED, correctAnswer = ""
+        )
+        val state = mutableStateOf(session.copy(showingIntro = false, attemptId = "first",
+            lesson = lesson.copy(activities = listOf(question))))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, unavailable = true)
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restoration.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(state.value, null, 0L, 3.0, false, {},
+                    { state.value = state.value.copy(showHint = true) }, {},
+                    { error("Reading must not submit") }, { _, _, _ -> }, {})
+            }
+        }
+        val draft = "Primero sumo tres a ambos lados."
+        fun input() = compose.onNodeWithTag("open_ended_input")
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        input().performScrollTo().performTextReplacement(draft)
+        click("lesson_hint_button")
+        click("narration_read")
+        compose.onNodeWithTag("narration_script").assertTextContains("Pista.", substring = true)
+        compose.onNodeWithText("Cerrar").performClick()
+        input().assertTextContains(draft)
+        restoration.emulateSavedInstanceStateRestore()
+        input().assertTextContains(draft)
+        compose.runOnIdle { state.value = state.value.copy(attemptId = "second") }
+        input().assert(hasText(draft).not())
+        compose.runOnIdle { check(events.isEmpty()) }
+    }
+
     @Test fun equationSpeechIncludesVisibleHelpAndExplainsOnlyAfterChecking() {
         val content = requireNotNull(OfflineLearningLibrary.open("equations"))
         val topic = LearningTopic(id = content.card.id, title = content.card.title)

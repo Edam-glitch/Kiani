@@ -411,7 +411,14 @@ private fun LessonActivityView(
 
     // Local interactive state keyed by activity.id + stepNumber so each activity resets cleanly
     var selectedChoice by remember(activity.id, stepNumber) { mutableStateOf("") }
-    var textAnswer by remember(activity.id, stepNumber) { mutableStateOf("") }
+    // Scope Android saved state to this prompt and attempt, even after recreation.
+    var textAnswer by if (activity.kind == ActivityKind.OPEN_ENDED) {
+        androidx.compose.runtime.key(state.attemptId, activity.id, stepNumber, activity.prompt) {
+            rememberSaveable { mutableStateOf("") }
+        }
+    } else {
+        remember(activity.id, stepNumber) { mutableStateOf("") }
+    }
     val orderedSteps = remember(activity.id, stepNumber) { mutableStateListOf<String>() }
     val matchedPairs = remember(activity.id, stepNumber) { mutableStateMapOf<String, String>() }
     var selectedLeftPair by remember(activity.id, stepNumber) { mutableStateOf<String?>(null) }
