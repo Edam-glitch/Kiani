@@ -280,6 +280,7 @@ private fun LearnSession(
 
     mockCourse?.let { active ->
         androidx.compose.runtime.key(profile.userId, profile.grade, active.id) {
+            val pinKey = "$reviewOwner:mock_review"
             TopicMockExam(active, speed = narrationSpeed, practice = { method, back ->
                 VerifiedMathPractice(
                     reviewOwner, method.strategy, pet = data.pet,
@@ -287,8 +288,8 @@ private fun LearnSession(
                     sharedSpeed = narrationSpeed,
                     course = active, onExit = back, onRecordEvidence = onRecordVerifiedPractice
                 )
-            }, pinReview = { method ->
-                reviewPrefs.edit().putString("$reviewOwner:mock_review", "${active.id}:${method.key}").apply()
+            }, savedReview = rememberMockReview(reviewPrefs, pinKey), pinReview = { review ->
+                reviewPrefs.edit().putString(pinKey, review.encoded).apply()
             }) { mockCourse = null }
         }
         return

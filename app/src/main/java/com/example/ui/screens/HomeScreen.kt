@@ -129,22 +129,10 @@ internal fun HomeScreen(
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
         reviewPrefs.all
     val pinKey = "$reviewOwner:mock_review"
-    val canPractice = onOpenPractice != null
-    var pin by remember(reviewPrefs, pinKey, canPractice) {
-        mutableStateOf(schedule[pinKey] as? String)
-    }
-    if (canPractice) {
-        androidx.compose.runtime.DisposableEffect(reviewPrefs, pinKey) {
-            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, changed ->
-                if (changed == null || changed == pinKey) pin = prefs.all[pinKey] as? String
-            }
-            reviewPrefs.registerOnSharedPreferenceChangeListener(listener)
-            pin = reviewPrefs.all[pinKey] as? String
-            onDispose { reviewPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
-        }
-    }
-    val pinnedCourse = pin?.let { coursesById[it.substringBefore(':')] }
-    val pinnedMethod = KaleMethod.entries.find { it.key == pin?.substringAfter(':', "") }
+    val savedReview = if (onOpenPractice != null) rememberMockReview(reviewPrefs, pinKey) else null
+    val pinnedCourse = savedReview?.course
+    val pinnedMethod = savedReview?.method
+    val pin = savedReview?.encoded
     var activePin by rememberSaveable(pinKey, pin) { mutableStateOf<String?>(null) }
     val pinIdentity = "$pinKey:$pin"
     if (pinnedCourse != null && pinnedMethod != null && activePin == pinIdentity) {

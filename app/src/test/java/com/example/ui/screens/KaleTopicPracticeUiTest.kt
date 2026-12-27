@@ -46,6 +46,7 @@ class KaleTopicPracticeUiTest {
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val pinKey = "${PracticeSchedule.owner(prefs, owner, grade)}:mock_review"
+        prefs.edit().putString(pinKey, "percent:recuperacion_activa").apply()
         var home by mutableStateOf(false)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -84,7 +85,14 @@ class KaleTopicPracticeUiTest {
             enter(value)
             next()
         }
-        compose.onNodeWithTag("mock_pin").performScrollTo().performClick()
+        val pin = compose.onNodeWithTag("mock_pin")
+        pin.performScrollTo().assertTextContains("Sustituir Porcentajes por Ecuaciones en Inicio")
+        compose.runOnIdle { assertEquals("percent:recuperacion_activa", prefs.getString(pinKey, null)) }
+        pin.performClick()
+        pin.assertTextContains("Repaso guardado en Inicio")
+        restoration.emulateSavedInstanceStateRestore()
+        pin.assertTextContains("Repaso guardado en Inicio")
+        compose.runOnIdle { assertEquals("equations:recuperacion_activa", prefs.getString(pinKey, null)) }
         compose.runOnIdle { home = true }
         fun clickHome(tag: String) {
             compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag(tag))

@@ -2470,3 +2470,6 @@ CI 52050909767 aprobada en 81c0af1 con 612 JUnit sin fallos, errores ni omisione
 CI previa 52050909767 aprobada. HomeScreen observa el recordatorio y reinicia la práctica al cambiar de tema, perfil o grado. KaleTopicPracticeUiTest cubre 10 → 11 → 10, sustitución en preferencias y eliminación. Pendiente CI y Android físico. Sin APK.
 
 CI 52051855341 aprobada en b185bb2 con 612 JUnit sin fallos, errores ni omisiones. Robolectric verificó cambio de grado, sustitución directa en preferencias de ecuaciones por porcentajes, campo vacío y eliminación. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea indicar desde el simulacro qué tema se sustituirá al guardar otro repaso y probar el cambio desde la interfaz. Pendientes Android físico y TalkBack. Sin APK.
+
+### Sustitución explícita en simulacro · base 681034c
+CI previa 52051855341 aprobada. HomeScreen, LearnScreen y TopicMockExam comparten la lectura del repaso. El botón identifica ambos temas o el cambio de método. KaleTopicPracticeUiTest comprueba el valor antes y después de pulsar y al recrear la pantalla. Pendiente CI. Sin APK.

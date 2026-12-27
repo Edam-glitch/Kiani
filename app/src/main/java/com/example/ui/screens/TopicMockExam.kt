@@ -25,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.ChoicePracticeExercise
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMethod
+import android.content.SharedPreferences
 import com.example.domain.pedagogy.PracticeMockExam
 
 internal fun mockCourseSaver(owner: String, grade: String) =
@@ -40,8 +42,9 @@ internal fun mockCourseSaver(owner: String, grade: String) =
 internal fun TopicMockExam(
     course: PracticeCourse,
     speed: MutableState<Float>,
-    practice: @Composable (com.example.domain.pedagogy.KaleMethod, () -> Unit) -> Unit,
-    pinReview: (com.example.domain.pedagogy.KaleMethod) -> Unit,
+    practice: @Composable (KaleMethod, () -> Unit) -> Unit,
+    savedReview: MockReview?,
+    pinReview: (MockReview) -> Unit,
     close: () -> Unit
 ) {
     val exam = remember(course) { PracticeMockExam(course) }
@@ -101,12 +104,16 @@ internal fun TopicMockExam(
                         Text("Practicar con la metodología recomendada")
                     }
                     if ('0' in results) {
-                        var pinned by remember(course, results) { mutableStateOf(false) }
-                        TextButton(enabled = !pinned, onClick = {
-                            pinReview(requireNotNull(recommended))
-                            pinned = true
-                        }, modifier = Modifier.testTag("mock_pin")) {
-                            Text(if (pinned) "Repaso guardado en Inicio" else "Guardar tema y método en Inicio")
+                        val suggestion = MockReview(course, requireNotNull(recommended))
+                        val label = when {
+                            savedReview == suggestion -> "Repaso guardado en Inicio"
+                            savedReview == null -> "Guardar tema y método en Inicio"
+                            savedReview.course == course -> "Actualizar el método de ${course.title} en Inicio"
+                            else -> "Sustituir ${savedReview.course.title} por ${course.title} en Inicio"
+                        }
+                        TextButton(enabled = savedReview != suggestion, onClick = { pinReview(suggestion) },
+                            modifier = Modifier.testTag("mock_pin")) {
+                            Text(label)
                         }
                         TextButton(onClick = { onlyMissed = !onlyMissed },
                             modifier = Modifier.testTag("mock_filter_errors")) {
@@ -184,4 +191,25 @@ internal fun TopicMockExam(
         }
         TextButton(onClick = close, modifier = Modifier.testTag("mock_close")) { Text("Salir del simulacro") }
     }
+}
+
+internal data class MockReview(val course: PracticeCourse, val method: KaleMethod) {
+    val encoded get() = "${course.id}:${method.key}"
+}
+
+@Composable
+internal fun rememberMockReview(prefs: SharedPreferences, key: String): MockReview? {
+    var raw by remember(prefs, key) { mutableStateOf(prefs.all[key] as? String) }
+    DisposableEffect(prefs, key) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { source, changed ->
+            if (changed == null || changed == key) raw = source.all[key] as? String
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        raw = prefs.all[key] as? String
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val value = raw ?: return null
+    val course = PracticeCourse.entries.find { it.id == value.substringBefore(':') } ?: return null
+    val method = KaleMethod.entries.find { it.key == value.substringAfter(':', "") } ?: return null
+    return MockReview(course, method)
 }
