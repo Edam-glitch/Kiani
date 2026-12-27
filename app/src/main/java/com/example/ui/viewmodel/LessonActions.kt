@@ -27,6 +27,9 @@ internal fun LessonSessionUiState.submitActivity(
     val last = currentActivityIndex == requireNotNull(lesson).activities.lastIndex
     val next = copy(
         loading = last,
+        missedIndices = if (correct) missedIndices else missedIndices +
+            requireNotNull(lesson).activities[currentActivityIndex].id.removePrefix("local_")
+                .toIntOrNull().let { it ?: currentActivityIndex },
         currentActivityIndex = if (last) currentActivityIndex else currentActivityIndex + 1,
         correctCount = correctCount + if (correct) 1 else 0,
         earnedScorePoints = earnedScorePoints + score.coerceIn(0.0, 1.0),
@@ -96,11 +99,14 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
 ): LessonSessionUiState {
     require(card.id == topic.id)
     val guided = type == EvaluationType.MINITEST_ADAPTATIVO
+    val missed = if (guided) retryOrder(topic.localReviewIndices.toIntArray()) else intArrayOf()
+    val guidance = missed.mapNotNull { questions[it].reviewHint }.distinct().joinToString(" ")
+    val ordered = privateActivities(guided).withIndex().sortedBy { it.index !in missed }.map { it.value }
     return LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
         topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = if (guided) "Repaso guiado · ${topic.title}" else topic.title,
         evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
-        microIntroTitle = topic.title, microIntroBody = intro, colombianExample = example,
+        microIntroTitle = topic.title, microIntroBody = guidance.ifBlank { intro }, colombianExample = example,
         petEncouragement = if (guided) "Antes de elegir, explica con tus palabras cómo lo resolverías."
             else "Practica a tu ritmo con Mochi.",
-        activities = privateActivities(guided), learningObjective = card.summary, reviewSummary = intro))
+        activities = ordered, learningObjective = card.summary, reviewSummary = intro))
 }

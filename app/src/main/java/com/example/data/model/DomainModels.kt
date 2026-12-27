@@ -246,6 +246,8 @@ data class LearningTopic(
     val nextReviewEpochMs: Long = 0L,
     val firstLessonBonusClaimed: Boolean = false,
     val topicCompletionBonusClaimed: Boolean = false,
+    @get:com.google.firebase.firestore.Exclude
+    val localReviewIndices: List<Int> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {

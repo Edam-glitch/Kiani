@@ -86,6 +86,9 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
                 summary = card.summary, totalLessons = 1, lessonTitles = listOf(card.title),
                 completedLessons = if (card.id in completed) 1 else 0,
+                localReviewIndices = j.optJSONArray("missed")?.let { list ->
+                    (0 until list.length()).mapNotNull { list.opt(it) as? Int }
+                }.orEmpty(),
                 attemptsCount = attempts, bestGrade = j.optDouble("best", 0.0),
                 averageGrade = if (attempts > 0) j.optDouble("sum", 0.0) / attempts else 0.0,
                 masteryStatus = j.optString("mastery", MasteryStatus.NO_ESTUDIADO.key),
@@ -167,11 +170,14 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
 
     // Commit the final score separately so an interrupted reward transaction can be replayed.
     internal suspend fun stagePractice(account: String, attempt: String, topic: String,
-        type: EvaluationType, correct: Int, total: Int) = database.withTransaction {
+        type: EvaluationType, correct: Int, total: Int, missed: List<Int> = emptyList()) = database.withTransaction {
         require(activeAccount() == account && attempt.isNotBlank())
         require(total == OfflineLearningLibrary.open(topic)?.questions?.size && correct in 0..total)
         requireNotNull(education.get(account, "local_topic", topic))
+        require(missed.isEmpty() || (missed.size == total - correct &&
+            missed.distinct().size == missed.size && missed.all { it in 0 until total }))
         val payload = JSONObject().put("topic", topic).put("type", type.name)
+            .apply { if (missed.isNotEmpty()) put("missed", JSONArray(missed)) }
             .put("correct", correct).put("total", total).toString()
         if (education.get(account, "local_practice", attempt) != null) return@withTransaction
         val previous = education.get(account, "pending_practice", attempt)
@@ -181,8 +187,8 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     }
 
     internal suspend fun saveFinalPractice(account: String, attempt: String, topic: String,
-        type: EvaluationType, correct: Int, total: Int): AssessmentOutcome {
-        stagePractice(account, attempt, topic, type, correct, total)
+        type: EvaluationType, correct: Int, total: Int, missed: List<Int> = emptyList()): AssessmentOutcome {
+        stagePractice(account, attempt, topic, type, correct, total, missed)
         return recordPractice(account, attempt, topic, type, correct, total)
     }
 
@@ -245,6 +251,9 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 .put("grade", grade).put("passed", passed).put("correct", correct).put("total", total)
             education.insert(KianiRecord(accountId, "local_practice", attemptId, result.toString(), 1))
             val j = JSONObject(topic.payload)
+            val pending = education.get(accountId, "pending_practice", attemptId)
+            val missed = pending?.let { JSONObject(it.payload).optJSONArray("missed") }
+            if (passed || missed == null) j.remove("missed") else j.put("missed", missed)
             putRecord(accountId, "local_topic", topicId, j.put("attempts", j.optLong("attempts") + 1)
                 .put("best", maxOf(j.optDouble("best", 0.0), grade)).put("sum", j.optDouble("sum", 0.0) + grade)
                 .put("mastery", mastery.key).put("review", System.currentTimeMillis() + 86_400_000L).toString())

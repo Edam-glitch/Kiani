@@ -2,6 +2,10 @@ package com.example.data.local
 
 import com.example.domain.pedagogy.kaleSnapshot
 import android.content.Context
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.ui.viewmodel.privateSession
+import com.example.ui.viewmodel.submitActivity
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.data.repository.VerifiedPracticeEvidence
 import com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot
 import com.example.domain.pedagogy.KaleMethod
@@ -21,6 +25,33 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun recoveredMistakesKeepOriginalIndicesAcrossReorderedReviews() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            val type = EvaluationType.MINITEST_ADAPTATIVO
+            repo.stagePractice(id, "first", "fractions", type, 1, 3, listOf(1, 2))
+            repo.recoverPractices(id)
+            suspend fun topic() = repo.learning(id).first.single { it.id == "fractions" }
+            val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+            val session = content.privateSession(topic(), type)
+            assertEquals(listOf("local_1", "local_2", "local_0"),
+                requireNotNull(session.lesson).activities.map { it.id })
+            val flow = MutableStateFlow(session.copy(showingIntro = false))
+            for (won in listOf(true, false, false)) {
+                requireNotNull(flow.value.submitActivity(flow, won, if (won) 1.0 else 0.0, null))
+            }
+            assertEquals(listOf(2, 0), flow.value.missedIndices)
+            repo.saveFinalPractice(id, "second", "fractions", type, 1, 3, flow.value.missedIndices)
+            assertEquals(listOf(2, 0), topic().localReviewIndices)
+            repo.saveFinalPractice(id, "third", "fractions", type, 3, 3)
+            assertTrue(topic().localReviewIndices.isEmpty())
+        } finally { db.close() }
+    }
+
     @Test fun recoveredLowScoreOffersSupportUntilSuccessfulReview() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

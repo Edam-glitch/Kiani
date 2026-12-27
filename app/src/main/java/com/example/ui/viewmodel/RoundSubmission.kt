@@ -13,6 +13,7 @@ data class RoundSubmission(val shown: MinigameUiState, val won: Boolean) {
         val last = shown.currentRoundIndex == rounds.lastIndex
         val next = shown.copy(
             loading = last,
+            missedIndices = if (won) shown.missedIndices else shown.missedIndices + shown.currentRoundIndex,
             currentRoundIndex = if (last) rounds.lastIndex else shown.currentRoundIndex + 1,
             correctRounds = shown.correctRounds + if (won) 1 else 0
         )

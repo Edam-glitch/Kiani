@@ -2656,3 +2656,6 @@ CI 52114606696 aprobada en 216c181 con 647 JUnit sin fallos, errores ni omisione
 CI previa 52114606696 aprobada. LessonPlayerScreen distingue Finalizar repaso. KaleTopicPracticeUiTest amplía el recorrido con tres respuestas, guardado en Room y retorno a Inicio. Pendiente CI. Sin APK.
 
 CI 52115861664 aprobada en 59a602b con 647 JUnit sin fallos, errores ni omisiones. La prueba ampliada con Compose, Robolectric y Room en memoria pasó de 0/3 a 3/3, verificó 75 monedas y regresó a Inicio sin recomendación. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea adaptar el siguiente repaso a los errores concretos si el estudiante vuelve a fallar. Pendiente Android físico. Sin APK.
+
+### Repaso según errores · base fe5711d
+CI previa 52115861664 aprobada. Lecciones y minijuegos registran índices de errores en Room. El siguiente minitest prioriza esas preguntas y reutiliza las pistas disponibles. KianiDatabaseTest cubre recuperación, reordenación y aprobación. Pendiente CI. Sin APK.

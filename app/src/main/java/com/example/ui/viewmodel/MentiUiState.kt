@@ -48,7 +48,8 @@ data class LessonSessionUiState(
     val outcome: AssessmentOutcome? = null,
     val error: String? = null,
     val attemptId: String? = null,
-    val savedOutcome: AssessmentOutcome? = null
+    val savedOutcome: AssessmentOutcome? = null,
+    val missedIndices: List<Int> = emptyList()
 )
 
 data class MinigameUiState(
@@ -59,7 +60,8 @@ data class MinigameUiState(
     val outcome: AssessmentOutcome? = null,
     val error: String? = null,
     val savedOutcome: AssessmentOutcome? = null,
-    val sessionId: String? = game?.let { java.util.UUID.randomUUID().toString() }
+    val sessionId: String? = game?.let { java.util.UUID.randomUUID().toString() },
+    val missedIndices: List<Int> = emptyList()
 )
 
 data class DashboardData(

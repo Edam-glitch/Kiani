@@ -556,7 +556,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             val next = pending.finishPrivateSave(
                 record = {
                     repository.saveFinalPractice(requireNotNull(accountId), attempt, lesson.topicId,
-                        lesson.evaluationType, pending.correctCount, lesson.activities.size)
+                        lesson.evaluationType, pending.correctCount, lesson.activities.size, pending.missedIndices)
                 },
                 refresh = { refresh() }
             )
@@ -586,7 +586,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         viewModelScope.launch {
             val next = claimed.finishGameSave({ attempt, game, correct ->
                 repository.saveFinalPractice(requireNotNull(accountId), attempt, game.topicId,
-                    EvaluationType.MINIJUEGO, correct, game.rounds.size)
+                    EvaluationType.MINIJUEGO, correct, game.rounds.size, claimed.missedIndices)
             }, { refresh() })
             _minigame.compareAndSet(claimed, next)
         }
