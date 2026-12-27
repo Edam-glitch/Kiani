@@ -297,7 +297,15 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         accountId?.let {
             repository.protectPreviousProgress(it)
             try {
-                if (repository.recoverPractices(it) > 0) _message.value = "Recuperamos tus resultados pendientes."
+                val report = repository.recoverPractices(it)
+                when {
+                    report.pending > 0 && report.recovered > 0 ->
+                        _message.value = "Recuperamos parte de tu progreso. Conservamos los resultados pendientes para reintentarlo."
+                    report.pending > 0 ->
+                        _message.value = "Conservamos tus resultados pendientes. Volveremos a intentarlo al abrir Kiani."
+                    report.recovered > 0 -> _message.value = "Recuperamos tus resultados pendientes."
+                    else -> Unit
+                }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { _message.value = "Hay resultados pendientes. Volveremos a intentarlo al abrir Kiani." }
         }

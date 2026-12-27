@@ -186,15 +186,30 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         return recordPractice(account, attempt, topic, type, correct, total)
     }
 
-    internal suspend fun recoverPractices(account: String): Int {
+    internal data class Recovery(val recovered: Int, val pending: Int)
+
+    internal suspend fun recoverPractices(account: String): Recovery {
         require(activeAccount() == account)
-        val pending = dao.pendingPractices(account)
-        for (row in pending) {
-            val data = JSONObject(education.decode(row).payload)
-            recordPractice(account, row.recordId, data.getString("topic"),
-                EvaluationType.valueOf(data.getString("type")), data.getInt("correct"), data.getInt("total"))
+        val rows = dao.pendingPractices(account)
+        var recovered = 0
+        for (row in rows) {
+            try {
+                val data = JSONObject(education.decode(row).payload)
+                // JSONObject.getInt silently truncates fractions and accepts numeric strings.
+                require(row.recordId.isNotBlank())
+                val correct = data.get("correct") as Int
+                val total = data.get("total") as Int
+                recordPractice(account, row.recordId, data.get("topic") as String,
+                    EvaluationType.valueOf(data.get("type") as String), correct, total)
+                recovered++
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep the original row. Each attempt has its own reward transaction.
+                require(activeAccount() == account)
+            }
         }
-        return pending.size
+        return Recovery(recovered, rows.size - recovered)
     }
 
     suspend fun recordPractice(accountId: String, attemptId: String, topicId: String, type: EvaluationType,

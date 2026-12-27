@@ -44,6 +44,8 @@ internal class EducationalRecords(private val db: KianiDatabase) {
         if (db.educationalVault == null || dao.get(account, marker, "v1") != null) return@withTransaction
         check(dao.get("installation", "identity", "active")?.payload == account)
         for (row in dao.snapshot(account).filter { it.category in categories }) {
+            // Sealed pending attempts are decoded individually during recovery.
+            if (row.category == "pending_practice" && row.payload.startsWith(prefix)) continue
             val logical = decode(row)
             if (!row.payload.startsWith(prefix)) update(row, logical.payload)
         }

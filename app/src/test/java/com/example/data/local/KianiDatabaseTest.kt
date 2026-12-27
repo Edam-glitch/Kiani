@@ -21,6 +21,28 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun damagedScoresDoNotBlockLaterAttemptsOrEarnRewards() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            val broken = listOf(
+                KianiRecord(id, "pending_practice", "truncated", "{", 1),
+                KianiRecord(id, "pending_practice", "fractional",
+                    """{"topic":"fractions","type":"MINIJUEGO","correct":3.5,"total":3}""", 1)
+            )
+            for (row in broken) db.records().insert(row)
+            repo.stagePractice(id, "valid", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+            assertEquals(KianiEducationRepository.Recovery(1, 2), repo.recoverPractices(id))
+            assertEquals(KianiEducationRepository.Recovery(0, 2), repo.recoverPractices(id))
+            assertEquals(broken, db.records().pendingPractices(id))
+            assertEquals(75L, repo.offlineWallet(id).balance)
+            assertEquals(1, repo.learning(id).second.size)
+        } finally { db.close() }
+    }
+
     @Test fun reopeningDiskRecoversFinalScoresOnlyOnce() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "practice-" + java.util.UUID.randomUUID()
@@ -36,13 +58,13 @@ class KianiDatabaseTest {
             db.close()
             db = open()
             val restored = KianiEducationRepository(db)
-            assertEquals(2, restored.recoverPractices(id))
-            assertEquals(0, restored.recoverPractices(id))
+            assertEquals(KianiEducationRepository.Recovery(2, 0), restored.recoverPractices(id))
+            assertEquals(KianiEducationRepository.Recovery(0, 0), restored.recoverPractices(id))
             assertEquals(0L, restored.saveFinalPractice(id, "game", "fractions",
                 EvaluationType.MINIJUEGO, 3, 3).coinsEarned)
             assertEquals(75L, restored.offlineWallet(id).balance)
             assertEquals(2, restored.learning(id).second.size)
-            assertEquals(0, restored.recoverPractices(id))
+            assertEquals(KianiEducationRepository.Recovery(0, 0), restored.recoverPractices(id))
         } finally {
             db.close()
             context.deleteDatabase(name)
