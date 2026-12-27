@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.room.Room
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.KianiDatabase
 import com.example.data.local.KianiEducationRepository
@@ -75,6 +77,38 @@ class NarrationFallbackUiTest {
                 "closed",
                 "$start EduCoin. $reminder Ronda 1. ${content.questions[0].reviewHint}"
             ), events)
+        }
+    }
+
+    @Test fun transcriptKeepsRelativeProgressAcrossReflow() {
+        val position = TranscriptPosition()
+        val compact = mutableStateOf(false)
+        compose.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current.density
+            val scale = if (compact.value) 1.6f else 1f
+            CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale)
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.size(if (compact.value) 180.dp else 320.dp, 200.dp)
+                ) {
+                    TranscriptBody("Divide la hoja en cuatro partes iguales. ".repeat(40), position, "test")
+                }
+            }
+        }
+        val scroll = position.scroll
+        val original = compose.runOnIdle { scroll.maxValue }
+        check(original in 2 until Int.MAX_VALUE)
+        compose.runOnIdle { scroll.dispatchRawDelta(original * 0.6f) }
+        compose.runOnIdle { compact.value = true }
+        compose.runOnIdle {
+            check(scroll.maxValue > original)
+            assertEquals(0.6f, scroll.value.toFloat() / scroll.maxValue, 0.01f)
+            compact.value = false
+        }
+        compose.runOnIdle {
+            assertEquals(original, scroll.maxValue)
+            assertEquals(0.6f, scroll.value.toFloat() / original, 0.01f)
         }
     }
 

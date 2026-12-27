@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.ScrollState
+import kotlin.math.roundToInt
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -285,6 +286,30 @@ internal fun NarrationControl(
     }
 }
 
+internal class TranscriptPosition(offset: Int = 0, var previousMax: Int = Int.MAX_VALUE) {
+    val scroll = ScrollState(offset)
+    var previousOffset = offset
+}
+
+@Composable
+internal fun TranscriptBody(text: String, position: TranscriptPosition, tagPrefix: String) {
+    val scroll = position.scroll
+    LaunchedEffect(position) {
+        // Measurement can clamp the old offset before we observe a narrower scroll range.
+        snapshotFlow { scroll.maxValue to scroll.value }.collect { (limit, offset) ->
+            if (limit == Int.MAX_VALUE) return@collect
+            val old = position.previousMax
+            position.previousMax = limit
+            if (old in 1 until Int.MAX_VALUE && old != limit) {
+                val progress = position.previousOffset.toDouble() / old
+                scroll.scrollTo((progress * limit).roundToInt())
+            }
+            position.previousOffset = scroll.value
+        }
+    }
+    Text(text, modifier = Modifier.verticalScroll(scroll).testTag("${tagPrefix}_script"))
+}
+
 @Composable
 internal fun NarrationFallback(message: String?, text: String, label: String = "Leer la narración",
                                tagPrefix: String = "narration") {
@@ -293,27 +318,27 @@ internal fun NarrationFallback(message: String?, text: String, label: String = "
         .digest("${tagPrefix.length}:$tagPrefix$text".toByteArray(Charsets.UTF_8))
     // Keep the offset outside the dialog's separate composition.
     var reading by rememberSaveable(text, tagPrefix,
-        saver = listSaver<MutableState<ScrollState?>, Any>(
+        saver = listSaver<MutableState<TranscriptPosition?>, Any>(
             save = { state ->
-                state.value?.let { listOf(scriptId(), it.value) } ?: emptyList()
+                state.value?.let { listOf(scriptId(), it.scroll.value, it.scroll.maxValue) } ?: emptyList()
             },
             restore = { saved ->
                 val offset = saved.getOrNull(1) as? Int
                 if (offset != null && offset >= 0 && scriptId().contentEquals(saved[0] as? ByteArray)) {
-                    mutableStateOf<ScrollState?>(ScrollState(offset))
+                    mutableStateOf<TranscriptPosition?>(TranscriptPosition(offset, saved.getOrNull(2) as? Int ?: Int.MAX_VALUE))
                 } else null
             }
         )
-    ) { mutableStateOf<ScrollState?>(null) }
+    ) { mutableStateOf<TranscriptPosition?>(null) }
     if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    TextButton(onClick = { reading = ScrollState(0) }, modifier = Modifier.testTag("${tagPrefix}_read")) {
+    TextButton(onClick = { reading = TranscriptPosition() }, modifier = Modifier.testTag("${tagPrefix}_read")) {
         Text(label)
     }
-    reading?.let { scroll ->
+    reading?.let { position ->
         AlertDialog(
             onDismissRequest = { reading = null },
             title = { Text("Texto de la narración") },
-            text = { Text(text, modifier = Modifier.verticalScroll(scroll).testTag("${tagPrefix}_script")) },
+            text = { TranscriptBody(text, position, tagPrefix) },
             confirmButton = { TextButton(onClick = { reading = null }) { Text("Cerrar") } }
         )
     }
