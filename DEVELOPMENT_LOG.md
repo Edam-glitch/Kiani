@@ -2604,3 +2604,5 @@ CI 52102997896 aprobada en add86c7 con 637 JUnit sin fallos, errores ni omisione
 
 ### Narración de ayudas · base 8c1644f
 CI previa 52102997896 aprobada. LessonPlayerScreen desactiva la pista ya abierta e identifica el ejemplo en voz y en el botón para ocultarlo. NarrationFallbackUiTest compara cuatro guiones y el cierre de la voz anterior en la clase de idea principal. Pendiente CI. Sin APK.
+
+CI 52104146729 aprobada en 545fabd con 638 JUnit sin fallos, errores ni omisiones. Robolectric y reproductor simulado verificaron cuatro guiones y tres cierres al revelar pista, mostrar y ocultar ejemplo. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea comprobar la recuperación de errores de guardado en la lección privada sin duplicar intentos. Pendientes Android físico y TalkBack. Sin APK.
