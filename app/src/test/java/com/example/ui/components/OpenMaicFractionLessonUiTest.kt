@@ -31,6 +31,25 @@ import org.robolectric.annotation.Config
 class OpenMaicFractionLessonUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun arepaKeepsTheSameHalfAcrossCutsAndRestoration() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        compose.onNodeWithText("1/2").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Dividir en cuatro partes").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("2/4 = 1/2").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Leer fracción").performScrollTo().performClick()
+        compose.onNodeWithTag("arepa_script").assertTextContains(
+            "Dos de cuatro partes están marcadas. Dos cuartos equivalen a una mitad.")
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.onNodeWithText("Volver a dos mitades").performScrollTo().performClick()
+        compose.onNodeWithText("1/2").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun manualOrderSurvivesRestorationAndCanBeReversed() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

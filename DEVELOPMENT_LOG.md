@@ -2546,3 +2546,6 @@ CI 52078040323 aprobada en 2692de2 con 617 JUnit sin fallos, errores ni omisione
 CI anterior 52078040323 aprobada. OfflineLessonReader habilita transcripciones de ahorro y reparto en NarrationControl sin exigir intento de voz tras cada cambio. NarrationFallbackUiTest cubre ambos estados del reproductor simulado. Pendiente CI. Sin APK.
 
 CI 52079489773 aprobada en 0905570 con 619 JUnit sin fallos, errores ni omisiones. Robolectric verificó lectura de saldos actualizados sin reproducción con y sin aviso de voz no disponible. Pasaron 29 Node y 11 escenas reproducibles. Actualizada docs/PRUEBA-AUDIO-FINANZAS.md. Pendientes dispositivo y TalkBack. Siguiente tarea integrar representación visual de fracciones con el ejemplo revisado de OpenMAIC tras confirmar cobertura. Sin APK.
+
+### Fracciones visuales · base 53b5c37
+CI previa 52079489773 aprobada. OfflineLessonReader integra ArepaExample con cortes reversibles, narración y lectura. OpenMaicFractionLessonUiTest comprueba cambio, restauración y texto. compile.test.mjs fija el ejemplo revisado. Pasaron 30 Node y 11 escenas reproducibles. Pendiente CI. Sin APK.

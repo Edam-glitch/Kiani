@@ -111,3 +111,8 @@ test('una pregunta nueva requiere una pista de repaso revisada', () => {
   lesson.scene.content.questions[0].id = 'q4';
   assert.throws(() => compileLesson(lesson), /review hint/);
 });
+
+test('la ilustración nativa de mitades y cuartos corresponde al ejemplo revisado', () => {
+  assert.equal(source('fractions').example,
+    'Una arepa dividida en dos partes iguales: comer una mitad equivale a comer dos de cuatro partes iguales de esa misma arepa.');
+});

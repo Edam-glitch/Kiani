@@ -123,6 +123,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 Text(content, style = MaterialTheme.typography.bodyLarge)
                                 if (id == "budget" && content == lesson.example) BudgetExample(speed)
                                 if (id == "savings" && content == lesson.example) SavingsExample(speed)
+                                if (id == "fractions" && content == lesson.example) ArepaExample(speed)
                             }
                         }
                     }
