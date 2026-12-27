@@ -2453,3 +2453,5 @@ CI 52047670967 aprobada en 7292873 con 611 JUnit sin fallos, errores ni omisione
 
 ### Corrección numérica · base 6102719
 CI anterior 52047670967 aprobada. VerifiedMathPractice y TopicMockExam comparten avisos accesibles según el formato. KaleTopicPracticeUiTest corrige 4, y 4,000 con coma decimal en la misma pregunta. Pendiente CI y TalkBack físico. Sin APK.
+
+CI 52048780071 aprobada en b27e81d con 611 JUnit sin fallos, errores ni omisiones. Robolectric confirmó la corrección de decimales en la misma pregunta. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar la entrada de negativos en simulacros de ecuaciones con teclados sin signo menos. Pendientes TalkBack y Android físico. Sin APK.
