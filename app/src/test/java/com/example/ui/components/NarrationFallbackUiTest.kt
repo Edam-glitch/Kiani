@@ -722,6 +722,38 @@ class NarrationFallbackUiTest {
         return events
     }
 
+    @Test fun privateIntroReviewsAnExplanationWithoutSubmittingOrSpeakingTheDraft() {
+        val content = requireNotNull(OfflineLearningLibrary.open("citizenship"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val session = content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, unavailable = true)
+        var started = false
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(session, null, 0L, 3.0, false, { started = true },
+                    {}, {}, { error("Unexpected submission") }, { _, _, _ -> error("Unexpected score") }, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("recovery_toggle")
+        val draft = "Escucharía y propondría un acuerdo pero ignoraría sus derechos."
+        compose.onNodeWithTag("recovery_draft").performScrollTo().performTextReplacement(draft)
+        click("recovery_check")
+        val hint = requireNotNull(PracticeCourse.CITIZENSHIP.openResponse().partialHint(draft))
+        compose.onNodeWithTag("recovery_feedback").assertTextEquals(hint)
+        click("lesson_reflection_read")
+        compose.onNodeWithTag("lesson_reflection_script").assertTextEquals(hint.forPracticeSpeech())
+        compose.onNodeWithText("Cerrar").performClick()
+        click("recovery_toggle")
+        click("recovery_toggle")
+        compose.onNodeWithTag("recovery_draft").assert(hasText(draft).not())
+        compose.onNodeWithTag("recovery_feedback").assertDoesNotExist()
+        compose.runOnIdle { check(!started && events.isEmpty()) }
+        click("lesson_start_practice_button")
+        compose.runOnIdle { check(started) }
+    }
+
     @Test fun citizenshipCorrectsContradictionsBeforeShowingTheExample() {
         val course = PracticeCourse.CITIZENSHIP
         val events = mountRecovery(course)

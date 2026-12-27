@@ -933,7 +933,11 @@ internal fun VerifiedMathPractice(
 private fun score(first: Boolean, second: Boolean, open: Boolean) = listOf(first, second, open).count { it }
 
 @Composable
-internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose.runtime.MutableState<Float>) {
+internal fun RecoveryExplanation(
+    course: PracticeCourse,
+    speed: androidx.compose.runtime.MutableState<Float>,
+    narrationTag: String = "narration"
+) {
     var expanded by remember(course) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("recovery_toggle")) {
         Text(if (expanded) "Cerrar y borrar explicación" else "Explicar sin calificación")
@@ -957,6 +961,7 @@ internal fun RecoveryExplanation(course: PracticeCourse, speed: androidx.compose
         text = (hint ?: if (reviewed) task.explanation else task.prompt).forPracticeSpeech(),
         label = "Escuchar $resource",
         transcriptLabel = "Leer $resource",
+        tagPrefix = narrationTag,
         speedState = speed
     )
     OutlinedTextField(

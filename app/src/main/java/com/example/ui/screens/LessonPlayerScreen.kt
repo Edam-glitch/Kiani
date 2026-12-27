@@ -75,6 +75,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.ui.components.RecallPrompt
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.components.NarrationControl
+import com.example.ui.components.RecoveryExplanation
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.ui.components.resultSpeech
 import com.example.ui.components.reviewTiming
 import com.example.ui.components.spokenNotation
@@ -243,6 +245,7 @@ fun LessonPlayerScreen(
                             }
                         }
                     } else LessonMicroIntroView(
+                        attempt = attempt,
                         lesson = state.lesson,
                         pet = pet,
                         onStartPractice = onBeginActivities
@@ -274,6 +277,7 @@ fun LessonPlayerScreen(
 
 @Composable
 private fun LessonMicroIntroView(
+    attempt: String?,
     lesson: com.example.data.model.GeneratedLesson,
     pet: VirtualPet?,
     onStartPractice: () -> Unit
@@ -311,7 +315,9 @@ private fun LessonMicroIntroView(
             Text("Objetivo", style = MaterialTheme.typography.titleSmall)
             LearningRichText(content = lesson.learningObjective, style = MaterialTheme.typography.bodyMedium)
         }
+        val speed = rememberSaveable { mutableStateOf(.95f) }
         NarrationControl(
+            speedState = speed,
             text = listOf(lesson.microIntroTitle, lesson.learningObjective, lesson.microIntroBody, lesson.colombianExample)
                 .filter { it.isNotBlank() }.joinToString("\n\n").spokenNotation(),
             label = "Escuchar clase"
@@ -370,6 +376,17 @@ private fun LessonMicroIntroView(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
                 )
+            }
+        }
+
+        if (attempt != null && lesson.activities.firstOrNull()?.id?.startsWith("local_") == true) {
+            val course = when (lesson.topicId) {
+                "water_cycle" -> PracticeCourse.WATER
+                "main-idea" -> PracticeCourse.READING
+                else -> PracticeCourse.entries.firstOrNull { it.id == lesson.topicId }
+            }
+            if (course != null) androidx.compose.runtime.key(attempt, course) {
+                RecoveryExplanation(course, speed, narrationTag = "lesson_reflection")
             }
         }
 
