@@ -104,10 +104,16 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
     val ordered = privateActivities(guided).withIndex().sortedBy { it.index !in missed }.map { it.value }
     return LessonSessionUiState(attemptId = UUID.randomUUID().toString(),
         initialReviewIndices = missed.toList(), lesson = GeneratedLesson(
-        topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = if (guided) "Repaso guiado · ${topic.title}" else topic.title,
+        topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = when (type) {
+            EvaluationType.MINITEST_ADAPTATIVO -> "Repaso guiado · ${topic.title}"
+            EvaluationType.REPASO_ESPACIADO -> "Práctica espaciada · ${topic.title}"
+            else -> topic.title
+        },
         evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
         microIntroTitle = topic.title, microIntroBody = guidance.ifBlank { intro }, colombianExample = example,
         petEncouragement = if (guided) "Antes de elegir, explica con tus palabras cómo lo resolverías."
+            else if (type == EvaluationType.REPASO_ESPACIADO)
+                "Intenta recordar la idea principal antes de consultar una pista."
             else "Practica a tu ritmo con Mochi.",
         activities = ordered, learningObjective = card.summary, reviewSummary = intro))
 }

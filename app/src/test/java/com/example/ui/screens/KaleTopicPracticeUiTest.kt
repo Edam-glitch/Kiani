@@ -239,7 +239,7 @@ class KaleTopicPracticeUiTest {
                     }, onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {})
             }
         }
-        val button = compose.onNodeWithTag("topic_guided_review_fractions")
+        val button = compose.onNodeWithTag("topic_guided_review_fractions").assertTextContains("Repasar errores con guía")
         compose.onNodeWithText("Empezarás por los 2 retos pendientes.").assertIsDisplayed()
         button.performScrollTo().performClick()
         compose.runOnIdle {
@@ -1034,11 +1034,40 @@ class KaleTopicPracticeUiTest {
         assertEquals(9L, prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.WATER, other), 0L))
     }
 
+    @Test fun spacedPracticeKeepsOriginalOrderEvenWithPendingErrors() {
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        val topic = LearningTopic(id = "fractions", title = content.card.title,
+            subject = "Práctica local", localReviewIndices = listOf(2))
+        var session = LessonSessionUiState()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(privateProfile = true, data = DashboardData(
+                    profile = StudentProfile(userId = "local", testCompleted = true), topics = listOf(topic)),
+                    onStartLesson = { selected, index, type ->
+                        assertEquals(0, index)
+                        assertEquals(EvaluationType.REPASO_ESPACIADO, type)
+                        session = content.privateSession(selected, type)
+                    }, onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {})
+            }
+        }
+        val tag = "topic_review_button_fractions"
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).assertTextContains("Práctica espaciada").performScrollTo().performClick()
+        compose.runOnIdle {
+            val lesson = requireNotNull(session.lesson)
+            assertEquals("Práctica espaciada · ${topic.title}", lesson.lessonTitle)
+            assertEquals(content.intro, lesson.microIntroBody)
+            assertEquals(emptyList<Int>(), session.initialReviewIndices)
+            assertEquals(listOf("local_0", "local_1", "local_2"), lesson.activities.map { it.id })
+        }
+    }
+
     @Test fun selectedTopicOpensExistingVerifiedTeacherWithoutRequestingRemoteLesson() {
         var requests = 0
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
+                    privateProfile = true,
                     data = DashboardData(
                         profile = StudentProfile(userId = "kale-topic-ui", testCompleted = true),
                         topics = listOf(LearningTopic(id = "water", title = "Ciclo del agua",
@@ -1070,7 +1099,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("mock_close").performClick()
         assertEquals(0, requests)
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("topic_review_button_water"))
-        compose.onNodeWithTag("topic_review_button_water").performClick()
+        compose.onNodeWithTag("topic_review_button_water").assertTextContains("Práctica espaciada").performClick()
         compose.onNodeWithTag("lesson_recall").assertTextContains("energía", substring = true)
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Ciclo del agua con Mochi").assertIsDisplayed()

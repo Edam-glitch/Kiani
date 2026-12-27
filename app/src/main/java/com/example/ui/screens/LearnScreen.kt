@@ -661,7 +661,7 @@ private fun TopicPathCard(
                     Button(
                         onClick = { onStartLesson(topic, 0, EvaluationType.MINITEST_ADAPTATIVO) },
                         modifier = Modifier.fillMaxWidth().testTag("topic_guided_review_${topic.id}")
-                    ) { Text("Iniciar repaso guiado") }
+                    ) { Text("Repasar errores con guía") }
                 }
             }
 
@@ -799,7 +799,11 @@ private fun TopicPathCard(
                 ) {
                     Icon(imageVector = Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (onOpenVerifiedPractice != null) "Repaso con Mochi" else "Repaso IA")
+                    Text(when {
+                        privateProfile -> "Práctica espaciada"
+                        onOpenVerifiedPractice != null -> "Repaso con Mochi"
+                        else -> "Repaso IA"
+                    })
                 }
                 Button(
                     onClick = { onStartMinigame(topic) },

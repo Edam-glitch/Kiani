@@ -2751,3 +2751,6 @@ CI 52151402625 aprobada para 47ab914. Pasaron 660 pruebas JUnit sin errores, fal
 Las tarjetas privadas con errores válidos permiten iniciar el repaso guiado. Inicio y Aprender comparten el recuento. KaleTopicPracticeUiTest cubre duplicados, índices fuera de rango, orden original y retirada del botón. Pendiente CI. Sin APK.
 
 CI 52152724081 aprobada para c730350. Pasaron 661 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea distinguir en las tarjetas privadas el repaso guiado de errores de la práctica espaciada y verificar los destinos de ambos botones. Pendientes Android físico y TalkBack. Sin APK.
+
+### Dos formas de repasar · base bd32025
+Aprender distingue los errores con guía de la práctica espaciada. La sesión local de recuerdo conserva el orden y sugiere recordar antes de pedir pistas. KaleTopicPracticeUiTest verifica ambos recorridos y el recuerdo verificado del ciclo del agua. Pendiente CI. Sin APK.
