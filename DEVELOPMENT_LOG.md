@@ -2629,3 +2629,5 @@ CI 52108657345 aprobada en 6870c53 con 642 JUnit sin fallos, errores ni omisione
 
 ### Recuperación al reabrir · base 536cfad
 CI previa 52108657345 aprobada. LocalMentiViewModel guarda resultados finales pendientes con EducationalRecords. KianiDatabase y KianiEducationRepository recuperan por perfil y eliminan el pendiente dentro de la transacción de recompensa. KianiDatabaseTest reabre Room en disco. Pendiente CI y Android físico. Sin APK.
+
+CI 52109893312 aprobada en e5f4ff1 con 643 JUnit sin fallos, errores ni omisiones. Al reabrir Room en disco se recuperaron dos resultados y el saldo quedó en 75 incluso tras reenviar el minijuego. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea aislar registros pendientes ilegibles para que no bloqueen los siguientes. Falta verificar cierre real del proceso en Android físico. Sin APK.
