@@ -21,6 +21,34 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun reopeningDiskRecoversFinalScoresOnlyOnce() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "practice-" + java.util.UUID.randomUUID()
+        fun open() = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            repo.stagePractice(id, "game", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+            repo.stagePractice(id, "lesson", "fractions", EvaluationType.QUIZ_LECCION, 2, 3)
+            assertEquals(0L, repo.offlineWallet(id).balance)
+            db.close()
+            db = open()
+            val restored = KianiEducationRepository(db)
+            assertEquals(2, restored.recoverPractices(id))
+            assertEquals(0, restored.recoverPractices(id))
+            assertEquals(0L, restored.saveFinalPractice(id, "game", "fractions",
+                EvaluationType.MINIJUEGO, 3, 3).coinsEarned)
+            assertEquals(75L, restored.offlineWallet(id).balance)
+            assertEquals(2, restored.learning(id).second.size)
+            assertEquals(0, restored.recoverPractices(id))
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun concurrentMinigameResultsCreditOneAttemptAndOneReward() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()

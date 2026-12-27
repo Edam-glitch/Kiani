@@ -294,7 +294,13 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             _minigame.value = MinigameUiState()
         }
         accountId = saved
-        accountId?.let { repository.protectPreviousProgress(it) }
+        accountId?.let {
+            repository.protectPreviousProgress(it)
+            try {
+                if (repository.recoverPractices(it) > 0) _message.value = "Recuperamos tus resultados pendientes."
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { _message.value = "Hay resultados pendientes. Volveremos a intentarlo al abrir Kiani." }
+        }
         if(accountId==null) {
             _dashboard.value=null
             _registrationAvailable.value=repository.registrationAvailable()
@@ -546,7 +552,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         viewModelScope.launch {
             val next = pending.finishPrivateSave(
                 record = {
-                    repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
+                    repository.saveFinalPractice(requireNotNull(accountId), attempt, lesson.topicId,
                         lesson.evaluationType, pending.correctCount, lesson.activities.size)
                 },
                 refresh = { refresh() }
@@ -576,7 +582,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     private fun saveGame(claimed: MinigameUiState) {
         viewModelScope.launch {
             val next = claimed.finishGameSave({ attempt, game, correct ->
-                repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,
+                repository.saveFinalPractice(requireNotNull(accountId), attempt, game.topicId,
                     EvaluationType.MINIJUEGO, correct, game.rounds.size)
             }, { refresh() })
             _minigame.compareAndSet(claimed, next)

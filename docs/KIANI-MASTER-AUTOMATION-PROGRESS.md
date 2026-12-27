@@ -1783,3 +1783,6 @@ CI 52107532291 aprobada en 968ab07 con 641 JUnit sin fallos, errores ni omisione
 CI previa 52107532291 aprobada. LocalMentiViewModel y RoundSubmission usan el identificador de sesión para guardar y reintentar. MinigamePauseUiTest interrumpe una transacción Room, pulsa Reintentar guardado y repite el envío para comprobar el saldo. Pendiente CI. Sin APK.
 
 CI 52108657345 aprobada en 6870c53 con 642 JUnit sin fallos, errores ni omisiones. Room en memoria y Compose comprobaron cero saldo y resultados tras revertir, un intento con nota 5 y saldo 75 tras recuperar y reenviar. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea recuperar el intento pendiente al recrear el proceso sin duplicar recompensas. Pendiente Android físico. Sin APK.
+
+### Recuperación al reabrir · base 536cfad
+CI previa 52108657345 aprobada. LocalMentiViewModel guarda resultados finales pendientes con EducationalRecords. KianiDatabase y KianiEducationRepository recuperan por perfil y eliminan el pendiente dentro de la transacción de recompensa. KianiDatabaseTest reabre Room en disco. Pendiente CI y Android físico. Sin APK.

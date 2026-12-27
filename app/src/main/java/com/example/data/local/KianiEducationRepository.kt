@@ -165,6 +165,38 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         putRecord(accountId, "local_topic", topicId, JSONObject(record.payload).put("enabled", false).toString())
     }
 
+    // Commit the final score separately so an interrupted reward transaction can be replayed.
+    internal suspend fun stagePractice(account: String, attempt: String, topic: String,
+        type: EvaluationType, correct: Int, total: Int) = database.withTransaction {
+        require(activeAccount() == account && attempt.isNotBlank())
+        require(total == OfflineLearningLibrary.open(topic)?.questions?.size && correct in 0..total)
+        requireNotNull(education.get(account, "local_topic", topic))
+        val payload = JSONObject().put("topic", topic).put("type", type.name)
+            .put("correct", correct).put("total", total).toString()
+        if (education.get(account, "local_practice", attempt) != null) return@withTransaction
+        val previous = education.get(account, "pending_practice", attempt)
+        if (previous == null) {
+            education.insert(KianiRecord(account, "pending_practice", attempt, payload, 1))
+        } else require(previous.payload == payload)
+    }
+
+    internal suspend fun saveFinalPractice(account: String, attempt: String, topic: String,
+        type: EvaluationType, correct: Int, total: Int): AssessmentOutcome {
+        stagePractice(account, attempt, topic, type, correct, total)
+        return recordPractice(account, attempt, topic, type, correct, total)
+    }
+
+    internal suspend fun recoverPractices(account: String): Int {
+        require(activeAccount() == account)
+        val pending = dao.pendingPractices(account)
+        for (row in pending) {
+            val data = JSONObject(education.decode(row).payload)
+            recordPractice(account, row.recordId, data.getString("topic"),
+                EvaluationType.valueOf(data.getString("type")), data.getInt("correct"), data.getInt("total"))
+        }
+        return pending.size
+    }
+
     suspend fun recordPractice(accountId: String, attemptId: String, topicId: String, type: EvaluationType,
                                correct: Int, total: Int): AssessmentOutcome = database.withTransaction {
         require(activeAccount() == accountId)
@@ -198,6 +230,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             require(j.getString("topic") == topicId && j.getString("type") == type.key &&
                 j.getInt("correct") == correct && j.getInt("total") == total)
         }
+        dao.delete(accountId, "pending_practice", attemptId)
         AssessmentOutcome(grade, passed, coins, xp, listOf("Práctica y recompensas de este perfil local."),
             mastery, 1, 0, null)
     }
