@@ -2561,3 +2561,6 @@ CI 52081689609 aprobada en 349a993 con 621 JUnit sin fallos, errores ni omisione
 CI previa 52081689609 aprobada. OfflineLessonReader enlaza el charco de OpenMAIC con el lago de WaterJourneyComic y reutiliza WaterJourneyArt sin activar el diagnóstico. WaterCycleExampleUiTest recorre las tres viñetas, restaura la segunda y comprueba descripciones y transcripciones. Pendiente CI. Sin APK.
 
 CI 52082734500 aprobada en 0acae3f con 622 JUnit sin fallos, errores ni omisiones. Robolectric verificó las tres descripciones y transcripciones, restauración en condensación y reinicio. Pasaron 31 Node y 11 escenas reproducibles. Siguiente tarea representar el flujo de energía planta, oruga y ave de ecosystem.scene.json revisando la reutilización de VisualStudyPresentation. Pendientes Android físico y TalkBack. Sin APK.
+
+### Cadena alimentaria · base 51c0a47
+CI previa 52082734500 aprobada. OfflineLessonReader integra GardenChain con VisualStudyPresentation, narración y transcripción por organismo. compile.test.mjs comprueba el pasaje del jardín. Pasaron 32 Node y 11 escenas reproducibles. Pendiente CI de GardenChainUiTest. Sin APK.

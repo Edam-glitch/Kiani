@@ -126,6 +126,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 if (id == "fractions" && content == lesson.example) ArepaExample(speed)
                                 if (id == "equations" && content == lesson.example) TicketEquation(speed)
                                 if (id == "water_cycle" && content == lesson.example) WaterCycleExample(speed)
+                                if (id == "ecosystem" && content == lesson.example) GardenChain(speed)
                             }
                         }
                     }

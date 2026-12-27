@@ -116,3 +116,8 @@ test('la ilustración nativa de mitades y cuartos corresponde al ejemplo revisad
   assert.equal(source('fractions').example,
     'Una arepa dividida en dos partes iguales: comer una mitad equivale a comer dos de cuatro partes iguales de esa misma arepa.');
 });
+
+test('la cadena interactiva corresponde al pasaje revisado del jardín', () => {
+  assert.equal(source('ecosystem').passage,
+    'En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga.');
+});
