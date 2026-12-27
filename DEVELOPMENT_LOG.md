@@ -2766,3 +2766,6 @@ CI 52155089972 aprobada para f3384ea. Pasaron 663 pruebas JUnit sin errores, fal
 La pista OpenMAIC compara dos hojas. RecallPrompt conserva la notación visual y adapta el guion hablado. StateRestorationTester recrea la pantalla antes y después de abrir la pista y al pasar a la explicación. Pasaron 35 pruebas Node y 11 escenas reproducibles. Pendiente CI y Android físico. Sin APK.
 
 CI 52156331258 aprobada para 2bb281b. Pasaron 663 pruebas JUnit sin errores, fallos ni omisiones. Compose restauró la pista y la explicación, y el reproductor simulado recibió un medio y dos cuartos. Siguiente tarea incorporar un apoyo visual accesible para comparar las dos hojas al solicitar la pista. Pendientes voz real, Android físico y TalkBack. Sin APK.
+
+### Comparación de hojas · base e30513a
+La pista de fracciones permite superponer y separar hojas con tramas, divisiones y descripción accesible. NarrationFallbackUiTest comprueba el control y la restauración. Pendiente CI y TalkBack físico. Sin APK.

@@ -42,3 +42,41 @@ internal fun ArepaExample(speed: MutableState<Float>) {
     NarrationControl(text = explanation, speedState = speed, label = "Escuchar fracción",
         transcriptLabel = "Leer fracción", tagPrefix = "arepa", alwaysOfferTranscript = true)
 }
+
+@Composable
+internal fun FractionSheets() {
+    var stacked by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val description = if (stacked)
+            "Las zonas marcadas coinciden. Dos cuartos cubren la misma superficie que un medio."
+        else "En dos hojas iguales se marca una de dos partes y dos de cuatro partes, desde el mismo borde."
+        for (parts in if (stacked) listOf(4) else listOf(2, 4)) {
+            Text(if (stacked) "Hojas superpuestas" else "Hoja ${parts / 2} · ${parts / 2}/$parts",
+                style = MaterialTheme.typography.labelLarge)
+            Canvas(Modifier.fillMaxWidth().height(54.dp).padding(2.dp)) {
+                val line = 2.dp.toPx()
+                val half = size.width / 2
+                drawRect(colors.surface)
+                drawRect(colors.primary, size = androidx.compose.ui.geometry.Size(half, size.height))
+                // Identical hatch spacing keeps the shaded area comparable without color.
+                var x = 0f
+                while (x < half) {
+                    drawLine(colors.onPrimary, Offset(x, size.height),
+                        Offset(minOf(x + size.height, half), maxOf(0f, size.height - (half - x))), line)
+                    x += 12.dp.toPx()
+                }
+                for (i in 1 until parts) {
+                    val edge = size.width * i / parts
+                    drawLine(if (edge < half) colors.onPrimary else colors.onSurface,
+                        Offset(edge, 0f), Offset(edge, size.height), if (stacked && i == 2) 3 * line else line)
+                }
+                drawRect(colors.onSurface, style = Stroke(line))
+            }
+        }
+        Text(description, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        OutlinedButton(onClick = { stacked = !stacked }) {
+            Text(if (stacked) "Separar hojas" else "Superponer hojas")
+        }
+    }
+}

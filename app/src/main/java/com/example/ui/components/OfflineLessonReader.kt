@@ -407,6 +407,7 @@ internal fun RecallPrompt(
     }
     if (showHint) Text(recallPrompt.hint, modifier = Modifier.testTag("lesson_hint")
         .semantics { liveRegion = LiveRegionMode.Polite })
+    if (showHint && recallPrompt == OpenMaicVerifiedFractions.card.recall) FractionSheets()
     NarrationControl(text = recallPrompt.speech(showHint).spokenNotation(),
         label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
         speedState = speed)
