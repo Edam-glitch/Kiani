@@ -2485,3 +2485,5 @@ CI 52054747665 aprobada en 13172f4 con 613 JUnit sin fallos, errores ni omisione
 
 ### Reintentos desde Inicio con Room · base c689078
 CI anterior 52054747665 aprobada. KaleTopicPracticeUiTest usa KianiEducationRepository y una base Room en memoria en lugar del conjunto simulado. Se simulan la desconexión y la pérdida de confirmación. Pendiente CI. Sin APK.
+
+CI 52055948201 aprobada en 7f8a762 con 613 JUnit sin fallos, errores ni omisiones. Robolectric y Room en memoria confirmaron cero filas tras desconexión simulada, una tras perder la confirmación y una idéntica tras dos restauraciones, sin Koins. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar el recorrido desde el resultado guardado en Room hasta la recomendación visible en Progreso. Pendientes Android físico y TalkBack. Sin APK.
