@@ -802,6 +802,21 @@ private fun TopicPathCard(
     }
 }
 
+@Composable
+internal fun rememberRestoredTopic(owner: String, grade: String): MutableState<String?> =
+    rememberSaveable(owner, grade, saver = Saver<MutableState<String?>, Any>(
+        save = { state ->
+            state.value?.takeIf { owner.isNotBlank() && grade.isNotBlank() }
+                ?.let { listOf(owner, grade, it) }
+        },
+        restore = { saved ->
+            val id = restoredLearnValue(saved, owner, grade) as? String
+            com.example.ui.components.OfflineLearningLibrary.cards
+                .find { it.id == id && owner.isNotBlank() && grade.isNotBlank() }
+                ?.let { mutableStateOf<String?>(it.id) }
+        }
+    )) { mutableStateOf<String?>(null) }
+
 internal fun practiceCourseIdSaver(owner: String, grade: String) = Saver<MutableState<String?>, Any>(
     save = { state -> state.value?.let { listOf(owner, grade, it) } },
     restore = { saved ->

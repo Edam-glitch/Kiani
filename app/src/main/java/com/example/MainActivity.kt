@@ -104,6 +104,7 @@ import com.example.firebase.signOutUser
 import com.example.integration.Mochi3dConnection
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.rememberStudySpeed
+import com.example.ui.screens.rememberRestoredTopic
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LearningTestScreen
 import com.example.ui.screens.LessonPlayerScreen
@@ -610,7 +611,7 @@ internal fun KianiMainShell(
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
     val studySpeed = profile?.let { rememberStudySpeed(it.userId, it.grade) }
-    var restoredTopic by remember(profile?.userId, profile?.grade) { mutableStateOf<String?>(null) }
+    var restoredTopic by rememberRestoredTopic(profile?.userId.orEmpty(), profile?.grade.orEmpty())
     var pendingPractice by rememberSaveable(profile?.userId, profile?.grade,
         saver = Saver<MutableState<PendingPractice?>, Any>(
             save = { it.value?.save(profile?.userId, profile?.grade) },
@@ -633,10 +634,12 @@ internal fun KianiMainShell(
         }
     }
     val openScheduledReview: ((String) -> Unit)? = if (privateProfile) ({ id ->
+        restoredTopic = null
         pendingPractice = PendingPractice(id, recall = true)
         navigateToTab(ROUTE_LEARN)
     }) else null
     val openPractice: ((String) -> Unit)? = if (privateProfile) ({ id ->
+        restoredTopic = null
         pendingPractice = PendingPractice(id, recall = false)
         navigateToTab(ROUTE_LEARN)
     }) else null

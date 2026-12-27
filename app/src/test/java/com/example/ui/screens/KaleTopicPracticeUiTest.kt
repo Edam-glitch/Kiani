@@ -178,6 +178,27 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 
+    @Test fun pendingTopicSurvivesRecreationOnlyForItsProfileAndLevel() {
+        val restoration = StateRestorationTester(compose)
+        var owner = "local"
+        var grade = "secundaria"
+        lateinit var target: androidx.compose.runtime.MutableState<String?>
+        restoration.setContent { target = rememberRestoredTopic(owner, grade) }
+        fun recreate(id: String?, expected: String?) {
+            compose.runOnIdle { target.value = id }
+            restoration.emulateSavedInstanceStateRestore()
+            compose.runOnIdle { assertEquals(expected, target.value) }
+        }
+        recreate("fractions", "fractions")
+        recreate(null, null)
+        recreate("unknown-topic", null)
+        owner = "other"
+        recreate("fractions", null)
+        grade = "primaria"
+        recreate("equations", null)
+        recreate("equations", "equations")
+    }
+
     @Test fun restoredTopicScrollsToItsCardOnceAfterTopicsArrive() {
         val topics = List(12) { LearningTopic(id = "topic$it", title = "Tema $it") }
         var visible by mutableStateOf(topics.dropLast(1))
