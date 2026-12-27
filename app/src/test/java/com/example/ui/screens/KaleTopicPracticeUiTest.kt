@@ -40,6 +40,66 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun homeReviewReusesAttemptAfterLostAcknowledgement() {
+        val owner = "pin-retry"
+        val grade = "10"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val pinKey = "${PracticeSchedule.owner(prefs, owner, grade)}:mock_review"
+        prefs.edit().putString(pinKey, "equations:recuperacion_activa").apply()
+        val requests = mutableListOf<String>()
+        val stored = mutableSetOf<String>()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                HomeScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    onRecordVerifiedPractice = { course, method, score, total, id ->
+                        check(id.isNotBlank())
+                        requests.add("${course.id}/${method.key}/$score/$total/$id")
+                        if (requests.size > 1) stored.add(id)
+                        // Offline, then accepted without acknowledgement, then confirmed.
+                        if (requests.size < 3) Result.failure(java.net.SocketTimeoutException())
+                        else Result.success(Unit)
+                    },
+                    onOpenPractice = { error("Expected pinned method") }
+                )
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_mock_review"))
+        click("home_mock_review")
+        click("verified_math_start")
+        for ((tag, response) in listOf(
+            "verified_math_answer" to "4",
+            "verified_math_answer" to "-4",
+            "verified_open_answer" to "Intenté despejar la incógnita en ambos lados."
+        )) {
+            compose.onNodeWithTag(tag).performScrollTo().performTextInput(response)
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("kale_evidence_connection").assertExists()
+        compose.runOnIdle { assertEquals(1, requests.size) }
+        click("kale_evidence_retry")
+        compose.onNodeWithTag("kale_evidence_connection").assertExists()
+        compose.runOnIdle { assertEquals(2, requests.size) }
+        repeat(2) {
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("kale_evidence_saved").assertExists()
+        }
+        compose.runOnIdle {
+            assertEquals(3, requests.size)
+            val request = requests.distinct().single()
+            check(request.startsWith("equations/recuperacion_activa/"))
+            assertEquals(request.substringAfterLast('/'), stored.single())
+        }
+    }
+
     @Test fun savedMockReviewOpensFromHomeForItsOwnerOnly() {
         var owner by mutableStateOf("pin-owner")
         var grade by mutableStateOf("10")

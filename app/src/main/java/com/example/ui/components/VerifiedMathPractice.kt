@@ -3,8 +3,6 @@ package com.example.ui.components
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -153,7 +151,6 @@ internal fun VerifiedMathPractice(
 
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
-    val retryScope = rememberCoroutineScope()
     var previousResult by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var reviewedStages by rememberSaveable(scope, attemptId) { mutableStateOf(arrayListOf<Int>()) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
@@ -730,7 +727,9 @@ internal fun VerifiedMathPractice(
                     }
                     if (attemptId == id) evidenceStatus = status
                 }
-                LaunchedEffect(scope, stage, attemptId, onRecordEvidence != null) {
+                // Keep manual retries and automatic recovery in the same cancellable effect.
+                var retryRequest by remember(scope, attemptId) { mutableIntStateOf(0) }
+                LaunchedEffect(scope, stage, attemptId, onRecordEvidence != null, retryRequest) {
                     if (onRecordEvidence != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
                         storeAttempt(attemptId)
@@ -844,8 +843,7 @@ internal fun VerifiedMathPractice(
                         TextButton(onClick = {
                             if (evidenceStatus in listOf("error", "network_error", "storage_full") && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
-                                val id = attemptId
-                                retryScope.launch { storeAttempt(id) }
+                                retryRequest++
                             }
                         }, modifier = Modifier.testTag("kale_evidence_retry")) {
                             Text("Reintentar guardado")
