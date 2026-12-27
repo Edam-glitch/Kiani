@@ -93,7 +93,8 @@ fun LessonPlayerScreen(
     onToggleAlternativeExample: () -> Unit,
     onEvaluateOpenAnswer: (String) -> Unit,
     onAdvanceActivity: (wasCorrect: Boolean, scoreFraction: Double, weakConcept: String?) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onRetrySave: (() -> Unit)? = null
 ) {
     BackHandler { onClose() }
 
@@ -180,7 +181,7 @@ fun LessonPlayerScreen(
                     }
                 }
 
-                state.error != null && state.lesson == null -> {
+                state.error != null && (state.lesson == null || onRetrySave != null) -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -188,7 +189,7 @@ fun LessonPlayerScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("No pudimos generar la lección", style = MaterialTheme.typography.headlineMedium)
+                        Text(if (state.lesson == null) "No pudimos generar la lección" else "Guardado pendiente", style = MaterialTheme.typography.headlineMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = state.error,
@@ -197,6 +198,9 @@ fun LessonPlayerScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(20.dp))
+                        if (state.lesson != null && onRetrySave != null) {
+                            Button(onClick = onRetrySave) { Text("Reintentar guardado") }
+                        }
                         Button(onClick = onClose, shape = RoundedCornerShape(16.dp)) {
                             Text("Volver a mi ruta")
                         }

@@ -533,10 +533,17 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
     fun alternative(state: LessonSessionUiState) = state.toggleExample(_lesson)
     fun advanceLesson(state: LessonSessionUiState, correct: Boolean, score: Double, weak: String?) {
-        val lesson = state.lesson ?: return
-        val attempt = state.attemptId ?: return
         val pending = state.submitActivity(_lesson, correct, score, weak) ?: return
-        if (!pending.loading) return
+        if (pending.loading) saveLesson(pending)
+    }
+
+    fun retryLessonSave(state: LessonSessionUiState) {
+        state.retrySave(_lesson)?.let { saveLesson(it) }
+    }
+
+    private fun saveLesson(pending: LessonSessionUiState) {
+        val lesson = requireNotNull(pending.lesson)
+        val attempt = requireNotNull(pending.attemptId)
         viewModelScope.launch {
             try {
                 val result = repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
@@ -544,7 +551,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                 refresh()
                 _lesson.compareAndSet(pending, pending.copy(loading = false, outcome = result))
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { _lesson.compareAndSet(pending, pending.copy(loading = false, error = "No se guardó la práctica local.")) }
+            catch (_: Exception) { _lesson.compareAndSet(pending, pending.copy(loading = false, error = "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu resultado.")) }
         }
     }
     fun closeLesson() { if (!_lesson.value.loading) { _lesson.value = LessonSessionUiState() } }

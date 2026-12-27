@@ -574,6 +574,7 @@ internal fun KianiMainShell(
     onEvaluateOpenAnswer: (String) -> Unit,
     onAdvanceLessonActivity: (Boolean, Double, String?) -> Unit,
     onCloseLesson: () -> Unit,
+    onRetryLessonSave: (() -> Unit)? = null,
     onAdvanceMinigameRound: (RoundSubmission) -> Unit,
     onCloseMinigame: () -> Unit,
     onCareForPet: (String, InventoryItem?) -> Unit,
@@ -848,7 +849,8 @@ internal fun KianiMainShell(
                     onToggleAlternativeExample = onToggleAlternativeExample,
                     onEvaluateOpenAnswer = onEvaluateOpenAnswer,
                     onAdvanceActivity = onAdvanceLessonActivity,
-                    onClose = onCloseLesson
+                    onClose = onCloseLesson,
+                    onRetrySave = onRetryLessonSave
                 )
             }
         } else if (profile != null && showMinigameOverlay) {

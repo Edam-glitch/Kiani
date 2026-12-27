@@ -42,3 +42,12 @@ internal fun OfflineLearningLibrary.Lesson.privateActivities() = questions.mapIn
         explanation = question.explanation, alternativeExample = example
     )
 }
+
+internal fun LessonSessionUiState.retrySave(
+    flow: MutableStateFlow<LessonSessionUiState>
+): LessonSessionUiState? {
+    if (error == null || !copy(error = null).active() ||
+        currentActivityIndex != lesson?.activities?.lastIndex) return null
+    val pending = copy(loading = true, error = null)
+    return pending.takeIf { flow.compareAndSet(this, pending) }
+}

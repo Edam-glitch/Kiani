@@ -11,6 +11,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonActionsTest {
+    @Test fun retryClaimsOnlyFailedFinalSaveAndPreservesResult() {
+        val last = start().copy(currentActivityIndex = 1)
+        val flow = MutableStateFlow(last)
+        val pending = requireNotNull(last.submitActivity(flow, true, 1.0, null))
+        val failed = pending.copy(loading = false, error = "error")
+        flow.value = failed
+        assertNull(failed.submitActivity(flow, true, 1.0, null))
+        assertEquals(pending, failed.retrySave(flow))
+        assertEquals(pending, flow.value)
+        assertNull(failed.retrySave(flow))
+        flow.value = failed.copy(attemptId = "B")
+        assertNull(failed.retrySave(flow))
+        flow.value = start().copy(error = "error")
+        assertNull(flow.value.retrySave(flow))
+    }
+
     private fun lesson() = GeneratedLesson(
         topicId = "test", topicTitle = "Agua", lessonIndex = 0, lessonTitle = "El ciclo",
         evaluationType = EvaluationType.QUIZ_LECCION, approachUsed = "experiencial",

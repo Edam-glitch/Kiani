@@ -177,6 +177,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onDismissEvolution = {}, onPostponeSurprise = {},
         onBeginLessonActivities = { model.beginActivities(lesson) }, onRequestLessonHint = { model.hint(lesson) }, onToggleAlternativeExample = { model.alternative(lesson) },
         onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = { correct, score, weak -> model.advanceLesson(lesson, correct, score, weak) }, onCloseLesson = model::closeLesson,
+        onRetryLessonSave = { model.retryLessonSave(lesson) },
         onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
         onCareForPet = model::care, onBuyShopItem = model::buy, onEquipItem = model::equip,
         onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },
