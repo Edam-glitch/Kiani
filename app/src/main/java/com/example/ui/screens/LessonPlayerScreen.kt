@@ -450,6 +450,8 @@ private fun LessonActivityView(
             }
         }
 
+        val readExplanation = checked && state.latestOpenGrade == null &&
+            activity.kind == ActivityKind.MULTIPLE_CHOICE && activity.explanation.isNotBlank()
         // Read only visible content; never the answer key or hidden feedback.
         val speech = buildList {
             add(activity.prompt)
@@ -463,9 +465,12 @@ private fun LessonActivityView(
                 else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
             }
             if (state.showHint) add("Pista. ${activity.hint}")
-            if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
+            if (readExplanation) add("Explicación. ${activity.explanation}")
+            if ((state.showAlternativeExample || (readExplanation && !isCorrect)) &&
+                activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
         }.joinToString("\n\n")
-        NarrationControl(text = speech.spokenNotation(), label = "Escuchar reto")
+        NarrationControl(text = speech.spokenNotation(),
+            label = if (readExplanation) "Escuchar reto y explicación" else "Escuchar reto")
 
         // Render interactive control according to ActivityKind
         when (activity.kind) {

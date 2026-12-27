@@ -20,6 +20,7 @@ import com.example.data.model.EvaluationType
 import com.example.ui.screens.LessonPlayerScreen
 import com.example.ui.screens.MinigameScreen
 import com.example.ui.viewmodel.privateGame
+import com.example.ui.viewmodel.privateSession
 import com.example.ui.viewmodel.RoundSubmission
 import com.example.data.model.LearningTopic
 import com.example.ui.viewmodel.LessonSessionUiState
@@ -40,6 +41,44 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun equationSpeechIncludesVisibleHelpAndExplainsOnlyAfterChecking() {
+        val content = requireNotNull(OfflineLearningLibrary.open("equations"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val state = mutableStateOf(content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+            .copy(showingIntro = false, currentActivityIndex = 1))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(state.value, null, 0L, 3.0, false, {},
+                    { state.value = state.value.copy(showHint = true) },
+                    { state.value = state.value.copy(showAlternativeExample = true) },
+                    {}, { _, _, _ -> state.value = state.value.copy(currentActivityIndex = 2,
+                        showHint = false, showAlternativeExample = false) }, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_control")
+        click("lesson_hint_button")
+        click("narration_control")
+        click("lesson_alt_example_button")
+        click("narration_control")
+        click("activity_option_0")
+        click("lesson_check_button")
+        click("narration_control")
+        click("lesson_next_button")
+        click("narration_control")
+        compose.runOnIdle {
+            val prompt = "0.95 ¿Qué valor de equis satisface 4 por equis menos 3 igual a 17?\n\n3 coma 5. 20. 5"
+            val hint = "$prompt\n\nPista. ${content.questions[1].reviewHint}"
+            val example = "\n\nOtro ejemplo. " + content.example.spokenNotation()
+            val solution = "\n\nExplicación. Suma 3 a ambos lados y obtienes 4 por equis igual a 20. Divide entre 4. Al sustituir, 4 por 5 menos 3 igual a 17."
+            val next = "0.95 ${content.questions[2].prompt}\n\n2 por 9 más 4 igual a 22. 2 por abre paréntesis 9 más 4 cierra paréntesis igual a 26. 9 más 4 igual a 13"
+            assertEquals(listOf(prompt, "closed", hint, "closed", hint + example, "closed",
+                hint + solution + example, "closed", next), events)
+        }
+    }
 
     @Test fun fractionGameSpeaksUnsimplifiedChoicesAndOnlyRevealsFeedbackAfterAnswer() {
         val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
