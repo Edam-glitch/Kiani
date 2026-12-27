@@ -2409,3 +2409,5 @@ CI 52036138367 aprobada en 95f1ad8 con 604 JUnit sin fallos, errores ni omisione
 
 ### Lecciones por perfil · base 8ac15fa · CI previa 52036138367 aprobada
 PetWorldScreen.kt filtra temas por perfil y mascota antes de deduplicar por identificador. ShopGoalUiTest.kt prueba contador, desbloqueo y selección de práctica. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52037192704 aprobada en 12eee62 con 605 JUnit sin fallos, errores ni omisiones. Robolectric confirmó una sola lección propia con datos mezclados, lanzamiento del tema correcto y desbloqueo de Colores al sumar otra propia. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar cómo distingue el repositorio los intentos fallidos de las lecciones completadas al alimentar los juegos. Pendiente Android físico. Sin APK.
