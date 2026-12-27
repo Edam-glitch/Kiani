@@ -1691,3 +1691,6 @@ CI 52075326934 aprobada en 0439e42 con 615 JUnit sin fallos, errores ni omisione
 CI previa 52075326934 aprobada. finance.mjs y compile.mjs generan los saldos de OpenMaicVerifiedSavings desde la narración. OfflineLessonReader permite avanzar hasta la meta y reiniciar. Pasaron 29 pruebas Node con finance.test.mjs y 11 escenas reproducibles. Pendiente CI de OpenMaicBudgetUiTest. Sin APK.
 
 CI 52076341580 aprobada en d1bd840 con 616 JUnit sin fallos, errores ni omisiones. Robolectric verificó restauración en semana 4, aporte final de 10 y reinicio a 70. Comprobación local adicional del compilador con los 30 aportes finales posibles de 1 a 30 aprobada. Siguiente tarea integrar narración dinámica de los saldos de ahorro y presupuesto con NarrationControl. Pendientes Android físico y TalkBack. Sin APK.
+
+### Narración de saldos · base 5ca5eeb
+CI previa 52076341580 aprobada. OfflineLessonReader comparte la velocidad con los controles de reparto y ahorro. NarrationFallbackUiTest comprueba el texto y cierre de sesiones al cambiar importes con reproductor simulado. Pasaron 29 Node y 11 escenas reproducibles. Pendiente CI Android. Sin APK.

@@ -121,8 +121,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(content, style = MaterialTheme.typography.bodyLarge)
-                                if (id == "budget" && content == lesson.example) BudgetExample()
-                                if (id == "savings" && content == lesson.example) SavingsExample()
+                                if (id == "budget" && content == lesson.example) BudgetExample(speed)
+                                if (id == "savings" && content == lesson.example) SavingsExample(speed)
                             }
                         }
                     }
@@ -282,7 +282,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
 }
 
 @Composable
-private fun BudgetExample() {
+private fun BudgetExample(speed: MutableState<Float>) {
     var extra by rememberSaveable { mutableStateOf(false) }
     val income = OpenMaicVerifiedBudget.income
     val expenses = OpenMaicVerifiedBudget.expenses
@@ -301,10 +301,14 @@ private fun BudgetExample() {
     OutlinedButton(onClick = { extra = !extra }) {
         Text(if (extra) "Volver al ejemplo" else "Reservar 50 más")
     }
+    NarrationControl(
+        text = "Después de los gastos quedan $remaining. Reservas $reserve y tienes $available disponibles.",
+        label = "Escuchar reparto", speedState = speed, transcriptLabel = "Leer reparto"
+    )
 }
 
 @Composable
-private fun SavingsExample() {
+private fun SavingsExample(speed: MutableState<Float>) {
     val balances = OpenMaicVerifiedSavings.balances
     var week by rememberSaveable { mutableIntStateOf(0) }
     val saved = balances[week]
@@ -323,4 +327,11 @@ private fun SavingsExample() {
     OutlinedButton(onClick = { week = (week + 1) % balances.size }) {
         Text(if (finished) "Volver al inicio del ahorro" else "Avanzar una semana")
     }
+    val contribution = if (week == 0) "Ahorro inicial." else
+        "Semana $week. Aportaste ${saved - balances[week - 1]}."
+    val status = if (finished) "¡Meta alcanzada!" else "Te faltan ${goal - saved}."
+    NarrationControl(
+        text = "$contribution Llevas $saved de $goal. $status",
+        label = "Escuchar ahorro", speedState = speed, transcriptLabel = "Leer ahorro"
+    )
 }

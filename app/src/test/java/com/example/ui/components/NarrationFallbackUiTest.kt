@@ -23,6 +23,39 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+    @Test fun financeAudioTracksChangesAndStopsObsoleteBalances() {
+        val events = mutableListOf<String>()
+        val course = mutableStateOf("budget")
+        val factory = recordingFactory(events)
+        val rate = mutableStateOf(.8f)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                androidx.compose.runtime.key(course.value) {
+                    OfflineLessonReader(course.value, onExit = {}, narrationSpeed = rate)
+                }
+            }
+        }
+        fun click(label: String) = compose.onNodeWithText(label, substring = true).performScrollTo().performClick()
+        click("Escuchar reparto")
+        click("Reservar 50 más")
+        click("Escuchar reparto")
+        compose.runOnIdle { course.value = "savings" }
+        repeat(4) { click("Avanzar una semana") }
+        click("Escuchar ahorro")
+        click("Avanzar una semana")
+        click("Escuchar ahorro")
+        compose.runOnIdle {
+            assertEquals(listOf(
+                "0.8 Después de los gastos quedan 220. Reservas 70 y tienes 150 disponibles.",
+                "closed",
+                "0.8 Después de los gastos quedan 220. Reservas 120 y tienes 100 disponibles.",
+                "closed",
+                "0.8 Semana 4. Aportaste 30. Llevas 190 de 200. Te faltan 10.",
+                "closed",
+                "0.8 Semana 5. Aportaste 10. Llevas 200 de 200. ¡Meta alcanzada!"
+            ), events)
+        }
+    }
 
     @Test fun changingResourceClosesPreviousTranscript() {
         val script = mutableStateOf("Una gota de agua. ".repeat(90))
@@ -41,10 +74,8 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("narration_script").assertDoesNotExist()
     }
 
-    private fun mountRecovery(course: PracticeCourse, unavailable: Boolean = false): List<String> {
-        val events = mutableListOf<String>()
-        val rate = mutableStateOf(.8f)
-        val factory: (android.content.Context) -> NarrationPlayer = {
+    private fun recordingFactory(events: MutableList<String>, unavailable: Boolean = false):
+        (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
                 override val preparing = false
                 override var playing = false
@@ -60,6 +91,11 @@ class NarrationFallbackUiTest {
                 }
             }
         }
+
+    private fun mountRecovery(course: PracticeCourse, unavailable: Boolean = false): List<String> {
+        val events = mutableListOf<String>()
+        val rate = mutableStateOf(.8f)
+        val factory = recordingFactory(events, unavailable)
         compose.setContent {
             CompositionLocalProvider(LocalNarrationFactory provides factory) {
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
