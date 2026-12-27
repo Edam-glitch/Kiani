@@ -1766,3 +1766,5 @@ CI 52104146729 aprobada en 545fabd con 638 JUnit sin fallos, errores ni omisione
 
 ### Reintento de práctica privada · base 738f941
 CI previa 52104146729 aprobada. PrivateEntry, MainActivity y LessonPlayerScreen permiten reintentar desde la sesión abierta. LocalMentiViewModel y LessonActions reutilizan el resultado y el identificador original. LessonActionsTest cubre doble toque y cambio de intento. Pendiente CI. Sin APK.
+
+CI 52105334000 aprobada en 33aa181 con 639 pruebas JUnit sin fallos, errores ni omisiones. Pasaron 35 pruebas Node y se comprobaron 11 escenas. Siguiente tarea simular un fallo de refresco tras confirmar la escritura en Room y comprobar desde la interfaz que el reintento mantiene una sola recompensa. Pendientes Android físico y recuperación tras cierre del proceso. Sin APK.
