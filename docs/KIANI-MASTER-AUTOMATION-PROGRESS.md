@@ -1901,3 +1901,5 @@ CI 52150192987 aprobada para c195b01. Pasaron 659 pruebas JUnit sin errores, fal
 
 ### Destino pendiente de Aprender · base 9c9b54c
 Compose guarda el tema con perfil y nivel, valida el catálogo al restaurar y descarta el destino al elegir otra práctica. StateRestorationTester cubre cambios de perfil, nivel, tema desconocido y destino consumido. Pendiente CI y dispositivo físico. Sin APK.
+
+CI 52151402625 aprobada para 47ab914. Pasaron 660 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea enlazar el repaso guiado desde la tarjeta recuperada cuando existan retos pendientes y probar que use los índices originales. Pendientes Android físico y TalkBack. Sin APK.
