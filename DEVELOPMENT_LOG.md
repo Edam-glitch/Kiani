@@ -2782,3 +2782,6 @@ CI 52158767000 aprobada para 2b13f57 en los tres trabajos. Pasaron 35 pruebas No
 
 ### Restauración de transcripciones · base 0790338c
 6c5dbbe y 887cf33 conservan el diálogo abierto solo para el mismo guion y control, sin guardar el texto. CI 52161187479 aprobada con 665 pruebas JUnit sin fallos, errores ni omisiones y 35 pruebas Node aprobadas. Siguiente tarea verificar que las transcripciones largas recuperen la posición de lectura y que al cambiar de guion empiecen arriba. Pendientes voz real, Android físico y TalkBack. Sin APK.
+
+### Posición de lectura y pistas · base 012e264
+b361325 guarda el desplazamiento en píxeles del diálogo abierto para el mismo guion y control. La prueba Compose verifica restauración y reinicio al cambiar de texto o reabrir. CI 52177780936 aprobada en los tres trabajos con 666 pruebas JUnit sin errores, fallos ni omisiones y 35 Node. En 95b71c2 OpenMAIC rechaza pistas que repiten la pregunta con variaciones de espacios, mayúsculas o normalización Unicode. La prueba nueva falló antes del ajuste. Después pasaron localmente las 36 pruebas Node y se reprodujeron las 11 escenas. Siguiente tarea comprobar la lectura al cambiar tamaño de fuente y ancho de pantalla. Pendientes Android físico, voz y TalkBack. Sin APK.
