@@ -1806,3 +1806,5 @@ CI 52113421909 aprobada en af438d3 con 646 JUnit sin fallos, errores ni omisione
 
 ### Repaso desde Inicio · base 3f3dbb9
 CI previa 52113421909 aprobada. LocalMentiViewModel y KaleTopicPracticeUiTest usan la misma construcción de sesión en LessonActions. El repaso se identifica en el título y exige que el contenido corresponda al tema. Pendiente CI de Room y Compose. Sin APK.
+
+CI 52114606696 aprobada en 216c181 con 647 JUnit sin fallos, errores ni omisiones. Room y Compose en Robolectric verificaron la apertura del minitest de fracciones desde Inicio tras recuperar 0/3 y la visibilidad de la primera guía. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea completar el repaso desde Compose y verificar el retorno a Inicio sin recomendación tras aprobar. Pendiente Android físico. Sin APK.
