@@ -100,7 +100,7 @@ internal fun OfflineLearningLibrary.Lesson.privateSession(
     require(card.id == topic.id)
     val guided = type == EvaluationType.MINITEST_ADAPTATIVO
     val missed = if (guided) retryOrder(topic.localReviewIndices.toIntArray()) else intArrayOf()
-    val guidance = missed.mapNotNull { questions[it].reviewHint }.distinct().joinToString(" ")
+    val guidance = missed.asList().mapNotNull { questions[it].reviewHint }.distinct().joinToString(" ")
     val ordered = privateActivities(guided).withIndex().sortedBy { it.index !in missed }.map { it.value }
     return LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
         topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = if (guided) "Repaso guiado · ${topic.title}" else topic.title,

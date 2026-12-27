@@ -1816,3 +1816,5 @@ CI 52115861664 aprobada en 59a602b con 647 JUnit sin fallos, errores ni omisione
 
 ### Repaso según errores · base fe5711d
 CI previa 52115861664 aprobada. Lecciones y minijuegos registran índices de errores en Room. El siguiente minitest prioriza esas preguntas y reutiliza las pistas disponibles. KianiDatabaseTest cubre recuperación, reordenación y aprobación. Pendiente CI. Sin APK.
+
+CI 52117090995 detectó que IntArray no admite mapNotNull. LessonActions usa asList para seleccionar las pistas.
