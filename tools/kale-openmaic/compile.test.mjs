@@ -71,6 +71,14 @@ for (const id of ['main-idea', 'ecosystem', 'water_cycle']) {
   });
 }
 
+test('a recall hint cannot repeat the question with cosmetic changes', () => {
+  const original = source();
+  const question = '¿Qué significa x²?';
+  for (const hint of [question.toUpperCase(), question.normalize('NFD'), '¿Qué  significa x²?']) {
+    assert.throws(() => compileLesson({ ...original, recall: { question, hint } }), /Invalid recall prompt/);
+  }
+});
+
 test('recall belongs to the generated card and accepts bounded plain text only', () => {
   const original = source();
   const kotlin = compileLesson(original);

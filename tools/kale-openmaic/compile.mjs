@@ -60,7 +60,7 @@ export function compileLesson(authoring) {
   exactKeys(recall, ['question', 'hint'], 'recall');
   plain(recall.question, 320, 'recall question');
   plain(recall.hint, 320, 'recall hint');
-  if (!recall.question.endsWith('?') || recall.question === recall.hint) fail('Invalid recall prompt');
+  if (!recall.question.endsWith('?') || comparisonKey(recall.question) === comparisonKey(recall.hint)) fail('Invalid recall prompt');
   plain(intro, 1600, 'intro');
   plain(example, 1200, 'example');
 
