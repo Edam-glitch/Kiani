@@ -192,24 +192,32 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         require(activeAccount() == account)
         val rows = dao.pendingPractices(account)
         var recovered = 0
+        var failed = 0
         for (row in rows) {
             try {
-                val data = JSONObject(education.decode(row).payload)
-                // JSONObject.getInt silently truncates fractions and accepts numeric strings.
-                require(row.recordId.isNotBlank())
-                val correct = data.get("correct") as Int
-                val total = data.get("total") as Int
-                recordPractice(account, row.recordId, data.get("topic") as String,
-                    EvaluationType.valueOf(data.get("type") as String), correct, total)
-                recovered++
+                // Another recovery or a manual retry may already have consumed this attempt.
+                val applied = database.withTransaction {
+                    require(activeAccount() == account)
+                    val current = education.get(account, "pending_practice", row.recordId)
+                        ?: return@withTransaction false
+                    val data = JSONObject(current.payload)
+                    require(current.recordId.isNotBlank())
+                    // Avoid implicit rounding and numeric string coercion.
+                    recordPractice(account, current.recordId, data.get("topic") as String,
+                        EvaluationType.valueOf(data.get("type") as String),
+                        data.get("correct") as Int, data.get("total") as Int)
+                    true
+                }
+                if (applied) recovered++
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // Keep the original row. Each attempt has its own reward transaction.
                 require(activeAccount() == account)
+                failed++
             }
         }
-        return Recovery(recovered, rows.size - recovered)
+        return Recovery(recovered, failed)
     }
 
     suspend fun recordPractice(accountId: String, attemptId: String, topicId: String, type: EvaluationType,

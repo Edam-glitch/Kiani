@@ -13,6 +13,7 @@ import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
 import java.nio.file.Files
 import java.security.InvalidKeyException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,6 +30,37 @@ class EducationBackupIntegrationTest {
     private fun ProfileRoomFixture.installedStore() = RoomProfileStore.forInstallation(db) { active }
     private fun ProfileRoomFixture.backup() = KianiRoomSyncStore(db, vault)
     private fun ProfileRoomFixture.lease(owner: ProfileOwner) = ProfileLease(owner).also { active = it }
+
+    @Test fun protectedRecoveryAfterReopenCreditsOnlyTheActiveProfileOnce() = runBlocking {
+        ProfileRoomFixture().use { source ->
+            source.protect()
+            val repo = KianiEducationRepository(source.db)
+            val id = repo.register("Estudiante", "secundaria")
+            repo.addTopics(id, "Matematicas")
+            repo.stagePractice(id, "unreadable", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+            repo.stagePractice(id, "valid", "fractions", EvaluationType.QUIZ_LECCION, 3, 3)
+            val dao = source.db.records()
+            val rows = dao.pendingPractices(id)
+            assertEquals(2, rows.size)
+            assertTrue(rows.all { it.payload.startsWith("edu1:") && !it.payload.contains("fractions") })
+            val bad = rows.single { it.recordId == "unreadable" }
+            assertEquals(1, dao.update(id, bad.category, bad.recordId, "edu1:incomplete", bad.revision))
+            source.reopen()
+            source.protect()
+            val restored = KianiEducationRepository(source.db)
+            assertEquals(id, restored.activeAccount())
+            restored.protectPreviousProgress(id)
+            assertTrue(runCatching { restored.recoverPractices("otro") }.isFailure)
+            assertEquals(0L, restored.offlineWallet(id).balance)
+            val reports = List(2) { async { restored.recoverPractices(id) } }.map { it.await() }
+            assertEquals(1, reports.sumOf { it.recovered })
+            assertTrue(reports.all { it.pending == 1 })
+            assertEquals(75L, restored.offlineWallet(id).balance)
+            assertEquals(1, restored.learning(id).second.size)
+            assertEquals("unreadable", source.db.records().pendingPractices(id).single().recordId)
+            assertTrue(source.db.records().get(id, "local_practice", "valid")!!.payload.startsWith("edu1:"))
+        }
+    }
 
     @Test fun androidRestoresProgressAndThreeP1SlotsWithADifferentLocalKey() = runBlocking {
         val transport = Files.createTempDirectory("kiani-education-backup").toFile()

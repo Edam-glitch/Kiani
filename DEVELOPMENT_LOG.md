@@ -2636,3 +2636,6 @@ CI 52109893312 aprobada en e5f4ff1 con 643 JUnit sin fallos, errores ni omisione
 CI previa 52109893312 aprobada. EducationalRecords deja la lectura de pendientes ya protegidos a KianiEducationRepository. LocalMentiViewModel informa de recuperación parcial. KianiDatabaseTest añade JSON truncado y aciertos fraccionarios antes de un minijuego válido. Pendiente CI. Sin APK.
 
 CI 52111098755 aprobada en 909b1db con 644 JUnit sin fallos, errores ni omisiones. Room conservó dos registros inválidos y recuperó un resultado válido con saldo de 75 tras dos lecturas. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea verificar recuperación parcial con almacenamiento protegido y perfil activo tras reapertura. Pendiente Android físico. Sin APK.
+
+### Recuperación protegida al reabrir · base 08ae5a0
+CI previa 52111098755 aprobada. KianiEducationRepository vuelve a comprobar el perfil y el registro dentro de la transacción. EducationBackupIntegrationTest reabre Room con el almacén de prueba y lanza dos recuperaciones con un pendiente ilegible y otro válido. Pendiente CI. Sin APK.
