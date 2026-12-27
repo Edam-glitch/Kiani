@@ -188,3 +188,10 @@ test('feedback must explain more than a repeated prompt or choice', () => {
     assert.throws(() => compileLesson(lesson), /Missing explanation/);
   }
 });
+
+test('different challenges cannot silently reuse the same explanation', () => {
+  const lesson = source('ecosystem');
+  const [first, second] = lesson.scene.content.questions;
+  second.analysis = first.analysis.toUpperCase().replaceAll(' ', '  ');
+  assert.throws(() => compileLesson(lesson), /Duplicate explanation/);
+});
