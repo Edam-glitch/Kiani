@@ -2458,3 +2458,5 @@ CI 52048780071 aprobada en b27e81d con 611 JUnit sin fallos, errores ni omisione
 
 ### Ecuaciones con teclado decimal · base 5de14a3
 CI previa 52048780071 aprobada. TopicMockExam y VerifiedMathPractice comparten el botón de signo sin recortar cifras. KaleTopicPracticeUiTest alterna el signo y recrea ambas pantallas. Pendiente CI y Android físico. Sin APK.
+
+CI 52049820532 aprobada en d7f2e98 con 611 JUnit sin fallos, errores ni omisiones. Robolectric alternó el signo y restauró -3 en simulacro y -4 en práctica. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea integrar el repaso de errores del simulacro con la recomendación de KALE en inicio, comprobando primero la cobertura existente. Pendientes TalkBack y Android físico. Sin APK.
