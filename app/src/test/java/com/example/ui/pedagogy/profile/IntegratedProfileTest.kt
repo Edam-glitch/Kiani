@@ -813,6 +813,27 @@ class IntegratedProfileTest {
             ui.onNodeWithText("Ciclo del agua con Mochi").assertExists()
             assertEquals(yesterday, due(PracticeCourse.WATER))
             assertEquals(equationsDue, due(PracticeCourse.EQUATIONS))
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            val reviewDay = PracticeSchedule.today()
+            click("verified_math_start")
+            // Miss condensation, then identify evaporation in the support question.
+            repeat(2) {
+                click("verified_choice_0")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            click("verified_math_exit")
+            openProgressAt("progress_review_water")
+            find("progress_review_reason").assertTextContains("Ciclo del agua acertaste 1 de 2", substring = true)
+            find("progress_review_tomorrow").assertTextContains("mañana", substring = true)
+            ui.onNodeWithTag("progress_due_water").assertDoesNotExist()
+            ui.onNodeWithTag("progress_review_complete").assertDoesNotExist()
+            find("practice_progress_water").assertTextContains("3 intentos", substring = true)
+            find("practice_previous_water").assertTextContains("2 de 2", substring = true)
+            assertEquals(reviewDay + 1, due(PracticeCourse.WATER))
+            assertEquals(equationsDue, due(PracticeCourse.EQUATIONS))
             unmount()
         }
     }

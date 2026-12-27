@@ -279,6 +279,11 @@ fun ProgressScreen(
                                 }
                                 Text("En ${review.course.title} acertaste ${review.correct} de ${review.total} retos en tu último intento.",
                                     modifier = Modifier.testTag("progress_review_reason"))
+                                val nextDay = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(review.course, reviewOwner)])
+                                if (nextDay == reviewDay + 1) {
+                                    Text("Puedes practicar ahora. El próximo repaso de ${review.course.title} está programado para mañana.",
+                                        modifier = Modifier.testTag("progress_review_tomorrow"))
+                                }
                                 review.guidance?.let { guidance ->
                                     Text(guidance, modifier = Modifier.testTag("progress_review_guidance"))
                                 }
