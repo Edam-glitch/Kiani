@@ -90,9 +90,9 @@ class NarrationFallbackUiTest {
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale)
             ) {
                 androidx.compose.foundation.layout.Box(
-                    androidx.compose.ui.Modifier.size(if (compact.value) 180.dp else 320.dp, 200.dp)
+                    androidx.compose.ui.Modifier.size(if (compact.value) 180.dp else 320.dp, if (compact.value) 100.dp else 240.dp)
                 ) {
-                    TranscriptBody("Divide la hoja en cuatro partes iguales. ".repeat(40), position, "test")
+                    TranscriptBody("Divide la hoja en cuatro partes iguales.\n".repeat(40), position, "test")
                 }
             }
         }
