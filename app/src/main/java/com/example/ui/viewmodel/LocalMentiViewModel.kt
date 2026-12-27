@@ -70,7 +70,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     private val _mochiCareFeedback = MutableStateFlow<MochiCareFeedback?>(null)
     val mochiCareFeedback = _mochiCareFeedback.asStateFlow()
     private var careAttempt = 0L
-    private var gameAttempt = ""
     private var accountId: String? = null
     private val excluded = mutableListOf<String>()
 
@@ -560,7 +559,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun startGame(topic: LearningTopic) {
         if (_lesson.value.lesson != null || _minigame.value.game != null) return
         val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
-        gameAttempt = UUID.randomUUID().toString()
         _minigame.value = MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
             topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.",
             content.questions.map { q -> MinigameRound(q.prompt, "Piensa a tu ritmo", q.choices,
@@ -576,21 +574,15 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     }
 
     private fun saveGame(claimed: MinigameUiState) {
-        val game = requireNotNull(claimed.game)
-        val attempt = gameAttempt
         viewModelScope.launch {
-            val next = savePractice(claimed.savedOutcome, {
+            val next = claimed.finishGameSave({ attempt, game, correct ->
                 repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,
-                    EvaluationType.MINIJUEGO, claimed.correctRounds, game.rounds.size)
-            }, { refresh() }) { result, failure ->
-                claimed.copy(loading = false, error = failure,
-                    outcome = result.takeIf { failure == null },
-                    savedOutcome = result.takeIf { failure != null })
-            }
-            if (gameAttempt == attempt) _minigame.compareAndSet(claimed, next)
+                    EvaluationType.MINIJUEGO, correct, game.rounds.size)
+            }, { refresh() })
+            _minigame.compareAndSet(claimed, next)
         }
     }
-    fun closeGame() { if (!_minigame.value.loading) { gameAttempt = ""; _minigame.value = MinigameUiState() } }
+    fun closeGame() { if (!_minigame.value.loading) { _minigame.value = MinigameUiState() } }
     fun onMochiAnimationCompleted(sequence: Long) {
         if (mochiAnimationState.value.eventSequenceId == sequence) mochiAnimationController.onClipCompleted()
     }

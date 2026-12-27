@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.test.*
+import androidx.room.Room
+import androidx.room.withTransaction
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiEducationRepository
+import com.example.data.model.EvaluationType
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.data.model.AdaptiveMinigame
@@ -23,6 +29,56 @@ class MinigamePauseUiTest {
     @get:Rule val compose = createComposeRule()
     private val advances = mutableListOf<Boolean>()
     private var exits = 0
+
+    @Test fun rollbackThenRetryCreditsExactlyOneGame() {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(), KianiDatabase::class.java
+        ).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = runBlocking {
+                repo.register("Estudiante", "autodidacta").also { repo.addTopics(it, "Matematicas") }
+            }
+            val round = MinigameRound("1/2", "", listOf("0", "0,5"), "0,5", "", "")
+            val game = AdaptiveMinigame("Mitades", "fractions", "Fracciones", "", "", "", List(3) { round })
+            val flow = MutableStateFlow(MinigameUiState(game = game))
+            repeat(3) { requireNotNull(RoundSubmission(flow.value, true).claim(flow)) }
+            val pending = flow.value
+            suspend fun write(key: String, content: AdaptiveMinigame, score: Int) =
+                repo.recordPractice(id, key, content.topicId, EvaluationType.MINIJUEGO, score, content.rounds.size)
+            var staged = false
+            val failed = runBlocking {
+                pending.finishGameSave({ key, content, score ->
+                    db.withTransaction {
+                        staged = write(key, content, score).coinsEarned == 75L
+                        error("Interrupción antes de confirmar")
+                    }
+                }, {})
+            }
+            assertEquals(true, staged)
+            runBlocking {
+                assertEquals(0L, repo.offlineWallet(id).balance)
+                assertEquals(0, repo.learning(id).second.size)
+            }
+            flow.value = failed
+            compose.setContent {
+                MinigameScreen(failed, null, 3.0, false, { advances.add(it) }, { exits++ },
+                    onRetrySave = { failed.retryGameSave(flow) })
+            }
+            compose.onNodeWithText("Reintentar guardado").performClick()
+            compose.waitForIdle()
+            assertEquals(pending, flow.value)
+            runBlocking {
+                val done = flow.value.finishGameSave(::write, { repo.dashboard(id) })
+                assertEquals(75L, requireNotNull(done.outcome).coinsEarned)
+                assertEquals(0L, write(requireNotNull(pending.sessionId), game, 3).coinsEarned)
+                assertEquals(75L, repo.offlineWallet(id).balance)
+                val (topics, results) = repo.learning(id)
+                assertEquals(1L, topics.single { it.id == "fractions" }.attemptsCount)
+                assertEquals(5.0, results.single().grade, 0.0)
+            }
+        } finally { db.close() }
+    }
 
     @Test fun retryRefreshPreservesFinalRoundAndReward() {
         val round = MinigameRound("2+2", "", listOf("3", "4"), "4", "", "")

@@ -1778,3 +1778,6 @@ CI 52106371352 aprobada en dbc5bc3 con 640 JUnit sin fallos, errores ni omisione
 CI previa 52106371352 aprobada. LocalMentiViewModel comparte el guardado con las lecciones. MinigameScreen permite recuperar el resultado final sin repetir ronda ni escritura confirmada. MinigamePauseUiTest simula fallo de lectura y doble reintento. Pendiente CI. Sin APK.
 
 CI 52107532291 aprobada en 968ab07 con 641 JUnit sin fallos, errores ni omisiones. Compose y Robolectric comprobaron un acierto y una escritura simulada tras recuperar el progreso. Pasaron 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea probar el fallo previo a la confirmación del minijuego con Room y verificar el saldo tras reintentar. Pendientes cierre del proceso y Android físico. Sin APK.
+
+### Minijuego y reversión de transacción · base 87e55e4
+CI previa 52107532291 aprobada. LocalMentiViewModel y RoundSubmission usan el identificador de sesión para guardar y reintentar. MinigamePauseUiTest interrumpe una transacción Room, pulsa Reintentar guardado y repite el envío para comprobar el saldo. Pendiente CI. Sin APK.

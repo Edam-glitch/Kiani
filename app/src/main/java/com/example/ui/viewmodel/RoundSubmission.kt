@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.data.model.AdaptiveMinigame
+import com.example.data.repository.AssessmentOutcome
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Bind the tap to the session and round that rendered its button. */
@@ -23,4 +25,15 @@ internal fun MinigameUiState.retryGameSave(flow: MutableStateFlow<MinigameUiStat
     if (loading || error == null || outcome != null || sessionId == null ||
         rounds.isEmpty() || currentRoundIndex != rounds.lastIndex) return null
     return copy(loading = true, error = null).takeIf { flow.compareAndSet(this, it) }
+}
+
+internal suspend fun MinigameUiState.finishGameSave(
+    record: suspend (String, AdaptiveMinigame, Int) -> AssessmentOutcome,
+    refresh: suspend () -> Unit
+): MinigameUiState = savePractice(savedOutcome, {
+    record(requireNotNull(sessionId), requireNotNull(game), correctRounds)
+}, refresh) { result, failure ->
+    copy(loading = false, error = failure,
+        outcome = result.takeIf { failure == null },
+        savedOutcome = result.takeIf { failure != null })
 }
