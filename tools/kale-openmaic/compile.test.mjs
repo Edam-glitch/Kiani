@@ -1,3 +1,4 @@
+import { reviewHints } from './review-hints.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -145,4 +146,15 @@ test('las decisiones guiadas mantienen el orden de los ejemplos revisados', () =
 test('las rutas y la alerta eléctrica mantienen los datos de sus escenas', () => {
   assert.match(source('problem_solving').example, /antes de las nueve puedes gastar hasta 8\. Una ruta de 6 llega a las ocho y media y otra de 7 llega a las ocho y cincuenta/);
   assert.match(source('first_aid').example, /cable caído.*zona segura.*emergencias.*calle.*referencia.*mantengan lejos/);
+});
+
+test('review guidance must differ from the question, solution and every option', () => {
+  for (const field of ['question', 'analysis', 'correct', 'distractor']) {
+    const lesson = source('water_cycle');
+    const q = lesson.scene.content.questions[0];
+    const repeated = reviewHints.get(lesson.card.id)[q.id].toUpperCase().replaceAll(' ', '  ');
+    if (field === 'question' || field === 'analysis') q[field] = repeated;
+    else q.options.find(o => (o.value === q.answer[0]) === (field === 'correct')).label = repeated;
+    assert.throws(() => compileLesson(lesson), /Repeated review hint/, field);
+  }
 });

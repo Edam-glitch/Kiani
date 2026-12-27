@@ -106,6 +106,10 @@ export function compileLesson(authoring) {
     const index = q.options.findIndex(o => o.value === q.answer[0]);
     if (index < 0) fail('Unknown answer');
     const hint = plain(reviewHints.get(card.id)?.[q.id], 240, 'review hint');
+    const guidance = comparisonKey(hint);
+    if (guidance === prompt || guidance === comparisonKey(q.analysis) || labels.has(guidance)) {
+      fail('Repeated review hint: ' + q.id);
+    }
     return '            OfflineLearningLibrary.Question(' + quote(q.question) +
       ', listOf(' + q.options.map(o => quote(o.label)).join(', ') + '), ' + index + ',\n                ' + quote(q.analysis) +
       ', reviewHint = ' + quote(hint) +
