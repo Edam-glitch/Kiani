@@ -121,3 +121,10 @@ test('la cadena interactiva corresponde al pasaje revisado del jardín', () => {
   assert.equal(source('ecosystem').passage,
     'En un jardín, una planta recibe luz solar. Una oruga come sus hojas y un ave se alimenta de la oruga.');
 });
+
+test('la actividad de lectura distingue citas de acciones no documentadas', () => {
+  const passage = source('main-idea').passage.toLowerCase();
+  for (const action of ['organizaron una jornada de limpieza', 'recogieron residuos', 'cuidaron las zonas verdes'])
+    assert.ok(passage.includes(action));
+  assert.ok(!passage.includes('herramientas'));
+});
