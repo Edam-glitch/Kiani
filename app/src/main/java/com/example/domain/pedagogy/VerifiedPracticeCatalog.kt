@@ -10,6 +10,12 @@ internal interface CheckedPracticeExercise {
     fun evaluate(answer: String): MathAnswer
 }
 
+// Preserve unfinished signs and decimal separators while typing, never arbitrary clipboard text.
+private val numericDraftPattern = Regex("-?[0-9]{0,7}([.,][0-9]{0,2})?")
+
+internal fun safeNumericDraft(value: String): String =
+    value.takeIf { numericDraftPattern.matches(it) }.orEmpty()
+
 internal fun checkNumericAnswer(answer: String, expected: BigDecimal): MathAnswer {
     val input = answer.trim()
     if (!Regex("-?[0-9]{1,7}(?:[.,][0-9]{1,2})?").matches(input)) return MathAnswer.INVALID

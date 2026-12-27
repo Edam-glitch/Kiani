@@ -56,7 +56,7 @@ internal data class MockProgress(val results: String = "", val initial: String =
         val draft = when (item) {
             null -> ""
             is ChoicePracticeExercise -> answer.takeIf { id -> item.options.any { it.id == id } }
-            else -> answer.takeIf { it.matches(Regex("-?[0-9]{0,7}([.,][0-9]{0,2})?")) }
+            else -> safeNumericDraft(answer)
         }
         return listOf(results, initial, draft.orEmpty())
     }

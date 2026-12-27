@@ -2445,3 +2445,6 @@ CI previa 52044644607 aprobada. VerifiedMathPractice.kt limita la restauración 
 CI 52045776882 tuvo un fallo entre 610 pruebas. KaleTopicPracticeUiTest.kt ahora completa la lección y abre la práctica desde Mochi antes de escribir. Pendiente nueva CI.
 
 CI 52046551951 aprobada en 9bfa60b con 610 JUnit sin fallos, errores ni omisiones. Robolectric descartó texto pegado, conservó -4 al recrear y aisló biblioteca y práctica entre perfiles. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea revisar la persistencia del campo numérico del simulacro ante texto pegado. Pendientes TalkBack y Android físico. Sin APK.
+
+### Límites de borradores · base a6e5d79
+CI anterior 52046551951 aprobada. VerifiedPracticeCatalog, PracticeMockExam y VerifiedMathPractice comparten el filtro existente del simulacro. PracticeMockExamTest y KaleTopicPracticeUiTest cubren decimales, exceso de cifras y texto durante el reintento. Pendiente CI y prueba física. Sin APK.

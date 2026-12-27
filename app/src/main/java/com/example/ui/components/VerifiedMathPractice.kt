@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.VirtualPet
 import com.example.domain.pedagogy.ChoicePracticeExercise
+import com.example.domain.pedagogy.safeNumericDraft
 import com.example.domain.pedagogy.LinearEquationExercise
 import com.example.domain.pedagogy.KaleMediaMode
 import com.example.domain.pedagogy.reviewFormat
@@ -203,7 +204,7 @@ internal fun VerifiedMathPractice(
         // Decimal keyboards still allow arbitrary clipboard text.
         fun safeDraft(value: String): String = when (exercise) {
             is ChoicePracticeExercise -> exercise.options.firstOrNull { it.id == value }?.id.orEmpty()
-            else -> value.takeIf { it.length <= 12 && it.matches(Regex("[+-]?[0-9]*([.,][0-9]*)?")) }.orEmpty()
+            else -> safeNumericDraft(value)
         }
         rememberSaveable(scope, stateSaver = Saver<String, String>(
             save = { safeDraft(it) }, restore = { safeDraft(it) }

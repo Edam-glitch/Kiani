@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeMockExamTest {
+    @Test fun numericDraftKeepsPartialInputWithinGradingLimits() {
+        for (value in listOf("-", "-3,", "0.", "-1234567,89", "1234567.89")) {
+            assertEquals(value, safeNumericDraft(value))
+        }
+        for (value in listOf("12345678", "-0.123", "1,2.3", "+5", "Ana")) {
+            assertEquals("", safeNumericDraft(value))
+        }
+    }
+
     @Test fun guidanceReflectsOnlyCompletedAttempts() {
         val exam = PracticeMockExam(PracticeCourse.PERCENTAGE)
         for (state in listOf("", "01", "10x", exam.retry("110"))) assertNull(exam.guidance(state))
