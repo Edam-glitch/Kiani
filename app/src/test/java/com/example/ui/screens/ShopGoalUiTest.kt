@@ -123,6 +123,52 @@ class ShopGoalUiTest {
         compose.onNodeWithContentDescription("Tubo 3, vacío").assertExists()
     }
 
+    @Test fun confirmedGoalPurchaseSurvivesWalletReloadAndKeepsMemory() {
+        val owner = "shop-wallet"
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        RuntimeEnvironment.getApplication().shopGoal(owner).select(item.catalogId)
+        val wallet = com.example.data.local.OfflineWallet.read()
+        wallet.reward("fractions", item.price + 7L)
+        val view = mutableStateOf(wallet.display(owner))
+        compose.setContent {
+            val snapshot = view.value
+            val data = com.example.ui.viewmodel.DashboardData(
+                profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, eduCoins = snapshot.balance),
+                pet = VirtualPet(userId = owner), inventory = snapshot.inventory, transactions = snapshot.transactions
+            )
+            PetWorldScreen(data, { _, _ -> }, { offer ->
+                wallet.buy(offer.catalogId, "order-room")
+                view.value = com.example.data.local.OfflineWallet.read(org.json.JSONObject(wallet.encode())).display(owner)
+            }, {}, {}, {})
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun showRoom() = compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        click("pet_room_sala_juegos")
+        showRoom()
+        compose.onNodeWithTag("arcade_goal_receipt").assertDoesNotExist()
+        click("arcade_memory")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        showRoom()
+        click("arcade_shop_goal")
+        showRoom()
+        click("shop_goal_detail")
+        compose.onNodeWithText("Comprar").performClick()
+        compose.onNodeWithTag("shop_confirm").performClick()
+        showRoom()
+        click("shop_return_arcade")
+        showRoom()
+        compose.onNodeWithText("Objetivo cumplido. Ya está en tu colección.").assertExists()
+        compose.onNodeWithText("Lecciones completadas: 0 · Saldo: 7 Koins").assertExists()
+        compose.onNodeWithTag("arcade_goal_receipt").assertTextContains("Compra registrada por ${item.price} Koins")
+        compose.runOnIdle {
+            check(view.value.inventory.single().quantity == 1L)
+            check(view.value.transactions.count { it.txType == "spend" } == 1)
+        }
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+    }
+
     @Test fun memorySurvivesShopVisitAndRecreation() {
         val owner = "memory-shop"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))

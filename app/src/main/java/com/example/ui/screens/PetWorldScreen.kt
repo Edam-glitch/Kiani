@@ -330,7 +330,7 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val lessons = data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }
                         if (pet.userId == profile.userId) {
-                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, data.inventory) { category ->
+                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, data.inventory, data.transactions) { category ->
                                 selectedShopFilter = category
                                 fromArcade = true
                                 currentRoom = PetRoom.TIENDA
@@ -1057,6 +1057,7 @@ internal fun ArcadeShopGoal(
     lessons: Long,
     balance: Long,
     inventory: List<InventoryItem>,
+    transactions: List<CoinTransaction> = emptyList(),
     onOpen: (ShopCategory) -> Unit
 ) {
     if (owner.isBlank()) return
@@ -1071,6 +1072,13 @@ internal fun ArcadeShopGoal(
             LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
         }
         Text(stock.goalStatus(item, balance))
+        if (stock.quantity(item) > 0) {
+            transactions.firstOrNull {
+                it.userId == owner && it.txType == "spend" && it.referenceKey == id && it.amount > 0
+            }?.let { receipt ->
+                Text("Compra registrada por ${receipt.amount} Koins", modifier = Modifier.testTag("arcade_goal_receipt"))
+            }
+        }
         TextButton(onClick = { onOpen(item.category) }, modifier = Modifier.testTag("arcade_shop_goal")) {
             Text("Ver objetivo en la tienda")
         }

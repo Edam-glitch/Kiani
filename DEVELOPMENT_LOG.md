@@ -2391,3 +2391,6 @@ CI 52023539052 aprobada en 28d08ce con 599 JUnit sin fallos, errores ni omisione
 MochiArcadeSection.kt comparte el criterio de reanudación entre contador y botones. ShopGoalUiTest.kt prueba cuatro partidas simultáneas pasando por la tienda en PetWorldScreen. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52025175925 aprobada en 3bb2b01 con 600 JUnit sin fallos, errores ni omisiones. Robolectric confirmó cuatro partidas al regresar de tienda, vidas en Expedición, selección en Patrones, avance en Lógica y deshacer en Colores. Memoria cubierta en CI 52023539052. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar que una compra desde la sala actualice inventario, saldo y objetivo sin perder partidas. Pendiente Android físico. Sin APK.
+
+### Compra desde la sala · base d3bab1c · CI previa 52025175925 aprobada
+PetWorldScreen.kt muestra el gasto del objetivo con inventario y movimiento del perfil. ShopGoalUiTest.kt usa OfflineWallet con recarga JSON en memoria. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
