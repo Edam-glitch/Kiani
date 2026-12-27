@@ -1856,3 +1856,5 @@ El resultado visual y narrado usa las pistas de los retos originales fallados. C
 
 ### Repaso de rondas · base f73e005
 El minijuego privado conserva las pistas por ronda para mostrar y leer únicamente las falladas al finalizar. KaleTopicPracticeUiTest comprueba el texto exacto antes de volver al inicio. Pendiente CI y prueba de voz física. Sin APK.
+
+CI aprobada para f73e005 (52140388361) y b6847d7 (52140485195). Pasaron 35 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea verificar con reproductor simulado que el guion final omita los aciertos en ambos recorridos. Pendiente Android físico y TalkBack. Sin APK.
