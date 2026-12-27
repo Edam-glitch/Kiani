@@ -3,6 +3,8 @@ package com.example.ui.components
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -151,6 +153,7 @@ internal fun VerifiedMathPractice(
 
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
+    val retryScope = rememberCoroutineScope()
     var previousResult by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var reviewedStages by rememberSaveable(scope, attemptId) { mutableStateOf(arrayListOf<Int>()) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
@@ -720,16 +723,20 @@ internal fun VerifiedMathPractice(
                 val explanation = reinforcement?.takeIf {
                     assessmentView == AssessmentView.EXAMPLE && KaleMediaMode.EXAMPLE in it.available
                 }?.explanation(course, includeExample = true)
+                val saveLock = remember(scope, attemptId) { kotlinx.coroutines.sync.Mutex() }
                 suspend fun storeAttempt(id: String) {
                     val recorder = onRecordEvidence ?: return
-                    val status = saveKaleEvidence {
-                        recorder(course, method, score, sessionPlan.maxStage, id)
+                    if (attemptId != id || evidenceStatus == "saved" || !saveLock.tryLock()) return
+                    try {
+                        val status = saveKaleEvidence {
+                            recorder(course, method, score, sessionPlan.maxStage, id)
+                        }
+                        if (attemptId == id) evidenceStatus = status
+                    } finally {
+                        saveLock.unlock()
                     }
-                    if (attemptId == id) evidenceStatus = status
                 }
-                // Keep manual retries and automatic recovery in the same cancellable effect.
-                var retryRequest by remember(scope, attemptId) { mutableIntStateOf(0) }
-                LaunchedEffect(scope, stage, attemptId, onRecordEvidence != null, retryRequest) {
+                LaunchedEffect(scope, stage, attemptId, onRecordEvidence != null) {
                     if (onRecordEvidence != null && attemptId.isNotBlank() && evidenceStatus != "saved") {
                         evidenceStatus = "saving"
                         storeAttempt(attemptId)
@@ -843,7 +850,8 @@ internal fun VerifiedMathPractice(
                         TextButton(onClick = {
                             if (evidenceStatus in listOf("error", "network_error", "storage_full") && onRecordEvidence != null && attemptId.isNotBlank()) {
                                 evidenceStatus = "saving"
-                                retryRequest++
+                                val id = attemptId
+                                retryScope.launch { storeAttempt(id) }
                             }
                         }, modifier = Modifier.testTag("kale_evidence_retry")) {
                             Text("Reintentar guardado")

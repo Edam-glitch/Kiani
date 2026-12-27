@@ -2478,3 +2478,5 @@ CI 52052936406 aprobada en d6694fa con 612 JUnit sin fallos, errores ni omisione
 
 ### Recuperación de evidencia desde Inicio · base dea65e0
 CI previa 52052936406 aprobada. VerifiedMathPractice coordina los reintentos en un solo efecto. KaleTopicPracticeUiTest simula desconexión, pérdida de confirmación y dos restauraciones con almacenamiento de prueba. Pendiente CI. Sin APK.
+
+CI 52053898040 tuvo 1 fallo de 613 por espera agotada en KaleVerifiedEvidenceUiTest:235. Pasó la prueba nueva de Inicio. VerifiedMathPractice recupera el reintento inmediato y protege el guardado concurrente con Mutex por intento. Pendiente repetir CI.
