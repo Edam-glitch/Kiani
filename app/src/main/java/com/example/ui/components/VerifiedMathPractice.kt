@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -199,7 +200,14 @@ internal fun VerifiedMathPractice(
     var answer by if (exercise is ReviewedOpenResponse) {
         remember(scope, stage) { mutableStateOf("") }
     } else {
-        rememberSaveable(scope) { mutableStateOf("") }
+        // Decimal keyboards still allow arbitrary clipboard text.
+        fun safeDraft(value: String): String = when (exercise) {
+            is ChoicePracticeExercise -> exercise.options.firstOrNull { it.id == value }?.id.orEmpty()
+            else -> value.takeIf { it.length <= 12 && it.matches(Regex("[+-]?[0-9]*([.,][0-9]*)?")) }.orEmpty()
+        }
+        rememberSaveable(scope, stateSaver = Saver<String, String>(
+            save = { safeDraft(it) }, restore = { safeDraft(it) }
+        )) { mutableStateOf("") }
     }
     val practice = stage in 1..sessionPlan.maxStage
     fun sessionResults() = listOf(firstCorrect, secondCorrect, openCorrect).take(sessionPlan.maxStage)

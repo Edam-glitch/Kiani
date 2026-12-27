@@ -1595,3 +1595,6 @@ CI 52042491871 en 69bc850 aprobada al repetir solo unit-tests con 609 JUnit sin 
 LearnScreen.kt delimita toda la sesión de aprendizaje por perfil y grado. KaleTopicPracticeUiTest.kt alterna tres veces entre grados antes de completar fracciones y restaurar el simulacro. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Causa original sin confirmar. Pendiente CI. Sin APK.
 
 CI 52044644607 aprobada en 143e952 con 609 JUnit sin fallos, errores ni omisiones. Robolectric completó 10 → 11 → 10 → 11, fracciones y restauración del simulacro. No se reprodujo el fallo previo. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar cambio de perfil con biblioteca abierta y borrador de práctica sin exponer respuestas anteriores. Pendientes TalkBack y Android físico. Sin APK.
+
+### Privacidad de práctica · base f663166
+CI previa 52044644607 aprobada. VerifiedMathPractice.kt limita la restauración a números y opciones del ejercicio. KaleTopicPracticeUiTest.kt cubre texto pegado, número negativo y cambio de perfil en biblioteca y práctica. Pendiente validar en CI y Android físico. Sin APK.

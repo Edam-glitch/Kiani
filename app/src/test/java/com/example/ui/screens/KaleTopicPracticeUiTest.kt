@@ -156,6 +156,50 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
     }
 
+    @Test fun libraryAndPracticeDraftStayWithinOneProfile() {
+        var owner by mutableStateOf("library-ana")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = "10", testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                )
+            }
+        }
+        fun open(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        open("learn_scroll", "learn_open_practice_library")
+        compose.onNodeWithTag("practice_library_scroll").assertExists()
+        compose.runOnIdle { owner = "library-luz" }
+        compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
+        fun startEquations() {
+            open("learn_scroll", "learn_open_practice_library")
+            open("practice_library_scroll", "offline_lesson_equations")
+            compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        }
+        startEquations()
+        val field = compose.onNodeWithTag("verified_math_answer")
+        field.performScrollTo().performTextReplacement("Luz privada")
+        field.assertTextContains("Luz privada")
+        restoration.emulateSavedInstanceStateRestore()
+        field.assertTextContains("")
+        field.performScrollTo().performTextReplacement("-4")
+        restoration.emulateSavedInstanceStateRestore()
+        field.assertTextContains("-4")
+        compose.runOnIdle { owner = "library-ana" }
+        field.assertDoesNotExist()
+        startEquations()
+        field.assertTextContains("")
+    }
+
     @Test fun completedFractionsLessonOpensFreshPercentageMock() {
         var grade by mutableStateOf("10")
         val restoration = StateRestorationTester(compose)
