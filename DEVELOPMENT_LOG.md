@@ -2589,3 +2589,5 @@ CI 52088443200 aprobada en 4921f25 con 630 JUnit sin fallos, errores ni omisione
 
 ### Envío único de ronda · base 39e28ab
 CI previa 52088443200 aprobada. MainActivity captura la ronda y sesión de MinigameUiState. RoundSubmission usa compareAndSet en LocalMentiViewModel y MentiViewModel. MinigameScreen muestra errores de guardado. RoundSubmissionTest cubre doble toque, otra partida y cuatro finalizaciones concurrentes. Pendiente CI. Sin APK.
+
+CI 52090644014 aprobada en 2ced8e9 con 632 JUnit. Solo una de cuatro finalizaciones simultáneas pasó el control de ronda. KianiDatabaseTest añade comprobación independiente de cuatro escrituras del mismo intento en Room. Pendiente CI de persistencia. Sin APK.

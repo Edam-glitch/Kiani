@@ -21,6 +21,29 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun concurrentMinigameResultsCreditOneAttemptAndOneReward() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            val writes = List(4) {
+                async(kotlinx.coroutines.Dispatchers.IO) {
+                    repo.recordPractice(id, "same-game", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+                }
+            }
+            val outcomes = writes.map { it.await() }
+            assertEquals(listOf(0L, 0L, 0L, 75L), outcomes.map { it.coinsEarned }.sorted())
+            assertEquals(1, outcomes.count { it.xpEarned > 0 })
+            val reopened = KianiEducationRepository(db)
+            assertEquals(75L, reopened.offlineWallet(id).balance)
+            val (topics, results) = reopened.learning(id)
+            assertEquals(1L, topics.single { it.id == "fractions" }.attemptsCount)
+            assertEquals(5.0, results.single().grade, 0.0)
+        } finally { db.close() }
+    }
+
     @Test fun verifiedCompletionIsLevelScopedAndDoesNotDuplicateLocalLessons() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()
