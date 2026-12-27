@@ -1916,3 +1916,5 @@ CI 52153905456 aprobada para a096cc7. Pasaron 662 pruebas JUnit sin errores, fal
 
 ### Recuerdo previo en práctica espaciada · base 6cf4830
 Se reutiliza la pregunta del catálogo con narración y pista gratuita antes de la explicación. NarrationFallbackUiTest comprueba que el paso no invoque evaluación, consumo de pistas ni puntuación y se reinicie en otro intento. Pendiente CI. Sin APK.
+
+CI 52155089972 aprobada para f3384ea. Pasaron 663 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea verificar la continuidad de la pregunta y la pista al recrear la pantalla, y la lectura de notación matemática en las pistas. Pendientes Android físico y TalkBack. Sin APK.
