@@ -115,7 +115,14 @@ class KaleTopicPracticeUiTest {
         enter("Ana privada")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("mock_answer").assertTextContains("")
-        enter("-3")
+        enter("3")
+        fun toggleSign(label: String, expected: String) {
+            compose.onNodeWithText(label).performScrollTo().performClick()
+            compose.onNodeWithTag("mock_answer").assertTextContains(expected)
+        }
+        toggleSign("Poner el signo menos", "-3")
+        toggleSign("Quitar el signo menos", "3")
+        toggleSign("Poner el signo menos", "-3")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("mock_answer").assertTextContains("-3")
         next()
@@ -218,7 +225,8 @@ class KaleTopicPracticeUiTest {
         field.assertTextContains("12345678")
         restoration.emulateSavedInstanceStateRestore()
         field.assertTextContains("")
-        field.performScrollTo().performTextReplacement("-4")
+        field.performScrollTo().performTextReplacement("4")
+        compose.onNodeWithText("Poner el signo menos").performScrollTo().performClick()
         restoration.emulateSavedInstanceStateRestore()
         field.assertTextContains("-4")
         compose.runOnIdle { owner = "library-ana" }

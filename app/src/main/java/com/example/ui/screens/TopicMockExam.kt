@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.domain.pedagogy.LinearEquationExercise
+import com.example.ui.components.EquationSignButton
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -145,7 +149,14 @@ internal fun TopicMockExam(
                             progress = progress.copy(answer = it.take(16))
                             invalid = false
                         }, label = { Text("Respuesta numérica") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError = invalid, modifier = Modifier.testTag("mock_answer"))
+                        if (item is LinearEquationExercise) {
+                            EquationSignButton(answer, maxLength = 16) {
+                                progress = progress.copy(answer = it)
+                                invalid = false
+                            }
+                        }
                         if (invalid) NumericFormatHint(answer)
                     }
                     Button(enabled = answer.isNotBlank(), onClick = {

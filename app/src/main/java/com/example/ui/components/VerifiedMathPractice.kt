@@ -665,10 +665,10 @@ internal fun VerifiedMathPractice(
                 if (exercise is LinearEquationExercise &&
                     result != MathAnswer.CORRECT && result != MathAnswer.INCORRECT
                 ) {
-                    TextButton(onClick = {
-                        answer = if (answer.startsWith('-')) answer.drop(1) else "-${answer.take(11)}"
+                    EquationSignButton(answer, maxLength = 12) {
+                        answer = it
                         resultName = null
-                    }) { Text(if (answer.startsWith('-')) "Quitar el signo menos" else "Poner el signo menos") }
+                    }
                 }
                 if (result == MathAnswer.INVALID) {
                     if (exercise is ReviewedOpenResponse) {
@@ -1003,4 +1003,15 @@ internal fun NumericFormatHint(answer: String) {
     Text("$hint Puedes corregirlo sin perder el intento.",
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.testTag("numeric_format_hint").semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+internal fun EquationSignButton(answer: String, maxLength: Int, onChange: (String) -> Unit) {
+    val negative = answer.startsWith('-')
+    TextButton(
+        enabled = negative || answer.length < maxLength,
+        onClick = { onChange(if (negative) answer.drop(1) else "-$answer") }
+    ) {
+        Text(if (negative) "Quitar el signo menos" else "Poner el signo menos")
+    }
 }

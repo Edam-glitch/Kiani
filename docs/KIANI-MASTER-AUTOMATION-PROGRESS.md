@@ -1612,3 +1612,6 @@ CI 52047670967 aprobada en 7292873 con 611 JUnit sin fallos, errores ni omisione
 CI anterior 52047670967 aprobada. VerifiedMathPractice y TopicMockExam comparten avisos accesibles según el formato. KaleTopicPracticeUiTest corrige 4, y 4,000 con coma decimal en la misma pregunta. Pendiente CI y TalkBack físico. Sin APK.
 
 CI 52048780071 aprobada en b27e81d con 611 JUnit sin fallos, errores ni omisiones. Robolectric confirmó la corrección de decimales en la misma pregunta. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar la entrada de negativos en simulacros de ecuaciones con teclados sin signo menos. Pendientes TalkBack y Android físico. Sin APK.
+
+### Ecuaciones con teclado decimal · base 5de14a3
+CI previa 52048780071 aprobada. TopicMockExam y VerifiedMathPractice comparten el botón de signo sin recortar cifras. KaleTopicPracticeUiTest alterna el signo y recrea ambas pantallas. Pendiente CI y Android físico. Sin APK.
