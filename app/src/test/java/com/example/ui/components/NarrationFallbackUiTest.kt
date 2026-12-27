@@ -78,6 +78,38 @@ class NarrationFallbackUiTest {
         }
     }
 
+    @Test fun fractionTranscriptFollowsVisibleSheetsWithoutVoice() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, unavailable = true)
+        val prompt = OpenMaicVerifiedFractions.card.recall
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    RecallPrompt(prompt, "fractions")
+                }
+            }
+        }
+        fun read(expected: String) {
+            compose.onNodeWithTag("narration_read").performScrollTo().performClick()
+            compose.onNodeWithTag("narration_script").assertTextContains(expected)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        compose.onNodeWithText("Voz no disponible").assertExists()
+        read(prompt.question)
+        compose.onNodeWithTag("lesson_toggle_hint").performScrollTo().performClick()
+        val separate = "${prompt.question} Pista. Imagina dos hojas del mismo tamaño. " +
+            "Colorea un medio de una y dos cuartos de la otra. ¿Qué observas al superponerlas?"
+        read(separate)
+        compose.onNodeWithText("Superponer hojas").performScrollTo().performClick()
+        read("${prompt.question} Hojas superpuestas. Las zonas marcadas coinciden. " +
+            "Dos cuartos cubren la misma superficie que un medio.")
+        compose.onNodeWithText("Separar hojas").performScrollTo().performClick()
+        read(separate)
+        compose.onNodeWithTag("lesson_toggle_hint").performScrollTo().performClick()
+        read(prompt.question)
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+    }
+
     @Test fun spacedRecallPrecedesExplanationWithoutSpendingHintsOrScoring() {
         val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
         val topic = LearningTopic(id = "fractions")
@@ -103,6 +135,7 @@ class NarrationFallbackUiTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText(content.card.recall.question).assertExists()
         compose.onNodeWithText(content.card.recall.hint).assertExists()
+        compose.onNodeWithTag("narration_read").assertExists()
         compose.onNodeWithText("Hoja 1 · 1/2").assertExists()
         compose.onNodeWithText("Hoja 2 · 2/4").assertExists()
         compose.onNodeWithText("Superponer hojas").performScrollTo().performClick()
