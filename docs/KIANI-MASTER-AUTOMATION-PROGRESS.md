@@ -1843,3 +1843,5 @@ CI 52123000659 aprobada en 8a76d8e con 652 JUnit sin fallos, errores ni omisione
 
 ### Ecuaciones y explicación narrada · base e3b3a96
 CI previa 52123000659 aprobada. LessonPlayerScreen incorpora la explicación visible al comprobar opción múltiple. NarrationFallbackUiTest verifica ecuaciones, decimal, pista, ejemplo, solución y paréntesis al cambiar de pregunta. Pendiente CI. Sin APK.
+
+CI 52124182051 aprobada en ca69e7a con 653 JUnit sin fallos, errores ni omisiones. Compose y Robolectric con reproductor simulado verificaron cinco guiones y cuatro cierres con coeficientes, decimales, pistas, ejemplo y paréntesis. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea integrar la lectura opcional del resumen de resultados y el próximo repaso. Pendientes voz real y TalkBack en Android físico. Sin APK.
