@@ -50,6 +50,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +99,7 @@ internal fun LearnScreen(
     requestedRecall: Boolean = false,
     onPracticeConsumed: () -> Unit = {},
     connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)? = null,
+    privateProfile: Boolean = false,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
@@ -104,7 +107,7 @@ internal fun LearnScreen(
     androidx.compose.runtime.key(profile.userId, profile.grade) {
         LearnSession(data, onStartLesson, onStartMinigame, onDeleteTopic, onOpenPetWorld,
             onGoHomeToAddTopics, sharedSpeed, requestedPractice, requestedRecall, onPracticeConsumed,
-            connectedRecommendation, onRecordVerifiedPractice)
+            connectedRecommendation, privateProfile, onRecordVerifiedPractice)
     }
 }
 
@@ -122,6 +125,7 @@ private fun LearnSession(
     requestedRecall: Boolean,
     onPracticeConsumed: () -> Unit,
     connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)?,
+    privateProfile: Boolean = false,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
 ) {
     val profile = data.profile ?: return
@@ -510,7 +514,8 @@ private fun LearnSession(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Escribe en Inicio temas como Acción de tutela, Palabras esdrújulas o Ecuaciones cuadráticas y la IA creará tus clases interactivas.",
+                            text = if (privateProfile) "Agrega un tema desde Inicio. Si lo habías ocultado, recuperarás tus avances."
+                            else "Escribe en Inicio temas como Acción de tutela, Palabras esdrújulas o Ecuaciones cuadráticas y la IA creará tus clases interactivas.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -536,6 +541,7 @@ private fun LearnSession(
                     passingGrade = profile.passingGrade,
                     onStartLesson = onStartLesson,
                     onStartMinigame = onStartMinigame,
+                    privateProfile = privateProfile,
                     onDelete = { onDeleteTopic(topic.id) },
                     onOpenVerifiedPractice = verifiedCourse?.let { matched ->
                         { mode ->
@@ -559,6 +565,7 @@ private fun TopicPathCard(
     passingGrade: Double,
     onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
     onStartMinigame: (LearningTopic) -> Unit,
+    privateProfile: Boolean,
     onDelete: () -> Unit,
     onOpenVerifiedPractice: ((PracticeEntry) -> Unit)? = null
 ) {
@@ -593,7 +600,25 @@ private fun TopicPathCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onDelete) {
+                if (privateProfile) {
+                    var confirming by remember(topic.id) { mutableStateOf(false) }
+                    TextButton(onClick = { confirming = true },
+                        modifier = Modifier.testTag("hide_topic_${topic.id}")) { Text("Ocultar") }
+                    if (confirming) AlertDialog(
+                        onDismissRequest = { confirming = false },
+                        title = { Text("¿Ocultar ${topic.title}?") },
+                        text = { Text("Se conservarán tus avances y retos pendientes. Para volver a verlo, agrega el tema desde Inicio.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirming = false
+                                onDelete()
+                            }) { Text("Ocultar tema") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirming = false }) { Text("Cancelar") }
+                        }
+                    )
+                } else IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Eliminar tema",

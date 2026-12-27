@@ -178,6 +178,28 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 
+    @Test fun privateTopicHidingRequiresConfirmation() {
+        val hidden = mutableListOf<String>()
+        val topic = LearningTopic(id = "fractions", title = "Fracciones")
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(data = DashboardData(profile = StudentProfile(userId = "local", testCompleted = true),
+                    topics = listOf(topic)), privateProfile = true,
+                    onStartLesson = { _, _, _ -> }, onStartMinigame = {},
+                    onDeleteTopic = { hidden.add(it) }, onOpenPetWorld = {}, onGoHomeToAddTopics = {})
+            }
+        }
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("hide_topic_fractions"))
+        val hide = compose.onNodeWithTag("hide_topic_fractions")
+        hide.performClick()
+        compose.onNodeWithText("¿Ocultar Fracciones?").assertIsDisplayed()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.runOnIdle { assertEquals(emptyList<String>(), hidden) }
+        hide.performClick()
+        compose.onNodeWithText("Ocultar tema").performClick()
+        compose.runOnIdle { assertEquals(listOf("fractions"), hidden) }
+    }
+
     @Test fun homePromotesNextReviewAfterSavingFirstTopic() {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
@@ -217,6 +239,25 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("home_adaptive_support").performClick()
             compose.waitForIdle()
             assertEquals(listOf("fractions"), opened)
+            val original = data.topics.single { it.id == "fractions" }
+            runBlocking {
+                repo.hideTopic(owner, original.id)
+                data = dashboard()
+            }
+            assertEquals("equations", data.stagnationTopicId)
+            compose.onNodeWithTag("home_next_review").assertDoesNotExist()
+            compose.onNodeWithTag("home_review_guidance")
+                .assertTextContains("$title · 2 retos pendientes. Empezarás por ellos.")
+            runBlocking {
+                repo.addTopics(owner, original.title)
+                data = dashboard()
+            }
+            assertEquals(original.id, data.stagnationTopicId)
+            val restored = data.topics.single { it.id == original.id }
+            assertEquals(original.attemptsCount, restored.attemptsCount)
+            assertEquals(listOf(0, 1, 2), restored.localReviewIndices)
+            assertEquals(original.nextReviewEpochMs, restored.nextReviewEpochMs)
+            compose.onNodeWithTag("home_next_review").assertTextContains("Después puedes repasar $title.")
             runBlocking {
                 repo.saveFinalPractice(owner, "fixed", "fractions", type, 3, 3)
                 data = dashboard()

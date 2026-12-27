@@ -755,6 +755,7 @@ internal fun KianiMainShell(
                                     onStartLesson = onStartLesson,
                                     onStartMinigame = onStartMinigame,
                                     onDeleteTopic = onDeleteTopic,
+                                    privateProfile = privateProfile,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
                                     requestedPractice = pendingPractice?.courseId,

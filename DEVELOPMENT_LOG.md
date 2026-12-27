@@ -2721,3 +2721,6 @@ CI 52144075604 aprobada para 7337d38 en los tres trabajos. Pasaron 35 pruebas No
 Inicio anticipa el siguiente tema con la prioridad de LocalLearningRecommendation. KaleTopicPracticeUiTest verifica con Room el paso de fracciones a ecuaciones, el conteo y el destino del botón tras guardar. Pendiente CI. Sin APK.
 
 CI 52145250538 aprobada para 37aa3cf tras reintentar el fallo de resolución de KSP 2.3.5. Pasaron 656 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea verificar que ocultar un tema pendiente actualice la recomendación y conserve su progreso al reactivarlo. Pendientes Android físico y TalkBack. Sin APK.
+
+### Ocultar y recuperar temas · base e82ffce
+La interfaz privada pide confirmación para ocultar y explica cómo recuperar el progreso. KaleTopicPracticeUiTest cubre cancelar, confirmar y el cambio de recomendación con Room al ocultar y reactivar fracciones. Pendiente CI. Sin APK.
