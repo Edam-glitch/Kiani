@@ -88,6 +88,13 @@ class LessonActionsTest {
         for (card in OfflineLearningLibrary.cards) {
             val content = requireNotNull(OfflineLearningLibrary.open(card.id))
             val activities = content.privateActivities()
+            val guided = content.privateActivities(guided = true)
+            activities.forEachIndexed { index, original ->
+                val adapted = guided[index]
+                assertTrue(adapted.contextCard.startsWith(original.contextCard))
+                assertNotEquals(original.contextCard, adapted.contextCard)
+                assertEquals(original, adapted.copy(contextCard = original.contextCard))
+            }
             assertEquals(content.questions.size, activities.size)
             content.questions.forEachIndexed { index, question ->
                 val activity = activities[index]

@@ -21,6 +21,27 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun recoveredLowScoreOffersSupportUntilSuccessfulReview() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            suspend fun suggested() = LocalLearningRecommendation.reviewTopic(repo.learning(id).first)?.id
+            assertNull(suggested())
+            repo.stagePractice(id, "low", "fractions", EvaluationType.MINIJUEGO, 0, 3)
+            assertEquals(1, repo.recoverPractices(id).recovered)
+            assertEquals("fractions", suggested())
+            repo.hideTopic(id, "fractions")
+            assertNull(suggested())
+            repo.addTopics(id, "Fracciones equivalentes")
+            assertEquals("fractions", suggested())
+            repo.saveFinalPractice(id, "review", "fractions", EvaluationType.MINITEST_ADAPTATIVO, 3, 3)
+            assertNull(suggested())
+        } finally { db.close() }
+    }
+
     @Test fun damagedScoresDoNotBlockLaterAttemptsOrEarnRewards() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

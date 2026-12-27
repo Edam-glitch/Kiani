@@ -154,6 +154,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
             streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak,
             lastActiveDate=wallet.day,dailyLessonsCompleted=wallet.dayCompleted), pet = pet, topics = topics, evaluations = evaluations,
+            stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         _practiceReload.value = null
         pet?.let { mochiAnimationController.syncFromPet(it) }
@@ -527,12 +528,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (_lesson.value.loading || _minigame.value.loading || _lesson.value.lesson != null || _minigame.value.game != null) return
         val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
         if (index != 0) return
+        val guided = type == EvaluationType.MINITEST_ADAPTATIVO
         _lesson.value = LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
             topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = topic.title,
             evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
             microIntroTitle = topic.title, microIntroBody = content.intro, colombianExample = content.example,
-            petEncouragement = "Practica a tu ritmo con Mochi.",
-            activities = content.privateActivities(), learningObjective = content.card.summary, reviewSummary = content.intro))
+            petEncouragement = if (guided) "Antes de elegir, explica con tus palabras cómo lo resolverías."
+                else "Practica a tu ritmo con Mochi.",
+            activities = content.privateActivities(guided), learningObjective = content.card.summary, reviewSummary = content.intro))
     }
     fun beginActivities(state: LessonSessionUiState) {
         if (state.lesson != null && state.showingIntro) _lesson.compareAndSet(state, state.copy(showingIntro = false))

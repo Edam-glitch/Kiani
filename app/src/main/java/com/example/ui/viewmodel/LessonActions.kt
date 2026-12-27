@@ -33,10 +33,15 @@ internal fun LessonSessionUiState.submitActivity(
     return if (flow.compareAndSet(this, next)) next else null
 }
 
-internal fun OfflineLearningLibrary.Lesson.privateActivities() = questions.mapIndexed { index, question ->
+internal fun OfflineLearningLibrary.Lesson.privateActivities(guided: Boolean = false) = questions.mapIndexed { index, question ->
     LessonActivity(
         id = "local_$index", kind = ActivityKind.MULTIPLE_CHOICE, prompt = question.prompt,
-        contextCard = question.passage.orEmpty(), options = question.choices,
+        contextCard = if (guided) listOfNotNull(
+            question.passage,
+            if (question.passage.isNullOrBlank()) "¿Qué datos necesitas y qué paso darías primero?"
+            else "Busca en el texto una frase que justifique tu elección."
+        ).joinToString("\n\n") else question.passage.orEmpty(),
+        options = question.choices,
         correctAnswer = question.choices[question.correctIndex],
         hint = question.reviewHint?.takeIf { it.isNotBlank() } ?: intro,
         explanation = question.explanation, alternativeExample = example

@@ -1,6 +1,8 @@
 package com.example.domain.pedagogy
 
 import com.example.data.model.DiagnosticAnswerRecord
+import com.example.data.model.LearningTopic
+import com.example.data.model.MasteryStatus
 import com.example.data.model.LearningApproach
 import com.example.data.model.LearningProfileAnalysis
 
@@ -12,6 +14,12 @@ import com.example.data.model.LearningProfileAnalysis
 internal object LocalLearningRecommendation {
     private const val PREFERENCE = "Preferencia cotidiana"
     private const val TASK = "Reto práctico"
+
+    // Use the latest mastery decision, not a historical failure or a changed passing grade.
+    fun reviewTopic(topics: List<LearningTopic>): LearningTopic? = topics.asSequence()
+        .filter { it.attemptsCount > 0 && it.masteryStatus == MasteryStatus.NECESITA_REPASO.key }
+        .minWithOrNull(compareBy<LearningTopic> { it.averageGrade }
+            .thenBy { it.nextReviewEpochMs }.thenBy { it.id })
 
     fun analyze(answers: List<DiagnosticAnswerRecord>): LearningProfileAnalysis {
         val valid = answers.distinctBy { it.stepIndex }
