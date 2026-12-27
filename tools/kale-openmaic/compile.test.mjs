@@ -171,3 +171,11 @@ test('each missed question has its own review guidance within the lesson', () =>
     reviewHints.set(lesson.card.id, hints);
   }
 });
+
+test('a reviewed challenge cannot disappear while its hint remains', () => {
+  const lesson = source('citizenship');
+  const removed = lesson.scene.content.questions.pop();
+  assert.throws(() => compileLesson(lesson), /Missing reviewed question/);
+  lesson.scene.content.questions.unshift(removed);
+  assert.doesNotThrow(() => compileLesson(lesson));
+});

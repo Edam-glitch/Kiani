@@ -118,6 +118,9 @@ export function compileLesson(authoring) {
       (withPassage && position < 2 ? ', passage = ' + quote(authoring.passage) : '') + ')';
   });
   if (!lessons.has(card.id)) fail('Unreviewed lesson ID');
+  for (const id of Object.keys(reviewHints.get(card.id) ?? {})) {
+    if (!ids.has(id)) fail('Missing reviewed question: ' + id);
+  }
   if (card.id === 'equations') verifyEquations(scene.content.questions);
   if (card.id === 'fractions') verifyFractions(scene.content.questions);
   if (['budget', 'savings'].includes(card.id)) verifyFinance(card.id, scene.content.questions);
