@@ -165,6 +165,45 @@ class KianiRoomSyncTest {
         } finally {first.close();second.close()}
     }
 
+    @Test fun onlyPassedTopicsCountOnceEvenAfterAFailedReview() = runBlocking {
+        val database = db()
+        try {
+            val repo = KianiEducationRepository(database)
+            val id = repo.register("Estudiante", "primaria")
+            repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                emptyList(), emptyList(), "Perfil inicial", 0))
+            repo.hatch(id, "Mochi")
+            val cards = OfflineLearningLibrary.cards.take(2)
+            suspend fun attempt(index: Int, key: String, pass: Boolean) {
+                val topic = cards[index].id
+                val total = requireNotNull(OfflineLearningLibrary.open(topic)).questions.size
+                repo.recordPractice(id, key, topic, com.example.data.model.EvaluationType.QUIZ_LECCION,
+                    if (pass) total else 0, total)
+            }
+            for ((index, card) in cards.withIndex()) {
+                repo.addTopics(id, card.title)
+                attempt(index, "failed-$index", false)
+            }
+            suspend fun completed() = repo.learning(id).first.sumOf { it.completedLessons }
+            assertEquals(0L, completed())
+            assertEquals(0L, repo.offlineWallet(id).balance)
+            attempt(0, "passed-first", true)
+            val earned = repo.offlineWallet(id).balance
+            assertTrue(earned > 0)
+            attempt(0, "passed-first", true)
+            attempt(0, "review-first", false)
+            val first = repo.learning(id).first.single { it.id == cards.first().id }
+            assertEquals(3L, first.attemptsCount)
+            assertEquals(com.example.data.model.MasteryStatus.NECESITA_REPASO.key, first.masteryStatus)
+            assertEquals(1L, completed())
+            assertEquals(earned, repo.offlineWallet(id).balance)
+            attempt(1, "passed-second", true)
+            assertEquals(2L, completed())
+        } finally {
+            database.close()
+        }
+    }
+
     @Test fun foodStockAndCareSurviveReopensWithoutExtraCharges() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "purchase-${UUID.randomUUID()}.db"

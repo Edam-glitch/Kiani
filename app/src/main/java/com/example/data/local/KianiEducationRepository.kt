@@ -66,19 +66,6 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     suspend fun learning(accountId: String): Pair<List<LearningTopic>, List<EvaluationRecord>> = database.withTransaction {
         require(activeAccount() == accountId)
         val records = dao.snapshot(accountId)
-        val topics = records.filter { it.category == "local_topic" }.mapNotNull { record ->
-            val card = OfflineLearningLibrary.cards.firstOrNull { it.id == record.recordId } ?: return@mapNotNull null
-            val j = JSONObject(education.decode(record).payload)
-            if (!j.optBoolean("enabled", true)) return@mapNotNull null
-            val attempts = j.optLong("attempts")
-            LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
-                summary = card.summary, totalLessons = 1, lessonTitles = listOf(card.title),
-                completedLessons = if (attempts > 0) 1 else 0,
-                attemptsCount = attempts, bestGrade = j.optDouble("best", 0.0),
-                averageGrade = if (attempts > 0) j.optDouble("sum", 0.0) / attempts else 0.0,
-                masteryStatus = j.optString("mastery", MasteryStatus.NO_ESTUDIADO.key),
-                reviewIntervalDays = 1, nextReviewEpochMs = j.optLong("review"))
-        }
         val evaluations = records.filter { it.category == "local_practice" }.mapNotNull { record ->
             val j = JSONObject(education.decode(record).payload)
             val card = OfflineLearningLibrary.cards.firstOrNull { it.id == j.getString("topic") } ?: return@mapNotNull null
@@ -87,6 +74,21 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 grade = j.getDouble("grade"), passed = j.getBoolean("passed"),
                 correctCount = j.getLong("correct"), totalCount = j.getLong("total"),
                 aiFeedback = "Práctica local de contenido revisado.")
+        }
+        // Preserve the original passing decision across review attempts and grade changes.
+        val completed = evaluations.asSequence().filter { it.passed }.map { it.topicId }.toSet()
+        val topics = records.filter { it.category == "local_topic" }.mapNotNull { record ->
+            val card = OfflineLearningLibrary.cards.firstOrNull { it.id == record.recordId } ?: return@mapNotNull null
+            val j = JSONObject(education.decode(record).payload)
+            if (!j.optBoolean("enabled", true)) return@mapNotNull null
+            val attempts = j.optLong("attempts")
+            LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
+                summary = card.summary, totalLessons = 1, lessonTitles = listOf(card.title),
+                completedLessons = if (card.id in completed) 1 else 0,
+                attemptsCount = attempts, bestGrade = j.optDouble("best", 0.0),
+                averageGrade = if (attempts > 0) j.optDouble("sum", 0.0) / attempts else 0.0,
+                masteryStatus = j.optString("mastery", MasteryStatus.NO_ESTUDIADO.key),
+                reviewIntervalDays = 1, nextReviewEpochMs = j.optLong("review"))
         }
         val settings = JSONObject(requireNotNull(dao.get(accountId, "profile", "student")).payload)
         val level = settings.getString("educationLevel")

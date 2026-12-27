@@ -2411,3 +2411,6 @@ CI 52036138367 aprobada en 95f1ad8 con 604 JUnit sin fallos, errores ni omisione
 PetWorldScreen.kt filtra temas por perfil y mascota antes de deduplicar por identificador. ShopGoalUiTest.kt prueba contador, desbloqueo y selección de práctica. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52037192704 aprobada en 12eee62 con 605 JUnit sin fallos, errores ni omisiones. Robolectric confirmó una sola lección propia con datos mezclados, lanzamiento del tema correcto y desbloqueo de Colores al sumar otra propia. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea comprobar cómo distingue el repositorio los intentos fallidos de las lecciones completadas al alimentar los juegos. Pendiente Android físico. Sin APK.
+
+### Lecciones aprobadas · base b412f38 · CI previa 52037192704 aprobada
+KianiEducationRepository.kt cuenta cada tema con aprobación registrada una sola vez. KianiRoomSyncTest.kt prueba fallos, repetición, repaso y Koins. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
