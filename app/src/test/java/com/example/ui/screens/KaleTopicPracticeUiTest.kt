@@ -178,6 +178,30 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 
+    @Test fun restoredTopicScrollsToItsCardOnceAfterTopicsArrive() {
+        val topics = List(12) { LearningTopic(id = "topic$it", title = "Tema $it") }
+        var visible by mutableStateOf(topics.dropLast(1))
+        var target by mutableStateOf<String?>("topic11")
+        var shown = 0
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(data = DashboardData(profile = StudentProfile(userId = "local", testCompleted = true),
+                    topics = visible), privateProfile = true, restoredTopic = target,
+                    onTopicShown = { shown++; target = null },
+                    onStartLesson = { _, _, _ -> }, onStartMinigame = {},
+                    onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {})
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(0, shown)
+            visible = topics
+        }
+        compose.onNodeWithTag("hide_topic_topic11").assertIsDisplayed()
+        compose.runOnIdle { target = "topic3" }
+        compose.onNodeWithTag("hide_topic_topic3").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(2, shown) }
+    }
+
     @Test fun privateTopicHidingRequiresConfirmation() {
         val hidden = mutableListOf<String>()
         val topic = LearningTopic(id = "fractions", title = "Fracciones")

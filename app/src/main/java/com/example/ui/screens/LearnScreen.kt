@@ -48,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.material3.AlertDialog
@@ -95,6 +96,8 @@ internal fun LearnScreen(
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
     sharedSpeed: MutableState<Float>? = null,
+    restoredTopic: String? = null,
+    onTopicShown: () -> Unit = {},
     requestedPractice: String? = null,
     requestedRecall: Boolean = false,
     onPracticeConsumed: () -> Unit = {},
@@ -106,7 +109,7 @@ internal fun LearnScreen(
     // Dispose the entire learning session together when the student or level changes.
     androidx.compose.runtime.key(profile.userId, profile.grade) {
         LearnSession(data, onStartLesson, onStartMinigame, onDeleteTopic, onOpenPetWorld,
-            onGoHomeToAddTopics, sharedSpeed, requestedPractice, requestedRecall, onPracticeConsumed,
+            onGoHomeToAddTopics, sharedSpeed, restoredTopic, onTopicShown, requestedPractice, requestedRecall, onPracticeConsumed,
             connectedRecommendation, privateProfile, onRecordVerifiedPractice)
     }
 }
@@ -121,6 +124,8 @@ private fun LearnSession(
     onOpenPetWorld: () -> Unit,
     onGoHomeToAddTopics: () -> Unit,
     sharedSpeed: MutableState<Float>?,
+    restoredTopic: String?,
+    onTopicShown: () -> Unit,
     requestedPractice: String?,
     requestedRecall: Boolean,
     onPracticeConsumed: () -> Unit,
@@ -158,6 +163,15 @@ private fun LearnSession(
         saver = practiceCourseIdSaver(profile.userId, profile.grade)
     ) { mutableStateOf<String?>(null) }
     var mangaOpen by rememberSaveable(profile.userId, profile.grade, stateSaver = librarySaver) { mutableStateOf(false) }
+    LaunchedEffect(restoredTopic) {
+        if (restoredTopic != null) {
+            mockCourse = null
+            selectedCourse = null
+            libraryOpen = false
+            mangaOpen = false
+            entry = PracticeEntry.PRACTICE
+        }
+    }
     LaunchedEffect(requestedPractice, requestedRecall) {
         val id = requestedPractice ?: return@LaunchedEffect
         if (PracticeCourse.entries.any { it.id == id }) {
@@ -305,6 +319,17 @@ private fun LearnSession(
         .takeWhile { it.date <= today }
         .groupBy({ it.date }, { it.course })
     val upcoming = PracticeSchedule.nextReview(reviewOwner, stored, today)
+    LaunchedEffect(restoredTopic, data.topics) {
+        val id = restoredTopic ?: return@LaunchedEffect
+        val position = data.topics.indexOfFirst { it.id == id }
+        if (position < 0) return@LaunchedEffect
+        // Topic cards form the last group, followed only by the bottom spacer.
+        androidx.compose.runtime.withFrameNanos { }
+        val count = androidx.compose.runtime.snapshotFlow { listState.layoutInfo.totalItemsCount }
+            .first { it > data.topics.size }
+        listState.scrollToItem(count - 1 - data.topics.size + position)
+        onTopicShown()
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("learn_scroll"),

@@ -610,6 +610,7 @@ internal fun KianiMainShell(
     val currentRoute = navBackStackEntry?.destination?.route ?: ROUTE_HOME
 
     val studySpeed = profile?.let { rememberStudySpeed(it.userId, it.grade) }
+    var restoredTopic by remember(profile?.userId, profile?.grade) { mutableStateOf<String?>(null) }
     var pendingPractice by rememberSaveable(profile?.userId, profile?.grade,
         saver = Saver<MutableState<PendingPractice?>, Any>(
             save = { it.value?.save(profile?.userId, profile?.grade) },
@@ -733,7 +734,13 @@ internal fun KianiMainShell(
                                     onRecordVerifiedPractice = onRecordVerifiedPractice,
                                     onOpenPractice = openPractice,
                                     onRestoreTopic = onRestoreTopic?.let { restore ->
-                                        { owner, id -> restore(owner, id) { navigateToTab(ROUTE_LEARN) } }
+                                        { owner, id ->
+                                            restore(owner, id) {
+                                                pendingPractice = null
+                                                restoredTopic = id
+                                                navigateToTab(ROUTE_LEARN)
+                                            }
+                                        }
                                     },
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {
@@ -762,6 +769,8 @@ internal fun KianiMainShell(
                                     privateProfile = privateProfile,
                                     onOpenPetWorld = { navigateToTab(ROUTE_PET) },
                                     onGoHomeToAddTopics = { navigateToTab(ROUTE_HOME) },
+                                    restoredTopic = restoredTopic,
+                                    onTopicShown = { restoredTopic = null },
                                     requestedPractice = pendingPractice?.courseId,
                                     requestedRecall = pendingPractice?.recall == true,
                                     onPracticeConsumed = { pendingPractice = null },
