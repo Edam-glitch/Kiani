@@ -2482,3 +2482,6 @@ CI previa 52052936406 aprobada. VerifiedMathPractice coordina los reintentos en 
 CI 52053898040 tuvo 1 fallo de 613 por espera agotada en KaleVerifiedEvidenceUiTest:235. Pasó la prueba nueva de Inicio. VerifiedMathPractice recupera el reintento inmediato y protege el guardado concurrente con Mutex por intento. Pendiente repetir CI.
 
 CI 52054747665 aprobada en 13172f4 con 613 JUnit sin fallos, errores ni omisiones. Robolectric con almacenamiento simulado confirmó tres solicitudes idénticas para un solo intento y ninguna nueva tras restaurar el éxito. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar la deduplicación del intento con el repositorio local real y la base de pruebas, revisando cobertura previa. Pendientes Android físico y TalkBack. Sin APK.
+
+### Reintentos desde Inicio con Room · base c689078
+CI anterior 52054747665 aprobada. KaleTopicPracticeUiTest usa KianiEducationRepository y una base Room en memoria en lugar del conjunto simulado. Se simulan la desconexión y la pérdida de confirmación. Pendiente CI. Sin APK.

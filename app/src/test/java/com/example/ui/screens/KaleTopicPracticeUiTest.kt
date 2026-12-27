@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
 import android.content.Context
+import androidx.room.Room
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiEducationRepository
+import com.example.data.repository.VerifiedPracticeEvidence
+import kotlinx.coroutines.runBlocking
 import androidx.test.core.app.ApplicationProvider
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.PracticeSchedule
@@ -41,14 +46,30 @@ class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun homeReviewReusesAttemptAfterLostAcknowledgement() {
-        val owner = "pin-retry"
-        val grade = "10"
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        try {
+            verifyHomeRetry(db)
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun verifyHomeRetry(db: KianiDatabase) {
+        val repo = KianiEducationRepository(db)
+        val grade = "secundaria"
+        val owner = runBlocking { repo.register("Luz", grade) }
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val pinKey = "${PracticeSchedule.owner(prefs, owner, grade)}:mock_review"
         prefs.edit().putString(pinKey, "equations:recuperacion_activa").apply()
-        val requests = mutableListOf<String>()
-        val stored = mutableSetOf<String>()
+        val requests = mutableListOf<VerifiedPracticeEvidence>()
+        fun awaitStatus(tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1
+            }
+        }
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -60,8 +81,10 @@ class KaleTopicPracticeUiTest {
                     onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
                     onRecordVerifiedPractice = { course, method, score, total, id ->
                         check(id.isNotBlank())
-                        requests.add("${course.id}/${method.key}/$score/$total/$id")
-                        if (requests.size > 1) stored.add(id)
+                        requests.add(VerifiedPracticeEvidence(course, method, score, total, id))
+                        if (requests.size > 1) {
+                            repo.recordVerified(owner, requests.last(), grade)
+                        }
                         // Offline, then accepted without acknowledgement, then confirmed.
                         if (requests.size < 3) Result.failure(java.net.SocketTimeoutException())
                         else Result.success(Unit)
@@ -85,18 +108,29 @@ class KaleTopicPracticeUiTest {
         }
         compose.onNodeWithTag("kale_evidence_connection").assertExists()
         compose.runOnIdle { assertEquals(1, requests.size) }
+        assertEquals(0L, runBlocking { db.records().verifiedCount(owner) })
         click("kale_evidence_retry")
-        compose.onNodeWithTag("kale_evidence_connection").assertExists()
+        awaitStatus("kale_evidence_connection")
         compose.runOnIdle { assertEquals(2, requests.size) }
+        val original = runBlocking { repo.learning(owner).second.single() }
+        assertEquals(1L, runBlocking { db.records().verifiedCount(owner) })
         repeat(2) {
             restoration.emulateSavedInstanceStateRestore()
-            compose.onNodeWithTag("kale_evidence_saved").assertExists()
+            awaitStatus("kale_evidence_saved")
         }
         compose.runOnIdle {
             assertEquals(3, requests.size)
             val request = requests.distinct().single()
-            check(request.startsWith("equations/recuperacion_activa/"))
-            assertEquals(request.substringAfterLast('/'), stored.single())
+            assertEquals(PracticeCourse.EQUATIONS, request.course)
+            assertEquals("recuperacion_activa", request.method.key)
+            assertEquals(request.documentId, original.id)
+            assertEquals(request.correct.toLong(), original.correctCount)
+            assertEquals(request.method.key, original.localMethodKey)
+        }
+        runBlocking {
+            assertEquals(1L, db.records().verifiedCount(owner))
+            assertEquals(original, repo.learning(owner).second.single())
+            assertEquals(0L, repo.offlineWallet(owner).balance)
         }
     }
 
