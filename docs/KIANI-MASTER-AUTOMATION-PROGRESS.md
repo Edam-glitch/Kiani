@@ -1647,3 +1647,5 @@ CI 52055948201 aprobada en 7f8a762 con 613 JUnit sin fallos, errores ni omisione
 
 ### Evidencia de Room en Progreso · base 9384494
 CI previa 52055948201 aprobada. ProgressScreen marca el encabezado de prácticas para accesibilidad. KaleTopicPracticeUiTest pasa las filas recuperadas tras reintentar a Progreso y comprueba puntaje, actividad, método, intento único y destino del botón. Pendiente CI. Sin APK.
+
+CI 52056992779 aprobada en 4eaa270 con 613 JUnit sin fallos, errores ni omisiones. Robolectric mostró en Progreso la fila de Room en memoria tras reintentar, una sola vez, con método, actividad y solicitud de Ecuaciones. La prueba entrega los datos a la pantalla y captura el destino. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar la navegación real desde Progreso a la práctica recomendada y su actualización al completarla. Pendientes Android físico y TalkBack. Sin APK.
