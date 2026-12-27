@@ -121,6 +121,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(content, style = MaterialTheme.typography.bodyLarge)
+                                if (id == "budget" && content == lesson.example) BudgetExample()
                             }
                         }
                     }
@@ -276,5 +277,24 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 else -> "Comprobar"
             })
         }
+    }
+}
+
+@Composable
+private fun BudgetExample() {
+    var extra by rememberSaveable { mutableStateOf(false) }
+    val reserve = if (extra) 120 else 70
+    val available = 900 - 680 - reserve
+    Text("¿Qué cambia si reservas 50 más?", style = MaterialTheme.typography.titleSmall)
+    Text("De 900 de ingresos, 680 cubren gastos. Así se reparten los 220 restantes.")
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Text("Reserva: $reserve")
+        Surface(Modifier.fillMaxWidth(reserve / 220f).height(10.dp), color = colors.primary) {}
+        Text("Disponible: $available")
+        Surface(Modifier.fillMaxWidth(available / 220f).height(10.dp), color = colors.tertiary) {}
+    }
+    OutlinedButton(onClick = { extra = !extra }) {
+        Text(if (extra) "Volver al ejemplo" else "Reservar 50 más")
     }
 }
