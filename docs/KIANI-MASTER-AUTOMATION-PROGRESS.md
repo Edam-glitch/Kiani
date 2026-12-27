@@ -1630,3 +1630,5 @@ CI 52051855341 aprobada en b185bb2 con 612 JUnit sin fallos, errores ni omisione
 
 ### Sustitución explícita en simulacro · base 681034c
 CI previa 52051855341 aprobada. HomeScreen, LearnScreen y TopicMockExam comparten la lectura del repaso. El botón identifica ambos temas o el cambio de método. KaleTopicPracticeUiTest comprueba el valor antes y después de pulsar y al recrear la pantalla. Pendiente CI. Sin APK.
+
+CI 52052936406 aprobada en d6694fa con 612 JUnit sin fallos, errores ni omisiones. Robolectric confirmó que Porcentajes siguió guardado hasta pulsar el botón, se sustituyó por Ecuaciones y la confirmación sobrevivió a la recreación. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar si el repaso iniciado desde Inicio registra evidencia KALE una sola vez ante reconexión y restauración. Pendientes Android físico y TalkBack. Sin APK.
