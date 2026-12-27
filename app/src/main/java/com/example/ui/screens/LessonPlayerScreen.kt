@@ -844,9 +844,9 @@ private fun LessonActivityView(
             }
         }
 
-        if (state.error != null) {
+        (state.evaluationError ?: state.error)?.let { message ->
             Text(
-                text = state.error,
+                text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -897,7 +897,12 @@ private fun LessonActivityView(
                     .testTag("lesson_check_button")
             ) {
                 Text(
-                    text = if (activity.kind == ActivityKind.OPEN_ENDED) "Evaluar con IA" else "Comprobar",
+                    text = when {
+                        activity.kind != ActivityKind.OPEN_ENDED -> "Comprobar"
+                        state.evaluatingOpenAnswer -> "Evaluando…"
+                        state.evaluationError != null -> "Reintentar evaluación"
+                        else -> "Evaluar con IA"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

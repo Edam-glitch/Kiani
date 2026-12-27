@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.room.Room
+import com.example.ui.viewmodel.evaluateOnce
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.dp
@@ -330,6 +332,49 @@ class NarrationFallbackUiTest {
             next()
         }
         compose.runOnIdle { check(events.isEmpty()) }
+    }
+
+    @Test fun evaluationErrorKeepsEditableDraftAndRetryGradesOnlyOnce() {
+        val content = requireNotNull(OfflineLearningLibrary.open("equations"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val session = content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+        val lesson = requireNotNull(session.lesson)
+        val question = lesson.activities.first().copy(
+            kind = com.example.data.model.ActivityKind.OPEN_ENDED, correctAnswer = ""
+        )
+        val state = MutableStateFlow(session.copy(showingIntro = false, attemptId = "first",
+            lesson = lesson.copy(activities = listOf(question))))
+        val submissions = mutableListOf<String>()
+        val grade = com.example.data.model.OpenAnswerGrade(true, 5.0, "Bien", "Comprueba", "Ejemplo")
+        compose.setContent {
+            val current = state.collectAsState().value
+            LessonPlayerScreen(current, null, 0L, 3.0, false, {}, {}, {}, { answer ->
+                runBlocking {
+                    repeat(2) {
+                        state.evaluateOnce(current) {
+                            submissions.add(answer)
+                            if (submissions.size == 1) error("Simulated failure")
+                            grade
+                        }
+                    }
+                }
+            }, { _, _, _ -> }, {}, onRetrySave = { error("Unexpected save") })
+        }
+        val draft = "Sumo tres a ambos lados."
+        val input = compose.onNodeWithTag("open_ended_input")
+        val submit = compose.onNodeWithTag("lesson_check_button")
+        input.performScrollTo().performTextReplacement(draft)
+        submit.performScrollTo().performClick()
+        input.assertTextContains(draft)
+        compose.onNodeWithText("Reintentar evaluación").assertExists()
+        val edited = "$draft Después divido entre cuatro."
+        input.performScrollTo().performTextReplacement(edited)
+        submit.performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(draft, edited), submissions)
+            assertEquals(grade, state.value.latestOpenGrade)
+            check(state.value.evaluationError == null && !state.value.evaluatingOpenAnswer)
+        }
     }
 
     @Test fun openDraftSurvivesSilentHintAndRestorationButNotAnotherAttempt() {

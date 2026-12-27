@@ -43,6 +43,7 @@ data class LessonSessionUiState(
     val weakConcepts: List<String> = emptyList(),
     val evaluatingOpenAnswer: Boolean = false,
     val latestOpenGrade: OpenAnswerGrade? = null,
+    val evaluationError: String? = null,
     val showHint: Boolean = false,
     val showAlternativeExample: Boolean = false,
     val outcome: AssessmentOutcome? = null,

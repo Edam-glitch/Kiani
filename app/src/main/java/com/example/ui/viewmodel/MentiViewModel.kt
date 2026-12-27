@@ -817,41 +817,15 @@ class MentiViewModel(
         if (activity.kind != com.example.data.model.ActivityKind.OPEN_ENDED ||
             studentAnswer.trim().length !in 6..2000 || state.evaluatingOpenAnswer || state.latestOpenGrade != null) return
 
-        fun updateCurrentActivity(transform: (LessonSessionUiState) -> LessonSessionUiState) {
-            _lessonState.update { current ->
-                if (current.lesson === lesson && current.currentActivityIndex == state.currentActivityIndex) {
-                    transform(current)
-                } else current
-            }
-        }
-
         viewModelScope.launch {
-            deduplicator.runExclusive("open_eval_${lesson.topicId}_${state.currentActivityIndex}") {
-                if (_lessonState.value.lesson !== lesson) return@runExclusive
-                updateCurrentActivity { it.copy(evaluatingOpenAnswer = true, error = null) }
-                try {
-                    val grade = aiRepository.evaluateOpenAnswer(
-                        topicTitle = lesson.topicTitle,
-                        questionPrompt = activity.prompt,
-                        expectedCriteria = activity.correctAnswer,
-                        studentAnswer = studentAnswer,
-                        profile = profile
-                    )
-                    updateCurrentActivity {
-                        it.copy(evaluatingOpenAnswer = false, latestOpenGrade = grade)
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    updateCurrentActivity {
-                        it.copy(evaluatingOpenAnswer = false, error = "La evaluación tardó demasiado. Intenta enviar de nuevo.")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Open answer eval failed", e)
-                    updateCurrentActivity {
-                        it.copy(evaluatingOpenAnswer = false, error = "No pudimos obtener una evaluación válida. Intenta enviar de nuevo.")
-                    }
-                }
+            _lessonState.evaluateOnce(state) {
+                aiRepository.evaluateOpenAnswer(
+                    topicTitle = lesson.topicTitle,
+                    questionPrompt = activity.prompt,
+                    expectedCriteria = activity.correctAnswer,
+                    studentAnswer = studentAnswer.trim(),
+                    profile = profile
+                )
             }
         }
     }
@@ -878,6 +852,7 @@ class MentiViewModel(
                     earnedScorePoints = nextScore,
                     weakConcepts = nextWeak,
                     latestOpenGrade = null,
+                    evaluationError = null,
                     showHint = false,
                     showAlternativeExample = false
                 )
