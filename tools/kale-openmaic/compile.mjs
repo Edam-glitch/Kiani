@@ -77,7 +77,7 @@ export function compileLesson(authoring) {
   exactKeys(scene.content, ['type', 'questions'], 'content');
   if (scene.content.type !== 'quiz' || !Array.isArray(scene.content.questions) ||
       scene.content.questions.length < 2 || scene.content.questions.length > 5) fail('Unsupported content');
-  const ids = new Set(), prompts = new Set();
+  const ids = new Set(), prompts = new Set(), usedHints = new Set();
   const questions = scene.content.questions.map((q, position) => {
     exactKeys(q, ['id', 'type', 'question', 'options', 'answer', 'analysis'], 'question');
     token(q.id);
@@ -107,6 +107,8 @@ export function compileLesson(authoring) {
     if (index < 0) fail('Unknown answer');
     const hint = plain(reviewHints.get(card.id)?.[q.id], 240, 'review hint');
     const guidance = comparisonKey(hint);
+    if (usedHints.has(guidance)) fail("Duplicate review hint: " + q.id);
+    usedHints.add(guidance);
     if (guidance === prompt || guidance === comparisonKey(q.analysis) || labels.has(guidance)) {
       fail('Repeated review hint: ' + q.id);
     }
