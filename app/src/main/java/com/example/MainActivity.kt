@@ -119,6 +119,7 @@ import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.MentiViewModel
 import com.example.ui.viewmodel.MochiCareFeedback
 import com.example.ui.viewmodel.MinigameUiState
+import com.example.ui.viewmodel.RoundSubmission
 import com.example.ui.viewmodel.SyncState
 import com.example.ui.viewmodel.ProfileSyncFailure
 import com.google.firebase.Firebase
@@ -490,7 +491,7 @@ private fun AuthenticatedMentiApp(
                     viewModel.advanceLessonActivity(right, scoreFrac, weak)
                 },
                 onCloseLesson = { viewModel.clearLessonSession() },
-                onAdvanceMinigameRound = { won -> viewModel.advanceMinigameRound(won) },
+                onAdvanceMinigameRound = viewModel::advanceMinigameRound,
                 onCloseMinigame = { viewModel.clearMinigame() },
                 onCareForPet = { action, item -> viewModel.careForPet(action, item) },
                 onBuyShopItem = { item -> viewModel.buyShopItem(item) },
@@ -573,7 +574,7 @@ internal fun KianiMainShell(
     onEvaluateOpenAnswer: (String) -> Unit,
     onAdvanceLessonActivity: (Boolean, Double, String?) -> Unit,
     onCloseLesson: () -> Unit,
-    onAdvanceMinigameRound: (Boolean) -> Unit,
+    onAdvanceMinigameRound: (RoundSubmission) -> Unit,
     onCloseMinigame: () -> Unit,
     onCareForPet: (String, InventoryItem?) -> Unit,
     onBuyShopItem: (ShopItem) -> Unit,
@@ -860,7 +861,7 @@ internal fun KianiMainShell(
                     pet = pet,
                     passingGrade = profile.passingGrade,
                     hapticsEnabled = accessibility.hapticsEnabled,
-                    onAdvanceRound = onAdvanceMinigameRound,
+                    onAdvanceRound = { won -> onAdvanceMinigameRound(RoundSubmission(minigameState, won)) },
                     onClose = onCloseMinigame
                 )
             }

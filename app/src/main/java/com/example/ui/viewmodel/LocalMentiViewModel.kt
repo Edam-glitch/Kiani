@@ -574,17 +574,13 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             content.questions.map { q -> MinigameRound(q.prompt, "Piensa a tu ritmo", q.choices,
                 q.choices[q.correctIndex], q.explanation, q.explanation) }))
     }
-    fun advanceGame(won: Boolean) {
-        val state = _minigame.value
+    fun advanceGame(submission: RoundSubmission) {
+        val state = submission.shown
         val game = state.game ?: return
-        if (state.loading || state.outcome != null || state.error != null) return
-        val count = state.correctRounds + if (won) 1 else 0
-        if (state.currentRoundIndex + 1 < game.rounds.size) {
-            _minigame.value = state.copy(currentRoundIndex = state.currentRoundIndex + 1, correctRounds = count)
-            return
-        }
+        val claimed = submission.claim(_minigame) ?: return
+        if (!claimed.loading) return
+        val count = claimed.correctRounds
         val attempt = gameAttempt
-        _minigame.value = state.copy(loading = true, correctRounds = count)
         viewModelScope.launch {
             try {
                 val result = repository.recordPractice(requireNotNull(accountId), attempt, game.topicId,

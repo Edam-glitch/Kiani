@@ -2586,3 +2586,6 @@ CI 52087207512 aprobada en 63aab5a con 628 JUnit sin fallos, errores ni omisione
 CI previa 52087207512 aprobada. MochiArcadeSection ya permite pausar. MinigameScreen añade pausa voluntaria al juego por tema con respuesta restaurable. MinigamePauseUiTest comprueba salida sin responder y reanudación sin cambiar el resultado. Pendiente CI. Sin APK.
 
 CI 52088443200 aprobada en 4921f25 con 630 JUnit sin fallos, errores ni omisiones. Robolectric confirmó que salir en pausa sin responder no envía la ronda y que la respuesta incorrecta restaurada se envía una sola vez al finalizar. 35 Node y 11 escenas reproducibles. Siguiente tarea verificar protección ante eventos repetidos en MentiViewModel.advanceMinigameRound y el registro de recompensas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Envío único de ronda · base 39e28ab
+CI previa 52088443200 aprobada. MainActivity captura la ronda y sesión de MinigameUiState. RoundSubmission usa compareAndSet en LocalMentiViewModel y MentiViewModel. MinigameScreen muestra errores de guardado. RoundSubmissionTest cubre doble toque, otra partida y cuatro finalizaciones concurrentes. Pendiente CI. Sin APK.

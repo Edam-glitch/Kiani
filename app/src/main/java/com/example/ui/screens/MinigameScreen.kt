@@ -61,7 +61,7 @@ fun MinigameScreen(
     onAdvanceRound: (Boolean) -> Unit,
     onClose: () -> Unit
 ) {
-    val playing = state.game != null && state.outcome == null && !state.loading
+    val playing = state.game != null && state.outcome == null && state.error == null && !state.loading
     var paused by rememberSaveable(state.game, state.currentRoundIndex) { mutableStateOf(false) }
     BackHandler { if (playing) paused = !paused else onClose() }
     val context = LocalContext.current
@@ -129,7 +129,7 @@ fun MinigameScreen(
                     }
                 }
 
-                state.error != null && state.game == null -> {
+                state.error != null -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

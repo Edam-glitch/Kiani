@@ -55,7 +55,8 @@ data class MinigameUiState(
     val currentRoundIndex: Int = 0,
     val correctRounds: Int = 0,
     val outcome: AssessmentOutcome? = null,
-    val error: String? = null
+    val error: String? = null,
+    val sessionId: String? = game?.let { java.util.UUID.randomUUID().toString() }
 )
 
 data class DashboardData(

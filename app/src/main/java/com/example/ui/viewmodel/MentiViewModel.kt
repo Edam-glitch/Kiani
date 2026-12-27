@@ -1044,25 +1044,21 @@ class MentiViewModel(
         }
     }
 
-    fun advanceMinigameRound(wonRound: Boolean) {
-        val state = _minigameState.value
+    fun advanceMinigameRound(submission: RoundSubmission) {
+        val state = submission.shown
         val game = state.game ?: return
-        val nextCorrect = state.correctRounds + if (wonRound) 1 else 0
-        val nextIdx = state.currentRoundIndex + 1
-
-        if (nextIdx < game.rounds.size) {
-            _minigameState.update {
-                it.copy(currentRoundIndex = nextIdx, correctRounds = nextCorrect)
-            }
+        if (state.currentRoundIndex < game.rounds.lastIndex) {
+            submission.claim(_minigameState)
         } else {
             val data = currentData() ?: return
             val profile = data.profile ?: return
             val topic = data.topics.firstOrNull { it.id == game.topicId }
             val total = game.rounds.size.coerceAtLeast(1)
-            val grade = ((nextCorrect.toDouble() / total.toDouble()) * 5.0).coerceIn(0.0, 5.0)
             viewModelScope.launch {
                 deduplicator.runExclusive("minigame_finish_${game.topicId}") {
-                    _minigameState.update { it.copy(loading = true) }
+                    val pending = submission.claim(_minigameState) ?: return@runExclusive
+                    val nextCorrect = pending.correctRounds
+                    val grade = (nextCorrect.toDouble() / total * 5.0).coerceIn(0.0, 5.0)
                     val res = repository.recordAssessmentOutcome(
                         profile = profile,
                         pet = data.pet,
@@ -1078,16 +1074,13 @@ class MentiViewModel(
                         weakConcepts = emptyList(),
                         strategyUsed = PedagogicalStrategy.GAMIFICACION.key
                     )
-                    if (res.isSuccess) {
+                    val finished = pending.copy(
+                        loading = false,
+                        outcome = res.getOrNull(),
+                        error = res.exceptionOrNull()?.let { it.localizedMessage ?: "No se guardó el reto." }
+                    )
+                    if (_minigameState.compareAndSet(pending, finished) && res.isSuccess) {
                         mochiAnimationController.dispatch(MochiAnimationEvent.AcademicMilestoneCelebration)
-                    }
-                    _minigameState.update {
-                        it.copy(
-                            loading = false,
-                            correctRounds = nextCorrect,
-                            outcome = res.getOrNull(),
-                            error = res.exceptionOrNull()?.localizedMessage
-                        )
                     }
                 }
             }
