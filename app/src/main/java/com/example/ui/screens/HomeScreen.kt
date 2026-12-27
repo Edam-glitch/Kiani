@@ -251,6 +251,24 @@ internal fun HomeScreen(
             }
         }
 
+        if (data.hiddenTopics.isNotEmpty()) {
+            item(key = "hidden_topics") {
+                MentiCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Temas ocultos", style = MaterialTheme.typography.titleMedium)
+                        Text("Recupera un tema con tus avances y ábrelo en Aprender.")
+                        data.hiddenTopics.entries.sortedBy { it.value }.forEach { (id, title) ->
+                            TextButton(
+                                onClick = { onGenerateTopics(title) },
+                                enabled = !generatingTopics,
+                                modifier = Modifier.testTag("home_restore_$id")
+                            ) { Text("Recuperar $title") }
+                        }
+                    }
+                }
+            }
+        }
+
         val supportTopic = data.topics.firstOrNull { it.id == data.stagnationTopicId }
         if (supportTopic != null) {
             item {

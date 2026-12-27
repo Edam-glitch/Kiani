@@ -147,12 +147,13 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val transition=if(validWallet)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
         require(profile.userId.isNotBlank() && profile.grade.isNotBlank())
-        val (topics, evaluations) = repository.learning(id)
+        val (topics, evaluations, hidden) = repository.learningSnapshot(id)
         if (accountId != id) return null
         val equipped=setOf(pet?.equippedSkin,pet?.equippedOutfit,pet?.equippedAccessory,pet?.equippedDecor)
         _dashboard.value = DashboardData(profile = profile.copy(eduCoins=wallet.balance,extraHints=wallet.hints,xpMultiplierRemaining=wallet.multipliers,
             streakProtectors=wallet.protectors,xp=wallet.xp,level=1+wallet.xp/200,streakDays=wallet.streak,
             lastActiveDate=wallet.day,dailyLessonsCompleted=wallet.dayCompleted), pet = pet, topics = topics, evaluations = evaluations,
+            hiddenTopics = hidden,
             stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
         _practiceReload.value = null

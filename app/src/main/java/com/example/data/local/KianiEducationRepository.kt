@@ -64,7 +64,19 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     }
 
     // Local practice never credits a server wallet or records an official grade.
-    suspend fun learning(accountId: String): Pair<List<LearningTopic>, List<EvaluationRecord>> = database.withTransaction {
+    suspend fun learning(accountId: String): Pair<List<LearningTopic>, List<EvaluationRecord>> {
+        val snapshot = learningSnapshot(accountId)
+        return snapshot.topics to snapshot.evaluations
+    }
+
+    internal data class LearningSnapshot(
+        val topics: List<LearningTopic>,
+        val evaluations: List<EvaluationRecord>,
+        val hiddenTopics: Map<String, String>
+    )
+
+    internal suspend fun learningSnapshot(accountId: String): LearningSnapshot = database.withTransaction {
+        val hidden = mutableMapOf<String, String>()
         require(activeAccount() == accountId)
         val records = dao.snapshot(accountId)
         val evaluations = records.filter { it.category == "local_practice" }.mapNotNull { record ->
@@ -81,7 +93,10 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         val topics = records.filter { it.category == "local_topic" }.mapNotNull { record ->
             val card = OfflineLearningLibrary.cards.firstOrNull { it.id == record.recordId } ?: return@mapNotNull null
             val j = JSONObject(education.decode(record).payload)
-            if (!j.optBoolean("enabled", true)) return@mapNotNull null
+            if (!j.optBoolean("enabled", true)) {
+                hidden[card.id] = card.title
+                return@mapNotNull null
+            }
             val attempts = j.optLong("attempts")
             LearningTopic(id = card.id, userId = accountId, title = card.title, subject = card.area,
                 summary = card.summary, totalLessons = 1, lessonTitles = listOf(card.title),
@@ -120,7 +135,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             val course = KaleVerifiedPractice.courseForTopic(topic.title, topic.subject) ?: return@map topic
             if ("verified_${course.id}" in passedCourses) topic.copy(completedLessons = 1L) else topic
         }
-        progress to (verified + evaluations)
+        LearningSnapshot(progress, verified + evaluations, hidden)
     }
 
     // Append only. A retry never changes the original order, grade threshold or wallet.

@@ -1883,3 +1883,6 @@ CI 52145250538 aprobada para 37aa3cf tras reintentar el fallo de resolución de 
 La interfaz privada pide confirmación para ocultar y explica cómo recuperar el progreso. KaleTopicPracticeUiTest cubre cancelar, confirmar y el cambio de recomendación con Room al ocultar y reactivar fracciones. Pendiente CI. Sin APK.
 
 CI 52146620366 aprobada para 2b82b10. Pasaron 657 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea ofrecer en Inicio una lista de temas ocultos para reactivarlos sin recordar el título exacto. Pendientes Android físico y TalkBack. Sin APK.
+
+### Recuperación desde Inicio · base cdd40a1
+La misma lectura de Room separa temas ocultos y activos. Inicio permite recuperar el tema por botón mediante la acción local existente. KaleTopicPracticeUiTest verifica la selección, retirada del botón y recuperación de retos y fecha. Pendiente CI. Sin APK.

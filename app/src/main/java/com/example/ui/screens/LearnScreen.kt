@@ -607,7 +607,7 @@ private fun TopicPathCard(
                     if (confirming) AlertDialog(
                         onDismissRequest = { confirming = false },
                         title = { Text("¿Ocultar ${topic.title}?") },
-                        text = { Text("Se conservarán tus avances y retos pendientes. Para volver a verlo, agrega el tema desde Inicio.") },
+                        text = { Text("Se conservarán tus avances y retos pendientes. Para recuperarlo, busca Temas ocultos en Inicio.") },
                         confirmButton = {
                             TextButton(onClick = {
                                 confirming = false

@@ -215,17 +215,18 @@ class KaleTopicPracticeUiTest {
                 id
             }
             suspend fun dashboard(): DashboardData {
-                val (topics, results) = repo.learning(owner)
+                val (topics, results, hidden) = repo.learningSnapshot(owner)
                 return DashboardData(profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
-                    topics = topics, evaluations = results,
+                    topics = topics, evaluations = results, hiddenTopics = hidden,
                     stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
             }
             var data by mutableStateOf(runBlocking { dashboard() })
             val opened = mutableListOf<String>()
+            val requests = mutableListOf<String>()
             compose.setContent {
                 MentiTheme(accessibility = AccessibilitySettings()) {
                     HomeScreen(data = data, generatingTopics = false, surpriseDismissed = true,
-                        onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                        onGenerateTopics = { requests.add(it) }, onOpenPetWorld = {}, onOpenProgress = {},
                         onStartLesson = { topic, _, evaluation ->
                             assertEquals(type, evaluation)
                             opened.add(topic.id)
@@ -245,14 +246,24 @@ class KaleTopicPracticeUiTest {
                 data = dashboard()
             }
             assertEquals("equations", data.stagnationTopicId)
+            assertEquals(mapOf(original.id to original.title), data.hiddenTopics)
+            home.performScrollToNode(hasTestTag("home_adaptive_support"))
             compose.onNodeWithTag("home_next_review").assertDoesNotExist()
             compose.onNodeWithTag("home_review_guidance")
                 .assertTextContains("$title · 2 retos pendientes. Empezarás por ellos.")
+            home.performScrollToNode(hasTestTag("home_restore_fractions"))
+            compose.onNodeWithTag("home_restore_fractions")
+                .assertTextContains("Recuperar ${original.title}").performClick()
+            compose.waitForIdle()
+            assertEquals(listOf(original.title), requests)
             runBlocking {
-                repo.addTopics(owner, original.title)
+                repo.addTopics(owner, requests.single())
                 data = dashboard()
             }
             assertEquals(original.id, data.stagnationTopicId)
+            assertEquals(emptyMap<String, String>(), data.hiddenTopics)
+            home.performScrollToNode(hasTestTag("home_adaptive_support"))
+            compose.onNodeWithTag("home_restore_fractions").assertDoesNotExist()
             val restored = data.topics.single { it.id == original.id }
             assertEquals(original.attemptsCount, restored.attemptsCount)
             assertEquals(listOf(0, 1, 2), restored.localReviewIndices)
