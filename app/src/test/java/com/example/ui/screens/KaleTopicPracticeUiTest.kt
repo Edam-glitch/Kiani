@@ -178,10 +178,12 @@ class KaleTopicPracticeUiTest {
         }
         open("learn_scroll", "learn_open_practice_library")
         compose.onNodeWithText("Nivel educativo de tu matrícula: 10").assertExists()
-        compose.runOnIdle { grade = "11" }
-        compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
-        open("learn_scroll", "learn_open_practice_library")
-        compose.onNodeWithText("Nivel educativo de tu matrícula: 11").assertExists()
+        for (nextGrade in listOf("11", "10", "11")) {
+            compose.runOnIdle { grade = nextGrade }
+            compose.onNodeWithTag("practice_library_scroll").assertDoesNotExist()
+            open("learn_scroll", "learn_open_practice_library")
+            compose.onNodeWithText("Nivel educativo de tu matrícula: $nextGrade").assertExists()
+        }
         open("practice_library_scroll", "offline_lesson_fractions")
         compose.onNodeWithTag("narration_speed").performScrollTo().performClick()
         compose.onNodeWithTag("lesson_mock_exam").assertDoesNotExist()

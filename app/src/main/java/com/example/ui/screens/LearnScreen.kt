@@ -100,18 +100,39 @@ internal fun LearnScreen(
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     val profile = data.profile ?: return
+    // Dispose the entire learning session together when the student or level changes.
+    androidx.compose.runtime.key(profile.userId, profile.grade) {
+        LearnSession(data, onStartLesson, onStartMinigame, onDeleteTopic, onOpenPetWorld,
+            onGoHomeToAddTopics, sharedSpeed, requestedPractice, requestedRecall, onPracticeConsumed,
+            connectedRecommendation, onRecordVerifiedPractice)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LearnSession(
+    data: DashboardData,
+    onStartLesson: (LearningTopic, Int, EvaluationType) -> Unit,
+    onStartMinigame: (LearningTopic) -> Unit,
+    onDeleteTopic: (String) -> Unit,
+    onOpenPetWorld: () -> Unit,
+    onGoHomeToAddTopics: () -> Unit,
+    sharedSpeed: MutableState<Float>?,
+    requestedPractice: String?,
+    requestedRecall: Boolean,
+    onPracticeConsumed: () -> Unit,
+    connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)?,
+    onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
+) {
+    val profile = data.profile ?: return
     val reviewPrefs = androidx.compose.ui.platform.LocalContext.current
         .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
     val reviewOwner = remember(reviewPrefs, profile.userId, profile.grade) {
         PracticeSchedule.owner(reviewPrefs, profile.userId, profile.grade)
     }
     val narrationSpeed = sharedSpeed ?: rememberStudySpeed(profile.userId, profile.grade)
-    val listState = androidx.compose.runtime.key(profile.userId, profile.grade) {
-        rememberLazyListState()
-    }
-    val practiceState = androidx.compose.runtime.key(profile.userId, profile.grade) {
-        rememberSaveableStateHolder()
-    }
+    val listState = rememberLazyListState()
+    val practiceState = rememberSaveableStateHolder()
     var mockCourse by rememberSaveable(profile.userId, profile.grade,
         saver = mockCourseSaver(profile.userId, profile.grade)
     ) { mutableStateOf<PracticeCourse?>(null) }
