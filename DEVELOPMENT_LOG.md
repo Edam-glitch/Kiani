@@ -2724,3 +2724,5 @@ CI 52145250538 aprobada para 37aa3cf tras reintentar el fallo de resolución de 
 
 ### Ocultar y recuperar temas · base e82ffce
 La interfaz privada pide confirmación para ocultar y explica cómo recuperar el progreso. KaleTopicPracticeUiTest cubre cancelar, confirmar y el cambio de recomendación con Room al ocultar y reactivar fracciones. Pendiente CI. Sin APK.
+
+CI 52146620366 aprobada para 2b82b10. Pasaron 657 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea ofrecer en Inicio una lista de temas ocultos para reactivarlos sin recordar el título exacto. Pendientes Android físico y TalkBack. Sin APK.
