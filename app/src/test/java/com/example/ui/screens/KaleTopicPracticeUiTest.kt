@@ -178,6 +178,58 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 
+    @Test fun homePromotesNextReviewAfterSavingFirstTopic() {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val type = EvaluationType.MINITEST_ADAPTATIVO
+            val owner = runBlocking {
+                val id = repo.register("Estudiante", "secundaria")
+                repo.addTopics(id, "Matematicas")
+                repo.saveFinalPractice(id, "eq", "equations", type, 1, 3, listOf(0, 2))
+                repo.saveFinalPractice(id, "frac", "fractions", type, 0, 3, listOf(0, 1, 2))
+                id
+            }
+            suspend fun dashboard(): DashboardData {
+                val (topics, results) = repo.learning(owner)
+                return DashboardData(profile = StudentProfile(userId = owner, grade = "secundaria", testCompleted = true),
+                    topics = topics, evaluations = results,
+                    stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id)
+            }
+            var data by mutableStateOf(runBlocking { dashboard() })
+            val opened = mutableListOf<String>()
+            compose.setContent {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    HomeScreen(data = data, generatingTopics = false, surpriseDismissed = true,
+                        onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                        onStartLesson = { topic, _, evaluation ->
+                            assertEquals(type, evaluation)
+                            opened.add(topic.id)
+                        }, onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {})
+                }
+            }
+            val home = compose.onNodeWithTag("home_scroll")
+            home.performScrollToNode(hasTestTag("home_adaptive_support"))
+            val title = data.topics.single { it.id == "equations" }.title
+            compose.onNodeWithTag("home_next_review").assertTextContains("Después puedes repasar $title.")
+            compose.onNodeWithTag("home_adaptive_support").performClick()
+            compose.waitForIdle()
+            assertEquals(listOf("fractions"), opened)
+            runBlocking {
+                repo.saveFinalPractice(owner, "fixed", "fractions", type, 3, 3)
+                data = dashboard()
+            }
+            home.performScrollToNode(hasTestTag("home_adaptive_support"))
+            compose.onNodeWithTag("home_next_review").assertDoesNotExist()
+            compose.onNodeWithTag("home_review_guidance")
+                .assertTextContains("$title · 2 retos pendientes. Empezarás por ellos.")
+            compose.onNodeWithTag("home_adaptive_support").performClick()
+            compose.runOnIdle { assertEquals(listOf("fractions", "equations"), opened) }
+        } finally { db.close() }
+    }
+
     @Test fun homeReviewReusesAttemptAfterLostAcknowledgement() {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java

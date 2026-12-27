@@ -1873,3 +1873,6 @@ CI 52142907283 aprobada para e231682 en los tres trabajos. Pasaron 35 pruebas No
 Inicio cuenta los retos pendientes del tema recomendado con retryOrder, igual que el repaso guiado. Conserva el mensaje general sin índices válidos. KaleTopicPracticeUiTest comprueba ambos mensajes y el regreso tras corregir los retos. Pendiente CI. Sin APK.
 
 CI 52144075604 aprobada para 7337d38 en los tres trabajos. Pasaron 35 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea permitir que Inicio muestre el siguiente tema pendiente al completar uno de varios y verificar el cambio con dos temas en Room. Pendientes Android físico y TalkBack. Sin APK.
+
+### Dos temas pendientes · base bddb910
+Inicio anticipa el siguiente tema con la prioridad de LocalLearningRecommendation. KaleTopicPracticeUiTest verifica con Room el paso de fracciones a ecuaciones, el conteo y el destino del botón tras guardar. Pendiente CI. Sin APK.

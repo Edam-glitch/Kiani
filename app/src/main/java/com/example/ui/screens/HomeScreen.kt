@@ -73,6 +73,7 @@ import com.example.ui.components.reminderLabel
 import com.example.ui.components.WATER_CYCLE_REMINDER_LABEL
 import com.example.ui.components.OpenMaicVerifiedWaterCycle
 import com.example.ui.components.rememberLessonMedia
+import com.example.domain.pedagogy.LocalLearningRecommendation
 import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.ui.components.OfflineLearningLibrary
 import android.content.Context
@@ -268,6 +269,14 @@ internal fun HomeScreen(
                         }
                         Text(guidance, style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.testTag("home_review_guidance"))
+                        val following = remember(data.topics, supportTopic.id) {
+                            LocalLearningRecommendation.reviewTopic(data.topics.filterNot { it.id == supportTopic.id })
+                        }
+                        if (following != null) {
+                            Text("Después puedes repasar ${following.title}.",
+                                modifier = Modifier.testTag("home_next_review"),
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
                         Button(onClick = { onStartLesson(supportTopic, 0, EvaluationType.MINITEST_ADAPTATIVO) }, modifier = Modifier.testTag("home_adaptive_support")) {
                             Text("Reforzar este tema")
                         }
