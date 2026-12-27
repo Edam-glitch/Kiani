@@ -64,3 +64,17 @@ export function verifyFinance(id, questions) {
   if (questions.length !== 3 || ordered.includes(undefined)) throw new Error('Incomplete finance lesson');
   (id === 'savings' ? savings : budget)(...ordered);
 }
+
+// The interactive exercise moves 50 from spending to the emergency reserve.
+export function budgetConstants(example) {
+  const [income, rent, food, travel, expenses, remaining, reserve, available] = amounts(example,
+    /^Este mes recibes (\d+)\. Destinas (\d+) a vivienda, (\d+) a comida y (\d+) a transporte\. Tras cubrir esos (\d+) quedan (\d+)\. Si apartas (\d+) para imprevistos, puedes gastar hasta (\d+) sin tocar la reserva\.$/);
+  if (income > 2147483647n || rent + food + travel !== expenses ||
+      income - expenses !== remaining || remaining - reserve !== available ||
+      reserve === 0n || available < 50n) throw new Error('Invalid budget example');
+  return [
+    '    const val income = ' + income,
+    '    const val expenses = ' + expenses,
+    '    const val initialReserve = ' + reserve,
+  ];
+}

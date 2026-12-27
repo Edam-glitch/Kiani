@@ -1,5 +1,5 @@
 import { reviewHints } from './review-hints.mjs';
-import { verifyFinance } from './finance.mjs';
+import { budgetConstants, verifyFinance } from './finance.mjs';
 import { verifyFractions } from './fractions.mjs';
 import { verifyEquations } from './equations.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -120,6 +120,7 @@ export function compileLesson(authoring) {
     'package com.example.ui.components',
     '',
     'internal object ' + lessons.get(card.id) + ' {',
+    ...(card.id === "budget" ? budgetConstants(example) : []),
     '    val card = OfflineLearningLibrary.Card(' +
       [card.id, card.area, card.title, card.summary].map(quote).join(', ') + ',',
     '        com.example.domain.pedagogy.LessonRecall(' + quote(recall.question) + ', ' + quote(recall.hint) + '))',

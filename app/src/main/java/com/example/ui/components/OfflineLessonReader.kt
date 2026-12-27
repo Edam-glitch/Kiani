@@ -283,16 +283,19 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
 @Composable
 private fun BudgetExample() {
     var extra by rememberSaveable { mutableStateOf(false) }
-    val reserve = if (extra) 120 else 70
-    val available = 900 - 680 - reserve
+    val income = OpenMaicVerifiedBudget.income
+    val expenses = OpenMaicVerifiedBudget.expenses
+    val remaining = income - expenses
+    val reserve = OpenMaicVerifiedBudget.initialReserve + (if (extra) 50 else 0)
+    val available = remaining - reserve
     Text("¿Qué cambia si reservas 50 más?", style = MaterialTheme.typography.titleSmall)
-    Text("De 900 de ingresos, 680 cubren gastos. Así se reparten los 220 restantes.")
+    Text("De $income de ingresos, $expenses cubren gastos. Así se reparten los $remaining restantes.")
     val colors = MaterialTheme.colorScheme
     Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Text("Reserva: $reserve")
-        Surface(Modifier.fillMaxWidth(reserve / 220f).height(10.dp), color = colors.primary) {}
+        Surface(Modifier.fillMaxWidth(reserve / remaining.toFloat()).height(10.dp), color = colors.primary) {}
         Text("Disponible: $available")
-        Surface(Modifier.fillMaxWidth(available / 220f).height(10.dp), color = colors.tertiary) {}
+        Surface(Modifier.fillMaxWidth(available / remaining.toFloat()).height(10.dp), color = colors.tertiary) {}
     }
     OutlinedButton(onClick = { extra = !extra }) {
         Text(if (extra) "Volver al ejemplo" else "Reservar 50 más")

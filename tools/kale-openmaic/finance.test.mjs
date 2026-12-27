@@ -43,3 +43,23 @@ test('rechaza saldos discontinuos y dos compras asequibles', () => {
   q.options[0].label = 'Reducir la compra a 80';
   assert.throws(() => compileLesson(lesson), /Invalid finance answer/);
 });
+
+test('el gráfico sigue los importes de una narración revisada', () => {
+  const lesson = source('budget');
+  lesson.example = lesson.example.replace('900', '950').replace('680', '690')
+    .replace('400', '410').replace('220', '260').replace('70', '80').replace('150', '180');
+  const result = compileLesson(lesson);
+  for (const field of ['income = 950', 'expenses = 690', 'initialReserve = 80'])
+    assert.ok(result.includes('const val ' + field));
+});
+
+test('rechaza totales incoherentes y reservas que dejarían saldo negativo', () => {
+  for (const value of ['400', '680', '220', '150']) {
+    const lesson = source('budget');
+    lesson.example = lesson.example.replace(value, '1');
+    assert.throws(() => compileLesson(lesson), /Invalid budget example/);
+  }
+  const lesson = source('budget');
+  lesson.example = lesson.example.replace('70', '180').replace('150', '40');
+  assert.throws(() => compileLesson(lesson), /Invalid budget example/);
+});

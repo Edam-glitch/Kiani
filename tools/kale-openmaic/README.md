@@ -15,9 +15,10 @@ Para regenerar el contenido, ejecuta `node compile.mjs`, revisa los cambios y ej
 
 ### Comprobación en Android de Presupuesto mensual
 
-Al editar el ejemplo de `budget.scene.json`, revisar también `BudgetExample` en
-`OfflineLessonReader.kt`. El ejercicio nativo parte de los importes del texto
-narrado. Las barras comparan cada importe con los 220 que quedan tras los gastos.
+El compilador extrae ingresos, gastos y reserva del ejemplo de `budget.scene.json`.
+Valida los totales y que queden al menos 50 disponibles para el ejercicio.
+Si cambia la redacción, actualizar la plantilla de `finance.mjs`. Si cambian
+los importes, revisar las expectativas de `OpenMaicBudgetUiTest` y esta guía.
 
 1. Con TalkBack activo, abrir el ejemplo y comprobar que se leen juntos la reserva de 70 y el disponible de 150.
 2. Pulsar «Reservar 50 más». Comprobar que se anuncian 120 y 100 y que la barra de reserva pasa a ser la más larga.
