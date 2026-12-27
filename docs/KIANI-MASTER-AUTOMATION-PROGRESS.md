@@ -1748,3 +1748,5 @@ CI 52088443200 aprobada en 4921f25 con 630 JUnit sin fallos, errores ni omisione
 CI previa 52088443200 aprobada. MainActivity captura la ronda y sesión de MinigameUiState. RoundSubmission usa compareAndSet en LocalMentiViewModel y MentiViewModel. MinigameScreen muestra errores de guardado. RoundSubmissionTest cubre doble toque, otra partida y cuatro finalizaciones concurrentes. Pendiente CI. Sin APK.
 
 CI 52090644014 aprobada en 2ced8e9 con 632 JUnit. Solo una de cuatro finalizaciones simultáneas pasó el control de ronda. KianiDatabaseTest añade comprobación independiente de cuatro escrituras del mismo intento en Room. Pendiente CI de persistencia. Sin APK.
+
+CI 52091378571 aprobada en 337859c con 633 JUnit sin fallos, errores ni omisiones. Room en memoria confirmó un intento, una acreditación de XP y saldo de 75 tras cuatro escrituras concurrentes. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea comprobar la misma brecha en LocalMentiViewModel.advanceLesson y el flujo de pistas. Pendientes Android físico y TalkBack. Sin APK.
