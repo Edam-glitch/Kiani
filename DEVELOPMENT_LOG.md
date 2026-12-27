@@ -2549,3 +2549,5 @@ CI 52079489773 aprobada en 0905570 con 619 JUnit sin fallos, errores ni omisione
 
 ### Fracciones visuales · base 53b5c37
 CI previa 52079489773 aprobada. OfflineLessonReader integra ArepaExample con cortes reversibles, narración y lectura. OpenMaicFractionLessonUiTest comprueba cambio, restauración y texto. compile.test.mjs fija el ejemplo revisado. Pasaron 30 Node y 11 escenas reproducibles. Pendiente CI. Sin APK.
+
+CI 52080547630 aprobada en e20d727 con 620 JUnit sin fallos, errores ni omisiones. Robolectric verificó el cambio de 1/2 a 2/4, restauración, transcripción y regreso. docs/PRUEBA-FRACCIONES.md recoge verificaciones pendientes de geometría, contraste y audio en dispositivo con TalkBack. Siguiente tarea comprobar la cobertura de ecuaciones y representar visualmente las operaciones en ambos miembros del ejemplo OpenMAIC. Sin APK.
