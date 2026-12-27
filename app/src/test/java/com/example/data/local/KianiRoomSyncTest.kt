@@ -165,6 +165,54 @@ class KianiRoomSyncTest {
         } finally {first.close();second.close()}
     }
 
+    @Test fun earnedCoinsAndSinglePurchaseSurviveRoomReopens() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "purchase-${UUID.randomUUID()}.db"
+        suspend fun <T> session(block: suspend (KianiEducationRepository) -> T): T {
+            val db = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+            return try { block(KianiEducationRepository(db)) } finally { db.close() }
+        }
+        val item = requireNotNull(com.example.data.model.ShopCatalog.byId("decoracion_habitacion"))
+        try {
+            val (owner, earned) = session { repo ->
+                val id = repo.register("Estudiante", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                for (card in OfflineLearningLibrary.cards.take(3)) {
+                    repo.addTopics(id, card.title)
+                    val count = requireNotNull(OfflineLearningLibrary.open(card.id)).questions.size
+                    repo.recordPractice(id, "attempt-${card.id}", card.id,
+                        com.example.data.model.EvaluationType.QUIZ_LECCION, count, count)
+                }
+                val balance = repo.offlineWallet(id).balance
+                assertTrue(balance >= 2 * item.price)
+                repo.buyOffline(id, item.catalogId)
+                id to balance
+            }
+            val receipt = session { repo ->
+                val wallet = repo.offlineWallet(owner)
+                assertEquals(earned - item.price, wallet.balance)
+                assertEquals(item.catalogId, wallet.inventory.single().catalogId)
+                val failure = runCatching { repo.buyOffline(owner, item.catalogId) }.exceptionOrNull()
+                assertEquals("Ya tienes ${item.name} en tu colección.", failure?.message)
+                wallet.transactions.single { it.txType == "spend" }.id
+            }
+            session { repo ->
+                val wallet = repo.offlineWallet(owner)
+                assertEquals(1L, wallet.inventory.single().quantity)
+                val charge = wallet.transactions.single { it.txType == "spend" }
+                assertEquals(receipt, charge.id)
+                assertEquals(owner, charge.userId)
+                assertEquals(item.price, charge.amount)
+                assertEquals(earned - item.price, wallet.balance)
+                assertEquals(wallet.balance, charge.balanceAfter)
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun outfitAndWalletSurviveClosingAndReopeningRoom() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "wardrobe-${UUID.randomUUID()}.db"

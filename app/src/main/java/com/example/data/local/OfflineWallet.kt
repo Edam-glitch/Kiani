@@ -29,8 +29,9 @@ internal class OfflineWallet private constructor(
         require((0 until history.length()).none { history.getJSONObject(it).getString("id") == operation })
         val offer = requireNotNull(ShopCatalog.byId(item))
         val count = quantity(item)
-        require(balance >= offer.price)
-        require(count < if (offer.consumable) 999 else 1)
+        val rejection = com.example.data.resilience.EduCoinLedgerGuard
+            .validatePurchase(balance, offer, count.toLong())
+        require(rejection == null) { rejection.orEmpty() }
         change(item, count + 1)
         transact(operation, "spend", item, offer.price)
     }
