@@ -128,3 +128,8 @@ test('la actividad de lectura distingue citas de acciones no documentadas', () =
     assert.ok(passage.includes(action));
   assert.ok(!passage.includes('herramientas'));
 });
+
+test('las decisiones guiadas mantienen el orden de los ejemplos revisados', () => {
+  assert.match(source('citizenship').example, /propuestas por escrito.*horarios posibles y sus costos.*un mes.*asistencia/);
+  assert.match(source('digital_safety').example, /marcador habitual.*canal oficial.*confirma el engaño.*reportar fraude.*bloquea/);
+});
