@@ -1918,3 +1918,6 @@ CI 52153905456 aprobada para a096cc7. Pasaron 662 pruebas JUnit sin errores, fal
 Se reutiliza la pregunta del catálogo con narración y pista gratuita antes de la explicación. NarrationFallbackUiTest comprueba que el paso no invoque evaluación, consumo de pistas ni puntuación y se reinicie en otro intento. Pendiente CI. Sin APK.
 
 CI 52155089972 aprobada para f3384ea. Pasaron 663 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea verificar la continuidad de la pregunta y la pista al recrear la pantalla, y la lectura de notación matemática en las pistas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Recuerdo y lectura de fracciones · base 37e9117
+La pista OpenMAIC compara dos hojas. RecallPrompt conserva la notación visual y adapta el guion hablado. StateRestorationTester recrea la pantalla antes y después de abrir la pista y al pasar a la explicación. Pasaron 35 pruebas Node y 11 escenas reproducibles. Pendiente CI y Android físico. Sin APK.

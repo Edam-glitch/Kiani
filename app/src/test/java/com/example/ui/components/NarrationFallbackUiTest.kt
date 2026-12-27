@@ -83,17 +83,34 @@ class NarrationFallbackUiTest {
         val topic = LearningTopic(id = "fractions")
         val state = mutableStateOf(content.privateSession(topic, EvaluationType.REPASO_ESPACIADO))
         var starts = 0
-        compose.setContent {
-            LessonPlayerScreen(state.value, null, 1L, 3.0, false, { starts++ },
-                { error("Paid hint") }, {}, { error("Grading") },
-                { _, _, _ -> error("Scoring") }, {})
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        restoration.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(state.value, null, 1L, 3.0, false, { starts++ },
+                    { error("Paid hint") }, {}, { error("Grading") },
+                    { _, _, _ -> error("Scoring") }, {})
+            }
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         compose.onNodeWithText(content.card.recall.question).assertExists()
         compose.onNodeWithTag("lesson_start_practice_button").assertDoesNotExist()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("lesson_hint").assertDoesNotExist()
         click("lesson_toggle_hint")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(content.card.recall.question).assertExists()
         compose.onNodeWithText(content.card.recall.hint).assertExists()
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+        click("narration_control")
+        compose.runOnIdle {
+            assertEquals("0.95 ${content.card.recall.question} Pista. Imagina dos hojas del mismo tamaño. " +
+                "Colorea un medio de una y dos cuartos de la otra. ¿Qué observas al superponerlas?", events.single())
+        }
         click("recall_show_lesson")
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("lesson_recall").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, starts) }
         click("lesson_start_practice_button")
