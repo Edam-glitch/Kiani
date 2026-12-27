@@ -194,13 +194,17 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     }
 
     // Commit the final score separately so an interrupted reward transaction can be replayed.
+    private fun validateMissed(missed: List<Int>, correct: Int, total: Int) {
+        require(missed.size == total - correct && missed.distinct().size == missed.size &&
+            missed.all { it in 0 until total })
+    }
+
     internal suspend fun stagePractice(account: String, attempt: String, topic: String,
         type: EvaluationType, correct: Int, total: Int, missed: List<Int> = emptyList()) = database.withTransaction {
         require(activeAccount() == account && attempt.isNotBlank())
         require(total == OfflineLearningLibrary.open(topic)?.questions?.size && correct in 0..total)
         requireNotNull(education.get(account, "local_topic", topic))
-        require(missed.isEmpty() || (missed.size == total - correct &&
-            missed.distinct().size == missed.size && missed.all { it in 0 until total }))
+        if (missed.isNotEmpty()) validateMissed(missed, correct, total)
         val payload = JSONObject().put("topic", topic).put("type", type.name)
             .apply { if (missed.isNotEmpty()) put("missed", JSONArray(missed)) }
             .put("correct", correct).put("total", total).toString()
@@ -234,9 +238,16 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                     val data = JSONObject(current.payload)
                     require(current.recordId.isNotBlank())
                     // Avoid implicit rounding and numeric string coercion.
+                    val correct = data.get("correct") as Int
+                    val total = data.get("total") as Int
+                    // Older attempts omit indices. Never apply a partially corrupted review.
+                    if (data.has("missed")) {
+                        val indices = data.getJSONArray("missed")
+                        validateMissed(List(indices.length()) { indices.get(it) as Int }, correct, total)
+                    }
                     recordPractice(account, current.recordId, data.get("topic") as String,
                         EvaluationType.valueOf(data.get("type") as String),
-                        data.get("correct") as Int, data.get("total") as Int)
+                        correct, total)
                     true
                 }
                 if (applied) recovered++

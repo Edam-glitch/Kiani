@@ -139,6 +139,45 @@ class KianiDatabaseTest {
         } finally { db.close() }
     }
 
+    @Test fun guidedReviewSurvivesDiskReopenAndRejectsCorruptIndices() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "review-" + java.util.UUID.randomUUID()
+        fun open() = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+        val type = EvaluationType.MINITEST_ADAPTATIVO
+        val malformed = listOf("[1,1]", "[2,3]", "[1]", "[1.5,2]", """["1",2]""", "null")
+        var db = open()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "autodidacta")
+            repo.addTopics(id, "Matematicas")
+            repo.stagePractice(id, "review", "fractions", type, 1, 3, listOf(2, 1))
+            malformed.forEachIndexed { i, indices ->
+                val payload = """{"topic":"fractions","type":"${type.name}","correct":1,"total":3,"missed":$indices}"""
+                db.records().insert(KianiRecord(id, "pending_practice", "bad-$i", payload, 1))
+            }
+            val balance = repo.offlineWallet(id).balance
+            repeat(2) { pass ->
+                db.close()
+                db = open()
+                val restored = KianiEducationRepository(db)
+                assertEquals(KianiEducationRepository.Recovery(1 - pass, malformed.size),
+                    restored.recoverPractices(id))
+                val (topics, history) = restored.learning(id)
+                val topic = topics.single { it.id == "fractions" }
+                assertEquals(listOf(2, 1), topic.localReviewIndices)
+                val session = requireNotNull(OfflineLearningLibrary.open(topic.id)).privateSession(topic, type)
+                assertEquals(listOf(1, 2), session.initialReviewIndices)
+                assertEquals(listOf("local_1", "local_2", "local_0"),
+                    requireNotNull(session.lesson).activities.map { it.id })
+                assertEquals(1, history.size)
+                assertEquals(balance, restored.offlineWallet(id).balance)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun reopeningDiskRecoversFinalScoresOnlyOnce() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "practice-" + java.util.UUID.randomUUID()
