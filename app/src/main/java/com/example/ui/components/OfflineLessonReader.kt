@@ -303,7 +303,7 @@ private fun BudgetExample(speed: MutableState<Float>) {
     }
     NarrationControl(
         text = "Después de los gastos quedan $remaining. Reservas $reserve y tienes $available disponibles.",
-        label = "Escuchar reparto", speedState = speed, transcriptLabel = "Leer reparto"
+        label = "Escuchar reparto", speedState = speed, transcriptLabel = "Leer reparto", tagPrefix = "balance"
     )
 }
 
@@ -332,6 +332,6 @@ private fun SavingsExample(speed: MutableState<Float>) {
     val status = if (finished) "¡Meta alcanzada!" else "Te faltan ${goal - saved}."
     NarrationControl(
         text = "$contribution Llevas $saved de $goal. $status",
-        label = "Escuchar ahorro", speedState = speed, transcriptLabel = "Leer ahorro"
+        label = "Escuchar ahorro", speedState = speed, transcriptLabel = "Leer ahorro", tagPrefix = "balance"
     )
 }

@@ -1694,3 +1694,5 @@ CI 52076341580 aprobada en d1bd840 con 616 JUnit sin fallos, errores ni omisione
 
 ### Narración de saldos · base 5ca5eeb
 CI previa 52076341580 aprobada. OfflineLessonReader comparte la velocidad con los controles de reparto y ahorro. NarrationFallbackUiTest comprueba el texto y cierre de sesiones al cambiar importes con reproductor simulado. Pasaron 29 Node y 11 escenas reproducibles. Pendiente CI Android. Sin APK.
+
+CI 52077364345 con 3 fallos de VerifiedMathPracticeUiTest por etiquetas ambiguas. NarrationControl separa los identificadores de saldo y clase. NarrationFallbackUiTest comprueba también la velocidad visible. Pendiente nueva CI.

@@ -240,7 +240,8 @@ internal fun NarrationControl(
     modifier: Modifier = Modifier,
     label: String = "Escuchar",
     speedState: MutableState<Float>? = null,
-    transcriptLabel: String = "Leer la narración"
+    transcriptLabel: String = "Leer la narración",
+    tagPrefix: String = "narration"
 ) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -264,14 +265,14 @@ internal fun NarrationControl(
                         session.play(text, speed.value)
                     }
                 },
-                modifier = Modifier.testTag("narration_control")
+                modifier = Modifier.testTag("${tagPrefix}_control")
             ) {
                 if (session.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(if (session.playing) Icons.Rounded.Stop else Icons.Rounded.VolumeUp, contentDescription = null,
                     modifier = Modifier.size(20.dp))
                 Text(if (session.playing || session.preparing) "  Detener" else "  $label")
             }
-            FilterChip(modifier = Modifier.testTag("narration_speed"), selected = false, enabled = !session.playing && !session.preparing, onClick = {
+            FilterChip(modifier = Modifier.testTag("${tagPrefix}_speed"), selected = false, enabled = !session.playing && !session.preparing, onClick = {
                 speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }

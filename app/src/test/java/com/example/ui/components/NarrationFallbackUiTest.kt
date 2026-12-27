@@ -38,6 +38,7 @@ class NarrationFallbackUiTest {
         fun click(label: String) = compose.onNodeWithText(label, substring = true).performScrollTo().performClick()
         click("Escuchar reparto")
         click("Reservar 50 más")
+        compose.onNodeWithTag("balance_speed").assertTextContains("0,8×")
         click("Escuchar reparto")
         compose.runOnIdle { course.value = "savings" }
         repeat(4) { click("Avanzar una semana") }
