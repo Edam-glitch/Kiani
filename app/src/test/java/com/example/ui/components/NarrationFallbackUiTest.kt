@@ -1,5 +1,13 @@
 package com.example.ui.components
 
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.KianiDatabase
+import com.example.data.local.KianiEducationRepository
+import com.example.ui.viewmodel.finishPrivateSave
+import com.example.ui.viewmodel.retrySave
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,6 +36,51 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun refreshRetryKeepsRoomRewardAndOriginalOutcome() {
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        val activities = content.privateActivities()
+        val lesson = GeneratedLesson(
+            topicId = content.card.id, topicTitle = content.card.title, lessonIndex = 0,
+            lessonTitle = content.card.title, evaluationType = EvaluationType.QUIZ_LECCION,
+            approachUsed = "lectura", estimatedMinutes = 5, microIntroTitle = content.card.title,
+            microIntroBody = content.intro, colombianExample = content.example,
+            petEncouragement = "Vamos", activities = activities
+        )
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(), KianiDatabase::class.java
+        ).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = runBlocking { repo.register("Estudiante", "autodidacta") }
+            val pending = LessonSessionUiState(lesson = lesson, showingIntro = false,
+                currentActivityIndex = activities.lastIndex, correctCount = activities.size,
+                loading = true, attemptId = "retry")
+            val failed = runBlocking {
+                repo.addTopics(id, "Matematicas")
+                pending.finishPrivateSave({
+                    repo.recordPractice(id, "retry", "fractions", lesson.evaluationType,
+                        activities.size, activities.size)
+                }, { error("Fallo de lectura tras confirmar Room") })
+            }
+            val flow = MutableStateFlow(failed)
+            compose.setContent {
+                LessonPlayerScreen(failed, null, 0L, 3.0, false, {}, {}, {}, {},
+                    { _, _, _ -> }, {}, onRetrySave = { failed.retrySave(flow) })
+            }
+            compose.onNodeWithText("Práctica guardada").assertExists()
+            compose.onNodeWithText("Actualizar progreso").performClick()
+            compose.waitForIdle()
+            assertEquals(true, flow.value.loading)
+            runBlocking {
+                val done = flow.value.finishPrivateSave({ error("Segunda escritura") },
+                    { repo.dashboard(id) })
+                assertEquals(75L, requireNotNull(done.outcome).coinsEarned)
+                assertEquals(75L, repo.offlineWallet(id).balance)
+                assertEquals(1, repo.learning(id).second.size)
+            }
+        } finally { db.close() }
+    }
 
     @Test fun lessonSpeechTracksOnlyVisibleHelpAndStopsOldAudio() {
         val content = requireNotNull(OfflineLearningLibrary.open("main-idea"))

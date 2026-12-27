@@ -51,3 +51,21 @@ internal fun LessonSessionUiState.retrySave(
     val pending = copy(loading = true, error = null)
     return pending.takeIf { flow.compareAndSet(this, pending) }
 }
+
+internal suspend fun LessonSessionUiState.finishPrivateSave(
+    record: suspend () -> com.example.data.repository.AssessmentOutcome,
+    refresh: suspend () -> Unit
+): LessonSessionUiState {
+    var confirmed = savedOutcome
+    return try {
+        confirmed = confirmed ?: record()
+        refresh()
+        copy(loading = false, outcome = confirmed, savedOutcome = null, error = null)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        copy(loading = false, savedOutcome = confirmed, error = if (confirmed == null)
+            "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu resultado."
+        else "Tu práctica está guardada. Reintenta para actualizar tu progreso.")
+    }
+}

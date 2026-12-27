@@ -189,7 +189,7 @@ fun LessonPlayerScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(if (state.lesson == null) "No pudimos generar la lección" else "Guardado pendiente", style = MaterialTheme.typography.headlineMedium)
+                        Text(if (state.lesson == null) "No pudimos generar la lección" else if (state.savedOutcome != null) "Práctica guardada" else "Guardado pendiente", style = MaterialTheme.typography.headlineMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = state.error,
@@ -199,7 +199,7 @@ fun LessonPlayerScreen(
                         )
                         Spacer(modifier = Modifier.height(20.dp))
                         if (state.lesson != null && onRetrySave != null) {
-                            Button(onClick = onRetrySave) { Text("Reintentar guardado") }
+                            Button(onClick = onRetrySave) { Text(if (state.savedOutcome != null) "Actualizar progreso" else "Reintentar guardado") }
                         }
                         Button(onClick = onClose, shape = RoundedCornerShape(16.dp)) {
                             Text("Volver a mi ruta")

@@ -545,13 +545,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val lesson = requireNotNull(pending.lesson)
         val attempt = requireNotNull(pending.attemptId)
         viewModelScope.launch {
-            try {
-                val result = repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
-                    lesson.evaluationType, pending.correctCount, lesson.activities.size)
-                refresh()
-                _lesson.compareAndSet(pending, pending.copy(loading = false, outcome = result))
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { _lesson.compareAndSet(pending, pending.copy(loading = false, error = "No pudimos confirmar el guardado. Reintenta antes de salir para conservar tu resultado.")) }
+            val next = pending.finishPrivateSave(
+                record = {
+                    repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
+                        lesson.evaluationType, pending.correctCount, lesson.activities.size)
+                },
+                refresh = { refresh() }
+            )
+            _lesson.compareAndSet(pending, next)
         }
     }
     fun closeLesson() { if (!_lesson.value.loading) { _lesson.value = LessonSessionUiState() } }
