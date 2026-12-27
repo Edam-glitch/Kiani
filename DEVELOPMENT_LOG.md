@@ -2517,3 +2517,5 @@ CI 52071841612 aprobada en 68bc352 tras reintentar la resolución del plugin Com
 
 ### Refuerzo anticipado · base 78d90ba
 CI previa 52071841612 aprobada. ProgressScreen aconseja practicar sin apuntes si el próximo repaso es mañana tras recuperar un tema. IntegratedProfileTest completa el cuarto intento de agua y reabre Room para comprobar historial y fechas. Pendiente CI. Sin APK.
+
+CI 52073199471 aprobada en bb48f0f con 614 JUnit sin fallos, errores ni omisiones. Robolectric confirmó 4 intentos de agua, mejora de 1/2 a 2/2 y ambas fechas intactas tras reabrir Room. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea retomar el plan rector y priorizar una brecha de integración de multimedia KALE con OpenMAIC tras revisar la cobertura específica. Pendientes Android físico y TalkBack. Sin APK.
