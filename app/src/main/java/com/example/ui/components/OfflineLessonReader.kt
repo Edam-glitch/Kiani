@@ -414,6 +414,7 @@ internal fun RecallPrompt(
         else recallPrompt.speech(true)
     } else recallPrompt.speech(showHint)
     NarrationControl(text = script.spokenNotation(),
+        alwaysOfferTranscript = true,
         label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
         speedState = speed)
 }
