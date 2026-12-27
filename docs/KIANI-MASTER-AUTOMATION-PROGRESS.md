@@ -1620,3 +1620,5 @@ CI 52049820532 aprobada en d7f2e98 con 611 JUnit sin fallos, errores ni omisione
 
 ### Repaso opcional en Inicio · base 5cc4918
 CI previa 52049820532 aprobada. TopicMockExam y LearnScreen permiten guardar solo curso y método por perfil y grado. HomeScreen y MainActivity abren la práctica evaluada aparte y permiten quitar el recordatorio. KaleTopicPracticeUiTest cubre el recorrido y la restauración. Pendiente CI. Sin APK.
+
+CI 52050909767 aprobada en 81c0af1 con 612 JUnit sin fallos, errores ni omisiones. Robolectric abrió Práctica de recuperación desde Inicio, recreó la pantalla, cambió de perfil y eliminó el recordatorio. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar sustitución de un repaso guardado por otro tema y aislamiento al cambiar de grado. Pendientes Android físico y TalkBack. Sin APK.
