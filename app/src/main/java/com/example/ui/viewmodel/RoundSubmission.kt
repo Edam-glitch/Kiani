@@ -51,6 +51,7 @@ internal fun OfflineLearningLibrary.Lesson.privateGame(topic: LearningTopic): Mi
                 .distinct().joinToString("\n\n"),
             passage = question.passage?.takeIf { it.isNotBlank() })
     }
-    return MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
+    return MinigameUiState(roundReviewHints = questions.map { it.reviewHint },
+        game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
         topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.", rounds))
 }

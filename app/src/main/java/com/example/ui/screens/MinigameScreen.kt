@@ -183,7 +183,11 @@ fun MinigameScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(state.outcome.reviewTiming(), style = MaterialTheme.typography.bodyMedium)
-                        NarrationControl(text = state.outcome.resultSpeech(), label = "Escuchar resultado")
+                        val review = state.missedIndices.distinct().mapNotNull { index ->
+                            state.roundReviewHints.getOrNull(index)?.let { "Ronda ${index + 1}. $it" }
+                        }.joinToString(" ")
+                        if (review.isNotBlank()) Text(review, style = MaterialTheme.typography.bodyMedium)
+                        NarrationControl(text = state.outcome.resultSpeech(review), label = "Escuchar resultado")
                         Spacer(modifier = Modifier.height(24.dp))
                         Button(
                             onClick = onClose,

@@ -128,6 +128,10 @@ class KaleTopicPracticeUiTest {
                         correct, challenge.rounds.size, game.missedIndices)
                 }, { data = dashboard() })
             }
+            val missedReview = listOf(1, 2).joinToString(" ") { index ->
+                "Ronda ${index + 1}. ${requireNotNull(content.questions[index].reviewHint)}"
+            }
+            compose.onNodeWithText(missedReview).performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("minigame_finish_button").performScrollTo().performClick()
         }
         compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_adaptive_support"))

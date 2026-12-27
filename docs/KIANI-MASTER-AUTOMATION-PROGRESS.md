@@ -1853,3 +1853,6 @@ CI 52125427303 aprobada en 61e28a2. GitHub confirmó compilación y pruebas, rev
 
 ### Repaso por errores · base 8c8df24
 El resultado visual y narrado usa las pistas de los retos originales fallados. Conserva el resumen cuando faltan pistas o errores. KianiDatabaseTest comprueba retos 1 y 3 tras presentar 2, 3, 1. Pendiente CI y validación en Android físico. Sin APK.
+
+### Repaso de rondas · base f73e005
+El minijuego privado conserva las pistas por ronda para mostrar y leer únicamente las falladas al finalizar. KaleTopicPracticeUiTest comprueba el texto exacto antes de volver al inicio. Pendiente CI y prueba de voz física. Sin APK.
