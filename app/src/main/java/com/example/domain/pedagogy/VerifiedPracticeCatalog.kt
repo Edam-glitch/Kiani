@@ -276,7 +276,17 @@ internal enum class PracticeCourse(
         WATER -> ReviewedOpenResponse(
             "Explica qué ocurre cuando el vapor del aire forma gotas en una superficie fría.",
             "El vapor se enfría y cambia a agua líquida: ese proceso es condensación.",
-            listOf(setOf("vapor"), setOf("liquido", "liquida", "gota", "gotas", "agua"), setOf("fria", "enfria", "condensacion"))
+            listOf(setOf("vapor"), setOf("liquido", "liquida", "gota", "gotas", "agua"), setOf("fria", "enfria", "condensacion")),
+            conceptHints = listOf(
+                "¿En qué forma se encuentra el agua del aire antes de tocar la superficie?",
+                "¿Qué ves en la superficie después del cambio de estado?",
+                "¿Qué cambio de temperatura experimenta el vapor junto a la superficie?"
+            ),
+            contradictionHints = mapOf(
+                Regex(" (?:el vapor (?:no|nunca) (?:se enfria|se condensa|forma gotas)|" +
+                    "(?:este proceso|ese proceso|esto) no es condensacion) ") to
+                    "Compara el vapor del aire con las gotas. ¿Qué cambio de estado ocurre al enfriarse?"
+            )
         )
         BUDGET -> ReviewedOpenResponse(
             "Explica por qué conviene comparar los gastos con los ingresos antes de comprar.",

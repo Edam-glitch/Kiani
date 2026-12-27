@@ -12,7 +12,9 @@ internal fun privateReflection(topicId: String): ReviewedOpenResponse? = when (t
             "¿Cuántos cuartos necesitas para cubrir la zona doblada?",
             "¿Qué fracción de la hoja ocupabas antes del segundo doblez?"),
         contradictionHints = mapOf(
-            Regex(" (?:no son iguales|partes desiguales|no equivalen|no forman la mitad) ") to
+            Regex(" (?:partes desiguales|no (?:son iguales|equivalen|forman la mitad)|" +
+                "(?:dos cuartos|2 cuartos|2 4) (?:no|nunca) (?:son|es|representan|cubren|igualan|forman|equivalen a) " +
+                "(?:la |una |un )?(?:mitad|medio|1 2)) ") to
                 "Superpón las dos zonas de la misma hoja. ¿Sobra papel en alguna?"
         )
     )
@@ -28,7 +30,10 @@ internal fun privateReflection(topicId: String): ReviewedOpenResponse? = when (t
             "¿Qué animal recibe energía al comer la oruga?",
             "Explica quién se alimenta de quién para que pase la energía."),
         contradictionHints = mapOf(
-            Regex(" (?:la oruga come al ave|el ave produce su alimento|la planta come la oruga) ") to
+            Regex(" (?:la oruga come al ave|el ave produce su alimento|la planta come la oruga|" +
+                "(?:el ave|el pajaro) (?:no|nunca) (?:come|consume|se alimenta de) (?:a )?la oruga|" +
+                "la oruga (?:no|nunca) (?:come|consume|se alimenta de) (?:las? )?hojas?|" +
+                "la planta (?:no|nunca) (?:usa|utiliza|necesita) (?:la )?luz solar) ") to
                 "Revisa quién se alimenta de quién. Empieza por el organismo que aprovecha la luz."
         )
     )
