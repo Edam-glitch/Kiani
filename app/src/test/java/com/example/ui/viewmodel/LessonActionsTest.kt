@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.ui.components.OfflineLearningLibrary
 
 import com.example.data.model.ActivityKind
 import com.example.data.model.EvaluationType
@@ -65,5 +66,20 @@ class LessonActionsTest {
         assertNull(old.submitActivity(flow, true, 1.0, null))
         assertNull(flow.value.submitActivity(flow, true, Double.NaN, null))
         assertEquals(0, flow.value.currentActivityIndex)
+    }
+
+    @Test fun privateActivitiesKeepReviewedHintsAndPassagesAcrossTheCatalog() {
+        for (card in OfflineLearningLibrary.cards) {
+            val content = requireNotNull(OfflineLearningLibrary.open(card.id))
+            val activities = content.privateActivities()
+            assertEquals(content.questions.size, activities.size)
+            content.questions.forEachIndexed { index, question ->
+                val activity = activities[index]
+                assertEquals(question.passage.orEmpty(), activity.contextCard)
+                assertEquals(question.reviewHint?.takeIf { it.isNotBlank() } ?: content.intro, activity.hint)
+                assertEquals(question.choices[question.correctIndex], activity.correctAnswer)
+                assertNotEquals(question.explanation, activity.hint)
+            }
+        }
     }
 }

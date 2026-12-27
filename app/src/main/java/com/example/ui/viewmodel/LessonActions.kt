@@ -1,6 +1,9 @@
 package com.example.ui.viewmodel
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.data.model.ActivityKind
+import com.example.data.model.LessonActivity
+import com.example.ui.components.OfflineLearningLibrary
 
 private fun LessonSessionUiState.active(): Boolean =
     attemptId != null && !loading && !showingIntro && outcome == null && error == null &&
@@ -28,4 +31,14 @@ internal fun LessonSessionUiState.submitActivity(
         showAlternativeExample = false
     )
     return if (flow.compareAndSet(this, next)) next else null
+}
+
+internal fun OfflineLearningLibrary.Lesson.privateActivities() = questions.mapIndexed { index, question ->
+    LessonActivity(
+        id = "local_$index", kind = ActivityKind.MULTIPLE_CHOICE, prompt = question.prompt,
+        contextCard = question.passage.orEmpty(), options = question.choices,
+        correctAnswer = question.choices[question.correctIndex],
+        hint = question.reviewHint?.takeIf { it.isNotBlank() } ?: intro,
+        explanation = question.explanation, alternativeExample = example
+    )
 }

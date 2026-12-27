@@ -2596,3 +2596,6 @@ CI 52091378571 aprobada en 337859c con 633 JUnit sin fallos, errores ni omisione
 
 ### Intentos de lección · base 3ff8cfa
 CI previa 52091378571 aprobada. PrivateEntry captura LessonSessionUiState por intento. LocalMentiViewModel y LessonActions validan pistas, ejemplos y respuestas con compareAndSet. LessonActionsTest cubre repeticiones y cambios de intento. Pendiente CI. Sin APK.
+
+### Pistas y pasajes privados · base 99917be
+CI 52092830089 aprobada. LocalMentiViewModel usa privateActivities de LessonActions para conservar pasajes y pistas por pregunta. LessonPlayerScreen incluye en la narración las ayudas visibles. LessonActionsTest recorre el catálogo. Pendiente CI. Sin APK.

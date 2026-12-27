@@ -444,7 +444,7 @@ private fun LessonActivityView(
             }
         }
 
-        // Read only the visible prompt and choices; never the answer key or hidden feedback.
+        // Read only visible content; never the answer key or hidden feedback.
         val speech = buildList {
             add(activity.prompt)
             if (activity.contextCard.isNotBlank()) add(activity.contextCard)
@@ -456,6 +456,8 @@ private fun LessonActivityView(
                 ActivityKind.TRUE_FALSE -> add(activity.options.ifEmpty { listOf("Verdadero", "Falso") }.joinToString(". "))
                 else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
             }
+            if (state.showHint) add("Pista. ${activity.hint}")
+            if (state.showAlternativeExample && activity.alternativeExample.isNotBlank()) add(activity.alternativeExample)
         }.joinToString("\n\n")
         NarrationControl(text = speech, label = "Escuchar reto")
 

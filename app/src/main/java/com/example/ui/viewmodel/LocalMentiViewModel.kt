@@ -519,11 +519,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
             microIntroTitle = topic.title, microIntroBody = content.intro, colombianExample = content.example,
             petEncouragement = "Practica a tu ritmo con Mochi.",
-            activities = content.questions.mapIndexed { i, q ->
-                LessonActivity(id = "local_${i}", kind = ActivityKind.MULTIPLE_CHOICE, prompt = q.prompt,
-                    contextCard = "", options = q.choices, correctAnswer = q.choices[q.correctIndex],
-                    hint = content.intro, explanation = q.explanation, alternativeExample = content.example)
-            }, learningObjective = content.card.summary, reviewSummary = content.intro))
+            activities = content.privateActivities(), learningObjective = content.card.summary, reviewSummary = content.intro))
     }
     fun beginActivities(state: LessonSessionUiState) {
         if (state.lesson != null && state.showingIntro) _lesson.compareAndSet(state, state.copy(showingIntro = false))
