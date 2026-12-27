@@ -164,6 +164,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val practiceOwner = ProfileOwner(profile.userId, "student", profile.grade)
     KianiMainShell(
         privateProfile = true,
+        onRestoreTopic = model::restoreTopic,
         data = data.copy(
             hasEducationalProfile = navigation?.homeEntry?.p1Completed == true,
             hasPausedDiagnostic = navigation?.homeEntry?.let { it.p1InProgress || it.legacyInProgress } == true

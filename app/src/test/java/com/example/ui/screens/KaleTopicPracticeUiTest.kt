@@ -226,7 +226,8 @@ class KaleTopicPracticeUiTest {
             compose.setContent {
                 MentiTheme(accessibility = AccessibilitySettings()) {
                     HomeScreen(data = data, generatingTopics = false, surpriseDismissed = true,
-                        onGenerateTopics = { requests.add(it) }, onOpenPetWorld = {}, onOpenProgress = {},
+                        onRestoreTopic = { account, id -> assertEquals(owner, account); requests.add(id) },
+                        onGenerateTopics = { error("Unexpected topic search") }, onOpenPetWorld = {}, onOpenProgress = {},
                         onStartLesson = { topic, _, evaluation ->
                             assertEquals(type, evaluation)
                             opened.add(topic.id)
@@ -255,9 +256,9 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("home_restore_fractions")
                 .assertTextContains("Recuperar ${original.title}").performClick()
             compose.waitForIdle()
-            assertEquals(listOf(original.title), requests)
+            assertEquals(listOf(original.id), requests)
             runBlocking {
-                repo.addTopics(owner, requests.single())
+                repo.restoreTopic(owner, requests.single())
                 data = dashboard()
             }
             assertEquals(original.id, data.stagnationTopicId)

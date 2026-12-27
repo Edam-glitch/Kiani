@@ -111,6 +111,7 @@ internal fun HomeScreen(
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null,
     onOpenScheduledReview: ((String) -> Unit)? = null,
+    onRestoreTopic: ((String, String) -> Unit)? = null,
     onOpenPractice: ((String) -> Unit)? = null
 ) {
     val profile = data.profile ?: return
@@ -251,7 +252,7 @@ internal fun HomeScreen(
             }
         }
 
-        if (data.hiddenTopics.isNotEmpty()) {
+        if (onRestoreTopic != null && data.hiddenTopics.isNotEmpty()) {
             item(key = "hidden_topics") {
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
@@ -259,7 +260,7 @@ internal fun HomeScreen(
                         Text("Recupera un tema con tus avances y ábrelo en Aprender.")
                         data.hiddenTopics.entries.sortedBy { it.value }.forEach { (id, title) ->
                             TextButton(
-                                onClick = { onGenerateTopics(title) },
+                                onClick = { onRestoreTopic(profile.userId, id) },
                                 enabled = !generatingTopics,
                                 modifier = Modifier.testTag("home_restore_$id")
                             ) { Text("Recuperar $title") }

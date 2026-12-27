@@ -599,6 +599,7 @@ internal fun KianiMainShell(
     basicSyncMessage: String? = null,
     enrollmentGrade: String? = null,
     privateProfile: Boolean = false,
+    onRestoreTopic: ((String, String, () -> Unit) -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null,
     connectedRecommendation: (suspend (String) -> KaleProfileAdvice?)? = null,
     onRecordVerifiedPractice: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
@@ -731,6 +732,9 @@ internal fun KianiMainShell(
                                     onOpenScheduledReview = openScheduledReview,
                                     onRecordVerifiedPractice = onRecordVerifiedPractice,
                                     onOpenPractice = openPractice,
+                                    onRestoreTopic = onRestoreTopic?.let { restore ->
+                                        { owner, id -> restore(owner, id) { navigateToTab(ROUTE_LEARN) } }
+                                    },
                                     onGenerateTopics = { input ->
                                         onGenerateTopics(input) {
                                             navigateToTab(ROUTE_LEARN)

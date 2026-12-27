@@ -500,6 +500,13 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             "Contenido local disponible: " + OfflineLearningLibrary.cards.joinToString { it.title }
         if (count > 0) onDone()
     }
+    fun restoreTopic(owner: String, topicId: String, onDone: () -> Unit) = work {
+        if (accountId != owner) return@work
+        val restored = repository.restoreTopic(owner, topicId)
+        refresh()
+        if (restored && accountId == owner) onDone()
+    }
+
     fun hideTopic(id: String) = work { repository.hideTopic(requireNotNull(accountId), id); refresh() }
 
     internal suspend fun recordVerifiedPractice(

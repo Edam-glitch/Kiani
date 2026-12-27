@@ -1888,3 +1888,6 @@ CI 52146620366 aprobada para 2b82b10. Pasaron 657 pruebas JUnit sin errores, fal
 La misma lectura de Room separa temas ocultos y activos. Inicio permite recuperar el tema por botón mediante la acción local existente. KaleTopicPracticeUiTest verifica la selección, retirada del botón y recuperación de retos y fecha. Pendiente CI. Sin APK.
 
 CI 52147823705 aprobada para 11968a0. Pasaron 657 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea verificar la recuperación selectiva entre varios temas ocultos y que no se mezclen datos de perfiles locales. Pendientes Android físico y TalkBack. Sin APK.
+
+### Recuperación selectiva · base 8d84472
+Inicio envía perfil e identificador del tema a una transacción específica. Las pruebas Room y Compose cubren dos temas ocultos, registro ajeno, repetición y conservación del progreso. Pendiente CI. Sin APK.

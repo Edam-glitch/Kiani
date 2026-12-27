@@ -177,6 +177,16 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         cards.size
     }
 
+    internal suspend fun restoreTopic(owner: String, topicId: String): Boolean = database.withTransaction {
+        require(activeAccount() == owner)
+        if (OfflineLearningLibrary.cards.none { it.id == topicId }) return@withTransaction false
+        val row = education.get(owner, "local_topic", topicId) ?: return@withTransaction false
+        val payload = JSONObject(row.payload)
+        if (payload.optBoolean("enabled", true)) return@withTransaction false
+        putRecord(owner, "local_topic", topicId, payload.put("enabled", true).toString())
+        true
+    }
+
     suspend fun hideTopic(accountId: String, topicId: String) = database.withTransaction {
         require(activeAccount() == accountId)
         val record = requireNotNull(education.get(accountId, "local_topic", topicId))

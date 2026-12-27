@@ -26,6 +26,29 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun restoringOnlyEnablesTheSelectedHiddenRecordOfTheActiveProfile() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "secundaria")
+            repo.addTopics(owner, "Matematicas")
+            repo.hideTopic(owner, "fractions")
+            repo.hideTopic(owner, "equations")
+            val foreign = KianiRecord("other", "local_topic", "fractions", """{"enabled":false}""", 1)
+            db.records().insert(foreign)
+            assertTrue(runCatching { repo.restoreTopic("other", "fractions") }.exceptionOrNull()
+                is IllegalArgumentException)
+            assertFalse(repo.restoreTopic(owner, "Matematicas"))
+            assertTrue(repo.restoreTopic(owner, "fractions"))
+            assertFalse(repo.restoreTopic(owner, "fractions"))
+            val snapshot = repo.learningSnapshot(owner)
+            assertEquals(setOf("equations"), snapshot.hiddenTopics.keys)
+            assertTrue(snapshot.topics.any { it.id == "fractions" })
+            assertEquals(foreign, db.records().get("other", "local_topic", "fractions"))
+        } finally { db.close() }
+    }
+
     @Test fun recoveredMistakesKeepOriginalIndicesAcrossReorderedReviews() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()
