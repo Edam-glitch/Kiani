@@ -214,3 +214,20 @@ test('saved review indices survive every three-question authoring order', () => 
     }
   }
 });
+
+test('even a matching hint cannot authorize a gap or ambiguous review index', () => {
+  const topic = 'citizenship';
+  const original = reviewHints.get(topic);
+  const { q2, ...remaining } = original;
+  try {
+    for (const id of ['q4', 'q0', 'q02', 'q6']) {
+      const lesson = source(topic);
+      lesson.scene.content.questions[1].id = id;
+      reviewHints.set(topic, { ...remaining, [id]: q2 });
+      const expected = id === 'q4' ? /Non-contiguous review indices/ : /Unsupported review index/;
+      assert.throws(() => compileLesson(lesson), expected, id);
+    }
+  } finally {
+    reviewHints.set(topic, original);
+  }
+});
