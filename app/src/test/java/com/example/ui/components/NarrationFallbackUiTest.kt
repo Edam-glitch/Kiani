@@ -23,6 +23,38 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun balancesRemainReadableWithoutStartingSpeech() = checkBalances(false)
+
+    @Test fun balancesRemainReadableWhenVoiceFails() = checkBalances(true)
+
+    private fun checkBalances(unavailable: Boolean) {
+        val course = mutableStateOf("budget")
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, unavailable)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                androidx.compose.runtime.key(course.value) {
+                    OfflineLessonReader(course.value, onExit = {})
+                }
+            }
+        }
+        fun read(label: String, expected: String) {
+            compose.onNodeWithTag("balance_read").assertTextEquals(label).performScrollTo().performClick()
+            compose.onNodeWithTag("balance_script").assertTextEquals(expected)
+            compose.onNodeWithText("Cerrar").performClick()
+            compose.onNodeWithTag("balance_script").assertDoesNotExist()
+        }
+        read("Leer reparto", "Después de los gastos quedan 220. Reservas 70 y tienes 150 disponibles.")
+        compose.onNodeWithText("Reservar 50 más").performScrollTo().performClick()
+        read("Leer reparto", "Después de los gastos quedan 220. Reservas 120 y tienes 100 disponibles.")
+        compose.runOnIdle { course.value = "savings" }
+        read("Leer ahorro", "Ahorro inicial. Llevas 70 de 200. Te faltan 130.")
+        repeat(5) { compose.onNodeWithText("Avanzar una semana").performScrollTo().performClick() }
+        read("Leer ahorro", "Semana 5. Aportaste 10. Llevas 200 de 200. ¡Meta alcanzada!")
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+    }
+
     @Test fun financeAudioTracksChangesAndStopsObsoleteBalances() {
         val events = mutableListOf<String>()
         val course = mutableStateOf("budget")

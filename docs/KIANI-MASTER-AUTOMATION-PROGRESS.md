@@ -1698,3 +1698,6 @@ CI previa 52076341580 aprobada. OfflineLessonReader comparte la velocidad con lo
 CI 52077364345 con 3 fallos de VerifiedMathPracticeUiTest por etiquetas ambiguas. NarrationControl separa los identificadores de saldo y clase. NarrationFallbackUiTest comprueba también la velocidad visible. Pendiente nueva CI.
 
 CI 52078040323 aprobada en 2692de2 con 617 JUnit sin fallos, errores ni omisiones. Robolectric verificó textos, velocidad y cierre de sesiones simuladas. Siguiente tarea probar transcripciones de saldos sin voz disponible. docs/PRUEBA-AUDIO-FINANZAS.md recoge pruebas pendientes en dispositivo y TalkBack. Sin APK.
+
+### Lectura directa de saldos · base 9fe930a
+CI anterior 52078040323 aprobada. OfflineLessonReader habilita transcripciones de ahorro y reparto en NarrationControl sin exigir intento de voz tras cada cambio. NarrationFallbackUiTest cubre ambos estados del reproductor simulado. Pendiente CI. Sin APK.

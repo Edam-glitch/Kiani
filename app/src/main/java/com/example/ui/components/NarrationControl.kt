@@ -241,7 +241,8 @@ internal fun NarrationControl(
     label: String = "Escuchar",
     speedState: MutableState<Float>? = null,
     transcriptLabel: String = "Leer la narración",
-    tagPrefix: String = "narration"
+    tagPrefix: String = "narration",
+    alwaysOfferTranscript: Boolean = false
 ) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -276,22 +277,26 @@ internal fun NarrationControl(
                 speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }
-        session.message?.let { NarrationFallback(it, text, transcriptLabel) }
+        val message = session.message
+        if (alwaysOfferTranscript || message != null) {
+            NarrationFallback(message, text, transcriptLabel, tagPrefix)
+        }
     }
 }
 
 @Composable
-internal fun NarrationFallback(message: String, text: String, label: String = "Leer la narración") {
+internal fun NarrationFallback(message: String?, text: String, label: String = "Leer la narración",
+                               tagPrefix: String = "narration") {
     var open by remember(text) { mutableStateOf(false) }
-    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    TextButton(onClick = { open = true }, modifier = Modifier.testTag("narration_read")) {
+    if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TextButton(onClick = { open = true }, modifier = Modifier.testTag("${tagPrefix}_read")) {
         Text(label)
     }
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
             title = { Text("Texto de la narración") },
-            text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("narration_script")) },
+            text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("${tagPrefix}_script")) },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } }
         )
     }
