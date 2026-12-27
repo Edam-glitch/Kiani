@@ -223,6 +223,37 @@ class KaleTopicPracticeUiTest {
         compose.runOnIdle { assertEquals(2, shown) }
     }
 
+    @Test fun restoredCardStartsGuidedReviewWithOriginalIndices() {
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        var topic by mutableStateOf(LearningTopic(id = "fractions", title = content.card.title,
+            localReviewIndices = listOf(2, 1, 2, 99)))
+        var session = LessonSessionUiState()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(data = DashboardData(profile = StudentProfile(userId = "local", testCompleted = true),
+                    topics = listOf(topic)), privateProfile = true, restoredTopic = topic.id,
+                    onStartLesson = { selected, index, type ->
+                        assertEquals(0, index)
+                        assertEquals(EvaluationType.MINITEST_ADAPTATIVO, type)
+                        session = content.privateSession(selected, type)
+                    }, onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {})
+            }
+        }
+        val button = compose.onNodeWithTag("topic_guided_review_fractions")
+        compose.onNodeWithText("Empezarás por los 2 retos pendientes.").assertIsDisplayed()
+        button.performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(1, 2), session.initialReviewIndices)
+            assertEquals(listOf("local_1", "local_2", "local_0"),
+                requireNotNull(session.lesson).activities.map { it.id })
+            topic = topic.copy(localReviewIndices = listOf(2))
+        }
+        compose.onNodeWithText("Empezarás por el reto pendiente.").assertIsDisplayed()
+        compose.runOnIdle { topic = topic.copy(localReviewIndices = emptyList()) }
+        compose.onNodeWithTag("hide_topic_fractions").assertIsDisplayed()
+        button.assertDoesNotExist()
+    }
+
     @Test fun privateTopicHidingRequiresConfirmation() {
         val hidden = mutableListOf<String>()
         val topic = LearningTopic(id = "fractions", title = "Fracciones")

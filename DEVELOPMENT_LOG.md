@@ -2746,3 +2746,6 @@ CI 52150192987 aprobada para c195b01. Pasaron 659 pruebas JUnit sin errores, fal
 Compose guarda el tema con perfil y nivel, valida el catálogo al restaurar y descarta el destino al elegir otra práctica. StateRestorationTester cubre cambios de perfil, nivel, tema desconocido y destino consumido. Pendiente CI y dispositivo físico. Sin APK.
 
 CI 52151402625 aprobada para 47ab914. Pasaron 660 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea enlazar el repaso guiado desde la tarjeta recuperada cuando existan retos pendientes y probar que use los índices originales. Pendientes Android físico y TalkBack. Sin APK.
+
+### Repaso guiado desde Aprender · base b4ab87f
+Las tarjetas privadas con errores válidos permiten iniciar el repaso guiado. Inicio y Aprender comparten el recuento. KaleTopicPracticeUiTest cubre duplicados, índices fuera de rango, orden original y retirada del botón. Pendiente CI. Sin APK.

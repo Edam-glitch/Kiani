@@ -652,6 +652,19 @@ private fun TopicPathCard(
                 }
             }
 
+            if (privateProfile) {
+                val pending = remember(topic.id, topic.localReviewIndices) { topic.pendingReviewCount() }
+                if (pending > 0) {
+                    Text(if (pending == 1) "Empezarás por el reto pendiente."
+                        else "Empezarás por los $pending retos pendientes.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Button(
+                        onClick = { onStartLesson(topic, 0, EvaluationType.MINITEST_ADAPTATIVO) },
+                        modifier = Modifier.fillMaxWidth().testTag("topic_guided_review_${topic.id}")
+                    ) { Text("Iniciar repaso guiado") }
+                }
+            }
+
             if (topic.summary.isNotBlank()) {
                 Text(
                     text = topic.summary,
@@ -833,3 +846,9 @@ internal fun rememberStudySpeed(owner: String, grade: String): MutableState<Floa
             restore = { restoredNarrationSpeed(it, owner, grade) ?: .95f }
         )
     ) { mutableStateOf(.95f) }
+
+internal fun LearningTopic.pendingReviewCount(): Int {
+    if (localReviewIndices.isEmpty()) return 0
+    return com.example.ui.components.OfflineLearningLibrary.open(id)
+        ?.retryOrder(localReviewIndices.toIntArray())?.size ?: 0
+}
