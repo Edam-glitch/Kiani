@@ -2512,3 +2512,5 @@ CI 52070088436 aprobada en 17c33b6 con 614 JUnit sin fallos, errores ni omisione
 CI previa 52070088436 aprobada. ProgressScreen distingue práctica inmediata y repaso de mañana. IntegratedProfileTest verifica el tercer intento de agua y el calendario de ecuaciones. Pendiente CI. Sin APK.
 
 CI 52071159660 falló en IntegratedProfileTest:744 al consultar el título antes de esperar el botón de inicio. Se invierte el orden manteniendo ambas comprobaciones. Pendiente repetir CI.
+
+CI 52071841612 aprobada en 68bc352 tras reintentar la resolución del plugin Compose. 614 JUnit sin fallos, errores ni omisiones. Robolectric confirmó que 1/2 en agua reactiva el refuerzo, programa mañana y conserva la fecha de ecuaciones. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar el efecto del refuerzo anticipado en el calendario y el historial tras reiniciar. Pendientes Android físico y TalkBack. Sin APK.
