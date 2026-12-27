@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -102,6 +103,70 @@ class RegistrationUiTest {
         compose.runOnIdle { online.value = false }
         compose.onNodeWithText("Contenido de Kiani").assertDoesNotExist()
         compose.onNodeWithText("Necesitas Internet").assertIsDisplayed()
+    }
+
+    @Test fun solvingEquationsOnScreenUnlocksColorsAfterReturningToMochi() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        val repo = KianiEducationRepository(db)
+        val store = ViewModelStore()
+        try {
+            val id = runBlocking {
+                val account = repo.register("Luz", "primaria")
+                repo.saveDiagnostic(account, com.example.data.model.LearningProfileAnalysis(
+                    "experiencial", emptyList(), emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(account, "Mochi")
+                repo.addTopics(account, "Ecuaciones de primer grado, El ciclo del agua")
+                account
+            }
+            val owner = ProfileOwner(id, "student", "primaria")
+            val model = compose.runOnIdle { LocalMentiViewModel(repo).also { store.put("local", it) } }
+            compose.waitUntil(30000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                model.dashboard.value?.pet != null && !model.busy.value
+            }
+            runBlocking {
+                model.recordVerifiedPractice(owner, PracticeCourse.WATER, KaleMethod.DOMINIO, 3, 3,
+                    "00000000-0000-4000-8000-000000000001").getOrThrow()
+            }
+            val practicing = mutableStateOf(true)
+            compose.setContent {
+                val data by model.dashboard.collectAsState()
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    if (practicing.value) {
+                        VerifiedMathPractice(id, com.example.domain.pedagogy.PedagogicalStrategy.CONSTRUCTIVISMO,
+                            data?.pet, { practicing.value = false }, PracticeCourse.EQUATIONS,
+                            onRecordEvidence = { course, method, correct, total, attempt ->
+                                model.recordVerifiedPractice(owner, course, method, correct, total, attempt)
+                            })
+                    } else {
+                        data?.let { com.example.ui.screens.PetWorldScreen(it, { _, _ -> }, {}, {}, {}, {}) }
+                    }
+                }
+            }
+            fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            click("verified_math_start")
+            for ((field, answer) in listOf("verified_math_answer" to "6", "verified_math_answer" to "-4",
+                "verified_open_answer" to "Resto tres a ambos lados y mantengo la igualdad.")) {
+                compose.onNodeWithTag(field).performScrollTo().performTextInput(answer)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.waitUntil(30000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                model.dashboard.value?.evaluations?.size == 2
+            }
+            compose.onNodeWithTag("kale_evidence_saved").assertExists()
+            click("verified_math_exit")
+            click("pet_room_sala_juegos")
+            compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+            compose.onNodeWithTag("arcade_learning_progress").assertTextContains("Clases completadas: 2 · Nivel 1")
+            compose.onNodeWithTag("arcade_color_sort").assertIsEnabled()
+            assertEquals(0L, model.dashboard.value?.profile?.eduCoins)
+        } finally {
+            compose.runOnIdle { store.clear() }
+            db.close()
+        }
     }
 
     @Test fun verifiedLessonsRefreshTheOpenArcadeWithoutRestarting() {

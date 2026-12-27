@@ -2428,3 +2428,6 @@ CI 52040128309 aprobada en 658c20a con 607 JUnit sin fallos, errores ni omisione
 MochiArcadeSection.kt informa los cambios del contador a servicios de accesibilidad. RegistrationUiTest.kt conecta Room, LocalMentiViewModel y PetWorldScreen con evidencias de ecuaciones y agua. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
 
 CI 52041348373 aprobada en c28beb5 con 608 JUnit sin fallos, errores ni omisiones. Robolectric confirmó contador 0 → 1 → 1 → 2 y desbloqueo de Colores sin reiniciar ni acreditar Koins al guardar desde el modelo privado. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea verificar que guardar desde la pantalla de práctica produce el mismo resultado al navegar a Mochi. Pendientes TalkBack y Android físico. Sin APK.
+
+### Práctica a sala · base bc47f84 · CI previa 52041348373 aprobada
+VerifiedMathPractice.kt comunica el guardado a accesibilidad. RegistrationUiTest.kt conecta dos pantallas con navegación de prueba, modelo privado y Room. Agua precargada, ecuaciones por interfaz. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.

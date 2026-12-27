@@ -823,7 +823,8 @@ internal fun VerifiedMathPractice(
                     style = MaterialTheme.typography.bodySmall)
                 when (evidenceStatus) {
                     "saving" -> Text("Guardando tu resultado…")
-                    "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier.testTag("kale_evidence_saved"))
+                    "saved" -> Text("Resultado guardado en tu perfil.", modifier = Modifier
+                        .testTag("kale_evidence_saved").semantics { liveRegion = LiveRegionMode.Polite })
                     "error", "network_error", "storage_full" -> {
                         if (evidenceStatus == "storage_full") {
                             Text("Falta espacio en el dispositivo. Libera espacio y vuelve a guardar sin repetir la práctica.",
