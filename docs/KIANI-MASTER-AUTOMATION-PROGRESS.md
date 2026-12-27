@@ -1662,3 +1662,5 @@ CI 52069120475 aprobada en 0891f15 con 614 JUnit sin fallos, errores ni omisione
 
 ### Repasos disponibles y futuros · base a4c6d6b
 CI previa 52069120475 aprobada. ProgressScreen separa ambos recuentos. IntegratedProfileTest simula el vencimiento de Ciclo del agua en preferencias, abre la lectura y verifica ambas fechas. Pendiente CI. Sin APK.
+
+CI 52070088436 aprobada en 17c33b6 con 614 JUnit sin fallos, errores ni omisiones. Robolectric confirmó un repaso disponible y otro futuro, apertura de Ciclo del agua desde Progreso y conservación de ambas fechas al volver de la lectura. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea verificar la actualización del calendario al terminar el repaso vencido y la recomendación ante un error nuevo. Pendientes Android físico y TalkBack. Sin APK.
