@@ -1771,3 +1771,5 @@ CI 52105334000 aprobada en 33aa181 con 639 pruebas JUnit sin fallos, errores ni 
 
 ### Recuperación tras escritura confirmada · base 8262977
 CI previa 52105334000 aprobada. LessonActions, MentiUiState y LocalMentiViewModel conservan la recompensa durante la sesión y repiten solo la lectura tras un fallo de actualización. LessonPlayerScreen ofrece Actualizar progreso. NarrationFallbackUiTest incorpora Room en memoria y pulsa el botón de recuperación. Pendiente CI. Sin APK.
+
+CI 52106371352 aprobada en dbc5bc3 con 640 JUnit sin fallos, errores ni omisiones. Robolectric y Room en memoria comprobaron un resultado y 75 monedas tras pulsar Actualizar progreso sin segunda escritura. Pasaron 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea aplicar la recuperación tras escritura confirmada a los minijuegos privados. Pendientes cierre del proceso y Android físico. Sin APK.
