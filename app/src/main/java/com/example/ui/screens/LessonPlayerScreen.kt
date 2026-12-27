@@ -246,6 +246,7 @@ fun LessonPlayerScreen(
                         }
                     } else LessonMicroIntroView(
                         attempt = attempt,
+                        pending = state.initialReviewIndices,
                         lesson = state.lesson,
                         pet = pet,
                         onStartPractice = onBeginActivities
@@ -278,6 +279,7 @@ fun LessonPlayerScreen(
 @Composable
 private fun LessonMicroIntroView(
     attempt: String?,
+    pending: List<Int>,
     lesson: com.example.data.model.GeneratedLesson,
     pet: VirtualPet?,
     onStartPractice: () -> Unit
@@ -384,6 +386,16 @@ private fun LessonMicroIntroView(
             if (task != null) androidx.compose.runtime.key(attempt, lesson.topicId) {
                 RecoveryExplanation(task, speed, narrationTag = "lesson_reflection")
             }
+        }
+
+        if (pending.isNotEmpty()) {
+            val order = pending.joinToString(", ") { (it + 1).toString() }
+            Text(
+                text = "Primero repasarás los retos pendientes de la lección ($order). " +
+                    "La explicación opcional no cambia tu nota ni tus Koins.",
+                modifier = Modifier.testTag("lesson_pending_order"),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))

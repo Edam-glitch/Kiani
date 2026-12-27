@@ -722,6 +722,55 @@ class NarrationFallbackUiTest {
         return events
     }
 
+    @Test fun reflectionReturnsToPendingChallengesWithoutChangingWalletOrHistory() {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(), KianiDatabase::class.java
+        ).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val type = EvaluationType.MINITEST_ADAPTATIVO
+            val id = runBlocking {
+                val owner = repo.register("Estudiante", "autodidacta")
+                repo.addTopics(owner, "Matematicas")
+                repo.saveFinalPractice(owner, "prior", "fractions", type, 1, 3, listOf(1, 2))
+                owner
+            }
+            val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+            fun topic() = runBlocking { repo.learning(id).first.single { it.id == "fractions" } }
+            val balance = runBlocking { repo.offlineWallet(id).balance }
+            val state = mutableStateOf(content.privateSession(topic(), type))
+            val factory = recordingFactory(mutableListOf(), unavailable = true)
+            compose.setContent {
+                CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                    LessonPlayerScreen(state.value, null, 0L, 3.0, false,
+                        { state.value = state.value.copy(showingIntro = false) },
+                        { error("Unexpected paid hint") }, {}, { error("Unexpected submission") },
+                        { _, _, _ -> error("Unexpected result") }, {})
+                }
+            }
+            fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            click("recovery_toggle")
+            compose.onNodeWithTag("recovery_draft").performScrollTo()
+                .performTextReplacement("Dos cuartos forman la mitad.")
+            click("recovery_check")
+            compose.onNodeWithTag("recovery_feedback").assertExists()
+            click("recovery_toggle")
+            compose.onNodeWithTag("lesson_pending_order").assertTextContains("(2, 3)", substring = true)
+            click("lesson_start_practice_button")
+            compose.onNodeWithText(content.questions[1].prompt).assertExists()
+            compose.onNodeWithTag("recovery_draft").assertDoesNotExist()
+            assertEquals(listOf("local_1", "local_2", "local_0"),
+                requireNotNull(state.value.lesson).activities.map { it.id })
+            assertEquals(listOf(1, 2), topic().localReviewIndices)
+            runBlocking {
+                assertEquals(balance, repo.offlineWallet(id).balance)
+                assertEquals(1, repo.learning(id).second.size)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun privateIntroReviewsAnExplanationWithoutSubmittingOrSpeakingTheDraft() {
         val content = requireNotNull(OfflineLearningLibrary.open("citizenship"))
         val topic = LearningTopic(id = content.card.id, title = content.card.title)
