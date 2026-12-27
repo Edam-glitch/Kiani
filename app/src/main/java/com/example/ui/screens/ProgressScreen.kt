@@ -302,9 +302,9 @@ fun ProgressScreen(
                                 result.latest.recordedMethod?.let { method ->
                                     Text("Último método · ${method.label}", modifier = Modifier.testTag("practice_method_$id"))
                                 }
+                                val course = catalog.getValue(id)
+                                val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
                                 if (onOpenScheduledReview != null) {
-                                    val course = catalog.getValue(id)
-                                    val due = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(course, reviewOwner)])
                                     ReviewDate(course, due, reviewDay, onOpenScheduledReview)
                                 }
                                 result.previous?.let { previous ->
@@ -313,7 +313,9 @@ fun ProgressScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         modifier = Modifier.testTag("practice_previous_$id"))
                                     if (previous.correct < previous.total && result.latest.correct == result.latest.total) {
-                                        Text("En el nuevo intento acertaste todos los retos de ${catalog.getValue(id).title}.",
+                                        val reminder = if (due == reviewDay + 1)
+                                            " Mañana vuelve a intentarlo sin mirar los apuntes." else ""
+                                        Text("En el nuevo intento acertaste todos los retos de ${course.title}.$reminder",
                                             modifier = Modifier.testTag("practice_recovered_$id"))
                                     }
                                 }
