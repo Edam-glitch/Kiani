@@ -2581,3 +2581,6 @@ CI 52086114363 aprobada en d5f2216 con 626 JUnit sin fallos, errores ni omisione
 CI previa 52086114363 aprobada. OfflineLessonReader integra RouteComparison con cuatro retrasos. DecisionPractice añade dos decisiones sobre aviso seguro ante un cable caído. Pasaron 35 Node con compile.test.mjs y 11 escenas reproducibles. Pendiente CI de DecisionPracticeUiTest. Sin APK.
 
 CI 52087207512 aprobada en 63aab5a con 628 JUnit sin fallos, errores ni omisiones. Robolectric verificó límite de las nueve, restauración y transcripción de rutas, aviso desde zona segura, ubicación y reinicio. Siguiente tarea revisar cobertura específica de MinigameScreen y GameRoundSpeech y abordar una brecha del paso 11 en descanso o recompensas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Pausa adaptativa · base 229341f
+CI previa 52087207512 aprobada. MochiArcadeSection ya permite pausar. MinigameScreen añade pausa voluntaria al juego por tema con respuesta restaurable. MinigamePauseUiTest comprueba salida sin responder y reanudación sin cambiar el resultado. Pendiente CI. Sin APK.

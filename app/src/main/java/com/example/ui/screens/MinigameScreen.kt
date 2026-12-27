@@ -33,7 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +61,9 @@ fun MinigameScreen(
     onAdvanceRound: (Boolean) -> Unit,
     onClose: () -> Unit
 ) {
-    BackHandler { onClose() }
+    val playing = state.game != null && state.outcome == null && !state.loading
+    var paused by rememberSaveable(state.game, state.currentRoundIndex) { mutableStateOf(false) }
+    BackHandler { if (playing) paused = !paused else onClose() }
     val context = LocalContext.current
 
     Box(
@@ -98,6 +101,9 @@ fun MinigameScreen(
                     color = MaterialTheme.colorScheme.secondary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+                if (playing && !paused) {
+                    TextButton(onClick = { paused = true }) { Text("Pausar") }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -180,7 +186,19 @@ fun MinigameScreen(
                 state.game != null -> {
                     val game = state.game
                     val round = game.rounds.getOrNull(state.currentRoundIndex) ?: return
-                    var chosen by remember(state.currentRoundIndex) { mutableStateOf<String?>(null) }
+                    var chosen by rememberSaveable(game, state.currentRoundIndex) { mutableStateOf<String?>(null) }
+                    if (paused) {
+                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text("Partida en pausa", style = MaterialTheme.typography.headlineSmall)
+                            Text("Ronda ${state.currentRoundIndex + 1} de ${game.rounds.size}. Descansa el tiempo que necesites.")
+                            Text(if (chosen == null) "Puedes continuar esta ronda cuando quieras."
+                                else "Tu respuesta se conserva al reanudar.")
+                            Button(onClick = { paused = false }) { Text("Reanudar partida") }
+                            TextButton(onClick = onClose) { Text("Salir del minijuego") }
+                        }
+                        return@Column
+                    }
 
                     Column(
                         modifier = Modifier
