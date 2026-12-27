@@ -54,3 +54,12 @@ test('rechaza pasos incorrectos aunque la opción marcada sea válida', () => {
     assert.throws(() => compileLesson(lesson), /Inconsistent equation explanation/);
   }
 });
+
+test('el ejemplo de entradas conserva la igualdad en cada paso', () => {
+  const lesson = source();
+  assert.ok(compileLesson(lesson).includes('const val ticketTotal = 30'));
+  for (const [from, to] of [['24', '21'], ['8', '9'], ['30', '33'], ['Resta 6', 'Resta 5']]) {
+    assert.throws(() => compileLesson({...lesson, example: lesson.example.replaceAll(from, to)}),
+      /ticket equation|equation template/);
+  }
+});

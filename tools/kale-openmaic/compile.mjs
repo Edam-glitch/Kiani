@@ -1,7 +1,7 @@
 import { reviewHints } from './review-hints.mjs';
 import { budgetConstants, savingsConstants, verifyFinance } from './finance.mjs';
 import { verifyFractions } from './fractions.mjs';
-import { verifyEquations } from './equations.mjs';
+import { ticketConstants, verifyEquations } from './equations.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateScene } from '@openmaic/dsl';
@@ -121,6 +121,7 @@ export function compileLesson(authoring) {
     '',
     'internal object ' + lessons.get(card.id) + ' {',
     ...(card.id === "budget" ? budgetConstants(example) : []),
+    ...(card.id === "equations" ? ticketConstants(example) : []),
     ...(card.id === "savings" ? savingsConstants(example) : []),
     '    val card = OfflineLearningLibrary.Card(' +
       [card.id, card.area, card.title, card.summary].map(quote).join(', ') + ',',

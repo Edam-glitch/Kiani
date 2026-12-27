@@ -124,6 +124,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 if (id == "budget" && content == lesson.example) BudgetExample(speed)
                                 if (id == "savings" && content == lesson.example) SavingsExample(speed)
                                 if (id == "fractions" && content == lesson.example) ArepaExample(speed)
+                                if (id == "equations" && content == lesson.example) TicketEquation(speed)
                             }
                         }
                     }
@@ -337,4 +338,41 @@ private fun SavingsExample(speed: MutableState<Float>) {
         label = "Escuchar ahorro", speedState = speed, transcriptLabel = "Leer ahorro", tagPrefix = "balance",
         alwaysOfferTranscript = true
     )
+}
+
+@Composable
+private fun TicketEquation(speed: MutableState<Float>) {
+    val fee = OpenMaicVerifiedEquations.ticketFee
+    val total = OpenMaicVerifiedEquations.ticketTotal
+    val subtotal = total - fee
+    val price = subtotal / 3
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    val (operation, result, explanation) = when (step) {
+        0 -> Triple("x + x + x + $fee", "3x + $fee = $total",
+            "Tres entradas del mismo precio más un cargo de $fee cuestan $total. ¿Cómo eliminas el cargo?")
+        1 -> Triple("3x + $fee − $fee = $total − $fee", "3x = $subtotal",
+            "Restamos $fee a ambos lados. Las tres entradas cuestan $subtotal en total.")
+        2 -> Triple("3x ÷ 3 = $subtotal ÷ 3", "x = $price",
+            "Dividimos ambos lados entre tres. Cada entrada cuesta $price.")
+        else -> Triple("3 × $price + $fee = $total", "$total = $total",
+            "Sustituimos equis por $price. Tres veces $price más $fee da $total. La igualdad se cumple.")
+    }
+    Text("¿Cuánto cuesta cada entrada?", style = MaterialTheme.typography.titleMedium)
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(operation, style = MaterialTheme.typography.titleMedium)
+            Text(result, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+    Text(explanation, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    OutlinedButton(onClick = { step = (step + 1) % 4 }) {
+        Text(when (step) {
+            0 -> "Restar $fee a ambos lados"
+            1 -> "Dividir ambos lados entre 3"
+            2 -> "Comprobar el precio"
+            else -> "Reiniciar ecuación"
+        })
+    }
+    NarrationControl(text = explanation, speedState = speed, label = "Escuchar paso",
+        transcriptLabel = "Leer paso", tagPrefix = "ticket", alwaysOfferTranscript = true)
 }

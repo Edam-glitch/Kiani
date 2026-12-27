@@ -59,3 +59,10 @@ export function verifyEquations(questions) {
       throw new Error('Inconsistent equation explanation: ' + q.id);
   });
 }
+
+export function ticketConstants(example) {
+  const [fee, total, subtotal, price] = parse(example,
+    /^Tres entradas iguales y un cargo fijo de ([1-9]\d{0,3}) cuestan ([1-9]\d{0,3}) en total\. Si cada entrada cuesta x, entonces 3x \+ \1 = \2\. Resta \1 a ambos lados para obtener 3x = ([1-9]\d{0,3})\. Divide entre 3 y resulta x = ([1-9]\d{0,3})\. Comprueba que 3 × \4 \+ \1 = \2\.$/).map(Number);
+  if (total - fee !== subtotal || price * 3 !== subtotal) throw new Error('Invalid ticket equation');
+  return ['    const val ticketFee = ' + fee, '    const val ticketTotal = ' + total];
+}
