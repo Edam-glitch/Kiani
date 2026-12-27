@@ -129,13 +129,25 @@ internal fun HomeScreen(
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
         reviewPrefs.all
     val pinKey = "$reviewOwner:mock_review"
-    val pin = schedule[pinKey] as? String
+    val canPractice = onOpenPractice != null
+    var pin by remember(reviewPrefs, pinKey, canPractice) {
+        mutableStateOf(schedule[pinKey] as? String)
+    }
+    if (canPractice) {
+        androidx.compose.runtime.DisposableEffect(reviewPrefs, pinKey) {
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, changed ->
+                if (changed == null || changed == pinKey) pin = prefs.all[pinKey] as? String
+            }
+            reviewPrefs.registerOnSharedPreferenceChangeListener(listener)
+            pin = reviewPrefs.all[pinKey] as? String
+            onDispose { reviewPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+    }
     val pinnedCourse = pin?.let { coursesById[it.substringBefore(':')] }
     val pinnedMethod = KaleMethod.entries.find { it.key == pin?.substringAfter(':', "") }
-    var dismissed by remember(pinKey, pin) { mutableStateOf(false) }
-    var activePin by rememberSaveable { mutableStateOf<String?>(null) }
+    var activePin by rememberSaveable(pinKey, pin) { mutableStateOf<String?>(null) }
     val pinIdentity = "$pinKey:$pin"
-    if (!dismissed && pinnedCourse != null && pinnedMethod != null && activePin == pinIdentity) {
+    if (pinnedCourse != null && pinnedMethod != null && activePin == pinIdentity) {
         androidx.compose.runtime.key(pinIdentity) {
             VerifiedMathPractice(
                 reviewOwner, pinnedMethod.strategy, pet = data.pet, course = pinnedCourse,
@@ -309,7 +321,7 @@ internal fun HomeScreen(
             }
         }
 
-        if (!dismissed && pinnedCourse != null && pinnedMethod != null) {
+        if (pinnedCourse != null && pinnedMethod != null) {
             item {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text("Repaso del simulacro · ${pinnedCourse.title}", style = MaterialTheme.typography.titleMedium)
@@ -319,7 +331,6 @@ internal fun HomeScreen(
                     }
                     TextButton(onClick = {
                         reviewPrefs.edit().remove(pinKey).apply()
-                        dismissed = true
                     }, modifier = Modifier.testTag("home_mock_remove")) { Text("Quitar de Inicio") }
                 }
             }

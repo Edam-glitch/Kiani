@@ -42,12 +42,16 @@ class KaleTopicPracticeUiTest {
 
     @Test fun savedMockReviewOpensFromHomeForItsOwnerOnly() {
         var owner by mutableStateOf("pin-owner")
+        var grade by mutableStateOf("10")
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val pinKey = "${PracticeSchedule.owner(prefs, owner, grade)}:mock_review"
         var home by mutableStateOf(false)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 if (home) HomeScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
                     generatingTopics = false, surpriseDismissed = true,
                     onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
@@ -55,7 +59,7 @@ class KaleTopicPracticeUiTest {
                     onOpenPractice = { error("Expected pinned method") }
                 ) else LearnScreen(
                     data = DashboardData(
-                        profile = StudentProfile(userId = owner, testCompleted = true),
+                        profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
                         topics = listOf(LearningTopic(id = "linear", title = "Ecuaciones de primer grado",
                             subject = "Álgebra", totalLessons = 1))
                     ),
@@ -89,11 +93,30 @@ class KaleTopicPracticeUiTest {
         clickHome("home_mock_review")
         compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
         restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextReplacement("73")
+        compose.runOnIdle { grade = "11" }
+        compose.onNodeWithTag("verified_math_answer").assertDoesNotExist()
+        compose.onNodeWithTag("home_mock_review").assertDoesNotExist()
+        compose.runOnIdle { grade = "10" }
+        compose.onNodeWithTag("home_scroll").assertExists()
+        clickHome("home_mock_review")
+        compose.onNodeWithTag("verified_math_start").assertExists()
+        compose.runOnIdle {
+            prefs.edit().putString(pinKey, "percent:recuperacion_activa").apply()
+        }
+        compose.onNodeWithTag("verified_math_start").assertDoesNotExist()
+        compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_mock_review"))
+        compose.onNodeWithText("Repaso del simulacro · Porcentajes").assertExists()
+        clickHome("home_mock_review")
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").assertTextContains("")
         compose.onNodeWithTag("verified_math_exit").performScrollTo().performClick()
         compose.runOnIdle { owner = "other-owner" }
         compose.onNodeWithTag("home_mock_review").assertDoesNotExist()
         compose.runOnIdle { owner = "pin-owner" }
         clickHome("home_mock_remove")
+        compose.runOnIdle { assertEquals(false, prefs.contains(pinKey)) }
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("home_mock_review").assertDoesNotExist()
     }
