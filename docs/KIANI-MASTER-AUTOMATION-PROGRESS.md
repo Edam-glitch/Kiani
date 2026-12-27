@@ -1652,3 +1652,5 @@ CI 52056992779 aprobada en 4eaa270 con 613 JUnit sin fallos, errores ni omisione
 
 ### Cambio de recomendación en Progreso · base 7cff98f
 CI previa 52056992779 aprobada. ProgressScreen explica el paso al siguiente tema al recuperar el último. IntegratedProfileTest navega desde Progreso, responde ecuaciones y vuelve a abrir la base para comprobar la siguiente práctica. Pendiente CI. Sin APK.
+
+CI 52058065243 aprobada en a4d1436 con 614 JUnit sin fallos, errores ni omisiones. Robolectric y Room verificaron navegación desde Progreso, Ecuaciones de 1/3 a 2/2, historial de dos intentos y apertura de Ciclo del agua tras reabrir la base. Pasaron 25 Node y 11 escenas reproducibles. Siguiente tarea comprobar que completar el segundo tema elimina la recomendación pendiente sin borrar repasos programados. Pendientes Android físico y TalkBack. Sin APK.
