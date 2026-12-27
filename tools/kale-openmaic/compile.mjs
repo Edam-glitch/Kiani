@@ -107,9 +107,11 @@ export function compileLesson(authoring) {
     if (index < 0) fail('Unknown answer');
     const hint = plain(reviewHints.get(card.id)?.[q.id], 240, 'review hint');
     const guidance = comparisonKey(hint);
+    const explanation = comparisonKey(q.analysis);
+    if (explanation === prompt || labels.has(explanation)) fail("Missing explanation: " + q.id);
     if (usedHints.has(guidance)) fail("Duplicate review hint: " + q.id);
     usedHints.add(guidance);
-    if (guidance === prompt || guidance === comparisonKey(q.analysis) || labels.has(guidance)) {
+    if (guidance === prompt || guidance === explanation || labels.has(guidance)) {
       fail('Repeated review hint: ' + q.id);
     }
     return '            OfflineLearningLibrary.Question(' + quote(q.question) +

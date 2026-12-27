@@ -179,3 +179,12 @@ test('a reviewed challenge cannot disappear while its hint remains', () => {
   lesson.scene.content.questions.unshift(removed);
   assert.doesNotThrow(() => compileLesson(lesson));
 });
+
+test('feedback must explain more than a repeated prompt or choice', () => {
+  const lesson = source('citizenship');
+  const q = lesson.scene.content.questions[0];
+  for (const text of [q.question, ...q.options.map(option => option.label)]) {
+    q.analysis = text.toUpperCase().replaceAll(' ', '  ');
+    assert.throws(() => compileLesson(lesson), /Missing explanation/);
+  }
+});
