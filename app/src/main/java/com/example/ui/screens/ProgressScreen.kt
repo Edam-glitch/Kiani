@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BadgesCatalog
@@ -235,7 +237,7 @@ fun ProgressScreen(
             item {
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Prácticas con Mochi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Prácticas con Mochi", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Estos intentos ayudan a elegir tu próxima práctica. No cambian tu promedio ni otorgan EduCoins.",
                             style = MaterialTheme.typography.bodyMedium)
                         if (onOpenPractice != null) {
@@ -250,7 +252,9 @@ fun ProgressScreen(
                             } else {
                                 Text("En ${review.course.title} acertaste ${review.correct} de ${review.total} retos en tu último intento.",
                                     modifier = Modifier.testTag("progress_review_reason"))
-                                review.guidance?.let { Text(it) }
+                                review.guidance?.let { guidance ->
+                                    Text(guidance, modifier = Modifier.testTag("progress_review_guidance"))
+                                }
                                 androidx.compose.material3.Button(
                                     onClick = { onOpenPractice(review.course.id) },
                                     modifier = Modifier.fillMaxWidth().testTag("progress_review_${review.course.id}")

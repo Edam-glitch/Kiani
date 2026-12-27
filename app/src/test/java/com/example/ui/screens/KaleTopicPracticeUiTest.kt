@@ -70,10 +70,14 @@ class KaleTopicPracticeUiTest {
                 compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1
             }
         }
+        var progress by mutableStateOf<DashboardData?>(null)
+        val opened = mutableListOf<String>()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                HomeScreen(
+                val dashboard = progress
+                if (dashboard != null) ProgressScreen(dashboard, onOpenPractice = { opened.add(it) })
+                else HomeScreen(
                     data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
                     generatingTopics = false, surpriseDismissed = true,
                     onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
@@ -127,11 +131,35 @@ class KaleTopicPracticeUiTest {
             assertEquals(request.correct.toLong(), original.correctCount)
             assertEquals(request.method.key, original.localMethodKey)
         }
-        runBlocking {
+        val rows = runBlocking {
             assertEquals(1L, db.records().verifiedCount(owner))
-            assertEquals(original, repo.learning(owner).second.single())
             assertEquals(0L, repo.offlineWallet(owner).balance)
+            repo.learning(owner).second
         }
+        assertEquals(original, rows.single())
+        click("verified_math_exit")
+        compose.runOnIdle {
+            progress = DashboardData(
+                profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
+                evaluations = rows
+            )
+        }
+        fun show(tag: String) = compose.onNodeWithTag("progress_scroll")
+            .performScrollToNode(hasTestTag(tag))
+        show("progress_review_reason")
+        compose.onNodeWithTag("progress_review_reason")
+            .assertTextContains("Ecuaciones acertaste ${original.correctCount} de 3", substring = true)
+        val activity = if (original.correctCount < 2L) PracticeCourse.EQUATIONS.reinforcement
+            else PracticeCourse.EQUATIONS.openResponse().prompt
+        show("progress_review_guidance")
+        compose.onNodeWithTag("progress_review_guidance").assertTextContains(activity, substring = true)
+        show("practice_progress_equations")
+        compose.onNodeWithTag("practice_progress_equations").assertTextContains("· 1 intento", substring = true)
+        compose.onNodeWithTag("practice_method_equations").assertTextContains("Práctica de recuperación", substring = true)
+        compose.onNodeWithTag("practice_previous_equations").assertDoesNotExist()
+        show("progress_review_equations")
+        compose.onNodeWithTag("progress_review_equations").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("equations"), opened) }
     }
 
     @Test fun savedMockReviewOpensFromHomeForItsOwnerOnly() {
