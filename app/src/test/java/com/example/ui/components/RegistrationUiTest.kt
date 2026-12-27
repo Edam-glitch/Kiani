@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTextReplacement
@@ -101,6 +102,56 @@ class RegistrationUiTest {
         compose.runOnIdle { online.value = false }
         compose.onNodeWithText("Contenido de Kiani").assertDoesNotExist()
         compose.onNodeWithText("Necesitas Internet").assertIsDisplayed()
+    }
+
+    @Test fun verifiedLessonsRefreshTheOpenArcadeWithoutRestarting() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        val repo = KianiEducationRepository(db)
+        val store = ViewModelStore()
+        try {
+            val id = runBlocking {
+                val account = repo.register("Luz", "primaria")
+                repo.saveDiagnostic(account, com.example.data.model.LearningProfileAnalysis(
+                    "experiencial", emptyList(), emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(account, "Mochi")
+                repo.addTopics(account, "Ecuaciones de primer grado, El ciclo del agua")
+                account
+            }
+            val owner = ProfileOwner(id, "student", "primaria")
+            val model = compose.runOnIdle { LocalMentiViewModel(repo).also { store.put("local", it) } }
+            compose.waitUntil(30000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                model.dashboard.value?.pet != null && !model.busy.value
+            }
+            compose.setContent {
+                val data by model.dashboard.collectAsState()
+                data?.let { com.example.ui.screens.PetWorldScreen(it, { _, _ -> }, {}, {}, {}, {}) }
+            }
+            compose.onNodeWithTag("pet_room_sala_juegos").performScrollTo().performClick()
+            compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+            fun verify(count: Int) {
+                compose.onNodeWithTag("arcade_learning_progress")
+                    .assertTextContains("Clases completadas: $count · Nivel 1")
+                val colors = compose.onNodeWithTag("arcade_color_sort")
+                if (count < 2) colors.assertIsNotEnabled() else colors.assertIsEnabled()
+            }
+            fun save(course: PracticeCourse, score: Int, number: Int) = runBlocking {
+                model.recordVerifiedPractice(owner, course, KaleMethod.DOMINIO, score, 3,
+                    "00000000-0000-4000-8000-00000000000$number").getOrThrow()
+            }
+            verify(0)
+            save(PracticeCourse.EQUATIONS, 3, 1)
+            verify(1)
+            save(PracticeCourse.WATER, 0, 2)
+            verify(1)
+            save(PracticeCourse.WATER, 3, 3)
+            verify(2)
+            assertEquals(0L, model.dashboard.value?.profile?.eduCoins)
+        } finally {
+            compose.runOnIdle { store.clear() }
+            db.close()
+        }
     }
 
     @Test fun latePracticeCannotWriteIntoNewLevel() {

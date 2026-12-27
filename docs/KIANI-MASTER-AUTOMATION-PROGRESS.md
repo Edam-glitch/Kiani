@@ -1580,3 +1580,6 @@ KianiEducationRepository.kt aplica aprobaciones verificadas del nivel activo a t
 CI 52039324847 aprobada en 2fd7905 con 607 JUnit sin fallos, errores ni omisiones. Verificados reintento, cambio de nivel y conteo único en ecuaciones. Pasaron 25 Node y 11 escenas. KaleVerifiedPractice.kt y KaleVerifiedPracticeTest.kt incorporan el título exacto de la escena de agua con control de asignatura. Pendiente CI.
 
 CI 52040128309 aprobada en 658c20a con 607 JUnit sin fallos, errores ni omisiones. La ficha water_cycle se vincula en Ciencias naturales y se rechaza en Derecho. Siguiente tarea comprobar actualización inmediata del contador de Mochi tras guardar evidencia KALE desde la interfaz privada. Pendiente Android físico. Sin APK.
+
+### Actualización en sala abierta · base 9badef7 · CI previa 52040128309 aprobada
+MochiArcadeSection.kt informa los cambios del contador a servicios de accesibilidad. RegistrationUiTest.kt conecta Room, LocalMentiViewModel y PetWorldScreen con evidencias de ecuaciones y agua. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.

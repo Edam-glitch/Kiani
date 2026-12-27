@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -83,7 +85,9 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String, speed: Mut
                 }
             }
         }
-        Text("Clases completadas: $lessons · Nivel $level", style = MaterialTheme.typography.labelMedium)
+        Text("Clases completadas: $lessons · Nivel $level",
+            modifier = Modifier.testTag("arcade_learning_progress").semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelMedium)
         Text("Sin temporizador, compras ni premios aleatorios.", style = MaterialTheme.typography.bodySmall)
     }
     game?.takeIf { MochiArcade.unlocked(it, lessons, level) }?.let { selected ->
