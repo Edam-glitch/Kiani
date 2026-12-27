@@ -2554,3 +2554,5 @@ CI 52080547630 aprobada en e20d727 con 620 JUnit sin fallos, errores ni omisione
 
 ### Ecuación de entradas · base 2260b07
 CI previa 52080547630 aprobada. equations.mjs y compile.mjs validan el ejemplo y generan importes en OpenMaicVerifiedEquations. OfflineLessonReader muestra operaciones, resultado, narración y comprobación. Pasaron 31 Node con equations.test.mjs y 11 escenas reproducibles. Pendiente CI de TicketEquationUiTest. Sin APK.
+
+CI 52081689609 aprobada en 349a993 con 621 JUnit sin fallos, errores ni omisiones. Robolectric verificó resta, restauración, división, lectura, sustitución y reinicio. ticketConstants aceptó 100 variantes locales válidas con precios de 1 a 100. Siguiente tarea revisar integración de la escena del ciclo del agua con los recursos visuales existentes para evitar duplicación. Pendientes Android físico y TalkBack. Sin APK.
