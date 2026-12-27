@@ -2754,3 +2754,5 @@ CI 52152724081 aprobada para c730350. Pasaron 661 pruebas JUnit sin errores, fal
 
 ### Dos formas de repasar · base bd32025
 Aprender distingue los errores con guía de la práctica espaciada. La sesión local de recuerdo conserva el orden y sugiere recordar antes de pedir pistas. KaleTopicPracticeUiTest verifica ambos recorridos y el recuerdo verificado del ciclo del agua. Pendiente CI. Sin APK.
+
+CI 52153905456 aprobada para a096cc7. Pasaron 662 pruebas JUnit sin errores, fallos ni omisiones, 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea incorporar una pregunta de recuerdo antes de mostrar la explicación en la práctica espaciada local y comprobar que no conceda recompensas adicionales. Pendientes Android físico y TalkBack. Sin APK.
