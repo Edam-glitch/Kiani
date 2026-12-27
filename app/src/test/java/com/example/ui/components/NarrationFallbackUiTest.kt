@@ -45,6 +45,39 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun resultNarrationOnlyIncludesMissedOriginalChallengesAndRounds() {
+        val result = AssessmentOutcome(3.5, true, 1L, 1L, emptyList(),
+            MasteryStatus.COMPRENDIDO, 1, 0L, null)
+        val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        val topic = LearningTopic(id = "fractions", localReviewIndices = listOf(1, 2))
+        val lesson = content.privateSession(topic, EvaluationType.MINITEST_ADAPTATIVO)
+            .copy(showingIntro = false, outcome = result, missedIndices = listOf(2))
+        val game = content.privateGame(topic).copy(outcome = result, missedIndices = listOf(0))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val playing = mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                if (playing.value) MinigameScreen(game, null, 3.0, false, {}, {})
+                else LessonPlayerScreen(lesson, null, 0L, 3.0, false, {}, {}, {}, {}, { _, _, _ -> },
+                    { playing.value = true })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_control")
+        click("lesson_outcome_done_button")
+        click("narration_control")
+        val start = "0.95 Tu nota es 3 coma 5 sobre 5. Aprobaste. Ganaste 1 punto de experiencia y 1"
+        val reminder = "Próximo repaso mañana. Para recordar."
+        compose.runOnIdle {
+            assertEquals(listOf(
+                "$start Koin. $reminder Repasa estos retos según su número original. Reto 3. ${content.questions[2].reviewHint}",
+                "closed",
+                "$start EduCoin. $reminder Ronda 1. ${content.questions[0].reviewHint}"
+            ), events)
+        }
+    }
+
     @Test fun optionalResultSpeechFollowsGradeRewardsAndNextReview() {
         val result = AssessmentOutcome(3.5, true, 75L, 10L, emptyList(),
             MasteryStatus.COMPRENDIDO, 1, 0L, null)

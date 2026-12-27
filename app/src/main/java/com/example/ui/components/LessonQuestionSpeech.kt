@@ -59,7 +59,9 @@ internal fun AssessmentOutcome.resultSpeech(summary: String = "", currency: Stri
     return buildList {
         add("Tu nota es $score sobre 5.")
         add(if (passed) "Aprobaste." else "Puedes seguir practicando.")
-        add("Ganaste $xpEarned puntos de experiencia y $coinsEarned $currency.")
+        val points = if (xpEarned == 1L) "punto" else "puntos"
+        val coins = if (coinsEarned == 1L) currency.removeSuffix("s") else currency
+        add("Ganaste $xpEarned $points de experiencia y $coinsEarned $coins.")
         add("${reviewTiming()}.")
         if (summary.isNotBlank()) add("Para recordar. ${summary.spokenNotation()}")
     }.joinToString(" ")
