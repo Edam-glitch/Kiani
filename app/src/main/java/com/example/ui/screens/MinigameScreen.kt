@@ -195,6 +195,9 @@ fun MinigameScreen(
                 state.game != null -> {
                     val game = state.game
                     val round = game.rounds.getOrNull(state.currentRoundIndex) ?: return
+                    val roundScroll = androidx.compose.runtime.key(state.sessionId, state.currentRoundIndex) {
+                        rememberScrollState()
+                    }
                     var chosen by rememberSaveable(game, state.currentRoundIndex) { mutableStateOf<String?>(null) }
                     if (paused) {
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -212,7 +215,7 @@ fun MinigameScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(roundScroll),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Surface(
@@ -254,6 +257,17 @@ fun MinigameScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(12.dp)
                                 )
+                            }
+                        }
+
+                        round.passage?.takeIf { it.isNotBlank() }?.let { passage ->
+                            MentiCard(modifier = Modifier.fillMaxWidth(),
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Lee antes de responder", style = MaterialTheme.typography.titleSmall)
+                                    Text(passage, style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.testTag("minigame_passage"))
+                                }
                             }
                         }
 

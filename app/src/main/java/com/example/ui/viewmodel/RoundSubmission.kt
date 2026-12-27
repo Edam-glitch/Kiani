@@ -48,7 +48,8 @@ internal fun OfflineLearningLibrary.Lesson.privateGame(topic: LearningTopic): Mi
         MinigameRound(question.prompt, "Piensa a tu ritmo", question.choices,
             question.choices[question.correctIndex], question.explanation,
             listOfNotNull(question.explanation, question.reviewHint).filter { it.isNotBlank() }
-                .distinct().joinToString("\n\n"))
+                .distinct().joinToString("\n\n"),
+            passage = question.passage?.takeIf { it.isNotBlank() })
     }
     return MinigameUiState(game = AdaptiveMinigame("Reto con Mochi", topic.id, topic.title,
         topic.recommendedApproach, "Práctica local", "Resuelve las preguntas del tema.", rounds))

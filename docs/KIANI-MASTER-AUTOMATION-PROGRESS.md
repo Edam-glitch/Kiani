@@ -1825,3 +1825,6 @@ CI 52117459652 aprobada en a7bc60d con 648 JUnit sin fallos, errores ni omisione
 CI previa 52117459652 aprobada. LocalMentiViewModel y RoundSubmission incluyen pistas junto a la explicación al fallar. KaleTopicPracticeUiTest juega tres rondas y verifica las pistas y el orden del repaso en Compose. Pendiente CI. Sin APK.
 
 CI 52119335936 aprobada en 9bbabb3 con 649 JUnit sin fallos, errores ni omisiones. Compose, Robolectric y Room en memoria comprobaron 1/3 en fracciones, pistas de las rondas 2 y 3, orden 2-3-1 en el repaso, 3/3 y saldo 75 al volver a Inicio. Pasaron 35 Node y 11 escenas reproducibles. Siguiente tarea conservar el pasaje de lectura en minijuegos de comprensión y verificarlo en Compose. Pendiente Android físico. Sin APK.
+
+### Lectura en minijuegos · base 7ec0a19
+CI previa 52119335936 aprobada. AiModels y RoundSubmission conservan el pasaje de cada pregunta. MinigameScreen lo presenta antes del enunciado y separa el desplazamiento por ronda. MinigamePauseUiTest comprueba pausa, reanudación y retirada del pasaje. Pendiente CI. Sin APK.

@@ -110,7 +110,8 @@ data class MinigameRound(
     val options: List<String>,
     val correctOption: String,
     val feedbackWin: String,
-    val feedbackTryAgain: String
+    val feedbackTryAgain: String,
+    val passage: String? = null
 )
 
 data class AdaptiveMinigame(

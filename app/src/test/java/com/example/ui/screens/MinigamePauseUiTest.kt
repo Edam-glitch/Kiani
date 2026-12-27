@@ -9,6 +9,8 @@ import com.example.data.local.KianiEducationRepository
 import com.example.data.model.EvaluationType
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.ui.components.OfflineLearningLibrary
+import com.example.data.model.LearningTopic
 import com.example.data.model.AdaptiveMinigame
 import com.example.data.model.MinigameRound
 import com.example.ui.viewmodel.*
@@ -29,6 +31,33 @@ class MinigamePauseUiTest {
     @get:Rule val compose = createComposeRule()
     private val advances = mutableListOf<Boolean>()
     private var exits = 0
+
+    @Test fun readingRoundsKeepTheirPassageAcrossPauseAndClearItOnIndependentQuestions() {
+        val lesson = requireNotNull(OfflineLearningLibrary.open("main-idea"))
+        val topic = LearningTopic(id = lesson.card.id, title = lesson.card.title)
+        val state = androidx.compose.runtime.mutableStateOf(lesson.privateGame(topic))
+        compose.setContent {
+            MinigameScreen(state.value, null, 3.0, false, { won ->
+                state.value = requireNotNull(RoundSubmission(state.value, won).claim(MutableStateFlow(state.value)))
+            }, {})
+        }
+        fun checkPassage() {
+            val text = requireNotNull(lesson.questions[state.value.currentRoundIndex].passage)
+            compose.onNodeWithTag("minigame_passage").performScrollTo().assertTextEquals(text).assertIsDisplayed()
+        }
+        checkPassage()
+        compose.onNodeWithText("Pausar").performClick()
+        compose.onNodeWithText("Reanudar partida").performClick()
+        repeat(2) { index ->
+            checkPassage()
+            val choice = lesson.questions[index].correctIndex
+            compose.onNodeWithTag("minigame_option_$choice").performScrollTo().performClick()
+            compose.onNodeWithTag("minigame_next_button").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("minigame_passage").assertDoesNotExist()
+        compose.onNodeWithText(lesson.questions.last().prompt).performScrollTo().assertIsDisplayed()
+        assertEquals(2, state.value.correctRounds)
+    }
 
     @Test fun rollbackThenRetryCreditsExactlyOneGame() {
         val db = Room.inMemoryDatabaseBuilder(
