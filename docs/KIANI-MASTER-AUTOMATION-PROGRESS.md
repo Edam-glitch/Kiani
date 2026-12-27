@@ -1868,3 +1868,6 @@ CI 52141517730 aprobada para f7fa889 en los tres trabajos. Pasaron 35 pruebas No
 Mochi cuenta los retos pendientes corregidos al cerrar el repaso y conserva las pistas de los errores actuales. KianiDatabaseTest reabre el tema tras corrección parcial y total. NarrationFallbackUiTest verifica el conteo hablado. Pendiente CI y Android físico. Sin APK.
 
 CI 52142907283 aprobada para e231682 en los tres trabajos. Pasaron 35 pruebas Node y se reprodujeron 11 escenas. Siguiente tarea mostrar desde Inicio la cantidad de retos pendientes del tema recomendado por KALE y actualizarla al regresar. Pendientes voz real y TalkBack en Android físico. Sin APK.
+
+### Inicio y repaso adaptativo · base 3f7df18
+Inicio cuenta los retos pendientes del tema recomendado con retryOrder, igual que el repaso guiado. Conserva el mensaje general sin índices válidos. KaleTopicPracticeUiTest comprueba ambos mensajes y el regreso tras corregir los retos. Pendiente CI. Sin APK.

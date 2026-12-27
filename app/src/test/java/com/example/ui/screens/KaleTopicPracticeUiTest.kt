@@ -135,6 +135,10 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("minigame_finish_button").performScrollTo().performClick()
         }
         compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_adaptive_support"))
+        val title = data.topics.single { it.id == "fractions" }.title
+        val expected = if (playGame) "$title · 2 retos pendientes. Empezarás por ellos."
+            else "Refuerza $title con una actividad adaptada."
+        compose.onNodeWithTag("home_review_guidance").assertTextContains(expected)
         compose.onNodeWithTag("home_adaptive_support").performClick()
         if (playGame) {
             val review = requireNotNull(session.lesson)
@@ -169,6 +173,8 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Finalizar repaso").performScrollTo().performClick()
         compose.onNodeWithTag("home_scroll").assertIsDisplayed()
         assertEquals(null, data.stagnationTopicId)
+        assertEquals(emptyList<Int>(), data.topics.single { it.id == "fractions" }.localReviewIndices)
+        compose.onNodeWithTag("home_review_guidance").assertDoesNotExist()
         compose.onNodeWithTag("home_adaptive_support").assertDoesNotExist()
     }
 

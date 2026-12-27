@@ -256,7 +256,18 @@ internal fun HomeScreen(
                 MentiCard(modifier = Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.secondaryContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Probemos otra forma de aprender", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Refuerza ${supportTopic.title} con una actividad adaptada.", style = MaterialTheme.typography.bodyMedium)
+                        val pending = remember(supportTopic.id, supportTopic.localReviewIndices) {
+                            if (supportTopic.localReviewIndices.isEmpty()) 0
+                            else OfflineLearningLibrary.open(supportTopic.id)
+                                ?.retryOrder(supportTopic.localReviewIndices.toIntArray())?.size ?: 0
+                        }
+                        val guidance = when (pending) {
+                            0 -> "Refuerza ${supportTopic.title} con una actividad adaptada."
+                            1 -> "${supportTopic.title} · 1 reto pendiente. Empezarás por él."
+                            else -> "${supportTopic.title} · $pending retos pendientes. Empezarás por ellos."
+                        }
+                        Text(guidance, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("home_review_guidance"))
                         Button(onClick = { onStartLesson(supportTopic, 0, EvaluationType.MINITEST_ADAPTATIVO) }, modifier = Modifier.testTag("home_adaptive_support")) {
                             Text("Reforzar este tema")
                         }
