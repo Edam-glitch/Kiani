@@ -195,3 +195,15 @@ test('different challenges cannot silently reuse the same explanation', () => {
   second.analysis = first.analysis.toUpperCase().replaceAll(' ', '  ');
   assert.throws(() => compileLesson(lesson), /Duplicate explanation/);
 });
+
+test('saved review indices keep pointing to the same challenge after authoring reorders', () => {
+  for (const id of ['citizenship', 'first_aid', 'digital_safety', 'problem_solving']) {
+    const lesson = source(id);
+    const original = compileLesson(lesson);
+    const questions = lesson.scene.content.questions;
+    questions.reverse();
+    assert.equal(compileLesson(lesson), original, id);
+    questions.push(questions.shift());
+    assert.equal(compileLesson(lesson), original, id);
+  }
+});

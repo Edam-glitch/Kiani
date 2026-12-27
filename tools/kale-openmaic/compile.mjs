@@ -79,7 +79,10 @@ export function compileLesson(authoring) {
       scene.content.questions.length < 2 || scene.content.questions.length > 5) fail('Unsupported content');
   const ids = new Set(), prompts = new Set(), usedHints = new Set();
   const explanations = new Set();
-  const questions = scene.content.questions.map((q, position) => {
+  // Room stores zero-based review indices. Keep q1 at index 0 even if the
+  // author rearranges the source. Passage order is still validated below.
+  const questions = [];
+  scene.content.questions.forEach((q, position) => {
     exactKeys(q, ['id', 'type', 'question', 'options', 'answer', 'analysis'], 'question');
     token(q.id);
     if (withPassage && (scene.content.questions.length !== 3 || q.id !== 'q' + (position + 1)))
@@ -117,7 +120,8 @@ export function compileLesson(authoring) {
     if (guidance === prompt || guidance === explanation || labels.has(guidance)) {
       fail('Repeated review hint: ' + q.id);
     }
-    return '            OfflineLearningLibrary.Question(' + quote(q.question) +
+    if (!/^q[1-5]$/.test(q.id)) fail('Unsupported review index');
+    questions[Number(q.id.slice(1)) - 1] = '            OfflineLearningLibrary.Question(' + quote(q.question) +
       ', listOf(' + q.options.map(o => quote(o.label)).join(', ') + '), ' + index + ',\n                ' + quote(q.analysis) +
       ', reviewHint = ' + quote(hint) +
       (withPassage && position < 2 ? ', passage = ' + quote(authoring.passage) : '') + ')';
@@ -126,6 +130,7 @@ export function compileLesson(authoring) {
   for (const id of Object.keys(reviewHints.get(card.id) ?? {})) {
     if (!ids.has(id)) fail('Missing reviewed question: ' + id);
   }
+  if (questions.length !== ids.size) fail('Non-contiguous review indices');
   if (card.id === 'equations') verifyEquations(scene.content.questions);
   if (card.id === 'fractions') verifyFractions(scene.content.questions);
   if (['budget', 'savings'].includes(card.id)) verifyFinance(card.id, scene.content.questions);
