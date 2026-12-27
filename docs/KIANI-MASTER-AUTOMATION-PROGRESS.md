@@ -1551,3 +1551,5 @@ CI 52025175925 aprobada en 3bb2b01 con 600 JUnit sin fallos, errores ni omisione
 
 ### Compra desde la sala · base d3bab1c · CI previa 52025175925 aprobada
 PetWorldScreen.kt muestra el gasto del objetivo con inventario y movimiento del perfil. ShopGoalUiTest.kt usa OfflineWallet con recarga JSON en memoria. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52033998359 aprobada en 347e621 con 601 JUnit sin fallos, errores ni omisiones. Robolectric y OfflineWallet recargada en memoria confirmaron un cargo, una lámpara, saldo de 7 Koins, objetivo cumplido y ficha conservada. Pasaron 25 Node y se reprodujeron 11 escenas. Siguiente tarea verificar persistencia de la compra mediante buyOffline y reapertura de Room. Pendiente Android físico. Sin APK.
