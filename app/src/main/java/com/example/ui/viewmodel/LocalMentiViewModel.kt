@@ -70,7 +70,6 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     private val _mochiCareFeedback = MutableStateFlow<MochiCareFeedback?>(null)
     val mochiCareFeedback = _mochiCareFeedback.asStateFlow()
     private var careAttempt = 0L
-    private var lessonAttempt = ""
     private var gameAttempt = ""
     private var accountId: String? = null
     private val excluded = mutableListOf<String>()
@@ -515,8 +514,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (_lesson.value.loading || _minigame.value.loading || _lesson.value.lesson != null || _minigame.value.game != null) return
         val content = OfflineLearningLibrary.open(topic.id) ?: return remoteUnavailable()
         if (index != 0) return
-        lessonAttempt = UUID.randomUUID().toString()
-        _lesson.value = LessonSessionUiState(lesson = GeneratedLesson(
+        _lesson.value = LessonSessionUiState(attemptId = UUID.randomUUID().toString(), lesson = GeneratedLesson(
             topicId = topic.id, topicTitle = topic.title, lessonIndex = 0, lessonTitle = topic.title,
             evaluationType = type, approachUsed = topic.recommendedApproach, estimatedMinutes = 5,
             microIntroTitle = topic.title, microIntroBody = content.intro, colombianExample = content.example,
@@ -527,43 +525,33 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                     hint = content.intro, explanation = q.explanation, alternativeExample = content.example)
             }, learningObjective = content.card.summary, reviewSummary = content.intro))
     }
-    fun beginActivities() { _lesson.value = _lesson.value.copy(showingIntro = false) }
-    fun hint() {
-        val state = _lesson.value
-        if (state.showHint) return
-        _lesson.value = state.copy(showHint = true, hintsUsedCount = state.hintsUsedCount + 1)
+    fun beginActivities(state: LessonSessionUiState) {
+        if (state.lesson != null && state.showingIntro) _lesson.compareAndSet(state, state.copy(showingIntro = false))
+    }
+    fun hint(state: LessonSessionUiState) {
+        if (!state.revealHint(_lesson)) return
         val id = accountId ?: return
         if (sync == null && (_dashboard.value?.profile?.extraHints ?: 0L) > 0) {
             work { repository.useOfflineHint(id); refresh() }
         }
     }
-    fun alternative() { val s = _lesson.value; _lesson.value = s.copy(showAlternativeExample = !s.showAlternativeExample) }
-    fun advanceLesson(correct: Boolean, score: Double, weak: String?) {
-        val state = _lesson.value
+    fun alternative(state: LessonSessionUiState) = state.toggleExample(_lesson)
+    fun advanceLesson(state: LessonSessionUiState, correct: Boolean, score: Double, weak: String?) {
         val lesson = state.lesson ?: return
-        if (state.loading || state.outcome != null || state.error != null || state.showingIntro) return
-        val count = state.correctCount + if (correct) 1 else 0
-        val next = state.currentActivityIndex + 1
-        if (next < lesson.activities.size) {
-            _lesson.value = state.copy(currentActivityIndex = next, correctCount = count,
-                earnedScorePoints = state.earnedScorePoints + score.coerceIn(0.0, 1.0),
-                weakConcepts = if (!correct && weak != null) state.weakConcepts + weak else state.weakConcepts,
-                showHint = false, showAlternativeExample = false)
-            return
-        }
-        val attempt = lessonAttempt
-        _lesson.value = state.copy(loading = true, correctCount = count)
+        val attempt = state.attemptId ?: return
+        val pending = state.submitActivity(_lesson, correct, score, weak) ?: return
+        if (!pending.loading) return
         viewModelScope.launch {
             try {
                 val result = repository.recordPractice(requireNotNull(accountId), attempt, lesson.topicId,
-                    lesson.evaluationType, count, lesson.activities.size)
+                    lesson.evaluationType, pending.correctCount, lesson.activities.size)
                 refresh()
-                if (lessonAttempt == attempt) _lesson.value = state.copy(correctCount = count, outcome = result)
+                _lesson.compareAndSet(pending, pending.copy(loading = false, outcome = result))
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (lessonAttempt == attempt) _lesson.value = state.copy(error = "No se guardó la práctica local.") }
+            catch (_: Exception) { _lesson.compareAndSet(pending, pending.copy(loading = false, error = "No se guardó la práctica local.")) }
         }
     }
-    fun closeLesson() { if (!_lesson.value.loading) { lessonAttempt = ""; _lesson.value = LessonSessionUiState() } }
+    fun closeLesson() { if (!_lesson.value.loading) { _lesson.value = LessonSessionUiState() } }
 
     fun startGame(topic: LearningTopic) {
         if (_lesson.value.lesson != null || _minigame.value.game != null) return

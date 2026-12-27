@@ -73,7 +73,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val retaking by model.retaking.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val lesson by model.lesson.collectAsStateWithLifecycle()
+    val lesson = model.lesson.collectAsStateWithLifecycle().value
     val game by model.minigame.collectAsStateWithLifecycle()
     val careFeedback by model.mochiCareFeedback.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -175,8 +175,8 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         onStartMinigame = model::startGame,
         onDeleteTopic = model::hideTopic,
         onDismissEvolution = {}, onPostponeSurprise = {},
-        onBeginLessonActivities = model::beginActivities, onRequestLessonHint = model::hint, onToggleAlternativeExample = model::alternative,
-        onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = model::advanceLesson, onCloseLesson = model::closeLesson,
+        onBeginLessonActivities = { model.beginActivities(lesson) }, onRequestLessonHint = { model.hint(lesson) }, onToggleAlternativeExample = { model.alternative(lesson) },
+        onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = { correct, score, weak -> model.advanceLesson(lesson, correct, score, weak) }, onCloseLesson = model::closeLesson,
         onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
         onCareForPet = model::care, onBuyShopItem = model::buy, onEquipItem = model::equip,
         onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },

@@ -46,7 +46,8 @@ data class LessonSessionUiState(
     val showHint: Boolean = false,
     val showAlternativeExample: Boolean = false,
     val outcome: AssessmentOutcome? = null,
-    val error: String? = null
+    val error: String? = null,
+    val attemptId: String? = null
 )
 
 data class MinigameUiState(
