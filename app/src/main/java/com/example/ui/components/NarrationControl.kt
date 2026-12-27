@@ -9,7 +9,8 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -290,22 +291,30 @@ internal fun NarrationFallback(message: String?, text: String, label: String = "
     // Save only an identifier for open dialogs, never a copy of the narration.
     fun scriptId(): ByteArray = java.security.MessageDigest.getInstance("SHA-256")
         .digest("${tagPrefix.length}:$tagPrefix$text".toByteArray(Charsets.UTF_8))
-    var open by rememberSaveable(text, tagPrefix,
-        stateSaver = androidx.compose.runtime.saveable.Saver<Boolean, ByteArray>(
-            save = { if (it) scriptId() else null },
-            restore = { it.contentEquals(scriptId()) }
+    // Keep the offset outside the dialog's separate composition.
+    var reading by rememberSaveable(text, tagPrefix,
+        saver = listSaver<MutableState<ScrollState?>, Any>(
+            save = { state ->
+                state.value?.let { listOf(scriptId(), it.value) } ?: emptyList()
+            },
+            restore = { saved ->
+                val offset = saved.getOrNull(1) as? Int
+                if (offset != null && offset >= 0 && scriptId().contentEquals(saved[0] as? ByteArray)) {
+                    mutableStateOf<ScrollState?>(ScrollState(offset))
+                } else null
+            }
         )
-    ) { mutableStateOf(false) }
+    ) { mutableStateOf<ScrollState?>(null) }
     if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    TextButton(onClick = { open = true }, modifier = Modifier.testTag("${tagPrefix}_read")) {
+    TextButton(onClick = { reading = ScrollState(0) }, modifier = Modifier.testTag("${tagPrefix}_read")) {
         Text(label)
     }
-    if (open) {
+    reading?.let { scroll ->
         AlertDialog(
-            onDismissRequest = { open = false },
+            onDismissRequest = { reading = null },
             title = { Text("Texto de la narración") },
-            text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("${tagPrefix}_script")) },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } }
+            text = { Text(text, modifier = Modifier.verticalScroll(scroll).testTag("${tagPrefix}_script")) },
+            confirmButton = { TextButton(onClick = { reading = null }) { Text("Cerrar") } }
         )
     }
 }

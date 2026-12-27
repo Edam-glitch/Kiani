@@ -78,6 +78,37 @@ class NarrationFallbackUiTest {
         }
     }
 
+    @Test fun longTranscriptResumesOnlyWhileReadingTheSameScript() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        var script = "Una hoja dividida en cuatro partes iguales.\n".repeat(60)
+        restoration.setContent { NarrationFallback(null, script) }
+        fun open() = compose.onNodeWithTag("narration_read").performClick()
+        fun dialog() = compose.onNodeWithTag("narration_script")
+        fun offset() = dialog().fetchSemanticsNode().config[
+            androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+        ].value()
+        fun advance(): Float {
+            dialog().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) {
+                it(0f, 180f)
+            }
+            compose.waitForIdle()
+            return offset().also { check(it > 0f) }
+        }
+        open()
+        val previous = advance()
+        restoration.emulateSavedInstanceStateRestore()
+        assertEquals(previous, offset(), 0f)
+        script = "Otra actividad. " + script
+        restoration.emulateSavedInstanceStateRestore()
+        dialog().assertDoesNotExist()
+        open()
+        assertEquals(0f, offset(), 0f)
+        advance()
+        compose.onNodeWithText("Cerrar").performClick()
+        open()
+        assertEquals(0f, offset(), 0f)
+    }
+
     @Test fun transcriptRestoresOnlyForTheSameScriptAndControl() {
         val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         var script = "Primera pregunta"
