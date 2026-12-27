@@ -1931,3 +1931,5 @@ CI 52157509062 aprobada para a824bbf. Pasaron 663 pruebas JUnit sin errores, fal
 
 ### Audio de la comparación · base 68133f3
 La narración usa la descripción de las hojas superpuestas o la pista inicial según la vista. NarrationFallbackUiTest comprueba restauración, ambos guiones, cierre del audio y reapertura de la pista. Pendiente CI. Sin APK.
+
+CI 52158767000 aprobada para 2b13f57 en los tres trabajos. Pasaron 35 pruebas Node y 11 escenas reproducibles. Siguiente tarea comprobar la transcripción accesible de ambas vistas cuando la voz no esté disponible. Pendientes Android físico y TalkBack. Sin APK.
