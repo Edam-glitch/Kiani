@@ -18,6 +18,10 @@ import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.GeneratedLesson
 import com.example.data.model.EvaluationType
 import com.example.ui.screens.LessonPlayerScreen
+import com.example.ui.screens.MinigameScreen
+import com.example.ui.viewmodel.privateGame
+import com.example.ui.viewmodel.RoundSubmission
+import com.example.data.model.LearningTopic
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.privateActivities
 import com.example.domain.pedagogy.forPracticeSpeech
@@ -36,6 +40,40 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun gameNarrationStopsOnPauseAnswerAndAdvanceAndReadsOnlyVisibleFeedback() {
+        val content = requireNotNull(OfflineLearningLibrary.open("main-idea"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val state = mutableStateOf(content.privateGame(topic))
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MinigameScreen(state.value, null, 3.0, false, { won ->
+                    state.value = requireNotNull(RoundSubmission(state.value, won).claim(MutableStateFlow(state.value)))
+                }, {})
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun script(index: Int): String {
+            val q = content.questions[index]
+            return "0.95 " + listOfNotNull(q.passage, q.prompt, q.choices.joinToString(". ")).joinToString("\n\n")
+        }
+        val first = content.questions.first()
+        click("narration_control")
+        compose.onNodeWithText("Pausar").performClick()
+        compose.onNodeWithTag("narration_control").assertDoesNotExist()
+        compose.onNodeWithText("Reanudar partida").performClick()
+        click("narration_control")
+        click("minigame_option_${(first.correctIndex + 1) % first.choices.size}")
+        click("narration_control")
+        click("minigame_next_button")
+        click("narration_control")
+        compose.runOnIdle {
+            val explained = script(0) + "\n\n" + first.explanation + "\n\n" + requireNotNull(first.reviewHint)
+            assertEquals(listOf(script(0), "closed", script(0), "closed", explained, "closed", script(1)), events)
+        }
+    }
 
     @Test fun refreshRetryKeepsRoomRewardAndOriginalOutcome() {
         val content = requireNotNull(OfflineLearningLibrary.open("fractions"))

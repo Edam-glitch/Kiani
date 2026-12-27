@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.ui.components.NarrationControl
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -280,6 +281,19 @@ fun MinigameScreen(
                             )
                         }
 
+                        val feedback = chosen?.let {
+                            if (it == round.correctOption) round.feedbackWin else round.feedbackTryAgain
+                        }
+                        androidx.compose.runtime.key(state.sessionId, state.currentRoundIndex, chosen) {
+                            val script = listOfNotNull(
+                                round.passage?.takeIf { it.isNotBlank() },
+                                round.prompt,
+                                round.options.joinToString(". "),
+                                feedback
+                            ).joinToString("\n\n")
+                            NarrationControl(text = script, label = "Escuchar ronda")
+                        }
+
                         round.options.forEachIndexed { idx, opt ->
                             val isSelected = chosen == opt
                             val isRight = opt == round.correctOption
@@ -318,7 +332,7 @@ fun MinigameScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = if (won) round.feedbackWin else round.feedbackTryAgain,
+                                    text = feedback.orEmpty(),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(14.dp)
                                 )
