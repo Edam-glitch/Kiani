@@ -2419,3 +2419,5 @@ CI 52038275680 aprobada en d6f50b9 con 606 JUnit sin fallos, errores ni omisione
 
 ### KALE y progreso · base 37d3556 · CI previa 52038275680 aprobada
 KianiEducationRepository.kt aplica aprobaciones verificadas del nivel activo a temas habilitados por título y asignatura. KianiDatabaseTest.kt prueba cambio de nivel, reintento y aprobación local. Actualizados DEVELOPMENT_LOG.md y KIANI-MASTER-AUTOMATION-PROGRESS.md. Pendiente CI. Sin APK.
+
+CI 52039324847 aprobada en 2fd7905 con 607 JUnit sin fallos, errores ni omisiones. Verificados reintento, cambio de nivel y conteo único en ecuaciones. Pasaron 25 Node y 11 escenas. KaleVerifiedPractice.kt y KaleVerifiedPracticeTest.kt incorporan el título exacto de la escena de agua con control de asignatura. Pendiente CI.

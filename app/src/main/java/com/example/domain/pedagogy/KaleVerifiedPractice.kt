@@ -35,7 +35,7 @@ internal object KaleVerifiedPractice {
         PracticeCourse.PERCENTAGE to setOf("porcentaje", "porcentajes", "porcentajes y descuentos"),
         PracticeCourse.EQUATIONS to setOf("ecuaciones lineales", "ecuaciones de primer grado"),
         PracticeCourse.READING to setOf("comprension lectora", "inferencias de lectura"),
-        PracticeCourse.WATER to setOf("ciclo del agua", "ciclo hidrologico"),
+        PracticeCourse.WATER to setOf("ciclo del agua", "el ciclo del agua", "ciclo hidrologico"),
         PracticeCourse.BUDGET to setOf("presupuesto personal", "presupuesto mensual"),
         PracticeCourse.SAVINGS to setOf("ahorro con una meta", "plan de ahorro"),
         PracticeCourse.DIGITAL_SAFETY to setOf("seguridad digital", "proteccion de cuentas"),

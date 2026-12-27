@@ -17,6 +17,9 @@ class KaleVerifiedPracticeTest {
         assertEquals(PracticeCourse.EQUATIONS, KaleVerifiedPractice.courseForTopic("Ecuaciones de primer grado", "Álgebra"))
         assertEquals(PracticeCourse.READING, KaleVerifiedPractice.courseForTopic("Comprensión lectora", "Español"))
         assertEquals(PracticeCourse.WATER, KaleVerifiedPractice.courseForTopic("Ciclo hidrológico", "Ciencias naturales"))
+        val water = com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "water_cycle" }
+        assertEquals(PracticeCourse.WATER, KaleVerifiedPractice.courseForTopic(water.title, water.area))
+        assertNull(KaleVerifiedPractice.courseForTopic(water.title, "Derecho"))
         assertEquals(PracticeCourse.BUDGET, KaleVerifiedPractice.courseForTopic("Presupuesto personal", "Finanzas"))
         assertEquals(PracticeCourse.SAVINGS, KaleVerifiedPractice.courseForTopic("Plan de ahorro", "Finanzas para la vida"))
         assertEquals(PracticeCourse.DIGITAL_SAFETY, KaleVerifiedPractice.courseForTopic("Seguridad digital", "Tecnología"))
