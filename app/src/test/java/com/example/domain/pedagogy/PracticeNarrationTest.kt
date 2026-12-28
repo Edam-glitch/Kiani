@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun citizenshipRetryPrioritizesContradictionsAndRejectsPrivateInput() {
+        val task = PracticeCourse.CITIZENSHIP.openResponse()
+        assertEquals(CitizenshipFocus.LISTEN, task.citizenshipFocus("Propongo un acuerdo con respeto."))
+        assertEquals(CitizenshipFocus.RIGHTS, task.citizenshipFocus("Escucharía y buscaría una solución."))
+        assertEquals(CitizenshipFocus.AGREEMENT, task.citizenshipFocus("Escucharía con respeto."))
+        assertEquals(CitizenshipFocus.LISTEN, task.citizenshipFocus("No escucharía y propondría un acuerdo con respeto."))
+        assertEquals(CitizenshipFocus.RIGHTS, task.citizenshipFocus("Ignoraría sus derechos."))
+        assertNull(task.citizenshipFocus("Escucharía con respeto y propondría un acuerdo."))
+        assertNull(task.citizenshipFocus("Escucharía a privado@example.org"))
+        assertNull(task.citizenshipFocus("No lo recuerdo."))
+    }
+
     @Test fun everydayRetryTargetsTheFirstMissingStepWithoutKeepingPrivateText() {
         val task = PracticeCourse.PROBLEM_SOLVING.openResponse()
         assertEquals(ProblemFocus.GOAL, task.problemFocus("Revisaría el plan."))

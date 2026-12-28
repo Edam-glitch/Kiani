@@ -45,12 +45,23 @@ internal data class LinearEquationExercise(
 
 // Input is lowercase, accent-free and space-delimited. Check each clause independently
 // so a refusal cannot mask a later proposal to disregard someone else's rights.
+internal enum class CitizenshipFocus(val prompt: String, val example: String, val correction: String = prompt) {
+    LISTEN("¿Cómo escucharías a cada persona antes de responder? Resume lo que preocupa a cada una.",
+        "En una reunión vecinal, Ana escucha a quienes quieren ensayar música y a quienes necesitan descansar. Resume ambas necesidades y pregunta si entendió bien.",
+        "Antes de decidir, ¿cómo escucharías a las dos partes y comprobarías que entendiste sus razones?"),
+    RIGHTS("¿Qué derechos debes respetar aunque no compartas la opinión de la otra persona?",
+        "Aunque sean mayoría, quienes quieren ensayar dejan que los demás expliquen cómo les afecta el ruido y respetan su derecho a participar.",
+        "Revisa cómo protegerías los derechos de ambas partes. ¿Qué cambiarías para que el acuerdo los respete?"),
+    AGREEMENT("Propón un acuerdo concreto. ¿Qué podría hacer cada parte para resolver el desacuerdo de forma pacífica?",
+        "El grupo propone ensayar en el salón comunal por la tarde. Los vecinos acuerdan probar el horario una semana y revisar juntos si funciona.")
+}
+
 private val citizenshipCorrections = mapOf(
     Regex("""\b(?:no|nunca|jamas|sin) (?:respetar|respeto|respetaria|respetare|respetamos) (?:los |sus |el |su )?derechos?\b""" +
         """|(?<!no )(?<!sin )(?<!nunca )(?<!jamas )(?<!evito )(?<!evitaria )(?<!no debemos )(?<!no se debe )\b(?:ignorar|ignoraria|ignoro|ignorare|ignorando|vulnerar|vulneraria|violar|violaria) (?:los |sus |el |su )?derechos?\b""") to
-        "Revisa cómo protegerías los derechos de ambas partes. ¿Qué cambiarías para que el acuerdo los respete?",
+        CitizenshipFocus.RIGHTS.correction,
     Regex("""\b(?:no|nunca|jamas|sin) (?:escuchar|escucharia|escucho|escuchare)\b""") to
-        "Antes de decidir, ¿cómo escucharías a las dos partes y comprobarías que entendiste sus razones?"
+        CitizenshipFocus.LISTEN.correction
 )
 
 private const val NAME_CODE = "¿Qué dato protegerías? Basta con nombrarlo, sin escribir su valor."
@@ -116,6 +127,11 @@ internal class ReviewedOpenResponse(
     private fun firstMissingAfterPartialMatch(clean: String): Int? {
         if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
+    }
+
+    fun citizenshipFocus(answer: String): CitizenshipFocus? {
+        val hint = partialHint(answer) ?: return null
+        return CitizenshipFocus.entries.firstOrNull { it.prompt == hint || it.correction == hint }
     }
 
     fun problemFocus(answer: String): ProblemFocus? {
@@ -398,11 +414,7 @@ internal enum class PracticeCourse(
             "Escucharía a las otras personas, respetaría sus derechos y propondría una solución pacífica basada en hechos.",
             listOf(setOf("escuchar", "escucharia", "dialogo", "hablar", "hablaría"), setOf("respeto", "respetaria", "derecho", "derechos"), setOf("solucion", "acuerdo", "pacifica")),
             contradictionHints = citizenshipCorrections,
-            conceptHints = listOf(
-                "¿Cómo escucharías a cada persona antes de responder? Resume lo que preocupa a cada una.",
-                "¿Qué derechos debes respetar aunque no compartas la opinión de la otra persona?",
-                "Propón un acuerdo concreto. ¿Qué podría hacer cada parte para resolver el desacuerdo de forma pacífica?"
-            )
+            conceptHints = CitizenshipFocus.entries.map { it.prompt }
         )
         FIRST_AID -> ReviewedOpenResponse(
             "Una persona está herida y la escena sigue siendo peligrosa. ¿Cómo te protegerías, a quién avisarías y qué datos del lugar darías?",

@@ -66,6 +66,23 @@ class KaleMethodUiTest {
         verify(::finish, ::switchGrade)
     }
 
+    @Test fun citizenshipReviewDisappearsAfterCorrectingThePlan() =
+        practiceAcrossGrades(PracticeCourse.CITIZENSHIP, "citizenship", "Revisa el desacuerdo.") { finish, switchGrade ->
+            val review = com.example.domain.pedagogy.CitizenshipFocus.AGREEMENT
+            finish("Escucharía con respeto.")
+            switchGrade("secundaria")
+            compose.onNodeWithTag("citizenship_retry_focus").assertDoesNotExist()
+            switchGrade("primaria")
+            compose.onNodeWithTag("citizenship_retry_focus").assertTextEquals(review.prompt)
+            compose.onNodeWithTag("citizenship_retry_toggle").performScrollTo().performClick()
+            compose.onNodeWithTag("citizenship_retry_example").assertTextEquals(review.example)
+            finish("Escucharía con respeto y propondría un acuerdo.")
+            switchGrade("primaria")
+            compose.onNodeWithTag("mochi_retry_guidance").assertExists()
+            compose.onNodeWithTag("citizenship_retry_focus").assertDoesNotExist()
+            compose.onNodeWithTag("citizenship_retry_control").assertDoesNotExist()
+        }
+
     @Test fun problemReviewDisappearsAfterCorrectingThePlan() =
         practiceAcrossGrades(PracticeCourse.PROBLEM_SOLVING, "problem", "Revisa tu plan.") { finish, switchGrade ->
             val review = com.example.domain.pedagogy.ProblemFocus.REVIEW
