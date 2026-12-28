@@ -48,6 +48,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("first_aid", listOf(0, 2, 0), "decision_control", "aunque no veas chispas", 1)
     }
 
+    @Test fun waterGuideStartsAtMissedProcessAndRestoresNextPanel() {
+        checkGuide("water_cycle", listOf(1, 2, 2), "water_panel_control", "cambio inverso", 0)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -100,6 +104,14 @@ class OpenMaicBudgetUiTest {
             compose.onNodeWithText("Semana 7 · Aporte: 10").assertTextContains("Ahorrado: 200 de 200")
         }
         fun choose(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+        if (id == "water_cycle") {
+            compose.onNodeWithText("Viñeta 2 de 3").assertTextContains("condensación", substring = true)
+            choose("Siguiente viñeta")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Viñeta 3 de 3").assertTextContains("precipitación", substring = true)
+            choose("Repetir recorrido")
+            compose.onNodeWithText("Viñeta 1 de 3").assertTextContains("evaporación", substring = true)
+        }
         if (id == "first_aid") {
             choose("Esperar a que alguien más avise")
             restoration.emulateSavedInstanceStateRestore()

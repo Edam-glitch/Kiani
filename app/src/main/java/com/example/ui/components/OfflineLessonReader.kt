@@ -169,6 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "water_cycle" -> "Observa la viñeta de Mochi. ¿Dónde estaba el agua antes y dónde está ahora? Describe si cambió de estado."
                                 "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
                                 "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
                                 "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
@@ -211,6 +212,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                         if (guided && id in guidedDecisions) {
                             androidx.compose.runtime.key(order[stage]) { DecisionPractice(id, speed, voice) }
+                        }
+                        if (guided && id == "water_cycle") {
+                            androidx.compose.runtime.key(order[stage]) {
+                                WaterCycleExample(speed, initialPanel = order[stage], group = voice)
+                            }
                         }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
@@ -457,9 +463,9 @@ private fun TicketEquation(speed: MutableState<Float>, initialStep: Int = 0, gro
 }
 
 @Composable
-private fun WaterCycleExample(speed: MutableState<Float>) {
+private fun WaterCycleExample(speed: MutableState<Float>, initialPanel: Int = 0, group: NarrationGroup? = null) {
     val comic = WaterJourneyComic.content
-    var index by rememberSaveable { mutableIntStateOf(0) }
+    var index by rememberSaveable(initialPanel) { mutableIntStateOf(initialPanel) }
     val panel = comic.panels[index]
     val caption = (listOfNotNull(panel.narration) + panel.dialogues.map { it.text }).joinToString(" ")
     Text(comic.title, style = MaterialTheme.typography.titleMedium)
@@ -476,7 +482,7 @@ private fun WaterCycleExample(speed: MutableState<Float>) {
     NarrationControl(
         text = "$position. ${panel.sceneDescription} $caption",
         label = "Escuchar viñeta", speedState = speed, transcriptLabel = "Leer viñeta",
-        tagPrefix = "water_panel", alwaysOfferTranscript = true
+        tagPrefix = "water_panel", group = group, alwaysOfferTranscript = true
     )
 }
 
@@ -508,14 +514,22 @@ internal fun RecallPrompt(
 }
 
 private val guidedDecisions = setOf("digital_safety", "citizenship", "first_aid")
-private val guidedLessons = setOf("fractions", "equations", "budget", "savings") + guidedDecisions
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle") + guidedDecisions
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
     if (card.id !in guidedLessons) return this
     return copy(questions = questions.mapIndexed { index, question ->
         val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
-        val hint = when (choice) {
+        val hint = if (card.id == "water_cycle") when (choice) {
+            "Infiltración" -> "El patio es impermeable. Si el agua no atraviesa el suelo, ¿hacia dónde señalan las flechas del lago?"
+            "Congelación" -> "Al congelarse el agua forma hielo. ¿Qué pasa en la superficie del lago cuando recibe energía del sol?"
+            "Precipitación" -> "Las gotas de la nube todavía no caen. ¿Cómo pasó el vapor a formar esas gotas?"
+            "Evaporación" -> "Al evaporarse, el agua líquida se vuelve vapor. En la nube ocurre el cambio inverso. ¿Cómo se llama?"
+            "Una camiseta se seca" -> "Al secarse la tela, el agua pasa al aire. Busca el recorrido desde una nube hasta el suelo."
+            "Se empaña un espejo" -> "Las gotas se forman sobre el espejo. ¿Qué opción muestra agua que cae de una nube, incluso en estado sólido?"
+            else -> null
+        } else when (choice) {
             "Usa el logotipo del servicio" -> "Un logotipo se puede copiar. ¿Qué te pide entregar el supuesto agente?"
             "Escribe en horario laboral" -> "La hora del mensaje no identifica al agente. Busca una petición que ponga en riesgo tu acceso."
             "Llamar al número del correo" -> "¿Quién eligió ese teléfono? Busca un canal que conocías antes de recibir el aviso."
