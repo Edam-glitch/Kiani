@@ -2026,3 +2026,6 @@ a440f75 conserva localmente solo la categoría de refuerzo por perfil y curso al
 
 ### Repaso de condensación · base 241ead4
 4f9ba29 guarda por perfil y nivel la categoría de refuerzo al completar tres retos. Reutiliza el ejemplo del charco de OpenMAIC con lectura y narración opcionales. Prueba unitaria de vapor, gotas, enfriamiento, contradicción, acierto, correo ficticio y respuesta ajena al tema. CI 52230697131 aprobada con 695 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea comprobar en Compose la reentrada y que la narración solo incluya el ejemplo cuando esté visible. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Reentrada al repaso del agua · base f968543
+a100235 añade una prueba de Compose con tres retos, cambio de perfil y retorno. Contrasta la transcripción y el audio simulado a velocidad 0,8 al mostrar y ocultar el ejemplo del charco. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52232015990 aprobada con 696 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de presupuesto a la omisión de gastos, ingresos o saldo con cifras ficticias. Pendientes Android físico, voz real y TalkBack. Sin APK.
