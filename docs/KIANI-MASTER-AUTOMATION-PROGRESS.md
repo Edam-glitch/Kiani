@@ -2110,3 +2110,6 @@ e6b11f1 libera el control compartido al detener o pausar. Compose con reproducto
 
 ### Tienda y descansos · base 0656f85
 3d28aae aclara el acceso gratuito. Compose verifica el saldo, inventario y movimientos durante el descanso de primeros auxilios. En la sala de nivel 3 se comprueban los cinco accesos antes y después de una compra simulada, un único gasto y 7 Koins restantes al volver de Parejas. CI 52291978944 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea verificar el retorno de la tienda al juego con saldo insuficiente y sin movimientos nuevos. Sin APK.
+
+### Saldo insuficiente al volver a Parejas · base 832f4b4
+f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin menos se deshabilita Comprar, no aparece recibo y se conservan saldo, inventario, movimientos y ficha. CI 52293631675 aprobada con 721 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea comprobar cambios de saldo con el detalle abierto y la transición al precio exacto sin compra automática. Sin APK.
