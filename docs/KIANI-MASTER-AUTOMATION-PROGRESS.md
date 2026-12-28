@@ -2068,3 +2068,6 @@ c961b29 propone problemas cotidianos con método de P1 confirmado si no hay prá
 
 ### Inicio después de la primera práctica · base 60fd5df
 b3c7343 y 49dff7b amplían la prueba integrada. El primer intento parcial ofrece refuerzo inmediato. Tras acertar ambos retos se programa el repaso para mañana. Se comprueban los registros en Room sin reiniciar. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52251204522 aprobada con 709 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el refuerzo de problemas cotidianos según el concepto omitido en el reto abierto. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Repaso de problemas cotidianos · base d1a7b32
+7c52e82 reutiliza la pista del reto abierto para elegir un ejemplo narrable sobre meta, opciones o revisión. Pruebas de respuestas parciales, completas, ajenas y correo ficticio, reentrada por nivel y corrección. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52252506291 aprobada con 711 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de ciudadanía con ejemplos de participación y convivencia. Pendientes Android físico, voz real y TalkBack. Sin APK.
