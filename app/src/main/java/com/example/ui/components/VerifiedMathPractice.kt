@@ -109,8 +109,33 @@ internal fun VerifiedMathPractice(
     readDay: () -> Long = PracticeSchedule::today,
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
-): Unit = androidx.compose.runtime.key(profileId) {
-    // Scope saved exercise state to the learner even when restoration skips recomposition.
+) {
+    androidx.compose.runtime.key(profileId) {
+        PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
+            recommendationNotice, retryGuidance, recovered, preferredMedia, practiceGame,
+            entry, onRelatedPractice, readDay, sharedSpeed, onRecordEvidence)
+    }
+}
+
+@Composable
+private fun PracticeContent(
+    profileId: String,
+    recommendedStrategy: PedagogicalStrategy,
+    pet: VirtualPet?,
+    onExit: () -> Unit,
+    course: PracticeCourse,
+    onOpenManga: (() -> Unit)?,
+    recommendationNotice: String?,
+    retryGuidance: String?,
+    recovered: Boolean,
+    preferredMedia: KaleMediaMode?,
+    practiceGame: MochiArcade.Game?,
+    entry: PracticeEntry,
+    onRelatedPractice: ((PracticeCourse) -> Unit)?,
+    readDay: () -> Long,
+    sharedSpeed: androidx.compose.runtime.MutableState<Float>?,
+    onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
+) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
@@ -406,7 +431,7 @@ internal fun VerifiedMathPractice(
                 }
             )
         }
-        return@key
+        return
     }
 
     Column(
