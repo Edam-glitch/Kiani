@@ -2131,3 +2131,6 @@ af98a9a muestra el objeto en prueba y el actual. Compose verifica el intercambio
 
 ### Navegación entre Habitación y Tienda · base 1915052
 acfc9df conecta la prueba a PetWorldScreen y recarga el inventario desde Room con el detalle abierto. CI 52303485901 falló al buscar las gafas. 2abba1c distribuye las categorías en filas y comprueba la selección. CI 52304605000 aprobada con 725 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Quedan pendientes la validación visual y TalkBack en Android físico. La siguiente tarea es evitar que se ofrezca comprar un objeto ya equipado mientras llega el inventario, incluso con saldo suficiente. Sin APK.
+
+### Protección durante la carga de inventario · base 23274e6
+cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y exige inventario real para desequipar. ShopGoalUiTest cubre saldo suficiente y confirmación abierta. CI 52328233447 agotó el tiempo en checkout y pasó al reintentar (725 JUnit, 0 fallos y 44 Node). También pasaron 44 Node locales. Siguiente tarea aplicar la protección al objetivo de Arcade y probar el aislamiento entre perfiles. Pendientes TalkBack y Android físico. Sin APK.
