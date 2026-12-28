@@ -101,6 +101,21 @@ class PracticeReloadNoticeTest {
         }
     }
 
+    @Test fun confirmedPurchaseOffersOnlyAnInventoryRefresh() {
+        val receipt = "Compra confirmada. Saldo: 30 Koins. Actualiza el inventario."
+        val purchase = PracticeReload(request.owner, receipt)
+        compose.setContent {
+            SnackbarHost(host)
+            PracticeReloadNotice(host, purchase, "ana", grade.value) { actual, retry ->
+                assertSame(purchase, actual)
+                decisions.add(retry)
+            }
+        }
+        compose.onNodeWithText(receipt).assertIsDisplayed()
+        compose.onNodeWithText("Actualizar").performClick()
+        compose.runOnIdle { assertEquals(listOf(true), decisions) }
+    }
+
     private fun show() {
         compose.setContent {
             SnackbarHost(host)

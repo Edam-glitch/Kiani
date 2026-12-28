@@ -267,12 +267,19 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
         work {
             val id = requireNotNull(accountId)
+            val owner = currentOwner() ?: return@work
+            if (_practiceReload.value?.purchaseReceipt != null) return@work
             val balance = if (sync == null) repository.buyOffline(id, item.catalogId) else {
                 sync.buy(id, item.catalogId)
                 null
             }
             val confirmation = purchaseConfirmation(item.name, balance) { refresh() }
-            if (accountId == id) _message.value = confirmation
+            if (owner != currentOwner()) return@work
+            if (confirmation.needsReload) {
+                _practiceReload.value = PracticeReload(owner, confirmation.message)
+            } else {
+                _message.value = confirmation.message
+            }
         }
     }
     fun equip(item:InventoryItem) {
@@ -619,7 +626,11 @@ internal class RecoveryNotice(val account: String, report: KianiEducationReposit
     }
 }
 
-internal suspend fun purchaseConfirmation(name: String, balance: Long?, refresh: suspend () -> Unit): String {
+internal data class PurchaseConfirmation(val message: String, val needsReload: Boolean)
+
+internal suspend fun purchaseConfirmation(
+    name: String, balance: Long?, refresh: suspend () -> Unit
+): PurchaseConfirmation {
     val receipt = "Compra confirmada: $name." + when (balance) {
         null -> ""
         1L -> " Saldo: 1 Koin."
@@ -627,10 +638,10 @@ internal suspend fun purchaseConfirmation(name: String, balance: Long?, refresh:
     }
     return try {
         refresh()
-        receipt
+        PurchaseConfirmation(receipt, false)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        "$receipt Vuelve a abrir Kiani para actualizar el inventario. No repitas la compra."
+        PurchaseConfirmation("$receipt Actualiza el inventario. No repitas la compra.", true)
     }
 }

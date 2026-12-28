@@ -275,11 +275,25 @@ class KianiRoomSyncTest {
             val item = requireNotNull(com.example.data.model.ShopCatalog.byId("ropa_basica"))
             val balance = shop.buyOffline(owner, item.catalogId)
             assertEquals(150L - item.price, balance)
-            val message = com.example.ui.viewmodel.purchaseConfirmation(item.name, balance) {
+            val receipt = com.example.ui.viewmodel.purchaseConfirmation(item.name, balance) {
                 error("Simulated refresh failure")
             }
-            assertTrue(message.contains("Saldo: $balance Koins."))
-            assertTrue(message.contains("No repitas la compra."))
+            assertTrue(receipt.needsReload)
+            assertTrue(receipt.message.contains("Saldo: $balance Koins."))
+            assertTrue(receipt.message.contains("No repitas la compra."))
+            val request = com.example.ui.viewmodel.PracticeReload(owner, receipt.message)
+            val retry = requireNotNull(request.retry({ owner }) { error("Read failed again") })
+            assertEquals(receipt.message, retry.purchaseReceipt)
+            var reads = 0
+            val next = retry.retry({ owner }) {
+                reads++
+                val current = shop.offlineWallet(owner)
+                assertEquals(balance, current.balance)
+                assertEquals(item.catalogId, current.inventory.single().catalogId)
+                assertEquals(1, current.transactions.count { it.txType == "spend" })
+            }
+            assertTrue(next == null)
+            assertEquals(1, reads)
             shop.equip(owner, item.catalogId, shop.offlineWallet(owner))
             db.close()
             db = open()

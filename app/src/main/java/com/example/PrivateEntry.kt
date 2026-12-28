@@ -267,7 +267,7 @@ internal fun PracticeReloadNotice(
         val request = pendingReload ?: return@LaunchedEffect
         val sameProfile = request.owner.account == account && request.owner.grade == grade
         val retry = sameProfile && snackbar.showSnackbar(
-            message = "Práctica guardada. El perfil aún no se ha actualizado.",
+            message = request.purchaseReceipt ?: "Práctica guardada. El perfil aún no se ha actualizado.",
             actionLabel = "Actualizar",
             withDismissAction = true,
             duration = SnackbarDuration.Indefinite
