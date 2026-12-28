@@ -2182,3 +2182,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Seguridad digital · base cc7d3d9
 2881a7c integra seis pistas y el caso de la beca en el repaso guiado. OpenMaicBudgetUiTest comprueba las decisiones, la restauración en el segundo paso y la alternancia de voz simulada. CI 52368980016 aprobada con 739 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea conectar el repaso de participación ciudadana con las tres decisiones del caso comunitario. Pendientes Android físico y TalkBack. Sin APK.
+
+### Participación ciudadana · base bac6859
+ac22c4b integra seis pistas y tres decisiones sobre la biblioteca. OpenMaicBudgetUiTest comprueba la restauración de la segunda decisión, la alternancia de voz simulada y la corrección del reto. CI 52370684521 aprobada con 740 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el caso de primeros auxilios en el repaso guiado. Pendientes Android físico y TalkBack. Sin APK.
