@@ -3040,3 +3040,6 @@ be6d91f incorpora seis pistas y abre la cadena alimentaria según el reto. OpenM
 
 ### Idea principal · base b5b1a47
 ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. OpenMaicBudgetUiTest comprueba la restauración del comentario sobre la inferencia, la selección de evidencias y la alternancia de voz simulada. CI 52386202808 aprobada con 744 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de resolución de problemas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Resolución de problemas · base 64a6cc4
+60ce4de añade seis pistas y combina el coste del transbordo con retrasos. OpenMaicBudgetUiTest verifica la restauración de ambos ajustes, el límite de llegada estricto y la alternancia de voz simulada. CI 52387833729 aprobada con 745 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la cobertura de errores en las once lecciones guiadas y conectar la recomendación de Mochi Evaluador con el repaso adecuado. Pendientes Android físico y TalkBack. Sin APK.
