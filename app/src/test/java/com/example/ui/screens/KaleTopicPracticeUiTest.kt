@@ -731,10 +731,10 @@ class KaleTopicPracticeUiTest {
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         library()
         equations()
-        click("offline_next")
+        compose.onNodeWithTag("offline_next").performClick()
         for (choice in listOf(0, 2, 0)) {
             click("offline_option_$choice")
-            repeat(2) { click("offline_next") }
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         }
         click("lesson_mock_exam")
         restoration.emulateSavedInstanceStateRestore()
@@ -751,9 +751,9 @@ class KaleTopicPracticeUiTest {
         equations()
         compose.onNodeWithText("Repetir solo los retos fallados").performScrollTo().performClick()
         click("offline_option_1")
-        repeat(2) { click("offline_next") }
+        repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         compose.onNodeWithText("Repaso completado").assertExists()
-        click("lesson_return")
+        compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
     }
 
