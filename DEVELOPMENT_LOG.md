@@ -2863,3 +2863,6 @@ f1a1e73 separa la narración por intento y reto y ofrece lectura directa cuando 
 
 ### Refuerzo lector por perfil · base 997e291
 a440f75 conserva localmente solo la categoría de refuerzo por perfil y curso al completar la práctica de tres retos. La rúbrica por palabras clave distingue falta de evidencia y falta de contraste con una suposición. Texto y narración comparten la pista. Compose con Robolectric verificó reentrada, aislamiento entre perfiles y retirada tras acierto. Prueba unitaria con correo ficticio y texto ajeno al tema. CI 52213594534 aprobada con 694 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea verificar aislamiento al cambiar de nivel educativo dentro del mismo perfil. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Refuerzo por nivel educativo · base 3b7be60
+2d5b5cd limita la consulta de pistas a lectura. Compose con Robolectric y PracticeSchedule.owner verificó pistas diferentes para primaria y secundaria del mismo perfil. Un acierto en primaria retiró solo su pista. CI 52214725824 aprobada con 694 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea extender el refuerzo conceptual al ciclo del agua con el contenido revisado de OpenMAIC. Pendientes Android físico, voz real y TalkBack. Sin APK.
