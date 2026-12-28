@@ -2932,3 +2932,6 @@ fba2355 incorpora ejemplos ficticios narrables sobre distancia segura, aviso a e
 
 ### Persistencia del aviso · base a6ec94b
 fd9c635 amplía la prueba integrada con dos reaperturas de Room y recreación del ViewModel. Se conserva la pista hasta corregir el aviso y luego solo queda la orientación general por otros errores. CI 52280801151 aprobada con 718 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendiente cierre de proceso real con voz y TalkBack en Android físico. Sin APK. Siguiente tarea conectar el repaso de conocimientos para la vida con la recomendación de juego educativo según los errores del último intento.
+
+### Descanso opcional tras errores · base 38bdaf5
+867dcd1 conecta los errores actuales de presupuesto, ahorro, ciudadanía, seguridad digital y primeros auxilios con memoria, patrones o lógica según la etapa y los desbloqueos. Sin sugerencia al acertar todo en estos cursos. CI 52282502103 aprobada con 719 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Siguiente tarea verificar en Compose la apertura y el retorno del juego sin duplicar la nota. Pendientes Android físico, voz y TalkBack. Sin APK.
