@@ -2101,3 +2101,6 @@ af0beb3 muestra el reto pendiente, la actividad del juego y su carácter volunta
 
 ### Voz de las sugerencias de juego · base 17ba42a
 2e7fd9b integra narración y transcripción con velocidad compartida. Compose con reproductor simulado comprueba 1,15×, parada al abrir Parejas y lectura al volver. CI 52287291705 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea coordinar la voz de resultados y sugerencias para impedir lecturas simultáneas. Sin APK.
+
+### Coordinación de voz por intento · base 94eee88
+f17057b detiene la lectura anterior al alternar entre resultado y sugerencia de juego. Compose con reproductor simulado verifica ambas direcciones y la interrupción del resultado al abrir Parejas. CI 52288842466 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea comprobar el cambio durante la preparación del motor y conservar cobertura de apertura directa desde la sugerencia. Sin APK.
