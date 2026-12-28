@@ -13,3 +13,4 @@ Pendiente en dispositivo físico. Usar un perfil de prueba con Mochi nacido y ob
 9. Aumentar el tamaño de letra y comprobar que las categorías del vestidor se distribuyen en filas, se pueden seleccionar sin desplazamiento lateral y dejan accesible el botón Equipar.
 10. Con las gafas equipadas y guardadas como objetivo, entrar en Arcade antes de que termine la carga del inventario. Comprobar que el objetivo figura como cumplido. En un segundo perfil de prueba con el mismo objetivo, saldo suficiente y sin gafas, comprobar que se ofrece comprarlas y que no aparece un recibo del primer perfil.
 11. Tras comprar un objetivo, cerrar y reabrir Kiani. En Arcade, contrastar el importe del recibo con el historial de la tienda. Verificar que otra compra de un artículo distinto no lo sustituye.
+12. Comprar un lulo, anotar el saldo y volver a abrir el historial después de sincronizar. Contrastar el importe, la fecha del movimiento y el saldo con la compra original.

@@ -2140,3 +2140,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Recibos recuperados en Arcade · base b47a075
 2304a1f conserva el identificador de operación y recupera la referencia al artículo para gastos de Room. ShopGoalUiTest reabre Room y verifica el importe con movimientos mezclados de dos perfiles y dos artículos. CI 52339115289 aprobada con 727 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar la referencia del artículo desde la creación del movimiento hasta la sincronización de la cartera. Pendientes TalkBack y Android físico. Sin APK.
+
+### Recibo compartido entre SQLite y Android · base 3b426d4
+46ba7d9 conserva createdAt en milisegundos al leer la cartera. El servicio local y ShopGoalUiTest verifican por separado el mismo recibo de lulo de 5 Koins, saldo 20, sin duplicar el cargo al reintentar. 36 pruebas locales de sincronización aprobadas. CI 52340795414 aprobada con 727 JUnit sin fallos, errores ni omisiones y 44 Node. Siguiente tarea probar KianiSyncClient con transporte de prueba y pérdida de respuesta antes de confirmar la operación. Sin conexión a producción ni APK.
