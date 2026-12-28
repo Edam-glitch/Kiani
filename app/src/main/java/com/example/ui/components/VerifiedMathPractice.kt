@@ -71,6 +71,7 @@ import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReadingFocus
+import com.example.domain.pedagogy.WaterFocus
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.PracticeNarration
@@ -118,6 +119,11 @@ internal fun VerifiedMathPractice(
     var readingFocus by remember(scope) {
         val savedFocus = if (course == PracticeCourse.READING) preferences.all[focusKey] else null
         mutableStateOf(ReadingFocus.entries.firstOrNull { it.name == savedFocus })
+    }
+    val waterKey = "$scope:water_focus"
+    var waterFocus by remember(scope) {
+        val saved = if (course == PracticeCourse.WATER) preferences.all[waterKey] else null
+        mutableStateOf(WaterFocus.entries.firstOrNull { it.name == saved })
     }
     var attemptFocus by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     val completedKey = "$scope:completed"
@@ -231,6 +237,8 @@ internal fun VerifiedMathPractice(
         val checked = exercise.evaluate(answer)
         if (course == PracticeCourse.READING && exercise is ReviewedOpenResponse) {
             attemptFocus = exercise.readingFocus(answer)?.name
+        } else if (course == PracticeCourse.WATER && exercise is ReviewedOpenResponse) {
+            attemptFocus = exercise.waterFocus(answer)?.name
         }
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
@@ -264,6 +272,9 @@ internal fun VerifiedMathPractice(
             if (course == PracticeCourse.READING && sessionPlan.maxStage == 3) {
                 readingFocus = ReadingFocus.entries.firstOrNull { it.name == attemptFocus }
                 edit.putString(focusKey, readingFocus?.name)
+            } else if (course == PracticeCourse.WATER && sessionPlan.maxStage == 3) {
+                waterFocus = WaterFocus.entries.firstOrNull { it.name == attemptFocus }
+                edit.putString(waterKey, waterFocus?.name)
             }
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
@@ -388,6 +399,20 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
+            waterFocus?.let { focus ->
+                var reveal by rememberSaveable(scope, focus) { mutableStateOf(false) }
+                Text(focus.prompt, modifier = Modifier.testTag("water_retry_focus"))
+                TextButton(onClick = { reveal = !reveal }, modifier = Modifier.testTag("water_retry_toggle")) {
+                    Text(if (reveal) "Ocultar ejemplo del charco" else "Ver ejemplo del charco")
+                }
+                val example = remember { OpenMaicVerifiedWaterCycle.lesson().example }
+                if (reveal) Text(example, modifier = Modifier.testTag("water_retry_example"))
+                NarrationControl(
+                    text = if (reveal) "${focus.prompt} $example" else focus.prompt,
+                    label = "Escuchar repaso", speedState = narrationSpeed,
+                    tagPrefix = "water_retry", alwaysOfferTranscript = true
+                )
+            }
             if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
         }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,

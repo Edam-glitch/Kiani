@@ -117,6 +117,18 @@ internal class ReviewedOpenResponse(
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
     }
 
+    fun waterFocus(answer: String): WaterFocus? {
+        if (evaluate(answer) != MathAnswer.INCORRECT) return null
+        val clean = " ${normalized(answer)} "
+        if (contradictionHints.keys.any { it.containsMatchIn(clean) }) return WaterFocus.CHANGE
+        return when (firstMissingAfterPartialMatch(clean)) {
+            0 -> WaterFocus.VAPOR
+            1 -> WaterFocus.DROPS
+            2 -> WaterFocus.COOLING
+            else -> null
+        }
+    }
+
     fun readingFocus(answer: String): ReadingFocus? {
         if (evaluate(answer) != MathAnswer.INCORRECT) return null
         return when (firstMissingAfterPartialMatch(" ${normalized(answer)} ")) {
@@ -572,4 +584,11 @@ private val problemSolving = listOf(
 internal enum class ReadingFocus(val prompt: String) {
     EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
     ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
+
+internal enum class WaterFocus(val prompt: String) {
+    VAPOR("¿En qué estado viaja el agua del charco por el aire antes de formar una nube?"),
+    DROPS("¿En qué estado está el agua que ya vemos en la nube?"),
+    COOLING("¿Qué ocurre con la temperatura del aire húmedo cuando se forman las gotas?"),
+    CHANGE("Compara el agua invisible del aire con las gotas de la nube. ¿Qué cambio de estado ocurrió?")
 }

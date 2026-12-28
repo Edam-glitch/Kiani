@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun waterReviewDistinguishesMissingConceptsAndRejectsPrivateText() {
+        val task = PracticeCourse.WATER.openResponse()
+        assertEquals(WaterFocus.VAPOR, task.waterFocus("La superficie fría tiene gotas."))
+        assertEquals(WaterFocus.DROPS, task.waterFocus("El vapor se enfría."))
+        assertEquals(WaterFocus.COOLING, task.waterFocus("El vapor forma gotas."))
+        assertEquals(WaterFocus.CHANGE, task.waterFocus("El vapor no se enfría y forma gotas."))
+        assertNull(task.waterFocus("El vapor se enfría y forma gotas."))
+        assertNull(task.waterFocus("Vapor privado@example.org"))
+        assertNull(task.waterFocus("No lo recuerdo."))
+    }
+
     @Test fun readingFocusRequiresPartialEvidenceAndRejectsSensitiveOrUnrelatedText() {
         val task = PracticeCourse.READING.openResponse()
         assertEquals(ReadingFocus.EVIDENCE, task.readingFocus("Una suposición inventa algo."))
