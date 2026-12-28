@@ -54,7 +54,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     onMockExam: (() -> Unit)? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
-    val lesson = remember(id) { OfflineLearningLibrary.open(id) } ?: return
+    val original = remember(id) { OfflineLearningLibrary.open(id) } ?: return
+    var errors by rememberSaveable(id) { mutableStateOf(IntArray(original.questions.size) { -1 }) }
+    val lesson = remember(original, errors) { original.withFractionHints(errors) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
@@ -263,7 +265,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     !checked && selected >= 0 -> {
                         checked = true
                         if (selected == lesson.questions[order[stage]].correctIndex) correct++
-                        else missed = missed + order[stage]
+                        else {
+                            val index = order[stage]
+                            missed = missed + index
+                            if (id == "fractions") errors = errors.copyOf().also { it[index] = selected }
+                        }
                     }
                     checked -> stage++
                 }
@@ -425,4 +431,21 @@ internal fun RecallPrompt(
         alwaysOfferTranscript = true,
         label = if (showHint) "Escuchar pregunta y pista" else "Escuchar pregunta",
         speedState = speed)
+}
+
+/** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
+internal fun OfflineLearningLibrary.Lesson.withFractionHints(errors: IntArray): OfflineLearningLibrary.Lesson {
+    if (card.id != "fractions") return this
+    return copy(questions = questions.mapIndexed { index, question ->
+        val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
+        val hint = when (choice) {
+            "1/4" -> "Imagina media arepa. Divide cada mitad en dos partes iguales y cuenta cuántos cuartos cubren la mitad inicial."
+            "2/9" -> "Cambiaste solo el denominador. Si cada tercio se divide en tres, ¿cuántos trozos salen de los dos tercios marcados?"
+            "6/3" -> "Cambiaste solo el numerador. Multiplica también el denominador por tres para conservar la cantidad."
+            "5/6" -> "Prueba con una multiplicación. Usa el mismo factor arriba y abajo en lugar de sumar tres."
+            "Sus denominadores son iguales" -> "Compara el 6 y el 2. Dibuja dos barras iguales y marca la mitad de cada una con divisiones diferentes."
+            else -> null
+        }
+        if (hint == null) question else question.copy(reviewHint = hint)
+    })
 }

@@ -159,6 +159,37 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
     }
 
+    @Test fun fractionRetryChangesStrategyWhenTheOtherTermIsMissed() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(option: Int) {
+            click("offline_option_$option")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(1)
+        answer(0)
+        answer(2)
+        compose.onNodeWithTag("lesson_review_advice").assertTextContains("solo el denominador", substring = true)
+        click("lesson_retry_missed")
+        restoration.emulateSavedInstanceStateRestore()
+        click("lesson_toggle_concept")
+        compose.onNodeWithTag("lesson_retry_hint").assertTextContains("dos tercios marcados", substring = true)
+        answer(2)
+        compose.onNodeWithTag("lesson_review_advice").assertTextContains("solo el numerador", substring = true)
+        click("lesson_retry_missed")
+        click("lesson_toggle_concept")
+        compose.onNodeWithTag("lesson_retry_hint").assertTextContains("también el denominador", substring = true)
+        answer(3)
+        compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
+        compose.onNodeWithTag("lesson_review_advice").assertDoesNotExist()
+    }
+
     @Test fun summaryRestoresOnlyMissedChallenges() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
