@@ -169,6 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
                                 "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
                                 "savings" -> when (order[stage]) {
                                     0 -> if (errors[0] == 1) "Observa el ahorro inicial. ¿Qué parte del precio ya está cubierta?"
@@ -207,7 +208,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided && id == "savings") {
                             androidx.compose.runtime.key(order[stage]) { SavingsExample(speed, voice) }
                         }
-                        if (guided && id == "digital_safety") {
+                        if (guided && id in guidedDecisions) {
                             androidx.compose.runtime.key(order[stage]) { DecisionPractice(id, speed, voice) }
                         }
                         if (equationReview) {
@@ -505,7 +506,8 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
-private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "digital_safety")
+private val guidedDecisions = setOf("digital_safety", "citizenship")
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings") + guidedDecisions
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
@@ -519,6 +521,12 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
             "Responder al mismo correo" -> "La respuesta vuelve a quien envió el aviso. ¿Cómo consultarías el cobro por tu cuenta?"
             "Reenviarlo a todo el grupo" -> "El enlace también llegaría al grupo. Busca una herramienta del correo para avisar al proveedor."
             "Responder al remitente" -> "El remitente recibiría tu respuesta. ¿Qué opción avisa directamente al proveedor del correo?"
+            "Contar las ausencias como votos a favor" -> "Una ausencia no expresa una opinión. ¿Cómo recogerías la propuesta de alguien que trabaja durante la reunión?"
+            "Decidir solo entre quienes llegaron primero" -> "Llegar primero depende del horario de cada persona. Busca una forma de participar antes de la reunión."
+            "El tamaño del edificio" -> "El espacio indica cuántas personas caben. ¿Qué registro muestra cuántas entraron cada sábado?"
+            "La cantidad de mensajes del grupo" -> "Una persona puede escribir varias veces sin visitar la biblioteca. ¿Cómo contarías las visitas de los sábados?"
+            "Ocultar su propuesta" -> "¿Qué dificultad del horario podría pasar inadvertida si el barrio desconoce la propuesta?"
+            "Publicar sus datos personales" -> "Protege la privacidad de la vecina. ¿Qué razones puedes comparar sin revelar su identidad?"
             "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
             "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
             "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."

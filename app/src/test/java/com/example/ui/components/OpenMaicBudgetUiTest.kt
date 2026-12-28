@@ -40,6 +40,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("digital_safety", listOf(1, 1, 2), "decision_control", "¿Quién eligió ese teléfono?", 0)
     }
 
+    @Test fun citizenshipGuideRestoresLibraryDecisionAndHandsOffSpeech() {
+        checkGuide("citizenship", listOf(0, 2, 2), "decision_control", "sin visitar la biblioteca", 1)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -91,8 +95,22 @@ class OpenMaicBudgetUiTest {
             advance()
             compose.onNodeWithText("Semana 7 · Aporte: 10").assertTextContains("Ahorrado: 200 de 200")
         }
+        fun choose(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+        if (id == "citizenship") {
+            choose("Votar solo entre asistentes")
+            compose.onNodeWithText("Siguiente decisión").assertDoesNotExist()
+            choose("Aceptar propuestas por escrito")
+            choose("Siguiente decisión")
+            choose("Ambos horarios y sus costos")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Decisión 2 de 3").assertExists()
+            choose("Siguiente decisión")
+            choose("Contar los votos iniciales")
+            compose.onNodeWithText("Repetir caso").assertDoesNotExist()
+            choose("Revisar la asistencia tras un mes")
+            compose.onNodeWithText("Repetir caso").assertExists()
+        }
         if (id == "digital_safety") {
-            fun choose(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
             choose("Responder al remitente")
             compose.onNodeWithText("Siguiente decisión").assertDoesNotExist()
             choose("Consultar el portal habitual")
