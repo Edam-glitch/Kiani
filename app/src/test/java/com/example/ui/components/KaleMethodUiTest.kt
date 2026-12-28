@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,17 +30,19 @@ import org.robolectric.annotation.Config
 class KaleMethodUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun readingFocusSurvivesReentryAndStaysWithTheLearner() {
+    private fun practiceAcrossGrades(
+        course: PracticeCourse, prefix: String, guidance: String,
+        verify: (finish: (String) -> Unit, switchGrade: (String) -> Unit) -> Unit
+    ) {
         val prefs = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
-        fun owner(grade: String) = PracticeSchedule.owner(prefs, "reading-focus-a", grade)
-        var reader by mutableStateOf(owner("primaria"))
-        val course = PracticeCourse.READING
+        fun owner(grade: String) = PracticeSchedule.owner(prefs, "$prefix-focus-a", grade)
+        var learner by mutableStateOf(owner("primaria"))
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
-                androidx.compose.runtime.key(reader) {
-                    VerifiedMathPractice(reader, PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
-                        course, retryGuidance = "Revisa las pistas.")
+                androidx.compose.runtime.key(learner) {
+                    VerifiedMathPractice(learner, PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                        course, retryGuidance = guidance)
                 }
             }
         }
@@ -54,26 +57,53 @@ class KaleMethodUiTest {
             compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput(answer)
             click("verified_math_check")
             click("verified_math_next")
-            compose.runOnIdle { reader = "reading-focus-b" }
-            compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+            compose.runOnIdle { learner = "$prefix-focus-b" }
+            compose.onNodeWithTag("${prefix}_retry_focus").assertDoesNotExist()
         }
         fun switchGrade(grade: String) {
-            compose.runOnIdle { reader = owner(grade) }
+            compose.runOnIdle { learner = owner(grade) }
         }
-        finish("La inferencia se basa en pistas del texto.")
-        switchGrade("secundaria")
-        compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
-        finish("Una suposición inventa algo.")
-        switchGrade("secundaria")
-        compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
-        switchGrade("primaria")
-        compose.onNodeWithTag("reading_retry_focus").assertTextContains("añade información", substring = true)
-        finish("La inferencia usa pistas del texto y la suposición añade algo sin respaldo.")
-        switchGrade("primaria")
-        compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
-        switchGrade("secundaria")
-        compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
+        verify(::finish, ::switchGrade)
     }
+
+    @Test fun budgetCorrectionClearsOnlyTheCurrentGradesRetry() =
+        practiceAcrossGrades(PracticeCourse.BUDGET, "budget", "Revisa tu presupuesto.") { finish, switchGrade ->
+            val balance = com.example.domain.pedagogy.BudgetFocus.BALANCE
+            finish("Comparo gastos e ingresos.")
+            switchGrade("secundaria")
+            compose.onNodeWithTag("budget_retry_focus").assertDoesNotExist()
+            finish("Los gastos reducen el saldo.")
+            switchGrade("primaria")
+            compose.onNodeWithTag("budget_retry_focus").assertTextEquals(balance.prompt)
+            compose.onNodeWithTag("budget_retry_toggle").performScrollTo().performClick()
+            compose.onNodeWithTag("budget_retry_example").assertTextEquals(balance.example)
+            finish("Comparo gastos e ingresos para evitar una deuda.")
+            switchGrade("primaria")
+            compose.onNodeWithTag("mochi_retry_guidance").assertExists()
+            for (part in listOf("focus", "toggle", "example", "control")) {
+                compose.onNodeWithTag("budget_retry_$part").assertDoesNotExist()
+            }
+            switchGrade("secundaria")
+            compose.onNodeWithTag("budget_retry_focus").assertTextEquals(
+                com.example.domain.pedagogy.BudgetFocus.INCOME.prompt)
+        }
+
+    @Test fun readingFocusSurvivesReentryAndStaysWithTheLearner() =
+        practiceAcrossGrades(PracticeCourse.READING, "reading", "Revisa las pistas.") { finish, switchGrade ->
+            finish("La inferencia se basa en pistas del texto.")
+            switchGrade("secundaria")
+            compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+            finish("Una suposición inventa algo.")
+            switchGrade("secundaria")
+            compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
+            switchGrade("primaria")
+            compose.onNodeWithTag("reading_retry_focus").assertTextContains("añade información", substring = true)
+            finish("La inferencia usa pistas del texto y la suposición añade algo sin respaldo.")
+            switchGrade("primaria")
+            compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+            switchGrade("secundaria")
+            compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
+        }
 
     @Test fun readingRetryUsesSavedGuidanceAndKeepsRehearsalSeparateFromTheFirstChallenge() {
         val course = PracticeCourse.READING
