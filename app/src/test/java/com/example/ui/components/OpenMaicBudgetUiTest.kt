@@ -52,6 +52,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("water_cycle", listOf(1, 2, 2), "water_panel_control", "cambio inverso", 0)
     }
 
+    @Test fun gardenGuideExplainsHeatAndRestoresSelectedOrganism() {
+        checkGuide("ecosystem", listOf(2, 0, 2), "garden_control", "al ambiente", 1)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -104,6 +108,15 @@ class OpenMaicBudgetUiTest {
             compose.onNodeWithText("Semana 7 · Aporte: 10").assertTextContains("Ahorrado: 200 de 200")
         }
         fun choose(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+        if (id == "ecosystem") {
+            compose.onNodeWithText("Ave. Consumidora secundaria", substring = true)
+                .assertTextContains("se disipa como calor", substring = true)
+            choose("Explorar Oruga")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Oruga. Consumidora primaria", substring = true).assertExists()
+            choose("Explorar Planta")
+            compose.onNodeWithText("Planta. Productora", substring = true).assertExists()
+        }
         if (id == "water_cycle") {
             compose.onNodeWithText("Viñeta 2 de 3").assertTextContains("condensación", substring = true)
             choose("Siguiente viñeta")

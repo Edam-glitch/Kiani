@@ -169,6 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "ecosystem" -> "Sigue las flechas del jardín. Explica de dónde obtiene energía cada organismo y qué ocurre cuando pasa al siguiente."
                                 "water_cycle" -> "Observa la viñeta de Mochi. ¿Dónde estaba el agua antes y dónde está ahora? Describe si cambió de estado."
                                 "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
                                 "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
@@ -217,6 +218,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             androidx.compose.runtime.key(order[stage]) {
                                 WaterCycleExample(speed, initialPanel = order[stage], group = voice)
                             }
+                        }
+                        if (guided && id == "ecosystem") {
+                            GardenChain(speed, reviewStep = order[stage], group = voice)
                         }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
@@ -514,7 +518,7 @@ internal fun RecallPrompt(
 }
 
 private val guidedDecisions = setOf("digital_safety", "citizenship", "first_aid")
-private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle") + guidedDecisions
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle", "ecosystem") + guidedDecisions
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
@@ -548,6 +552,12 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
             "La historia del barrio" -> "El equipo necesita encontrar el sitio ahora. Indica la calle, una referencia cercana y el peligro visible."
             "Inventar una respuesta aproximada" -> "Una suposición puede confundir al equipo. Explica qué dato desconoces y sigue las instrucciones desde un lugar seguro."
             "Entrar en la zona de riesgo" -> "Mantente fuera de la zona de peligro. Explica al operador qué no puedes comprobar sin exponerte."
+            "Ave" -> "El ave necesita comer orugas. ¿Qué organismo fabrica azúcares con la luz del sol?"
+            "Oruga" -> "La oruga consume hojas. Sigue la flecha hacia atrás para encontrar quién produce ese alimento."
+            "Al fabricar luz solar" -> "La luz viene del Sol. ¿Cómo llega a la oruga la energía que la planta almacenó en sus hojas?"
+            "Al producir minerales" -> "Los minerales no aportan energía alimentaria a la oruga. Observa qué come en el jardín."
+            "Se multiplica indefinidamente" -> "La oruga usa energía para vivir. ¿Puede el ave recibir más energía de la que contenía su alimento?"
+            "Desaparece toda de inmediato" -> "El ave obtiene energía al comer la oruga. ¿En qué forma se libera parte de la energía al ambiente?"
             "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
             "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
             "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."
