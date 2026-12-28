@@ -5,6 +5,7 @@ import com.example.data.local.KianiRecord
 import com.example.data.repository.VerifiedPracticeEvidence
 import com.example.domain.pedagogy.kaleSnapshot
 import com.example.domain.pedagogy.KaleMediaPlanner
+import com.example.domain.pedagogy.KaleSessionPolicy
 import com.example.data.model.DiagnosticAnswerRecord
 import com.example.data.sync.KianiRoomSyncStore
 import com.example.domain.pedagogy.profile.*
@@ -50,6 +51,9 @@ class RoomProfileStoreTest {
         assertNull(room.read(lease).confirmedAdvice(PracticeCourse.WATER))
         session.act(FINISH)
         session.detach()
+        // Recreate the database before the first lesson to exclude in-memory advice.
+        reopen()
+        useOwner(exampleOwner)
         assertFalse(KianiEducationRepository(db).dashboard(exampleOwner.account).first.testCompleted)
         val navigation = ProfileNavigation(CoroutineScope(currentCoroutineContext()), db, protection)
         navigation.open(exampleOwner, enableNew = true)
@@ -61,7 +65,24 @@ class RoomProfileStoreTest {
             course, exampleOwner.account, emptyList(), navigation.recommendedAdvice(exampleOwner, course.id)
         )
         assertEquals(0, firstPractice.attemptCount)
-        assertEquals(KaleMethod.DOMINIO, KaleMethod.fromStrategy(firstPractice.strategy, course, false))
+        val method = KaleMethod.fromStrategy(firstPractice.strategy, course, false)
+        assertEquals(KaleMethod.DOMINIO, method)
+        val plan = KaleSessionPolicy.plan(method)
+        assertEquals(course.next(false), plan.followUp(course, false))
+        assertEquals(course.next(true), plan.followUp(course, true))
+        assertFalse(plan.followUp(course, false) == plan.followUp(course, true))
+
+        val water = PracticeCourse.WATER
+        val science = KaleVerifiedPractice.forConfirmedProfile(
+            water, exampleOwner.account, emptyList(), navigation.recommendedAdvice(exampleOwner, water.id)
+        )
+        assertEquals(0, science.attemptCount)
+        assertEquals(KaleMediaMode.MANGA, science.preferredMedia)
+        for (available in listOf(true, false)) {
+            val teaching = KaleMethod.fromStrategy(science.strategy, water, available)
+            val media = KaleMediaPlanner.plan(water, teaching, available, science.preferredMedia)
+            assertEquals(available, media.primary == KaleMediaMode.MANGA)
+        }
         assertEquals(KaleMediaMode.MANGA, navigation.recommendedAdvice(exampleOwner, "water")?.media)
         assertNull(navigation.recommendedAdvice(otherOwner, "water"))
         assertNull(navigation.recommendedAdvice(exampleOwner.copy(grade = "primaria"), "water"))
