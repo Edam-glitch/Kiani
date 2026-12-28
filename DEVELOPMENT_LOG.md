@@ -3022,3 +3022,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Metas de ahorro · base 4716b80
 15327c7 incorpora indicaciones según el error y permite comparar aportes de 30 y 20. OpenMaicBudgetUiTest verifica la restauración en la sexta semana, el aporte final de 10 y la alternancia de voz simulada. CI 52365712762 aprobada con 738 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender el repaso guiado a seguridad digital con decisiones simuladas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Seguridad digital · base cc7d3d9
+2881a7c integra seis pistas y el caso de la beca en el repaso guiado. OpenMaicBudgetUiTest comprueba las decisiones, la restauración en el segundo paso y la alternancia de voz simulada. CI 52368980016 aprobada con 739 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea conectar el repaso de participación ciudadana con las tres decisiones del caso comunitario. Pendientes Android físico y TalkBack. Sin APK.
