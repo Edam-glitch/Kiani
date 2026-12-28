@@ -455,12 +455,16 @@ private fun LearnSession(
                 if (review != null) {
                     Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
                         style = MaterialTheme.typography.bodySmall)
-                    review.course.optionalReview()?.lessonId?.let { id ->
-                        pendingLessons.value[id]?.let { progress ->
+                    val lessonId = review.course.optionalReview()?.lessonId
+                    com.example.ui.components.OfflineLearningLibrary.cards.find { it.id == lessonId }?.let { card ->
+                        pendingLessons.value[card.id]?.let { progress ->
                             OutlinedButton(
-                                onClick = { resumeRequest.value = id; libraryOpen = true },
+                                onClick = {
+                                    resumeRequest.value = card.id
+                                    libraryOpen = true
+                                },
                                 modifier = Modifier.fillMaxWidth().testTag("learn_resume_recommended")
-                            ) { Text("Clase pendiente · $progress") }
+                            ) { Text("${card.title} · $progress") }
                         }
                     }
                     review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

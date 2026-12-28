@@ -776,14 +776,17 @@ class KaleTopicPracticeUiTest {
     }
 
     @Test fun recommendedReviewResumesMatchingLesson() {
-        val owner by mutableStateOf("library-ana")
-        val grade by mutableStateOf("10")
+        val owner = "library-ana"
+        val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
+        val math = water.copy(topicId = "verified_percent", correctCount = 2)
+        var results by mutableStateOf(listOf(water, math))
+        val grade = "10"
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
                     data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
-                        evaluations = listOf(EvaluationRecord(userId = owner, topicId = "verified_percent", correctCount = 1, totalCount = 3))),
+                        evaluations = results),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
@@ -799,6 +802,9 @@ class KaleTopicPracticeUiTest {
         }
         fun library() = open("learn_scroll", "learn_open_practice_library")
         library()
+        open("practice_library_scroll", "offline_lesson_ecosystem")
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
         open("practice_library_scroll", "offline_lesson_fractions")
         compose.onNodeWithTag("offline_next").performClick()
         compose.onNodeWithTag("offline_option_0").performScrollTo().performClick()
@@ -806,10 +812,23 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Volver").performClick()
         restoration.emulateSavedInstanceStateRestore()
-        open("learn_scroll", "learn_resume_recommended")
+        val list = compose.onNodeWithTag("learn_scroll")
+        val resume = compose.onNodeWithTag("learn_resume_recommended")
+        list.performScrollToNode(hasTestTag("learn_resume_recommended"))
+        resume.assertTextContains("Energía en un ecosistema", substring = true)
+            .assertTextContains("Reto 1 de 3", substring = true)
+        compose.runOnIdle { results = listOf(water.copy(correctCount = 3)) + results }
+        resume.assertTextContains("Fracciones equivalentes", substring = true)
+            .assertTextContains("Reto 2 de 3", substring = true).performClick()
         compose.onNodeWithText("Reto 2 de 3").assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
-        compose.onNodeWithTag("practice_library_scroll").assertExists()
+        open("practice_library_scroll", "offline_lesson_ecosystem")
+        compose.onNodeWithText("Reto 1 de 3").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Volver").performClick()
+        compose.runOnIdle { results = listOf(math.copy(correctCount = 3)) + results }
+        list.performScrollToNode(hasTestTag("learn_open_verified_math"))
+        resume.assertDoesNotExist()
     }
 
     @Test fun filteredLibraryReopensOnlyForItsStudentAndGrade() {
