@@ -345,6 +345,19 @@ fun PetWorldScreen(
                                 fromArcade = true
                                 currentRoom = PetRoom.TIENDA
                             }
+                            val reward = data.transactions.firstOrNull { tx ->
+                                tx.userId == profile.userId && tx.txType == "earn" && tx.amount > 0 &&
+                                    tx.id == "practice-${tx.referenceKey}"
+                            }
+                            if (reward != null) {
+                                val topic = profileTopics.firstOrNull {
+                                    it.id == reward.referenceKey && it.completedLessons > 0
+                                }
+                                if (topic != null) {
+                                    Text("Última práctica recompensada · ${topic.title} · +${reward.amount} Koins",
+                                        modifier = Modifier.testTag("arcade_practice_reward"))
+                                }
+                            }
                         }
                         MochiArcadeSection(
                             sessions = arcadeSessions,

@@ -490,6 +490,53 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
     }
 
+    @Test fun arcadeShowsOnePracticeRewardAfterRetryAndRoomRestart() {
+        ProfileRoomFixture().use { fx ->
+            val card = com.example.ui.components.OfflineLearningLibrary.cards.first()
+            val total = requireNotNull(com.example.ui.components.OfflineLearningLibrary.open(card.id)).questions.size
+            val owner = runBlocking {
+                val repo = KianiEducationRepository(fx.db)
+                val id = repo.register("Estudiante", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                repo.addTopics(id, card.title)
+                id
+            }
+            fun snapshot(attempt: String, correct: Int) = runBlocking {
+                val repo = KianiEducationRepository(fx.db)
+                repo.recordPractice(owner, attempt, card.id, com.example.data.model.EvaluationType.QUIZ_LECCION,
+                    correct, total)
+                val (profile, pet) = repo.dashboard(owner)
+                val wallet = repo.offlineWallet(owner)
+                com.example.ui.viewmodel.DashboardData(profile = profile.copy(eduCoins = wallet.balance),
+                    pet = pet, topics = repo.learning(owner).first, transactions = wallet.transactions)
+            }
+            val state = mutableStateOf(snapshot("failed", 0))
+            RuntimeEnvironment.getApplication().shopGoal(owner).select("fruta_lulo")
+            compose.setContent { PetWorldScreen(state.value, { _, _ -> }, {}, {}, {}, {}) }
+            compose.onNodeWithTag("pet_room_sala_juegos").performScrollTo().performClick()
+            compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+            compose.onNodeWithTag("arcade_practice_reward").assertDoesNotExist()
+            compose.onNodeWithText("Lecciones completadas: 0 · Saldo: 0 Koins").assertExists()
+            val passed = snapshot("passed", total)
+            val reward = passed.transactions.single()
+            check(reward.amount > 0 && reward.referenceKey == card.id)
+            val title = passed.topics.single { it.id == card.id }.title
+            fun verify(data: com.example.ui.viewmodel.DashboardData) {
+                check(data.transactions == passed.transactions)
+                compose.runOnIdle { state.value = data }
+                compose.onNodeWithTag("arcade_practice_reward")
+                    .assertTextEquals("Última práctica recompensada · $title · +${reward.amount} Koins")
+                compose.onNodeWithText("Lecciones completadas: 1 · Saldo: ${reward.amount} Koins").assertExists()
+            }
+            verify(passed)
+            fx.reopen()
+            verify(snapshot("passed", total))
+            verify(snapshot("review", total))
+        }
+    }
+
     @Test fun arcadeMatchesRestoredReceiptByOwnerAndItemWithoutLosingOperationId() {
         ProfileRoomFixture().use { fx ->
             val purchase = requireNotNull(javaClass.getResourceAsStream("/kiani-shop-receipt.json"))
