@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.everydayCase
 import com.example.data.model.GeneratedLesson
 import com.example.data.model.EvaluationType
 import com.example.ui.screens.LessonPlayerScreen
@@ -96,7 +97,51 @@ class NarrationFallbackUiTest {
         click("verified_math_check")
         click("verified_math_next")
         compose.onNodeWithTag("kale_adaptive_evaluation").assertExists()
-        switchDuringPlayback("audio-next", false)
+        switchDuringPlayback("audio-next", true)
+    }
+
+    @Test fun voiceResultsTranscribeOnlyTheSelectedFeedback() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val course = PracticeCourse.BUDGET
+        val scenario = requireNotNull(course.everydayCase())
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("budget-transcript",
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = course, preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun compareTranscript(): String {
+            click("narration_control")
+            val script = compose.runOnIdle { events.last().substringAfter(' ') }
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextEquals(script)
+            compose.onNodeWithText("Cerrar").performClick()
+            return script
+        }
+        click("verified_math_start")
+        for (option in listOf(1, 2)) {
+            click("verified_choice_$option")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("Comparo gastos e ingresos para mi viaje ficticio.")
+        click("verified_math_check")
+        click("verified_math_next")
+        val result = compareTranscript()
+        check(scenario.question.forPracticeSpeech() in result && "Solución." !in result)
+        click("kale_toggle_corrections")
+        val correction = compareTranscript()
+        check("Corrección." in correction && "Caso cotidiano" !in correction)
+        click("kale_case_toggle")
+        assertEquals("Caso cotidiano sin nota. ${scenario.question} Solución. ${scenario.explanation}".forPracticeSpeech(),
+            compareTranscript())
+        click("kale_case_toggle")
+        assertEquals(result, compareTranscript())
+        compose.runOnIdle { check(events.none { "viaje ficticio" in it }) }
     }
 
     @Test fun identicalSafetyScriptsClosePlaybackAndTranscriptOnProfileChange() {

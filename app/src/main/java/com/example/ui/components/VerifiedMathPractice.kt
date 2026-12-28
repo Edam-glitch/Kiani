@@ -940,7 +940,10 @@ internal fun VerifiedMathPractice(
                     )
                 }
                 androidx.compose.runtime.key(scope, attemptId) {
-                    NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                    NarrationControl(
+                        text = speech.text, speedState = narrationSpeed, label = speech.label,
+                        alwaysOfferTranscript = mediaPlan.voiceFirst
+                    )
                 }
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
