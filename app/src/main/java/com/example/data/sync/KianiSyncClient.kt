@@ -61,13 +61,16 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     }
     // Fetch bounded pages; only publish a complete wallet. Persist the cursor so a
     // network interruption or pilot rate limit does not force a full restart.
-    private suspend fun completeWallet(id:String,initial:JSONObject,token:String) {
+    private suspend fun completeWallet(
+        id: String, initial: JSONObject, token: String,
+        action: KianiRoomSyncStore.PendingAction? = null
+    ) {
         val first=initial.optJSONObject("consumptionCursor")
         val count=initial.optLong("consumptionCount",-1L)
         val firstRows=initial.getJSONArray("consumptions")
         if(first==null){
             require(count<0 || count==firstRows.length().toLong())
-            store.saveWallet(id,initial);return
+            store.saveWallet(id, initial, action);return
         }
         require(firstRows.length() in 1..100)
         require(count<0 || count>firstRows.length())
@@ -82,7 +85,7 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
                 cachedRows.getJSONObject(it).getString("item")==firstRows.getJSONObject(it).getString("item")
             }){
             initial.put("consumptions",cachedRows).remove("consumptionCursor")
-            store.saveWallet(id,initial);return
+            store.saveWallet(id, initial, action);return
         }
         val fingerprint=count.toString()+":"+first.toString()+":"+firstRows.toString()
         val previous=store.receiptStage(id)?.takeIf { it.optString("first")==fingerprint }
@@ -114,7 +117,7 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
                     throw IllegalStateException("El historial cambió durante la descarga; vuelve a sincronizar.")
                 }
                 initial.put("consumptions",rows).remove("consumptionCursor")
-                store.saveWallet(id,initial)
+                store.saveWallet(id, initial, action)
                 return
             }
             cursor=next;stage.put("cursor",cursor);store.saveReceiptStage(id,stage)
@@ -209,15 +212,14 @@ internal class KianiSyncCoordinator(private val store:KianiRoomSyncStore,private
     suspend fun buy(id:String,item:String) {
         val op=store.pending(id,"buy",item)
         val token=login(requireNotNull(store.binding(id)))
-        completeWallet(id,transport.request("buy",obj("itemId" to item,"operationId" to op),token),token)
-        store.finish(id,"buy",item,op)
+        val wallet = transport.request("buy", obj("itemId" to item, "operationId" to op), token)
+        completeWallet(id, wallet, token, KianiRoomSyncStore.PendingAction("buy", item, op))
     }
     suspend fun consume(id:String,item:String) {
         val op=store.pending(id,"consume",item)
         val token=login(requireNotNull(store.binding(id)))
-        completeWallet(id,transport.request("consume",obj("itemId" to item,"operationId" to op),token),token)
-        // The server receipt is retained and reapplied idempotently by Room if the app is interrupted.
-        store.finish(id,"consume",item,op)
+        val wallet = transport.request("consume", obj("itemId" to item, "operationId" to op), token)
+        completeWallet(id, wallet, token, KianiRoomSyncStore.PendingAction("consume", item, op))
     }
     suspend fun academic(id:String,route:String,body:JSONObject):JSONObject {
         require(route in setOf("catalog","start","hint","submit"))

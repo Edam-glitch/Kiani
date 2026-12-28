@@ -531,6 +531,57 @@ class KianiRoomSyncTest {
         } finally {db.close()}
     }
 
+    @Test fun lostPurchaseResponseReusesOperationAfterRestartAndRejectsLateWallet() = runBlocking {
+        com.example.ui.pedagogy.profile.ProfileRoomFixture().use { fx ->
+            val id = KianiEducationRepository(fx.db).register("Estudiante", "primaria")
+            val item = "fruta_lulo"
+            val operations = mutableListOf<String>()
+            val charges = mutableSetOf<String>()
+            fun store() = KianiRoomSyncStore(fx.db, fx.vault)
+            store().saveBinding(id, SyncBinding(SyncCrypto.random(), SyncCrypto.random(), SyncCrypto.random()))
+            val transport = SyncTransport { path, body, _ ->
+                when (path) {
+                    "challenge" -> JSONObject().put("challenge", SyncCrypto.random())
+                    "login" -> JSONObject().put("token", "test")
+                    "buy" -> {
+                        val request = requireNotNull(body)
+                        check(request.getString("itemId") == item)
+                        val op = request.getString("operationId")
+                        operations.add(op)
+                        if (charges.add(op)) throw java.io.IOException("Respuesta perdida tras el cargo")
+                        val receipt = JSONObject().put("id", "spend:$op").put("kind", "spend")
+                            .put("item", item).put("amount", 5).put("balanceAfter", 20)
+                        JSONObject().put("balance", 20).put("ledger", JSONArray().put(receipt))
+                            .put("stock", JSONArray().put(JSONObject().put("id", item).put("quantity", 1)))
+                            .put("consumptions", JSONArray())
+                    }
+                    else -> error(path)
+                }
+            }
+            fun client() = KianiSyncCoordinator(store(), transport, object : DeviceSigner {
+                override fun publicKey() = byteArrayOf(1)
+                override fun sign(challenge: ByteArray) = byteArrayOf(2)
+            })
+            assertTrue(runCatching { client().buy(id, item) }.exceptionOrNull() is java.io.IOException)
+            assertNull(store().wallet(id))
+            fx.reopen()
+            client().buy(id, item)
+            fx.reopen()
+            val op = charges.single()
+            assertEquals(listOf(op, op), operations)
+            val next = store().pending(id, "buy", item)
+            assertNotEquals(op, next)
+            val stale = KianiRoomSyncStore.PendingAction("buy", item, op)
+            assertTrue(runCatching { store().saveWallet(id, JSONObject(), stale) }.isFailure)
+            assertEquals(next, store().pending(id, "buy", item))
+            val wallet = KianiEducationRepository(fx.db).wallet(id)
+            assertEquals(20L, wallet.balance)
+            assertEquals(1L, wallet.inventory.single().quantity)
+            assertEquals("spend:$op", wallet.transactions.single().id)
+            assertEquals(item, wallet.transactions.single().referenceKey)
+        }
+    }
+
     @Test fun paidRetryRepairsWalletAfterNetworkFailureWithoutResendingBuy() = runBlocking {
         val db = db()
         try {

@@ -250,8 +250,17 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
     suspend fun clearReceiptStage(id:String)=db.withTransaction {
         require(activeId()==id);dao.delete(id,"sync_meta","receipt_stage")
     }
-    suspend fun saveWallet(id:String,wallet:JSONObject)=db.withTransaction {
-        require(activeId()==id);put(id,"sync_meta","wallet",wallet.toString())
+    data class PendingAction(val kind: String, val item: String, val operation: String)
+
+    suspend fun saveWallet(id:String, wallet:JSONObject, action: PendingAction? = null) = db.withTransaction {
+        require(activeId() == id)
+        // A delayed retry must not overwrite a newer wallet or clear its pending action.
+        if (action != null) {
+            val key = "${action.kind}-${action.item}"
+            check(dao.get(id, "sync_pending", key)?.payload == action.operation)
+            dao.delete(id, "sync_pending", key)
+        }
+        put(id,"sync_meta","wallet",wallet.toString())
         dao.delete(id,"sync_meta","receipt_stage")
     }
     suspend fun pending(id:String,kind:String,item:String):String=db.withTransaction {
