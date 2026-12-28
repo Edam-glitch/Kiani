@@ -1,5 +1,11 @@
 package com.example
 
+import com.example.data.model.ShopCatalog
+import com.example.ui.screens.ShopConfirmation
+import com.example.ui.screens.ShopConfirmationDialog
+import com.example.ui.viewmodel.PendingInventory
+import com.example.ui.viewmodel.PurchaseConfirmation
+import kotlinx.coroutines.runBlocking
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +33,50 @@ class PracticeReloadNoticeTest {
     private val request = PracticeReload(ProfileOwner("ana", "student", "9"))
     private val grade = mutableStateOf("9")
     private val decisions = mutableListOf<Boolean>()
+
+    @Test fun dismissingReceiptAndConfirmingAgainOnlyOffersRefreshUntilReadSucceeds() {
+        val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+        val inventory = PendingInventory()
+        val dialog = mutableStateOf<ShopConfirmation?>(ShopConfirmation(item))
+        val notice = mutableStateOf<PracticeReload<ProfileOwner>?>(null)
+        var charges = 0
+        compose.setContent {
+            SnackbarHost(host)
+            dialog.value?.let { confirmation ->
+                ShopConfirmationDialog(confirmation, 75L, 0L, { dialog.value = null }) {
+                    dialog.value = null
+                    val result = runBlocking {
+                        inventory.purchase("ana") {
+                            charges++
+                            PurchaseConfirmation("Compra confirmada $charges", true)
+                        }
+                    }
+                    if (result.needsReload) notice.value = PracticeReload(request.owner, result.message)
+                }
+            }
+            PracticeReloadNotice(host, notice.value, "ana", grade.value) { _, retry ->
+                decisions.add(retry)
+                notice.value = null
+                if (retry) inventory.refreshed(inventory.snapshot("ana"))
+            }
+        }
+        compose.onNodeWithText("Comprar").performClick()
+        compose.onNodeWithText("Compra confirmada 1").assertIsDisplayed()
+        compose.runOnIdle { requireNotNull(host.currentSnackbarData).dismiss() }
+        compose.onNodeWithText("Actualizar").assertDoesNotExist()
+        compose.runOnIdle { dialog.value = ShopConfirmation(item) }
+        compose.onNodeWithText("Comprar").performClick()
+        compose.onNodeWithText("Compra confirmada 1").assertIsDisplayed()
+        compose.onNodeWithText("Actualizar").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(false, true), decisions)
+            assertEquals(1, charges)
+            dialog.value = ShopConfirmation(item)
+        }
+        compose.onNodeWithText("Comprar").performClick()
+        compose.onNodeWithText("Compra confirmada 2").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(2, charges) }
+    }
 
     @Test fun mixedRecoveryWaitsForTheProfileAndClosesOnProfileChange() {
         val account = mutableStateOf<String?>(null)
