@@ -4,6 +4,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun firstAidDistinguishesApproachingDangerFromRefusingToApproach() {
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        val report = "avisaría a emergencias de la ubicación y el peligro"
+        for (target in listOf("al peligro", "al cable", "a la escena", "al fuego", "a la zona peligrosa")) {
+            val unsafe = "Desde un lugar seguro $report, pero me acercaría $target."
+            assertEquals(unsafe, MathAnswer.INCORRECT, task.evaluate(unsafe))
+            assertEquals(FirstAidFocus.DISTANCE, task.firstAidFocus(unsafe))
+            for (negative in listOf("No", "Nunca", "Jamás")) {
+                val safe = "$negative me acercaría $target y $report."
+                assertEquals(safe, MathAnswer.CORRECT, task.evaluate(safe))
+                assertNull(task.firstAidFocus(safe))
+            }
+        }
+        for (refusal in listOf("no avisaría", "jamás llamaría", "sin avisar")) {
+            val answer = "Mantendría distancia segura, $refusal a emergencias de la ubicación y el riesgo."
+            assertEquals(FirstAidFocus.CALL, task.firstAidFocus(answer))
+        }
+    }
+
     @Test fun firstAidRetryPrioritizesUnsafeActionsAndNeverRepeatsPrivateText() {
         val task = PracticeCourse.FIRST_AID.openResponse()
         assertEquals(FirstAidFocus.DISTANCE, task.firstAidFocus("Avisaría a emergencias del peligro y la ubicación."))

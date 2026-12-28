@@ -57,8 +57,8 @@ internal enum class FirstAidFocus(val prompt: String, val example: String) {
 }
 
 private val firstAidCorrections = mapOf(
-    Regex("""\b(?:no mantendria|sin mantener distancia|no guardaria distancia|(?<!no )entraria en la zona peligrosa)\b""") to FirstAidFocus.DISTANCE.prompt,
-    Regex("""\b(?:no (?:llamaria|llamar|llamo|avisaria|avisar|pediria ayuda|activaria)|sin (?:llamar|pedir ayuda))\b""") to FirstAidFocus.CALL.prompt,
+    Regex("""\b(?:no mantendria|sin mantener distancia|no guardaria distancia|(?<!no )(?<!nunca )(?<!jamas )(?:entraria en la zona peligrosa|me acercaria (?:al (?:peligro|cable|fuego)|a la (?:escena|zona peligrosa))))\b""") to FirstAidFocus.DISTANCE.prompt,
+    Regex("""\b(?:(?:no|nunca|jamas) (?:llamaria|llamar|llamo|avisaria|avisar|pediria ayuda|activaria)|sin (?:llamar|avisar|pedir ayuda))\b""") to FirstAidFocus.CALL.prompt,
     Regex("""\bno (?:daria|indicaria) la ubicacion\b""") to FirstAidFocus.LOCATION.prompt,
     Regex("""\bno (?:indicaria|describiria|mencionaria) el (?:riesgo|peligro)\b""") to FirstAidFocus.HAZARD.prompt
 )
@@ -443,7 +443,7 @@ internal enum class PracticeCourse(
             "Una persona está herida y la escena sigue siendo peligrosa. ¿Cómo te protegerías, a quién avisarías y qué datos del lugar darías?",
             "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
             listOf(
-                setOf("distancia segura", "a distancia", "lugar seguro", "zona segura", "no entrar", "no entraría", "sin entrar", "no me acercaría"),
+                setOf("distancia segura", "a distancia", "lugar seguro", "zona segura", "no entrar", "no entraría", "sin entrar", "no me acercaría", "nunca me acercaría", "jamás me acercaría", "sin acercarme"),
                 setOf("emergencias", "servicio de emergencia", "número de emergencia", "pediría ayuda", "pedir ayuda"),
                 setOf("ubicación", "dirección", "lugar del accidente", "dónde estoy", "dónde ocurrió", "dónde estamos"),
                 setOf("peligro", "riesgo", "riesgos", "peligros")
