@@ -2164,3 +2164,6 @@ badcc13 conserva la guía de la evaluación actual y ofrece el procedimiento nar
 
 ### Hojas accesibles de fracciones · base 83b03d6
 d964a4d integra tres comparaciones con trama y descripción narrable en el repaso de OpenMAIC. OpenMaicFractionLessonUiTest verifica 2/3 y 6/9, la superposición, restauración y región accesible de Compose. CI 52354994467 aprobada con 732 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Pendientes Android físico y TalkBack. Siguiente tarea probar el cambio de vista durante la narración para evitar que se siga leyendo una descripción anterior. Sin APK.
+
+### Transcripción del repaso de fracciones · base 5286227
+7b6f532 permite leer el concepto y la comparación con voz disponible. OpenMaicFractionLessonUiTest verifica con reproductor simulado que la descripción cambia al superponer y separar las hojas, la voz se detiene sin reinicio automático y se libera al ocultar el concepto. CI 52356655657 aprobada con 733 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Pendientes Android físico y TalkBack. Siguiente tarea revisar el enlace de los errores de la biblioteca de fracciones al itinerario de Mochi Profesor sin alterar las notas. Sin APK.
