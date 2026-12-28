@@ -165,10 +165,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     fun contextualSpeech(script: String) =
                         if (retrying) retrySpeech(stage + 1, total, order[stage] + 1, script) else script
+                    val readingReview = guided && id == "main-idea" && !checked && showConcept
+                    val readingPassage = if (readingReview) q.passage ?: lesson.questions.first().passage else null
                     if (!checked && showConcept) {
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "main-idea" -> "Comprueba qué acciones aparecen en el relato. Después explica qué tenían en común sin enumerarlas todas."
                                 "ecosystem" -> "Sigue las flechas del jardín. Explica de dónde obtiene energía cada organismo y qué ocurre cuando pasa al siguiente."
                                 "water_cycle" -> "Observa la viñeta de Mochi. ¿Dónde estaba el agua antes y dónde está ahora? Describe si cambió de estado."
                                 "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
@@ -222,6 +225,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided && id == "ecosystem") {
                             GardenChain(speed, reviewStep = order[stage], group = voice)
                         }
+                        if (readingReview) {
+                            readingPassage?.let { Text(it, Modifier.testTag("lesson_passage"), style = MaterialTheme.typography.bodyLarge) }
+                            androidx.compose.runtime.key(order[stage]) { ReadingEvidence(speed, voice) }
+                        }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
                                 TicketEquation(speed, initialStep = order[stage], group = voice)
@@ -229,6 +236,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                         val script = listOfNotNull(
                             lesson.conceptWithContext(q, retrying, lesson.conceptSpeech()),
+                            readingPassage.takeIf { q.passage == null },
                             comparison?.description(stacked)
                         ).joinToString(" ")
                         NarrationControl(text = contextualSpeech(script), speedState = speed,
@@ -243,7 +251,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(q.explanation, style = MaterialTheme.typography.bodyMedium)
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     }
-                    q.passage?.let { passage ->
+                    if (!readingReview) q.passage?.let { passage ->
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                             Text(passage, modifier = Modifier.padding(14.dp).testTag("lesson_passage"),
                                 style = MaterialTheme.typography.bodyLarge)
@@ -518,7 +526,7 @@ internal fun RecallPrompt(
 }
 
 private val guidedDecisions = setOf("digital_safety", "citizenship", "first_aid")
-private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle", "ecosystem") + guidedDecisions
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle", "ecosystem", "main-idea") + guidedDecisions
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
@@ -558,6 +566,12 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
             "Al producir minerales" -> "Los minerales no aportan energía alimentaria a la oruga. Observa qué come en el jardín."
             "Se multiplica indefinidamente" -> "La oruga usa energía para vivir. ¿Puede el ave recibir más energía de la que contenía su alimento?"
             "Desaparece toda de inmediato" -> "El ave obtiene energía al comer la oruga. ¿En qué forma se libera parte de la energía al ambiente?"
+            "Había varios residuos" -> "Los residuos son un detalle. ¿Qué propósito compartían la limpieza y el cuidado de las zonas verdes?"
+            "Se clasificaron materiales" -> "Esa frase cuenta una sola tarea. Busca una idea que también incluya las demás acciones del barrio."
+            "Contradice el mensaje" -> "¿Clasificar materiales dificulta la limpieza o ayuda a organizarla?"
+            "Es necesariamente el título" -> "Localiza la frase dentro del relato. ¿Qué hicieron los vecinos además de clasificar materiales?"
+            "Sí, siempre" -> "Omite la clasificación de materiales. ¿Todavía puedes explicar para qué se reunieron los vecinos?"
+            "Solo si tiene más de una oración" -> "Prueba a resumir en una oración y luego en dos. ¿Qué mensaje se conserva en ambas versiones?"
             "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
             "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
             "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."

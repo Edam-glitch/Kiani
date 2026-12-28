@@ -56,6 +56,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("ecosystem", listOf(2, 0, 2), "garden_control", "al ambiente", 1)
     }
 
+    @Test fun readingGuideRestoresEvidenceAndSuppliesPassageForSummary() {
+        checkGuide("main-idea", listOf(0, 1, 0), "evidence_control", "Omite la clasificación", 2)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -116,6 +120,19 @@ class OpenMaicBudgetUiTest {
             compose.onNodeWithText("Oruga. Consumidora primaria", substring = true).assertExists()
             choose("Explorar Planta")
             compose.onNodeWithText("Planta. Productora", substring = true).assertExists()
+        }
+        if (id == "main-idea") {
+            compose.onNodeWithTag("lesson_passage").assertTextContains("clasificaron materiales", substring = true)
+            choose("Compraron herramientas")
+            choose("Comprobar evidencias")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("El texto no dice", substring = true).assertExists()
+            choose("Compraron herramientas")
+            choose("Organizaron una jornada de limpieza")
+            choose("Recogieron residuos")
+            choose("Cuidaron las zonas verdes")
+            choose("Comprobar evidencias")
+            compose.onNodeWithText("Repetir lectura").assertExists()
         }
         if (id == "water_cycle") {
             compose.onNodeWithText("Viñeta 2 de 3").assertTextContains("condensación", substring = true)

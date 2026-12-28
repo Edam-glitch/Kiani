@@ -16,7 +16,7 @@ private val evidence = listOf(
 private const val inference = "Compraron herramientas"
 
 @Composable
-internal fun ReadingEvidence(speed: MutableState<Float>) {
+internal fun ReadingEvidence(speed: MutableState<Float>, group: NarrationGroup? = null) {
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var checked by rememberSaveable { mutableStateOf(false) }
     Text("¿Qué acciones respaldan la idea principal?", style = MaterialTheme.typography.titleMedium)
@@ -42,6 +42,6 @@ internal fun ReadingEvidence(speed: MutableState<Float>) {
     if (checked) {
         Text(feedback, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         NarrationControl(text = feedback, speedState = speed, label = "Escuchar comentario",
-            transcriptLabel = "Leer comentario", tagPrefix = "evidence", alwaysOfferTranscript = true)
+            transcriptLabel = "Leer comentario", tagPrefix = "evidence", group = group, alwaysOfferTranscript = true)
     }
 }
