@@ -18,6 +18,47 @@ import org.robolectric.annotation.Config
 class ComicCompletionUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun libraryKeepsSeparateLessonsAndDiscardsOnlyTheSelectedReview() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restoration.setContent {
+            DiagnosticBankLab(onClose = { error("Unexpected exit") }, profileId = "library", persistReading = false)
+        }
+        fun open(id: String) {
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithTag("practice_library_scroll").fetchSemanticsNodes().isNotEmpty()
+            }
+            val tag = "offline_lesson_$id"
+            compose.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        fun next() = compose.onNodeWithTag("offline_next").performClick()
+        fun leave() = compose.onNodeWithTag("lesson_return").performClick()
+        fun answer(choice: Int) {
+            compose.onNodeWithTag("offline_option_$choice").performScrollTo().performClick()
+            next()
+            next()
+        }
+        open("savings")
+        next()
+        answer(0)
+        answer(0)
+        answer(2)
+        leave()
+        open("fractions")
+        next()
+        answer(1)
+        leave()
+        restoration.emulateSavedInstanceStateRestore()
+        open("savings")
+        compose.onNodeWithTag("lesson_evaluator_recommendation").assertTextContains("reto 2", substring = true)
+        compose.onNodeWithTag("lesson_discard_review").performScrollTo().performClick()
+        open("savings")
+        compose.onNodeWithText("Comenzar práctica").assertExists()
+        leave()
+        open("fractions")
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+    }
+
     @Test fun libraryOffersWaterPracticeOnlyAfterSubmittingTheChallenge() {
         val speed = mutableStateOf(1.15f)
         var selected: String? = null

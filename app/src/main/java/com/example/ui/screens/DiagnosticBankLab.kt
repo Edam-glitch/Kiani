@@ -80,6 +80,7 @@ private fun PracticeLibrary(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    val lessonStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val librarySpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
     var comicAnswer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -108,26 +109,33 @@ private fun PracticeLibrary(
     }
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (offlineLessonId == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back) { Text("Volver") }
             Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         val localId = offlineLessonId
         if (localId != null) {
             val course = remember(localId) { practiceForLesson(localId) }
-            OfflineLessonReader(
-                preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
-                id = localId,
-                narrationSpeed = librarySpeed,
-                onExit = { offlineLessonId = null },
-                modifier = Modifier.weight(1f),
-                onMockExam = if (course != null && onMockExam != null) {
-                    { onMockExam(course) }
-                } else null,
-                onPracticeWithMochi = if (course != null && onPractice != null) {
-                    { onPractice(course.id) }
-                } else null
-            )
+            lessonStates.SaveableStateProvider(localId) {
+                OfflineLessonReader(
+                    preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
+                    id = localId,
+                    narrationSpeed = librarySpeed,
+                    returnLabel = "Volver",
+                    onExit = { offlineLessonId = null },
+                    onCompletedExit = {
+                        lessonStates.removeState(localId)
+                        offlineLessonId = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    onMockExam = if (course != null && onMockExam != null) {
+                        { onMockExam(course) }
+                    } else null,
+                    onPracticeWithMochi = if (course != null && onPractice != null) {
+                        { onPractice(course.id) }
+                    } else null
+                )
+            }
         } else if (comicOpen && comicAnswer == null) {
             val position = remember(bookmark, attempt) {
                 ComicBookmark.restore(savedReading()[bookmark], comic.panels.size)
