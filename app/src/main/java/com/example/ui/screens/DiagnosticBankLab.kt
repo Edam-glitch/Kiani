@@ -232,6 +232,14 @@ private fun PracticeLibrary(
                 Button(onClick = { selectedActivityId = null; answer = null }, modifier = Modifier.fillMaxWidth()) { Text("Elegir otra actividad") }
             }
         } else {
+            if (filtering && selectedFormat == null) {
+                pendingCards.singleOrNull()?.let { remaining ->
+                    Button(
+                        onClick = { offlineLessonId = remaining.id },
+                        modifier = Modifier.fillMaxWidth().testTag("library_resume_last")
+                    ) { Text("Retomar ${remaining.title}") }
+                }
+            }
             LazyColumn(Modifier.weight(1f).testTag("practice_library_scroll"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)

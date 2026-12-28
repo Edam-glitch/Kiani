@@ -705,7 +705,11 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
     }
 
-    @Test fun missedChallengesSurviveMockAndMochiDetours() {
+    @Test fun missedChallengesSurviveMockAndMochiDetours() = reviewAfterDetours(false)
+
+    @Test fun resolvingEquationsPreservesPausedSavings() = reviewAfterDetours(true)
+
+    private fun reviewAfterDetours(pauseSavings: Boolean) {
         val owner by mutableStateOf("library-ana")
         val grade by mutableStateOf("10")
         val restoration = StateRestorationTester(compose)
@@ -730,6 +734,13 @@ class KaleTopicPracticeUiTest {
         fun equations() = open("practice_library_scroll", "offline_lesson_equations")
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         library()
+        if (pauseSavings) {
+            open("practice_library_scroll", "offline_lesson_savings")
+            compose.onNodeWithTag("offline_next").performClick()
+            click("offline_option_0")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+            compose.onNodeWithTag("lesson_return").performClick()
+        }
         equations()
         compose.onNodeWithTag("offline_next").performClick()
         for (choice in listOf(0, 2, 0)) {
@@ -754,7 +765,14 @@ class KaleTopicPracticeUiTest {
         repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         compose.onNodeWithText("Repaso completado").assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
-        compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
+        if (pauseSavings) {
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("library_resume_last").performClick()
+            compose.onNodeWithText("Reto 2 de 3").assertExists()
+        } else {
+            compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
+            compose.onNodeWithTag("library_resume_last").assertDoesNotExist()
+        }
     }
 
     @Test fun filteredLibraryReopensOnlyForItsStudentAndGrade() {
