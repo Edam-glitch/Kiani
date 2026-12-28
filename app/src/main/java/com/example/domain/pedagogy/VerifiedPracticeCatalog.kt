@@ -56,9 +56,16 @@ internal enum class FirstAidFocus(val prompt: String, val example: String) {
         "Desde una distancia segura, Ana informa que hay cables caídos cerca de una persona herida. No se acerca para comprobar si tienen corriente.")
 }
 
+private const val emergencyService = """(?:(?:servicio|numero) (?:local )?de )?emergencias?"""
+private const val emergencyAction = """(?:llam|avis|alert|contact|inform|activ)(?:o|ar|aria|are)"""
+private val emergencyReport = Regex(
+    """\b(?:$emergencyAction(?: de inmediato)?|(?:daria|indicaria|comunicaria) la (?:ubicacion|direccion)) """ +
+        """(?:(?:a|al|el|con el|con) )?$emergencyService\b"""
+)
+
 private val firstAidCorrections = mapOf(
     Regex("""\b(?:no mantendria|sin mantener distancia|no guardaria distancia|(?<!no )(?<!nunca )(?<!jamas )(?:entraria en la zona peligrosa|me acercaria (?:al (?:peligro|cable|fuego)|a la (?:escena|zona peligrosa))))\b""") to FirstAidFocus.DISTANCE.prompt,
-    Regex("""\b(?:(?:no|nunca|jamas) (?:llamaria|llamar|llamo|avisaria|avisar|pediria ayuda|activaria)|sin (?:llamar|avisar|pedir ayuda))\b""") to FirstAidFocus.CALL.prompt,
+    Regex("""\b(?:(?:no|nunca|jamas) (?:$emergencyAction|pediria ayuda|pedir ayuda|pido ayuda|daria la ubicacion a emergencias)|sin (?:llamar|avisar|pedir ayuda))\b""") to FirstAidFocus.CALL.prompt,
     Regex("""\bno (?:daria|indicaria) la ubicacion\b""") to FirstAidFocus.LOCATION.prompt,
     Regex("""\bno (?:indicaria|describiria|mencionaria) el (?:riesgo|peligro)\b""") to FirstAidFocus.HAZARD.prompt
 )
@@ -444,10 +451,11 @@ internal enum class PracticeCourse(
             "Mantendría una distancia segura, activaría el servicio de emergencias y describiría la ubicación y el peligro sin entrar en la escena.",
             listOf(
                 setOf("distancia segura", "a distancia", "lugar seguro", "zona segura", "no entrar", "no entraría", "sin entrar", "no me acercaría", "nunca me acercaría", "jamás me acercaría", "sin acercarme"),
-                setOf("emergencias", "servicio de emergencia", "número de emergencia", "pediría ayuda", "pedir ayuda"),
+                setOf("pediría ayuda", "pedir ayuda", "pido ayuda"),
                 setOf("ubicación", "dirección", "lugar del accidente", "dónde estoy", "dónde ocurrió", "dónde estamos"),
                 setOf("peligro", "riesgo", "riesgos", "peligros")
             ),
+            conceptPatterns = mapOf(1 to emergencyReport),
             conceptHints = FirstAidFocus.entries.map { it.prompt },
             contradictionHints = firstAidCorrections
         )

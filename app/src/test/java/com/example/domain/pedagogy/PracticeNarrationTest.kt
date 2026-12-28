@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun firstAidNeedsAnActionBeyondNamingTheService() {
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        fun answer(action: String) = "Desde un lugar seguro $action. Describiría la ubicación y el peligro."
+        for (action in listOf("emergencias", "conozco el número de emergencia", "llamaría a un amigo sin avisar a emergencias", "no aviso a emergencias")) {
+            assertEquals(action, MathAnswer.INCORRECT, task.evaluate(answer(action)))
+            assertEquals(action, FirstAidFocus.CALL, task.firstAidFocus(answer(action)))
+        }
+        for (action in listOf("llamaré al número de emergencia", "aviso de inmediato a emergencias", "contactaría con el servicio local de emergencias", "pediría ayuda")) {
+            assertEquals(action, MathAnswer.CORRECT, task.evaluate(answer(action)))
+        }
+    }
+
     @Test fun firstAidDistinguishesApproachingDangerFromRefusingToApproach() {
         val task = PracticeCourse.FIRST_AID.openResponse()
         val report = "avisaría a emergencias de la ubicación y el peligro"
