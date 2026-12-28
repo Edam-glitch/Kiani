@@ -163,6 +163,58 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("lesson_retry_missed").assertDoesNotExist()
     }
 
+    @Test fun fractionAudioStopsOnEachViewChangeAndTranscriptMatchesTheNewView() {
+        val scripts = mutableListOf<String>()
+        var stops = 0
+        val factory: (android.content.Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override var playing = false
+                override val message: String? = null
+                override fun play(text: String, speed: Float) {
+                    scripts.add(text)
+                    playing = true
+                }
+                override fun stop() {
+                    if (playing) stops++
+                    playing = false
+                }
+                override fun close() = stop()
+            }
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    OfflineLessonReader("fractions", onExit = {}, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        for (option in listOf(1, 3, 1)) {
+            click("offline_option_$option")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        click("lesson_retry_missed")
+        click("lesson_toggle_concept")
+        val sheets = FractionComparison.SIXTHS
+        for ((index, stacked) in listOf(false, true, false).withIndex()) {
+            compose.runOnIdle { assertTrue(stops == index && scripts.size == index) }
+            compose.onNodeWithText("Leer concepto y comparación").performScrollTo().performClick()
+            compose.onNodeWithTag("narration_script").assertTextContains(sheets.description(stacked), substring = true)
+            compose.onNodeWithText("Cerrar").performClick()
+            click("narration_control")
+            compose.runOnIdle { assertTrue(scripts.last().endsWith(sheets.description(stacked))) }
+            if (index < 2) {
+                compose.onNodeWithText(if (stacked) "Separar hojas" else "Superponer hojas")
+                    .performScrollTo().performClick()
+            }
+        }
+        click("lesson_toggle_concept")
+        compose.runOnIdle { assertTrue(stops == 3 && scripts.size == 3) }
+        compose.onNodeWithText("Leer concepto y comparación").assertDoesNotExist()
+    }
+
     @Test fun fractionRetryChangesStrategyWhenTheOtherTermIsMissed() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

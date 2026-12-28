@@ -175,7 +175,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             comparison?.description(stacked)
                         ).joinToString(" ")
                         NarrationControl(text = contextualSpeech(script), speedState = speed,
-                            label = "Escuchar concepto")
+                            label = "Escuchar concepto",
+                            alwaysOfferTranscript = comparison != null,
+                            transcriptLabel = if (comparison != null) "Leer concepto y comparación" else "Leer la narración")
                     } else {
                         NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,
                             label = if (checked) "Escuchar explicación" else "Escuchar reto")
