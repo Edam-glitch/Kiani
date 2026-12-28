@@ -67,7 +67,16 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     var revealed by rememberSaveable(id, recallFirst) { mutableStateOf(false) }
     val recalling = recallFirst && stage < 0 && !revealed
     val retrying = initialMisses.isNotEmpty()
+    var guided by rememberSaveable(id) { mutableStateOf(false) }
     val total = order.size
+    fun beginReview(withTeacher: Boolean) {
+        order = lesson.retryOrder(missed)
+        if (!retrying) initialMisses = order
+        guided = withTeacher
+        missed = intArrayOf()
+        correct = 0
+        stage = 0
+    }
     val leave = if (stage >= total) onCompletedExit else onExit
     if (returnLabel != null) BackHandler(onBack = leave)
     val speed = narrationSpeed ?: rememberSaveable(id) { mutableStateOf(.95f) }
@@ -138,7 +147,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     } else {
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     }
-                    var showConcept by rememberSaveable(id, stage, checked) { mutableStateOf(false) }
+                    var showConcept by rememberSaveable(id, stage, checked) { mutableStateOf(guided) }
                     if (!checked) {
                         if (retrying && !showConcept) {
                             q.reviewHint?.let { hint ->
@@ -156,6 +165,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     fun contextualSpeech(script: String) =
                         if (retrying) retrySpeech(stage + 1, total, order[stage] + 1, script) else script
                     if (!checked && showConcept) {
+                        if (guided) {
+                            Text("Mochi Profesor · Compara las hojas y explica qué cantidad se mantiene antes de responder.",
+                                modifier = Modifier.testTag("lesson_teacher_step"),
+                                style = MaterialTheme.typography.titleMedium)
+                        }
                         val hint = q.reviewHint.takeIf { retrying }
                         hint?.let { Text(it, modifier = Modifier.testTag("lesson_retry_hint")) }
                         Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
@@ -230,14 +244,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     )
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
+                        if (id == "fractions") {
+                            OutlinedButton(
+                                onClick = { beginReview(true) },
+                                modifier = Modifier.fillMaxWidth().testTag("lesson_teacher_review")
+                            ) { Text("Repasar con Mochi Profesor") }
+                        }
                         Button(
-                            onClick = {
-                                order = lesson.retryOrder(missed)
-                                missed = intArrayOf()
-                                correct = 0
-                                if (!retrying) initialMisses = order
-                                stage = 0
-                            },
+                            onClick = { beginReview(false) },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_retry_missed")
                         ) { Text("Repetir solo los retos fallados") }
                     }

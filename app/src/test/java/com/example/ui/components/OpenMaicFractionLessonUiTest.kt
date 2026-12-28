@@ -254,6 +254,44 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("lesson_review_advice").assertDoesNotExist()
     }
 
+    @Test fun teacherGuidesOnlyMissedFractionsAndAllowsIndependentRetry() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("teacher-fractions", com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(option: Int) {
+            click("offline_option_$option")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        click("kale_review_fractions")
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(1)
+        answer(0)
+        answer(1)
+        click("lesson_teacher_review")
+        compose.onNodeWithText("Reto original 2").assertExists()
+        compose.onNodeWithTag("lesson_retry_hint").assertTextContains("solo el denominador", substring = true)
+        compose.onNodeWithText(FractionComparison.NINTHS.separate).assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("lesson_teacher_step").assertExists()
+        answer(3)
+        compose.onNodeWithText("Reto original 3").assertExists()
+        compose.onNodeWithText(FractionComparison.SIXTHS.separate).assertExists()
+        answer(0)
+        click("lesson_retry_missed")
+        compose.onNodeWithTag("lesson_teacher_step").assertDoesNotExist()
+        compose.onNodeWithTag("lesson_concept").assertDoesNotExist()
+        answer(2)
+        compose.onNodeWithTag("lesson_teacher_review").assertDoesNotExist()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("verified_math_start").assertExists()
+        compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
+    }
+
     @Test fun summaryRestoresOnlyMissedChallenges() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
