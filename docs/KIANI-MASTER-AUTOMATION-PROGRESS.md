@@ -2092,3 +2092,6 @@ fd9c635 amplía la prueba integrada con dos reaperturas de Room y recreación de
 
 ### Descanso opcional tras errores · base 38bdaf5
 867dcd1 conecta los errores actuales de presupuesto, ahorro, ciudadanía, seguridad digital y primeros auxilios con memoria, patrones o lógica según la etapa y los desbloqueos. Sin sugerencia al acertar todo en estos cursos. CI 52282502103 aprobada con 719 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Siguiente tarea verificar en Compose la apertura y el retorno del juego sin duplicar la nota. Pendientes Android físico, voz y TalkBack. Sin APK.
+
+### Retorno de Parejas · base 624a535
+3614a29 amplía IntegratedProfileTest. Tras dos intentos de primeros auxilios, pausar y reanudar conserva la ficha, la nota y los registros completos sin duplicarlos, incluso al reabrir Room para consultar el historial. CI 52284096427 aprobada con 719 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea integrar una explicación accesible de la recomendación de juego según la etapa fallada y comprobarla en Compose. Sin APK.
