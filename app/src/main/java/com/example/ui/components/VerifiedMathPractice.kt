@@ -1095,9 +1095,16 @@ private fun PracticeContent(
                     }
                 }
                 if (practiceGame != null && !pendingSave) {
-                    Text(MochiArcade.gameReason(practiceGame, missed),
-                        modifier = Modifier.testTag("kale_game_reason"))
+                    val reason = MochiArcade.gameReason(practiceGame, missed)
+                    Text(reason, modifier = Modifier.testTag("kale_game_reason"))
                     var playing by remember(scope, attemptId, practiceGame) { mutableStateOf(false) }
+                    if (!playing) {
+                        NarrationControl(
+                            text = reason, speedState = narrationSpeed, label = "Escuchar sugerencia de juego",
+                            tagPrefix = "kale_game_reason", transcriptLabel = "Leer sugerencia de juego",
+                            alwaysOfferTranscript = true
+                        )
+                    }
                     OutlinedButton(onClick = { playing = true },
                         modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {
                         val label = reasoning[practiceGame]?.value?.resumeLabel(practiceGame)

@@ -165,7 +165,7 @@ class VerifiedMathPracticeUiTest {
             androidx.compose.runtime.CompositionLocalProvider(LocalNarrationFactory provides factory) {
                 MentiTheme(accessibility = AccessibilitySettings()) {
                     VerifiedMathPractice("budget-handoff", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
-                        null, {}, course = PracticeCourse.BUDGET,
+                        null, {}, course = PracticeCourse.BUDGET, practiceGame = MochiArcade.Game.MEMORY,
                         preferredMedia = com.example.domain.pedagogy.KaleMediaMode.NARRATED_EXAMPLE)
                 }
             }
@@ -191,6 +191,26 @@ class VerifiedMathPracticeUiTest {
         compose.runOnIdle {
             assertEquals(listOf(events.first(), "stop", events[2], "stop", events.first(), "stop"), events)
         }
+        for (option in listOf(1, 2)) {
+            click("verified_choice_$option")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput("Revisaría mis gastos.")
+        click("verified_math_check")
+        click("verified_math_next")
+        click("kale_game_reason_control")
+        compose.runOnIdle {
+            assertTrue(events.last().startsWith("1.15 "))
+            assertTrue(events.last().contains("Parejas de Mochi"))
+        }
+        click("kale_practice_game")
+        compose.onNodeWithTag("memory_tile_0").assertExists()
+        compose.runOnIdle { assertEquals("stop", events.last()) }
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_game_reason_speed").assertTextContains("1,15×")
+        click("kale_game_reason_read")
+        compose.onNodeWithTag("kale_game_reason_script").assertTextContains("Jugar es opcional", substring = true)
     }
 
     @Test fun narratedExampleKeepsTheRecommendedMethodAndOffersVisibleText() {
