@@ -2833,3 +2833,6 @@ b7e8d54 ofrece Actualizar tras un fallo de lectura posterior a la compra, conser
 
 ### Actualizar la cartera tras interrupción · base ec94b9e
 2d1e752 conecta Actualizar con refreshWallet en compras y comprueba el perfil después de la consulta. Room con transporte simulado registró una compra y dos consultas, la primera interrumpida y la segunda con 30 Koins y una fruta. Pasaron 20 pruebas locales de worker.test.mjs. CI 52198988760 aprobada con 686 JUnit y 44 Node sin fallos ni omisiones tras reintentar solo el trabajo que no pudo resolver el complemento de Compose. Siguiente tarea comprobar el cambio de perfil durante la consulta y el reintento de práctica sin consultar la cartera. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Reintentos por perfil · base e751c7e
+f591a74 vuelve a comprobar el perfil al obtener el bloqueo del panel. Prueba ampliada con Room y transporte simulado para cambio durante la respuesta, acción de perfil anterior y práctica sin petición de cartera. CI 52201436967 aprobada con 686 JUnit y 44 Node sin fallos ni omisiones. Pasaron 20 pruebas locales de worker y dos de identity. Siguiente tarea verificar la transición de diagnóstico a la primera clase adaptativa de KALE con el perfil guardado. Pendientes Android físico, voz real y TalkBack. Sin APK.
