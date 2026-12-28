@@ -2836,3 +2836,6 @@ b7e8d54 ofrece Actualizar tras un fallo de lectura posterior a la compra, conser
 
 ### Reintentos por perfil · base e751c7e
 f591a74 vuelve a comprobar el perfil al obtener el bloqueo del panel. Prueba ampliada con Room y transporte simulado para cambio durante la respuesta, acción de perfil anterior y práctica sin petición de cartera. CI 52201436967 aprobada con 686 JUnit y 44 Node sin fallos ni omisiones. Pasaron 20 pruebas locales de worker y dos de identity. Siguiente tarea verificar la transición de diagnóstico a la primera clase adaptativa de KALE con el perfil guardado. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Primera clase tras reabrir Room · base b38e789
+9a65431 amplía la prueba de diagnóstico confirmado. Tras reabrir Room, KALE usa dominio en porcentajes, distingue refuerzo y desafío según el primer resultado y selecciona manga en ciclo del agua solo si está disponible. CI 52202599175 agotó el tiempo en cambio de nivel. dc7536c espera a que el modelo esté libre antes de cambiar ajustes. CI 52203637358 aprobada con 686 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Solo cambios de pruebas. Siguiente tarea validar en Compose que la primera clase mantiene la elección manual de método al recibir recomendaciones tardías. Pendientes Android físico, voz real y TalkBack. Sin APK.
