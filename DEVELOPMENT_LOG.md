@@ -2902,3 +2902,6 @@ b4296a3 conserva la velocidad local por perfil cuando falta la preferencia compa
 
 ### Restauración por curso · base 19aebd6
 7c520b4 mantiene la velocidad por perfil y separa los retos por curso. StateRestorationTester cambia de presupuesto a ahorro con una corrección abierta y comprueba el primer guion de ahorro a 1,15× con voz simulada. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52246777595 aprobada con 707 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea revisar el enlace desde el diagnóstico a la primera práctica recomendada de conocimientos para la vida y cubrir cualquier ruta pendiente. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Diagnóstico de situaciones · base 030d13f
+a42b4a2 conecta las recomendaciones iniciales de presupuesto, ahorro y problemas cotidianos con SITUATION. Prueba la separación de APPLICATION para seguridad digital y el refuerzo tras dos dificultades. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52248333114 aprobada con 708 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea integrar en Inicio una sugerencia opcional de primera práctica desde el perfil confirmado cuando no haya historial ni repasos pendientes. Pendientes Android físico, voz real y TalkBack. Sin APK.
