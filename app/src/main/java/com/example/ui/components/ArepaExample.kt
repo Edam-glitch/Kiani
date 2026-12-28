@@ -46,31 +46,51 @@ internal fun ArepaExample(speed: MutableState<Float>) {
 internal const val STACKED_SHEETS_DESCRIPTION =
     "Las zonas marcadas coinciden. Dos cuartos cubren la misma superficie que un medio."
 
+internal enum class FractionComparison(
+    val marked: Int, val parts: Int, val factor: Int, val separate: String, val together: String
+) {
+    QUARTERS(1, 2, 2,
+        "En dos hojas iguales se marca una de dos partes y dos de cuatro partes, desde el mismo borde.",
+        STACKED_SHEETS_DESCRIPTION),
+    NINTHS(2, 3, 3,
+        "En dos hojas iguales se marcan dos de tres partes y seis de nueve partes desde el mismo borde.",
+        "Las zonas marcadas coinciden. Al dividir cada tercio en tres, dos tercios ocupan seis novenos."),
+    SIXTHS(1, 2, 3,
+        "En dos hojas iguales se marca una mitad y tres de seis partes desde el mismo borde.",
+        "Las zonas marcadas coinciden. Tres sextos cubren la misma superficie que un medio.");
+
+    fun description(stacked: Boolean) = if (stacked) together else separate
+}
+
 @Composable
-internal fun FractionSheets(stacked: Boolean, onToggle: () -> Unit) {
+internal fun FractionSheets(
+    stacked: Boolean, comparison: FractionComparison = FractionComparison.QUARTERS, onToggle: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val description = if (stacked) STACKED_SHEETS_DESCRIPTION
-        else "En dos hojas iguales se marca una de dos partes y dos de cuatro partes, desde el mismo borde."
-        for (parts in if (stacked) listOf(4) else listOf(2, 4)) {
-            Text(if (stacked) "Hojas superpuestas" else "Hoja ${parts / 2} · ${parts / 2}/$parts",
+        val description = comparison.description(stacked)
+        val scales = if (stacked) listOf(comparison.factor) else listOf(1, comparison.factor)
+        for ((index, scale) in scales.withIndex()) {
+            val parts = comparison.parts * scale
+            val marked = comparison.marked * scale
+            Text(if (stacked) "Hojas superpuestas" else "Hoja ${index + 1} · $marked/$parts",
                 style = MaterialTheme.typography.labelLarge)
             Canvas(Modifier.fillMaxWidth().height(54.dp).padding(2.dp)) {
                 val line = 2.dp.toPx()
-                val half = size.width / 2
+                val shaded = size.width * comparison.marked / comparison.parts
                 drawRect(colors.surface)
-                drawRect(colors.primary, size = androidx.compose.ui.geometry.Size(half, size.height))
+                drawRect(colors.primary, size = androidx.compose.ui.geometry.Size(shaded, size.height))
                 // Identical hatch spacing keeps the shaded area comparable without color.
                 var x = 0f
-                while (x < half) {
+                while (x < shaded) {
                     drawLine(colors.onPrimary, Offset(x, size.height),
-                        Offset(minOf(x + size.height, half), maxOf(0f, size.height - (half - x))), line)
+                        Offset(minOf(x + size.height, shaded), maxOf(0f, size.height - (shaded - x))), line)
                     x += 12.dp.toPx()
                 }
                 for (i in 1 until parts) {
                     val edge = size.width * i / parts
-                    drawLine(if (edge < half) colors.onPrimary else colors.onSurface,
-                        Offset(edge, 0f), Offset(edge, size.height), if (stacked && i == 2) 3 * line else line)
+                    drawLine(if (i < marked) colors.onPrimary else colors.onSurface,
+                        Offset(edge, 0f), Offset(edge, size.height), if (stacked && i % scale == 0) 3 * line else line)
                 }
                 drawRect(colors.onSurface, style = Stroke(line))
             }

@@ -160,7 +160,21 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         hint?.let { Text(it, modifier = Modifier.testTag("lesson_retry_hint")) }
                         Text(lesson.intro, modifier = Modifier.testTag("lesson_concept"),
                             style = MaterialTheme.typography.bodyLarge)
-                        NarrationControl(text = contextualSpeech(lesson.conceptWithContext(q, retrying, lesson.conceptSpeech())), speedState = speed,
+                        val comparison = if (retrying && id == "fractions") {
+                            when (order[stage]) {
+                                0 -> FractionComparison.QUARTERS
+                                1 -> FractionComparison.NINTHS
+                                2 -> FractionComparison.SIXTHS
+                                else -> null
+                            }
+                        } else null
+                        var stacked by rememberSaveable(id, stage) { mutableStateOf(false) }
+                        if (comparison != null) FractionSheets(stacked, comparison) { stacked = !stacked }
+                        val script = listOfNotNull(
+                            lesson.conceptWithContext(q, retrying, lesson.conceptSpeech()),
+                            comparison?.description(stacked)
+                        ).joinToString(" ")
+                        NarrationControl(text = contextualSpeech(script), speedState = speed,
                             label = "Escuchar concepto")
                     } else {
                         NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,

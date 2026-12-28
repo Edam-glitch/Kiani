@@ -9,6 +9,10 @@ import com.example.domain.pedagogy.KaleProfileAdvice
 import com.example.domain.pedagogy.KaleMediaMode
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertTextContains
@@ -180,6 +184,14 @@ class OpenMaicFractionLessonUiTest {
         restoration.emulateSavedInstanceStateRestore()
         click("lesson_toggle_concept")
         compose.onNodeWithTag("lesson_retry_hint").assertTextContains("dos tercios marcados", substring = true)
+        compose.onNodeWithText("Hoja 1 · 2/3").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hoja 2 · 6/9").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Superponer hojas").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(FractionComparison.NINTHS.together)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText("Separar hojas").performScrollTo().performClick()
+        compose.onNodeWithText(FractionComparison.NINTHS.separate).assertExists()
         answer(2)
         compose.onNodeWithTag("lesson_review_advice").assertTextContains("solo el numerador", substring = true)
         click("lesson_retry_missed")
