@@ -2905,3 +2905,6 @@ b4296a3 conserva la velocidad local por perfil cuando falta la preferencia compa
 
 ### Diagnóstico de situaciones · base 030d13f
 a42b4a2 conecta las recomendaciones iniciales de presupuesto, ahorro y problemas cotidianos con SITUATION. Prueba la separación de APPLICATION para seguridad digital y el refuerzo tras dos dificultades. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52248333114 aprobada con 708 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea integrar en Inicio una sugerencia opcional de primera práctica desde el perfil confirmado cuando no haya historial ni repasos pendientes. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Primera práctica desde Inicio · base 5251beb
+c961b29 propone problemas cotidianos con método de P1 confirmado si no hay práctica reciente, fechas ni simulacro guardado. Prueba integrada desde las once actividades hasta la práctica y comprobación de ausencia con repaso programado. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52249883818 aprobada con 709 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar que la sugerencia inicial se sustituye por el resultado y el próximo repaso al terminar la práctica sin reiniciar. Pendientes Android físico, voz real y TalkBack. Sin APK.
