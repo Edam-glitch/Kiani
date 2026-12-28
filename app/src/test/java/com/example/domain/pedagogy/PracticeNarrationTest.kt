@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun budgetRetryTargetsOnlyMissingConceptsInPartialAnswers() {
+        val task = PracticeCourse.BUDGET.openResponse()
+        assertEquals(BudgetFocus.EXPENSES, task.budgetFocus("Los ingresos afectan al saldo."))
+        assertEquals(BudgetFocus.INCOME, task.budgetFocus("Los gastos reducen el saldo."))
+        assertEquals(BudgetFocus.BALANCE, task.budgetFocus("Comparo gastos e ingresos."))
+        assertNull(task.budgetFocus("Comparo gastos e ingresos para evitar una deuda."))
+        assertNull(task.budgetFocus("Gastos privado@example.org"))
+        assertNull(task.budgetFocus("No lo recuerdo."))
+    }
+
     @Test fun waterReviewDistinguishesMissingConceptsAndRejectsPrivateText() {
         val task = PracticeCourse.WATER.openResponse()
         assertEquals(WaterFocus.VAPOR, task.waterFocus("La superficie fría tiene gotas."))

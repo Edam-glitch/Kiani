@@ -117,6 +117,16 @@ internal class ReviewedOpenResponse(
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
     }
 
+    fun budgetFocus(answer: String): BudgetFocus? {
+        if (evaluate(answer) != MathAnswer.INCORRECT) return null
+        return when (firstMissingAfterPartialMatch(" ${normalized(answer)} ")) {
+            0 -> BudgetFocus.EXPENSES
+            1 -> BudgetFocus.INCOME
+            2 -> BudgetFocus.BALANCE
+            else -> null
+        }
+    }
+
     fun waterFocus(answer: String): WaterFocus? {
         if (evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
@@ -584,6 +594,15 @@ private val problemSolving = listOf(
 internal enum class ReadingFocus(val prompt: String) {
     EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
     ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
+
+internal enum class BudgetFocus(val prompt: String, val example: String) {
+    EXPENSES("En un presupuesto ficticio, ¿qué gastos debes cubrir antes de comprar?",
+        "Ana reserva 20 pesos para transporte y 30 para comida. Sus gastos esenciales suman 50 pesos."),
+    INCOME("¿Qué ingresos puedes contar esta semana? Usa cifras inventadas.",
+        "Ana recibe 80 pesos esta semana y 40 la próxima. Para esta semana cuenta solo los 80 pesos."),
+    BALANCE("¿Cómo usarías el saldo para decidir si puedes comprar algo? Usa cifras inventadas.",
+        "Ana recibe 80 pesos y necesita 50 para gastos esenciales. Le quedan 30. Si compra un libro de 35, le faltarán 5 pesos.")
 }
 
 internal enum class WaterFocus(val prompt: String) {

@@ -71,6 +71,7 @@ import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReadingFocus
+import com.example.domain.pedagogy.BudgetFocus
 import com.example.domain.pedagogy.WaterFocus
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
@@ -119,6 +120,11 @@ internal fun VerifiedMathPractice(
     var readingFocus by remember(scope) {
         val savedFocus = if (course == PracticeCourse.READING) preferences.all[focusKey] else null
         mutableStateOf(ReadingFocus.entries.firstOrNull { it.name == savedFocus })
+    }
+    val budgetKey = "$scope:budget_focus"
+    var budgetFocus by remember(scope) {
+        val saved = if (course == PracticeCourse.BUDGET) preferences.all[budgetKey] else null
+        mutableStateOf(BudgetFocus.entries.firstOrNull { it.name == saved })
     }
     val waterKey = "$scope:water_focus"
     var waterFocus by remember(scope) {
@@ -239,6 +245,8 @@ internal fun VerifiedMathPractice(
             attemptFocus = exercise.readingFocus(answer)?.name
         } else if (course == PracticeCourse.WATER && exercise is ReviewedOpenResponse) {
             attemptFocus = exercise.waterFocus(answer)?.name
+        } else if (course == PracticeCourse.BUDGET && exercise is ReviewedOpenResponse) {
+            attemptFocus = exercise.budgetFocus(answer)?.name
         }
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
@@ -275,6 +283,9 @@ internal fun VerifiedMathPractice(
             } else if (course == PracticeCourse.WATER && sessionPlan.maxStage == 3) {
                 waterFocus = WaterFocus.entries.firstOrNull { it.name == attemptFocus }
                 edit.putString(waterKey, waterFocus?.name)
+            } else if (course == PracticeCourse.BUDGET && sessionPlan.maxStage == 3) {
+                budgetFocus = BudgetFocus.entries.firstOrNull { it.name == attemptFocus }
+                edit.putString(budgetKey, budgetFocus?.name)
             }
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
@@ -400,18 +411,11 @@ internal fun VerifiedMathPractice(
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
             waterFocus?.let { focus ->
-                var reveal by rememberSaveable(scope, focus) { mutableStateOf(false) }
-                Text(focus.prompt, modifier = Modifier.testTag("water_retry_focus"))
-                TextButton(onClick = { reveal = !reveal }, modifier = Modifier.testTag("water_retry_toggle")) {
-                    Text(if (reveal) "Ocultar ejemplo del charco" else "Ver ejemplo del charco")
-                }
-                val example = remember { OpenMaicVerifiedWaterCycle.lesson().example }
-                if (reveal) Text(example, modifier = Modifier.testTag("water_retry_example"))
-                NarrationControl(
-                    text = if (reveal) "${focus.prompt} $example" else focus.prompt,
-                    label = "Escuchar repaso", speedState = narrationSpeed,
-                    tagPrefix = "water_retry", alwaysOfferTranscript = true
-                )
+                RetryExample(scope, "water_retry", focus.prompt, "ejemplo del charco",
+                    remember { OpenMaicVerifiedWaterCycle.lesson().example }, narrationSpeed)
+            }
+            budgetFocus?.let { focus ->
+                RetryExample(scope, "budget_retry", focus.prompt, "ejemplo de presupuesto", focus.example, narrationSpeed)
             }
             if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
         }
@@ -1141,4 +1145,22 @@ private fun ReadingRetryExample(
     }
     if (feedback != null) Text(feedback, modifier = Modifier.testTag("reading_retry_feedback")
         .semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+private fun RetryExample(
+    scope: String, tag: String, prompt: String, title: String, example: String,
+    speed: androidx.compose.runtime.MutableState<Float>
+) {
+    var reveal by rememberSaveable(scope, prompt) { mutableStateOf(false) }
+    Text(prompt, modifier = Modifier.testTag("${tag}_focus"))
+    TextButton(onClick = { reveal = !reveal }, modifier = Modifier.testTag("${tag}_toggle")) {
+        Text(if (reveal) "Ocultar $title" else "Ver $title")
+    }
+    if (reveal) Text(example, modifier = Modifier.testTag("${tag}_example"))
+    NarrationControl(
+        text = if (reveal) "$prompt $example" else prompt,
+        label = "Escuchar repaso", speedState = speed,
+        tagPrefix = tag, alwaysOfferTranscript = true
+    )
 }
