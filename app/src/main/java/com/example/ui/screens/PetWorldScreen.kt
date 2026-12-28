@@ -1117,7 +1117,7 @@ internal fun TiendaRoomSection(
     var detailId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
-    val stockByProfile = remember(pet.userId, inventory) { ShopStock(pet.userId, inventory) }
+    val stockByProfile = remember(pet, inventory) { ShopStock(pet.userId, inventory, pet) }
     fun quantity(item: ShopItem) = stockByProfile.quantity(item)
     val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
@@ -1166,6 +1166,8 @@ internal fun TiendaRoomSection(
                 }, modifier = Modifier.testTag("shop_equip")) {
                     Text(if (equipped) "Desequipar" else "Equipar")
                 }
+            } else if (equipped && equipment == null) {
+                Text("Esperando inventario", modifier = Modifier.testTag("shop_wait_inventory"))
             } else {
                 TextButton(enabled = eligibility == null, onClick = {
                     if (detailId == detail.catalogId && pendingPurchase == null) {

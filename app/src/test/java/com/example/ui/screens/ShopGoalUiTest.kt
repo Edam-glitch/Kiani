@@ -182,6 +182,7 @@ class ShopGoalUiTest {
 
     @Test fun uniqueItemAcquiredDuringConfirmationStaysBlockedAfterBalanceRecovers() {
         val owner = "inventory-refresh"
+        val pet = mutableStateOf(VirtualPet(userId = owner))
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
         val owned = InventoryItem(userId = owner, catalogId = item.catalogId,
             category = item.category.key, quantity = 1L)
@@ -189,7 +190,7 @@ class ShopGoalUiTest {
         val balance = mutableStateOf(item.price)
         compose.setContent {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                TiendaRoomSection(VirtualPet(userId = owner), balance.value, emptyList(),
+                TiendaRoomSection(pet.value, balance.value, emptyList(),
                     inventory.value, item.category, {}, { error("Compra duplicada") })
             }
         }
@@ -198,6 +199,11 @@ class ShopGoalUiTest {
         compose.runOnIdle { inventory.value = listOf(owned.copy(userId = "other")) }
         compose.onNodeWithTag("shop_confirm").assertIsEnabled()
         compose.runOnIdle {
+            pet.value = pet.value.copy(equippedDecor = item.catalogId)
+        }
+        compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
+        compose.runOnIdle {
+            pet.value = VirtualPet(userId = owner)
             inventory.value = listOf(owned)
             balance.value = 0L
         }
@@ -224,7 +230,7 @@ class ShopGoalUiTest {
                     stock.put(JSONObject().put("id", code).put("quantity", 1))
                 }
                 KianiRoomSyncStore(fx.db, fx.vault).saveWallet(id, JSONObject()
-                    .put("balance", 7).put("stock", stock)
+                    .put("balance", glasses.price + 7L).put("stock", stock)
                     .put("ledger", JSONArray()).put("consumptions", JSONArray()))
                 repo.equip(id, sprout, repo.wallet(id))
                 id
@@ -269,7 +275,10 @@ class ShopGoalUiTest {
             room("pet_room_tienda")
             compose.onNodeWithTag("shop_goal_detail").performScrollTo().performClick()
             compose.onNodeWithTag("shop_equip").assertDoesNotExist()
+            compose.onNodeWithText("Comprar").assertDoesNotExist()
+            compose.onNodeWithTag("shop_wait_inventory").assertExists()
             compose.runOnIdle { inventory.value = reloaded.inventory }
+            compose.onNodeWithTag("shop_wait_inventory").assertDoesNotExist()
             compose.onNodeWithTag("shop_preview_status").assertTextEquals("Mochi ya usa ${glasses.name}.")
             compose.onNodeWithTag("shop_equip").assertTextEquals("Desequipar")
         }

@@ -1,16 +1,25 @@
 package com.example.ui.screens
 
+import com.example.data.model.VirtualPet
+import com.example.data.model.equippedFor
 import com.example.data.model.InventoryItem
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.resilience.EduCoinLedgerGuard
 
-internal class ShopStock(owner: String, inventory: List<InventoryItem>) {
+internal class ShopStock(owner: String, inventory: List<InventoryItem>, pet: VirtualPet? = null) {
+    private val currentPet = pet?.takeIf { owner.isNotBlank() && it.userId == owner }
     private val entries = inventory.asSequence()
         .filter { owner.isNotBlank() && it.userId == owner }
         .associateBy { it.catalogId to it.category }
 
-    fun quantity(item: ShopItem): Long = entries[item.catalogId to item.category.key]?.quantity ?: 0L
+    // An equipped unique item blocks repurchase before Room emits its inventory row.
+    // Only a real row can authorize equipment changes.
+    fun quantity(item: ShopItem): Long {
+        val count = entries[item.catalogId to item.category.key]?.quantity ?: 0L
+        return if (!item.consumable && currentPet?.equippedFor(item.category) == item.catalogId)
+            count.coerceAtLeast(1L) else count
+    }
 
     fun equipment(item: ShopItem): InventoryItem? {
         if (item.consumable || item.category !in equipmentCategories) return null
