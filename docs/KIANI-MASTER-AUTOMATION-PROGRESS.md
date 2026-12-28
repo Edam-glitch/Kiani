@@ -2209,3 +2209,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Audio del resultado y repasos · base d2fc11f
 244604c comparte NarrationGroup entre el resultado y las explicaciones individuales. OpenMaicBudgetUiTest verifica con voz simulada cada parada al alternar resumen, retos 1 y 3, resumen y entrada a Mochi Profesor. CI 52392872004 aprobada con 748 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar el audio de introducción y ejemplo interactivo en el lector. Pendientes Android físico y TalkBack. Sin APK.
+
+### Audio de clase y ejemplos · base 0d79a62
+858d88b coordina las narraciones de clase y ejemplos de once lecciones y separa los controles guiados de ahorro y rutas. Tras dos fallos en CI 52394564469, 3b21786 corrige la pulsación del botón fijo en las pruebas. OpenMaicBudgetUiTest confirma con voz simulada la alternancia y parada en fracciones y rutas. CI 52395628089 aprobada con 750 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar la narración de pistas y retos al reintentar sin profesor. Pendientes Android físico y TalkBack. Sin APK.
