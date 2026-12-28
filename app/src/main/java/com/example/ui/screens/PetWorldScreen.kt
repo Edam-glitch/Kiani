@@ -1379,7 +1379,7 @@ private fun SalaJuegosRoomSection(
 }
 
 @Composable
-private fun HabitacionRoomSection(
+internal fun HabitacionRoomSection(
     pet: VirtualPet,
     inventory: List<InventoryItem>,
     onEquip: (InventoryItem) -> Unit
@@ -1403,11 +1403,18 @@ private fun HabitacionRoomSection(
                 RoomDecoration(previewPet.equippedDecor, Modifier.matchParentSize())
                 PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
             }
-            Text(if (preview == null) "Aspecto actual" else "Prueba: ${preview.name}", fontWeight = FontWeight.Medium)
+            val current = equipped?.let { ShopCatalog.byId(it) }
+            Text(when {
+                preview != null -> "Prueba: ${preview.name}"
+                current != null -> "En uso: ${current.name}"
+                else -> "Aspecto actual"
+            }, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("wardrobe_status")
+                .semantics { liveRegion = LiveRegionMode.Polite })
             Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { cat ->
-                    FilterChip(selected = category == cat, onClick = { category = cat; previewId = null }, label = { Text(cat.label) })
+                    FilterChip(selected = category == cat, onClick = { category = cat; previewId = null },
+                        modifier = Modifier.testTag("wardrobe_category_${cat.key}"), label = { Text(cat.label) })
                 }
             }
             if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)

@@ -1,5 +1,12 @@
 package com.example.ui.screens
 
+import com.example.data.local.KianiEducationRepository
+import com.example.data.model.LearningProfileAnalysis
+import com.example.data.sync.KianiRoomSyncStore
+import com.example.ui.pedagogy.profile.ProfileRoomFixture
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import com.example.ui.components.MochiArcadeSection
@@ -200,6 +207,65 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
         compose.onNodeWithText("Cancelar").performClick()
         compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
+    }
+
+    @Test fun wardrobeSwitchPersistsIntoShopAfterRoomReopens() {
+        ProfileRoomFixture().use { fx ->
+            val repo = KianiEducationRepository(fx.db)
+            val sprout = "accesorio_brote_mochi"
+            val glasses = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+            val owner = runBlocking {
+                val id = repo.register("Estudiante", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(),
+                    emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                val stock = JSONArray()
+                for (code in listOf(sprout, glasses.catalogId)) {
+                    stock.put(JSONObject().put("id", code).put("quantity", 1))
+                }
+                KianiRoomSyncStore(fx.db, fx.vault).saveWallet(id, JSONObject()
+                    .put("balance", 7).put("stock", stock)
+                    .put("ledger", JSONArray()).put("consumptions", JSONArray()))
+                repo.equip(id, sprout, repo.wallet(id))
+                id
+            }
+            val wallet = runBlocking { repo.wallet(owner) }
+            val pet = mutableStateOf(runBlocking { requireNotNull(repo.dashboard(owner).second) })
+            val shop = mutableStateOf(false)
+            var selected: InventoryItem? = null
+            compose.setContent {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (shop.value) {
+                        TiendaRoomSection(pet.value, wallet.balance, emptyList(), wallet.inventory,
+                            glasses.category, {}, { error("Compra inesperada") }, {})
+                    } else HabitacionRoomSection(pet.value, wallet.inventory) { selected = it }
+                }
+            }
+            compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").performClick()
+            compose.onNodeWithTag("wardrobe_preview_${glasses.catalogId}").performScrollTo().performClick()
+            compose.onNodeWithTag("wardrobe_status").assertTextEquals("Prueba: ${glasses.name}")
+            compose.onNodeWithText("Equipar").performScrollTo().performClick()
+            val entry = compose.runOnIdle { requireNotNull(selected) }
+            val updated = runBlocking {
+                repo.equip(owner, entry.catalogId, wallet)
+                requireNotNull(repo.dashboard(owner).second)
+            }
+            compose.runOnIdle { pet.value = updated }
+            compose.onNodeWithTag("wardrobe_status").assertTextEquals("En uso: ${glasses.name}")
+            fx.reopen()
+            val restored = runBlocking {
+                val fresh = KianiEducationRepository(fx.db)
+                check(fresh.wallet(owner).balance == wallet.balance)
+                requireNotNull(fresh.dashboard(owner).second)
+            }
+            compose.runOnIdle {
+                pet.value = restored
+                shop.value = true
+            }
+            compose.onNodeWithTag("shop_buy_${glasses.catalogId}").performScrollTo().performClick()
+            compose.onNodeWithTag("shop_preview_status").assertTextEquals("Mochi ya usa ${glasses.name}.")
+            compose.onNodeWithTag("shop_equip").assertTextEquals("Desequipar")
+        }
     }
 
     @Test fun accessoryPreviewLeavesCurrentItemUntilExplicitSwitch() {
