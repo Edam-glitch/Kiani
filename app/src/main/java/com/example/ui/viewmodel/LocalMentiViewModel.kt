@@ -64,7 +64,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     internal fun resolvePracticeReload(request: PracticeReload<ProfileOwner>, retry: Boolean) {
         if (!_practiceReload.compareAndSet(request, null) || !retry) return
         viewModelScope.launch {
-            val next = request.retryDashboard(::currentOwner, sync) { refresh(requireInventory = it) }
+            val next = request.retryDashboard(::currentOwner, sync) { paid ->
+                refreshLock.withLock {
+                    // Settings may have switched profiles while this reload waited for the lock.
+                    if (currentOwner() == request.owner) refreshDashboard(requireInventory = paid)
+                }
+            }
             if (next != null) _practiceReload.compareAndSet(null, next)
         }
     }

@@ -523,6 +523,8 @@ class KianiRoomSyncTest {
             val store = KianiRoomSyncStore(db, vault)
             val kit = RecoveryKit.create()
             store.saveBinding(id, SyncBinding(kit.accountId, SyncCrypto.random(), kit.dataKey))
+            var active = owner
+            var onClaim: () -> Unit = {}
             val routes = mutableListOf<String>()
             fun wallet(balance: Int) = JSONObject().put("balance", balance)
                 .put("stock", JSONArray().put(JSONObject().put("id", "fruta_lulo").put("quantity", 1)))
@@ -535,6 +537,7 @@ class KianiRoomSyncTest {
                     "claim" -> {
                         routes.add(path)
                         if (routes.size == 2) throw java.io.IOException("interrupted")
+                        onClaim()
                         wallet(30)
                     }
                     else -> error("Unexpected route $path")
@@ -560,6 +563,23 @@ class KianiRoomSyncTest {
             })
             assertEquals(1, reads)
             assertEquals(listOf("buy", "claim", "claim"), routes)
+
+            // A practice retry must never initiate a wallet request.
+            val practice = com.example.ui.viewmodel.PracticeReload(owner)
+            assertNull(practice.retryDashboard({ active }, client) { paid ->
+                assertFalse(paid)
+                reads++
+            })
+            assertEquals(2, reads)
+            assertEquals(listOf("buy", "claim", "claim"), routes)
+
+            // Switch during the response, then try a stale action from the previous profile.
+            onClaim = { active = com.example.ui.pedagogy.profile.ProfileOwner("other", "student", "9") }
+            assertNull(request.retryDashboard({ active }, client) { reads++ })
+            assertFalse(active == owner)
+            assertNull(request.retryDashboard({ active }, client) { reads++ })
+            assertEquals(2, reads)
+            assertEquals(listOf("buy", "claim", "claim", "claim"), routes)
         } finally {
             db.close()
         }
