@@ -2980,3 +2980,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Objetivos de Arcade por perfil · base de5ba46
 43f221c conecta Mochi a ShopStock en Arcade. La prueba Compose cambia de perfil y vuelve con el mismo objetivo, saldo suficiente e inventario vacío. CI 52337146339 aprobada con 726 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron también 44 Node locales. Siguiente tarea comprobar el aislamiento de recibos con transacciones mezcladas de dos perfiles. Pendientes TalkBack y Android físico. Sin APK.
+
+### Recibos recuperados en Arcade · base b47a075
+2304a1f conserva el identificador de operación y recupera la referencia al artículo para gastos de Room. ShopGoalUiTest reabre Room y verifica el importe con movimientos mezclados de dos perfiles y dos artículos. CI 52339115289 aprobada con 727 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar la referencia del artículo desde la creación del movimiento hasta la sincronización de la cartera. Pendientes TalkBack y Android físico. Sin APK.
