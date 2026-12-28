@@ -78,7 +78,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         correct = 0
         stage = 0
     }
-    val leave = if (stage >= total) onCompletedExit else onExit
+    val leave = if (stage >= total && missed.isEmpty()) onCompletedExit else onExit
     if (returnLabel != null) BackHandler(onBack = leave)
     val speed = narrationSpeed ?: rememberSaveable(id) { mutableStateOf(.95f) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -303,10 +303,17 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             modifier = Modifier.fillMaxWidth().testTag("lesson_retry_missed")
                         ) { Text("Repetir solo los retos fallados") }
                     }
+                    if (missed.isNotEmpty() && returnLabel != null) {
+                        Text("Al volver se conservarán los retos pendientes de esta práctica.")
+                        TextButton(
+                            onClick = onCompletedExit,
+                            modifier = Modifier.testTag("lesson_discard_review")
+                        ) { Text("Salir y descartar este repaso") }
+                    }
                     if (onPracticeWithMochi != null) {
                         Button(
                             onClick = {
-                                onCompletedExit()
+                                leave()
                                 onPracticeWithMochi()
                             },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_practice_mochi")
@@ -315,7 +322,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     if (onMockExam != null) {
                         TextButton(
                             onClick = {
-                                onCompletedExit()
+                                leave()
                                 onMockExam()
                             },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_mock_exam")

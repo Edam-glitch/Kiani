@@ -404,6 +404,46 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
     }
 
+    @Test fun pendingSummarySurvivesReturnAndClearsOnlyAfterMastery() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("reading-review", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, { error("Unexpected exit") }, course = PracticeCourse.READING,
+                    onRecordEvidence = { _, _, _, _, _ -> error("Unexpected grade") })
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun next() = compose.onNodeWithTag("offline_next").performClick()
+        fun answer(choice: Int) {
+            click("offline_option_$choice")
+            next()
+            next()
+        }
+        click("kale_review_main-idea")
+        next()
+        answer(1)
+        answer(1)
+        answer(0)
+        next()
+        restoration.emulateSavedInstanceStateRestore()
+        click("kale_review_main-idea")
+        compose.onNodeWithText("1 de 3 respuestas correctas").assertExists()
+        click("lesson_teacher_review")
+        answer(0)
+        answer(1)
+        compose.onNodeWithTag("lesson_return").performClick()
+        click("kale_review_main-idea")
+        compose.onNodeWithTag("lesson_evaluator_recommendation").assertTextContains("reto 3", substring = true)
+        click("lesson_retry_missed")
+        compose.onNodeWithText("Reto original 3").assertExists()
+        answer(2)
+        compose.onNodeWithTag("lesson_discard_review").assertDoesNotExist()
+        next()
+        click("kale_review_main-idea")
+        compose.onNodeWithText("Comenzar práctica").assertExists()
+    }
+
     @Test fun readingReviewResumesWithoutStartingTheScoredPractice() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
