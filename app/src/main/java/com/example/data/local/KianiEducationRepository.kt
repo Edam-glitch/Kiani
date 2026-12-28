@@ -398,7 +398,9 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         wallet.buy(item, java.util.UUID.randomUUID().toString())
         wallet.applyPerk(item)
         putRecord(accountId, "local_wallet", "state", wallet.encode())
-        reconcileWallet(accountId, wallet.display(accountId))
+        val receipt = wallet.display(accountId)
+        reconcileWallet(accountId, receipt)
+        receipt.balance
     }
 
     internal suspend fun careWithOfflineItem(accountId: String, action: String, itemId: String): MochiStateTransition =

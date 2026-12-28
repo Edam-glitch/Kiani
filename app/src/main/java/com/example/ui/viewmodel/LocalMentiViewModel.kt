@@ -267,9 +267,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
         work {
             val id = requireNotNull(accountId)
-            if (sync == null) repository.buyOffline(id, item.catalogId) else sync.buy(id, item.catalogId)
-            refresh()
-            _message.value = "Compra confirmada: ${item.name}."
+            val balance = if (sync == null) repository.buyOffline(id, item.catalogId) else {
+                sync.buy(id, item.catalogId)
+                null
+            }
+            val confirmation = purchaseConfirmation(item.name, balance) { refresh() }
+            if (accountId == id) _message.value = confirmation
         }
     }
     fun equip(item:InventoryItem) {
@@ -613,5 +616,21 @@ internal class RecoveryNotice(val account: String, report: KianiEducationReposit
             "Puedes seguir practicando. Reintentaremos al abrir Kiani."
         report.recovered == 1 -> "Recuperamos un resultado pendiente."
         else -> "Recuperamos ${report.recovered} resultados pendientes."
+    }
+}
+
+internal suspend fun purchaseConfirmation(name: String, balance: Long?, refresh: suspend () -> Unit): String {
+    val receipt = "Compra confirmada: $name." + when (balance) {
+        null -> ""
+        1L -> " Saldo: 1 Koin."
+        else -> " Saldo: $balance Koins."
+    }
+    return try {
+        refresh()
+        receipt
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        "$receipt Vuelve a abrir Kiani para actualizar el inventario. No repitas la compra."
     }
 }

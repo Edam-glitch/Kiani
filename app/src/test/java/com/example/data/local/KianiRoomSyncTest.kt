@@ -250,6 +250,53 @@ class KianiRoomSyncTest {
         }
     }
 
+    @Test fun recoveredGuidedReviewsPayForOnePersistentOutfitEvenIfRefreshFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "guided-shop-${UUID.randomUUID()}.db"
+        fun open() = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Estudiante", "autodidacta")
+            repo.saveDiagnostic(owner, LearningProfileAnalysis("experiencial", emptyList(),
+                emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+            repo.hatch(owner, "Mochi")
+            val type = com.example.data.model.EvaluationType.MINITEST_ADAPTATIVO
+            for (card in OfflineLearningLibrary.cards.take(2)) {
+                repo.addTopics(owner, card.title)
+                repo.saveFinalPractice(owner, "first-${card.id}", card.id, type, 1, 3, listOf(1, 2))
+                repo.stagePractice(owner, "review-${card.id}", card.id, type, 3, 3)
+            }
+            assertEquals(0L, repo.offlineWallet(owner).balance)
+            db.close()
+            db = open()
+            val shop = KianiEducationRepository(db)
+            assertEquals(2, shop.recoverPractices(owner).recovered)
+            val item = requireNotNull(com.example.data.model.ShopCatalog.byId("ropa_basica"))
+            val balance = shop.buyOffline(owner, item.catalogId)
+            assertEquals(150L - item.price, balance)
+            val message = com.example.ui.viewmodel.purchaseConfirmation(item.name, balance) {
+                error("Simulated refresh failure")
+            }
+            assertTrue(message.contains("Saldo: $balance Koins."))
+            assertTrue(message.contains("No repitas la compra."))
+            shop.equip(owner, item.catalogId, shop.offlineWallet(owner))
+            db.close()
+            db = open()
+            val restored = KianiEducationRepository(db)
+            assertEquals(0, restored.recoverPractices(owner).recovered)
+            val wallet = restored.offlineWallet(owner)
+            assertEquals(balance, wallet.balance)
+            assertEquals(1, wallet.transactions.count { it.txType == "spend" })
+            assertEquals(item.catalogId, wallet.inventory.single().catalogId)
+            assertEquals(item.catalogId, restored.dashboard(owner).second?.equippedOutfit)
+            assertEquals(4, restored.learning(owner).second.size)
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun earnedCoinsAndSinglePurchaseSurviveRoomReopens() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "purchase-${UUID.randomUUID()}.db"
