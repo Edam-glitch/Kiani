@@ -2968,3 +2968,6 @@ f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin men
 
 ### Vista previa y accesorio equipado · base d7ed15a
 af98a9a muestra el objeto en prueba y el actual. Compose verifica el intercambio entre gafas y brote en ambos sentidos, cierre sin equipar y conservación de la chaqueta con estado simulado. CI 52300071747 aprobada con 724 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Verificación visual y TalkBack en Android físico pendientes. Siguiente tarea verificar el intercambio desde el vestidor con persistencia en Room y retorno a la tienda. Sin APK.
+
+### Vestidor y tienda tras reabrir Room · base 28c78ae
+15d4b7f distingue la prueba del artículo en uso. La prueba Compose conecta el vestidor al repositorio, cambia brote por gafas, reabre Room y verifica el saldo y la opción Desequipar en la tienda. CI 52301815667 aprobada con 725 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes validación visual y TalkBack en Android físico. Siguiente tarea validar el recorrido con navegación real de PetWorldScreen y el inventario recargado desde Room. Sin APK.

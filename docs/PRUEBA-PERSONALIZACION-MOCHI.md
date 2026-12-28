@@ -8,3 +8,4 @@ Pendiente en dispositivo físico. Usar un perfil de prueba con Mochi nacido y ob
 4. Reabrir el perfil. Deben mantenerse el accesorio y la decoración junto a la apariencia predeterminada. Comparar saldo, cantidades y movimientos con los iniciales.
 5. Con el brote puesto, abrir las gafas en la tienda. Comprobar que la vista previa muestra las gafas y que TalkBack distingue la prueba del brote que sigue puesto. Cerrar sin equipar y verificar que se conserva el brote.
 6. Equipar las gafas y volver a abrir el detalle. Debe indicar que Mochi ya las usa y ofrecer «Desequipar». Repetir el intercambio en sentido inverso y comprobar que la chaqueta, el saldo y el inventario se mantienen.
+7. En el vestidor, seleccionar Accesorios y probar las gafas sobre el brote. Verificar que TalkBack distingue «Prueba» de «En uso» después de equipar. Cerrar y reabrir el perfil, consultar las gafas desde la tienda y comprobar que se ofrece «Desequipar» sin volver a pagar.
