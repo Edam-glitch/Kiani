@@ -2917,3 +2917,6 @@ b3c7343 y 49dff7b amplían la prueba integrada. El primer intento parcial ofrece
 
 ### Refuerzo de ciudadanía · base d7cb151
 1e4819c reutiliza las pistas y correcciones para seleccionar ejemplos narrables sobre escucha, derechos y acuerdos. Pruebas de contradicciones, respuestas parciales, correo ficticio, reentrada por nivel y retirada tras corregir. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52253962945 aprobada con 713 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de primeros auxilios a la seguridad de la escena y el aviso a emergencias con ejemplos ficticios. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Refuerzo de primeros auxilios · base f7be7d6
+fba2355 incorpora ejemplos ficticios narrables sobre distancia segura, aviso a emergencias, ubicación y riesgos. Pruebas de respuestas parciales y contradictorias, correo ficticio y corrección por nivel en Compose. CI 52255494764 aprobada con 715 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea cubrir expresiones condicionales de riesgo y distinguirlas de negativas seguras en el evaluador. Pendientes Android físico, voz real y TalkBack. Sin APK.
