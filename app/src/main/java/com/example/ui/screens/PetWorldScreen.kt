@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -1039,7 +1041,8 @@ internal fun ShopConfirmationDialog(
         text = {
             ShopDialogBody("Confirmar compra") {
                 Text("${item.name} · ${item.price} Koins. " +
-                    (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."))
+                    (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         },
         confirmButton = {
@@ -1128,11 +1131,15 @@ internal fun TiendaRoomSection(
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
                 Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
+                if (!owned && eduCoins >= 0L) {
+                    val unit = if (eduCoins == 1L) "Koin" else "Koins"
+                    val exact = if (eligibility == null && eduCoins == detail.price)
+                        " Tienes el precio exacto. Si confirmas, te quedarán 0 Koins." else ""
+                    Text("Saldo disponible: $eduCoins $unit$exact",
+                        modifier = Modifier.testTag("shop_detail_balance")
+                            .semantics { liveRegion = LiveRegionMode.Polite })
+                }
                 if (!owned && eligibility != null) {
-                    if (eduCoins in 0L until detail.price) {
-                        Text("Saldo disponible: $eduCoins " + if (eduCoins == 1L) "Koin" else "Koins",
-                            modifier = Modifier.testTag("shop_detail_balance"))
-                    }
                     Text(eligibility, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.testTag("shop_detail_block"))
                 }

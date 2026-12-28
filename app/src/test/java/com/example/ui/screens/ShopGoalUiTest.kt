@@ -173,6 +173,33 @@ class ShopGoalUiTest {
         compose.onNodeWithText("Lulo (x7)").assertDoesNotExist()
     }
 
+    @Test fun changingBalanceRequiresExplicitConfirmationAtExactPrice() {
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        val balance = mutableStateOf(item.price - 1L)
+        val purchases = mutableListOf<String>()
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TiendaRoomSection(VirtualPet(userId = "changing-balance"), balance.value, emptyList(),
+                    emptyList(), item.category, {}, { purchases.add(it.catalogId) })
+            }
+        }
+        compose.onNodeWithTag("shop_buy_${item.catalogId}").performScrollTo().performClick()
+        compose.onNodeWithTag("shop_detail_block").assertTextEquals("Te falta 1 Koin.")
+        compose.onNodeWithText("Comprar").assertIsNotEnabled()
+        compose.runOnIdle { balance.value = item.price }
+        compose.onNodeWithTag("shop_detail_block").assertDoesNotExist()
+        compose.onNodeWithTag("shop_detail_balance").assertTextContains("precio exacto", substring = true)
+        compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
+        compose.onNodeWithText("Comprar").assertIsEnabled().performClick()
+        compose.runOnIdle { balance.value = item.price - 1L }
+        compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
+        compose.runOnIdle { balance.value = item.price }
+        compose.onNodeWithText("te quedarían 0 Koins", substring = true).assertExists()
+        compose.runOnIdle { check(purchases.isEmpty()) }
+        compose.onNodeWithTag("shop_confirm").assertIsEnabled().performClick()
+        compose.runOnIdle { check(purchases == listOf(item.catalogId)) }
+    }
+
     @Test fun oneKoinShortReturnsToPausedGameWithoutSpending() {
         val owner = "shop-shortfall"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
