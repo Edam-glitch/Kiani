@@ -492,21 +492,23 @@ class ShopGoalUiTest {
 
     @Test fun arcadeMatchesRestoredReceiptByOwnerAndItemWithoutLosingOperationId() {
         ProfileRoomFixture().use { fx ->
-            val item = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+            val purchase = requireNotNull(javaClass.getResourceAsStream("/kiani-shop-receipt.json"))
+                .bufferedReader().use { JSONObject(it.readText()) }
+            val item = requireNotNull(ShopCatalog.byId(purchase.getString("item")))
             val owner = runBlocking {
                 val id = KianiEducationRepository(fx.db).register("Estudiante", "primaria")
-                val purchase = JSONObject().put("id", "purchase-42").put("kind", "spend")
-                    .put("item", item.catalogId).put("amount", item.price).put("balanceAfter", 7)
                 val stock = JSONObject().put("id", item.catalogId).put("quantity", 1)
                 KianiRoomSyncStore(fx.db, fx.vault).saveWallet(id, JSONObject()
-                    .put("balance", 7).put("stock", JSONArray().put(stock))
+                    .put("balance", purchase.getLong("balanceAfter")).put("stock", JSONArray().put(stock))
                     .put("ledger", JSONArray().put(purchase)).put("consumptions", JSONArray()))
                 id
             }
             fx.reopen()
             val wallet = runBlocking { KianiEducationRepository(fx.db).wallet(owner) }
             val receipt = wallet.transactions.single()
-            check(receipt.id == "purchase-42" && receipt.referenceKey == item.catalogId)
+            check(receipt.id == purchase.getString("id") && receipt.referenceKey == item.catalogId)
+            check(receipt.createdAt?.toDate()?.time == purchase.getLong("createdAt"))
+            check(receipt.balanceAfter == wallet.balance && receipt.amount == item.price)
             val other = "receipt-other"
             val active = mutableStateOf(owner)
             val app = RuntimeEnvironment.getApplication()

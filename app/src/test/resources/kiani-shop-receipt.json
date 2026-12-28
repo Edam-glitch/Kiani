@@ -1,0 +1,8 @@
+{
+  "id": "spend:first",
+  "kind": "spend",
+  "item": "fruta_lulo",
+  "amount": 5,
+  "balanceAfter": 20,
+  "createdAt": 1800000000123
+}

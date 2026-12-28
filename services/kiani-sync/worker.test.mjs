@@ -69,7 +69,8 @@ test('real SQLite: enroll, signed login, CAS snapshot, replay, recovery revokes 
  }finally{db.close();}
 });
 test('real SQLite: reviewed rewards only, canonical price, replay, stock, contention and account isolation',async()=>{
- const {db,request,enroll}=fixture();
+ const expected=JSON.parse(readFileSync(new URL('../../app/src/test/resources/kiani-shop-receipt.json',import.meta.url),'utf8'));
+ const {db,request,enroll}=fixture(()=>expected.createdAt);
  try{
   const a=await enroll(),b=await enroll();
   assert.equal((await request('credit',{evidenceId:'review'},a.token)).status,400);
@@ -79,8 +80,12 @@ test('real SQLite: reviewed rewards only, canonical price, replay, stock, conten
   assert.equal((await request('credit',{evidenceId:'review'},b.token)).status,400);
   assert.equal((await request('buy',{itemId:'fruta_lulo',operationId:'first',price:0},a.token)).status,400);
   const buy=(id,op)=>request('buy',{itemId:id,operationId:op},a.token);
-  assert.equal((await buy('fruta_lulo','first')).body.balance,20);
-  assert.equal((await buy('fruta_lulo','first')).body.balance,20);
+  for(let attempt=0;attempt<2;attempt++){
+   const wallet=(await buy('fruta_lulo','first')).body;
+   assert.equal(wallet.balance,expected.balanceAfter);
+   assert.deepEqual(wallet.ledger.filter(row=>row.kind==='spend'),[expected]);
+   assert.deepEqual(wallet.stock,[{id:expected.item,quantity:1}]);
+  }
   assert.equal((await buy('comida_completa','first')).status,400);
   const outcomes=await Promise.all([buy('comida_completa','second'),buy('comida_completa','third')]);
   assert.equal(outcomes.filter(x=>x.status===200).length,1);
