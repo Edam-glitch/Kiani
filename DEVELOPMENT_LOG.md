@@ -2854,3 +2854,6 @@ f1a1e73 separa la narración por intento y reto y ofrece lectura directa cuando 
 
 ### Corrección privada de lectura · base d393cf8
 332568c explica el borrado de posibles datos personales en pantalla y narración. Compose con Robolectric verificó opciones antes y después de seleccionar, campo vacío al comprobar un correo ficticio, transcripción y reproductor simulado sin el correo y recuperación de la consigna al editar. CI 52209903848 aprobada con 690 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea revisar la transferencia de las pistas de Mochi Evaluador a la siguiente clase de lectura tras un error conceptual. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Refuerzo de inferencias · base aa438f1
+0c3a96d ofrece un ensayo opcional sin puntuación al recibir orientación de reintento en lectura. La evidencia agregada no identifica el error concreto. Compose con Robolectric usó una evidencia de prueba de 2/3, verificó la pista, la explicación y el paso al primer reto. CI 52211081153 aprobada con 691 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea integrar narración del ensayo con pistas solo después de elegir. Pendientes Android físico, voz real y TalkBack. Sin APK.
