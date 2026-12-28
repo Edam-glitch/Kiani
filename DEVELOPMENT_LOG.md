@@ -2992,3 +2992,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Consumo interrumpido de Mochi · base 4f6fdc6
 9c90b4a exige un recibo único de la operación y del artículo. KianiRoomSyncTest interrumpe la última página con transporte simulado, rechaza recibos ausentes, duplicados o de otro producto y reanuda con el mismo identificador. Al volver a aplicar la cartera no se repite el efecto. CI 52344442490 aprobada con 728 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 36 pruebas locales del servicio. Siguiente tarea verificar el recorrido educativo desde una práctica evaluada hasta el saldo de Arcade, con reintento sin recompensa duplicada. Sin producción ni APK.
+
+### De la práctica evaluada a Arcade · base 852c8cf
+73ec9e3 muestra el tema y el importe de la última recompensa de práctica del perfil presente en el historial. ShopGoalUiTest conecta recordPractice, Room y PetWorldScreen. Verifica fallo sin premio, aprobación, reenvío tras reabrir Room y repaso con una sola recompensa y una lección. CI 52346205599 aprobada con 729 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron también 44 Node locales. Siguiente tarea conectar el resultado de Mochi Evaluador con el repaso adaptativo del tema fallado y probarlo desde la interfaz. Pendientes Android físico y TalkBack. Sin APK.
