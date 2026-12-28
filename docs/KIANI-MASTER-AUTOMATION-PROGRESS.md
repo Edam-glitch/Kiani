@@ -2002,3 +2002,6 @@ f591a74 vuelve a comprobar el perfil al obtener el bloqueo del panel. Prueba amp
 
 ### Vista previa del método automático · base 6fab1e1
 eaca86a muestra el método y formato disponibles antes de volver al modo automático. Compose con Robolectric, contraste alto y escala 1,2 comprobó que la recomendación tardía de voz mantiene la actividad manual hasta aceptar y conserva presentación Enfocada y velocidad 0,8. CI 52206088939 aprobada con 687 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea revisar la alternativa de texto cuando el motor de voz no esté disponible. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Acceso al texto antes de escuchar · base cbff68a
+e29ac6a ofrece la transcripción inicial para voz y ejemplo narrado. Compose con Robolectric verificó ejemplo y regla de porcentajes antes de reproducir, tras fallo de voz simulado y acceso al campo de respuesta sin reintento de audio. CI 52207394400 aprobada con 688 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea verificar que la transcripción no anticipe la respuesta en recuperación activa y que se cierre al cambiar de reto. Pendientes Android físico, voz real y TalkBack. Sin APK.
