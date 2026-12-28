@@ -183,7 +183,7 @@ class ShopGoalUiTest {
         compose.setContent {
             val snapshot = view.value
             val data = com.example.ui.viewmodel.DashboardData(
-                profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, eduCoins = snapshot.balance),
+                profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, level = 3L, eduCoins = snapshot.balance),
                 pet = VirtualPet(userId = owner), inventory = snapshot.inventory, transactions = snapshot.transactions
             )
             PetWorldScreen(data, { _, _ -> }, { offer ->
@@ -193,13 +193,23 @@ class ShopGoalUiTest {
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         fun showRoom() = compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        fun checkAccess() {
+            for (game in listOf("memory", "pattern", "color_sort")) {
+                compose.onNodeWithTag("arcade_$game").assertIsEnabled()
+            }
+            for (game in listOf("logic", "expedition")) {
+                compose.onNodeWithTag("arcade_$game").assertIsNotEnabled()
+            }
+        }
         click("pet_room_sala_juegos")
         showRoom()
         compose.onNodeWithTag("arcade_goal_receipt").assertDoesNotExist()
+        checkAccess()
         click("arcade_memory")
         click("memory_tile_0")
         compose.onNodeWithText("Pausar").performScrollTo().performClick()
         showRoom()
+        compose.runOnIdle { check(view.value.balance == item.price + 7L) }
         click("arcade_shop_goal")
         showRoom()
         click("shop_goal_detail")
@@ -215,8 +225,16 @@ class ShopGoalUiTest {
             check(view.value.inventory.single().quantity == 1L)
             check(view.value.transactions.count { it.txType == "spend" } == 1)
         }
+        checkAccess()
         click("arcade_memory")
         compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        showRoom()
+        checkAccess()
+        compose.runOnIdle {
+            check(view.value.balance == 7L)
+            check(view.value.transactions.count { it.txType == "spend" } == 1)
+        }
     }
 
     @Test fun memorySurvivesShopVisitAndRecreation() {

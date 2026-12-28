@@ -47,7 +47,7 @@ private fun ArcadeMenu(lessons: Long, level: Long, profileId: String, speed: Mut
     var game by remember(profileId) { mutableStateOf<MochiArcade.Game?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Arcade de Mochi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Juega a tu ritmo. Nuevos retos se abren al avanzar en tus estudios.", style = MaterialTheme.typography.bodyMedium)
+        Text("Jugar no cuesta Koins. Desbloquea juegos completando clases o subiendo de nivel.", style = MaterialTheme.typography.bodyMedium)
         val resumable = MochiArcade.Game.entries.filter { item ->
             MochiArcade.unlocked(item, lessons, level) && when (item) {
                 MochiArcade.Game.MEMORY -> memory.value.started

@@ -487,6 +487,10 @@ class IntegratedProfileTest {
                 if (attempt == 2) {
                     fun grade() = find("kale_traditional_result").fetchSemanticsNode()
                         .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+                    fun shopState() = requireNotNull(model.dashboard.value).let {
+                        Triple(requireNotNull(it.profile).eduCoins, it.inventory, it.transactions)
+                    }
+                    val shopBefore = shopState()
                     val before = grade()
                     find("kale_game_reason").performScrollTo().assertIsDisplayed()
                         .assertTextContains("Parejas de Mochi", substring = true)
@@ -499,6 +503,7 @@ class IntegratedProfileTest {
                     find("memory_tile_0").assertIsNotEnabled()
                     ui.onNodeWithText("Pausar").performScrollTo().performClick()
                     assertEquals(before, grade())
+                    assertEquals(shopBefore, shopState())
                     assertEquals(reports, savedReports())
                 }
                 click("kale_finish")
