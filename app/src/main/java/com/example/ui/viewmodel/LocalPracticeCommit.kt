@@ -39,3 +39,22 @@ internal class PracticeReload<T>(val owner: T, val purchaseReceipt: String? = nu
         }
     }
 }
+
+/** Independent of snackbar lifetime. Only a fresh inventory read releases a paid purchase. */
+internal class PendingInventory {
+    class Receipt(val account: String, val message: String)
+    private val pending = mutableMapOf<String, Receipt>()
+
+    suspend fun purchase(account: String, buy: suspend () -> PurchaseConfirmation): PurchaseConfirmation {
+        pending[account]?.let { return PurchaseConfirmation(it.message, true) }
+        val result = buy()
+        if (result.needsReload) pending[account] = Receipt(account, result.message)
+        return result
+    }
+
+    fun snapshot(account: String): Receipt? = pending[account]
+
+    fun refreshed(snapshot: Receipt?) {
+        if (snapshot != null && pending[snapshot.account] === snapshot) pending.remove(snapshot.account)
+    }
+}

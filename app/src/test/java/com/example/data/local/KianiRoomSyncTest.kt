@@ -250,6 +250,44 @@ class KianiRoomSyncTest {
         }
     }
 
+    @Test fun dismissingOrRetryingAReceiptCannotRepeatAConsumableCharge() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Estudiante", "autodidacta")
+            repo.saveDiagnostic(owner, LearningProfileAnalysis("experiencial", emptyList(),
+                emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
+            repo.hatch(owner, "Mochi")
+            repo.addTopics(owner, "Matematicas")
+            repo.saveFinalPractice(owner, "review", "fractions",
+                com.example.data.model.EvaluationType.MINITEST_ADAPTATIVO, 3, 3)
+            val pending = com.example.ui.viewmodel.PendingInventory()
+            val fruit = requireNotNull(com.example.data.model.ShopCatalog.byId("fruta_lulo"))
+            suspend fun tapBuy(): String = pending.purchase(owner) {
+                val balance = repo.buyOffline(owner, fruit.catalogId)
+                com.example.ui.viewmodel.purchaseConfirmation(fruit.name, balance) {
+                    error("Inventory unavailable")
+                }
+            }.message
+            val original = tapBuy()
+            val reading = requireNotNull(pending.snapshot(owner))
+            assertNull(pending.snapshot("other"))
+            assertEquals(original, tapBuy())
+            assertEquals(original, tapBuy())
+            val first = repo.offlineWallet(owner)
+            assertEquals(1L, first.inventory.single().quantity)
+            assertEquals(75L - fruit.price, first.balance)
+            assertEquals(1, first.transactions.count { it.txType == "spend" })
+            pending.refreshed(reading)
+            assertNull(pending.snapshot(owner))
+            tapBuy()
+            pending.refreshed(reading)
+            assertNotNull(pending.snapshot(owner))
+            assertEquals(2L, repo.offlineWallet(owner).inventory.single().quantity)
+        } finally { db.close() }
+    }
+
     @Test fun recoveredGuidedReviewsPayForOnePersistentOutfitEvenIfRefreshFails() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "guided-shop-${UUID.randomUUID()}.db"

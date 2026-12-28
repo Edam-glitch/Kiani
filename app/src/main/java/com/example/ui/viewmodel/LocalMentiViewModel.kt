@@ -57,6 +57,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         _recoveryNotice.compareAndSet(notice, null)
     }
 
+    private val inventory = PendingInventory()
     private val _practiceReload = MutableStateFlow<PracticeReload<ProfileOwner>?>(null)
     internal val practiceReload = _practiceReload.asStateFlow()
 
@@ -141,6 +142,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             _syncConnected.value = false
         }
         if (id == null) return null
+        val paid = inventory.snapshot(id)
         // Broken credentials or an invalid/old wallet must not block offline education.
         _syncConnected.value=try {sync?.connected(id)==true}
         catch(e:CancellationException){throw e}
@@ -163,6 +165,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             hiddenTopics = hidden,
             stagnationTopicId = LocalLearningRecommendation.reviewTopic(topics)?.id,
             inventory=wallet.inventory.map { it.copy(equipped=it.catalogId in equipped) },transactions=wallet.transactions)
+        if (sync == null || validWallet) inventory.refreshed(paid)
         _practiceReload.value = null
         pet?.let { mochiAnimationController.syncFromPet(it) }
         return transition
@@ -268,15 +271,17 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         work {
             val id = requireNotNull(accountId)
             val owner = currentOwner() ?: return@work
-            if (_practiceReload.value?.purchaseReceipt != null) return@work
-            val balance = if (sync == null) repository.buyOffline(id, item.catalogId) else {
-                sync.buy(id, item.catalogId)
-                null
+            val confirmation = inventory.purchase(id) {
+                val balance = if (sync == null) repository.buyOffline(id, item.catalogId) else {
+                    sync.buy(id, item.catalogId)
+                    null
+                }
+                purchaseConfirmation(item.name, balance) { refresh() }
             }
-            val confirmation = purchaseConfirmation(item.name, balance) { refresh() }
             if (owner != currentOwner()) return@work
             if (confirmation.needsReload) {
-                _practiceReload.value = PracticeReload(owner, confirmation.message)
+                val request = PracticeReload(owner, confirmation.message)
+                _practiceReload.value = request
             } else {
                 _message.value = confirmation.message
             }
