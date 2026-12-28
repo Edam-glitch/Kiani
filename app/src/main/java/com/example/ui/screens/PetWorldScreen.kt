@@ -1758,7 +1758,7 @@ internal fun WardrobeActions(owned: Boolean, equipped: Boolean, onCancel: () -> 
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(enabled = owned, onClick = onEquip) {
+            Button(enabled = owned, onClick = onEquip, modifier = Modifier.testTag("wardrobe_equip")) {
                 Text(if (equipped) "Desequipar" else "Equipar")
             }
             OutlinedButton(onClick = onCancel) { Text("Cancelar prueba") }

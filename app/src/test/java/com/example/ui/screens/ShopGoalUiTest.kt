@@ -231,20 +231,25 @@ class ShopGoalUiTest {
             }
             val wallet = runBlocking { repo.wallet(owner) }
             val pet = mutableStateOf(runBlocking { requireNotNull(repo.dashboard(owner).second) })
-            val shop = mutableStateOf(false)
+            val inventory = mutableStateOf(wallet.inventory)
+            RuntimeEnvironment.getApplication().shopGoal(owner).select(glasses.catalogId)
             var selected: InventoryItem? = null
             compose.setContent {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (shop.value) {
-                        TiendaRoomSection(pet.value, wallet.balance, emptyList(), wallet.inventory,
-                            glasses.category, {}, { error("Compra inesperada") }, {})
-                    } else HabitacionRoomSection(pet.value, wallet.inventory) { selected = it }
-                }
+                val data = com.example.ui.viewmodel.DashboardData(
+                    profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, eduCoins = wallet.balance),
+                    pet = pet.value, inventory = inventory.value
+                )
+                PetWorldScreen(data, { _, _ -> }, { error("Compra inesperada") }, { selected = it }, {}, {})
             }
-            compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").performClick()
+            fun room(tag: String) {
+                compose.onNodeWithTag(tag).performScrollTo().performClick()
+                compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+            }
+            room("pet_room_habitacion")
+            compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").performScrollTo().performClick()
             compose.onNodeWithTag("wardrobe_preview_${glasses.catalogId}").performScrollTo().performClick()
             compose.onNodeWithTag("wardrobe_status").assertTextEquals("Prueba: ${glasses.name}")
-            compose.onNodeWithText("Equipar").performScrollTo().performClick()
+            compose.onNodeWithTag("wardrobe_equip").performScrollTo().performClick()
             val entry = compose.runOnIdle { requireNotNull(selected) }
             val updated = runBlocking {
                 repo.equip(owner, entry.catalogId, wallet)
@@ -252,17 +257,18 @@ class ShopGoalUiTest {
             }
             compose.runOnIdle { pet.value = updated }
             compose.onNodeWithTag("wardrobe_status").assertTextEquals("En uso: ${glasses.name}")
+            compose.runOnIdle { inventory.value = emptyList() }
             fx.reopen()
-            val restored = runBlocking {
-                val fresh = KianiEducationRepository(fx.db)
-                check(fresh.wallet(owner).balance == wallet.balance)
-                requireNotNull(fresh.dashboard(owner).second)
-            }
-            compose.runOnIdle {
-                pet.value = restored
-                shop.value = true
-            }
-            compose.onNodeWithTag("shop_buy_${glasses.catalogId}").performScrollTo().performClick()
+            val fresh = KianiEducationRepository(fx.db)
+            val restored = runBlocking { requireNotNull(fresh.dashboard(owner).second) }
+            val reloaded = runBlocking { fresh.wallet(owner) }
+            check(reloaded.balance == wallet.balance)
+            check(reloaded.inventory.map { it.catalogId }.toSet() == setOf(sprout, glasses.catalogId))
+            compose.runOnIdle { pet.value = restored }
+            room("pet_room_tienda")
+            compose.onNodeWithTag("shop_goal_detail").performScrollTo().performClick()
+            compose.onNodeWithTag("shop_equip").assertDoesNotExist()
+            compose.runOnIdle { inventory.value = reloaded.inventory }
             compose.onNodeWithTag("shop_preview_status").assertTextEquals("Mochi ya usa ${glasses.name}.")
             compose.onNodeWithTag("shop_equip").assertTextEquals("Desequipar")
         }
