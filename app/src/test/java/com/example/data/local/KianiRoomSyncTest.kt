@@ -397,6 +397,44 @@ class KianiRoomSyncTest {
         }
     }
 
+    @Test fun missingAndMalformedWalletKeepThePaidReceiptUntilAValidRead() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Estudiante", "primaria")
+            val store = KianiRoomSyncStore(db, vault)
+            val pending = com.example.ui.viewmodel.PendingInventory()
+            var charges = 0
+            suspend fun buy() = pending.purchase(owner) {
+                charges++
+                com.example.ui.viewmodel.purchaseConfirmation("Lulo", null) {
+                    requireNotNull(repo.storedWallet(owner))
+                }
+            }
+            val receipt = buy()
+            assertTrue(receipt.needsReload)
+            val wallet = JSONObject().put("balance", -1).put("ledger", JSONArray())
+                .put("stock", JSONArray().put(JSONObject().put("id", "fruta_lulo").put("quantity", 1)))
+            store.saveWallet(owner, wallet)
+            val request = com.example.ui.viewmodel.PracticeReload(owner, receipt.message)
+            suspend fun reload() {
+                val snapshot = pending.snapshot(owner)
+                requireNotNull(repo.storedWallet(owner))
+                pending.refreshed(snapshot)
+            }
+            val retry = requireNotNull(request.retry({ owner }) { reload() })
+            assertEquals(receipt, buy())
+            assertEquals(1, charges)
+            store.saveWallet(owner, wallet.put("balance", 30))
+            assertNull(retry.retry({ owner }) { reload() })
+            assertNull(pending.snapshot(owner))
+            assertEquals(1, charges)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun outfitAndWalletSurviveClosingAndReopeningRoom() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "wardrobe-${UUID.randomUUID()}.db"

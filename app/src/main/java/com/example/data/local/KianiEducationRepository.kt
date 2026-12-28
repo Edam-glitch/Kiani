@@ -431,9 +431,11 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     }
 
     /** The wallet cache is a projection of an authenticated server response, not a minting authority. */
-    internal suspend fun wallet(accountId:String):LocalWallet {
+    internal suspend fun wallet(accountId:String):LocalWallet = storedWallet(accountId) ?: LocalWallet()
+
+    internal suspend fun storedWallet(accountId: String): LocalWallet? {
         require(activeAccount()==accountId)
-        val raw=dao.get(accountId,"sync_meta","wallet")?.payload ?: return LocalWallet()
+        val raw=dao.get(accountId,"sync_meta","wallet")?.payload ?: return null
         val j=JSONObject(raw)
         val balance=j.getLong("balance").also { require(it in 0..10_000_000) }
         val stock=j.getJSONArray("stock")

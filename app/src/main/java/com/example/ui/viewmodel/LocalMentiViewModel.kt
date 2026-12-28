@@ -64,7 +64,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     internal fun resolvePracticeReload(request: PracticeReload<ProfileOwner>, retry: Boolean) {
         if (!_practiceReload.compareAndSet(request, null) || !retry) return
         viewModelScope.launch {
-            val next = request.retry(::currentOwner) { refresh() }
+            val next = request.retry(::currentOwner) { refresh(requireInventory = request.purchaseReceipt != null) }
             if (next != null) _practiceReload.compareAndSet(null, next)
         }
     }
@@ -131,11 +131,11 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     // A late practice reload must finish before a settings reload publishes the new level.
     private val refreshLock = kotlinx.coroutines.sync.Mutex()
 
-    private suspend fun refresh(): MochiStateTransition? = refreshLock.withLock {
-        refreshDashboard()
+    private suspend fun refresh(requireInventory: Boolean = false): MochiStateTransition? = refreshLock.withLock {
+        refreshDashboard(requireInventory)
     }
 
-    private suspend fun refreshDashboard(): MochiStateTransition? {
+    private suspend fun refreshDashboard(requireInventory: Boolean): MochiStateTransition? {
         val id = accountId
         if (_dashboard.value?.profile?.userId != id) {
             _dashboard.value = null
@@ -149,10 +149,12 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         catch(_:Exception){_syncStatus.value="La credencial local necesita recuperación; tus clases siguen disponibles.";false}
         var validWallet=false
         val wallet=if(_syncConnected.value)try {
-            repository.wallet(id).also {validWallet=sync?.wallet(id)!=null}
+            requireNotNull(repository.storedWallet(id)).also { validWallet = true }
         } catch(e:CancellationException){throw e}
           catch(_:Exception){_syncStatus.value="Actualiza el saldo desde Cuenta y sincronización.";com.example.data.local.LocalWallet()}
         else if (sync == null) repository.offlineWallet(id) else com.example.data.local.LocalWallet()
+        // An empty fallback can display the profile but cannot confirm a paid inventory.
+        if (requireInventory && sync != null) check(validWallet)
         val transition=if(validWallet)repository.reconcileWallet(id,wallet) else null
         val (profile, pet) = repository.dashboard(id)
         require(profile.userId.isNotBlank() && profile.grade.isNotBlank())
@@ -276,7 +278,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                     sync.buy(id, item.catalogId)
                     null
                 }
-                purchaseConfirmation(item.name, balance) { refresh() }
+                purchaseConfirmation(item.name, balance) { refresh(requireInventory = true) }
             }
             if (owner != currentOwner()) return@work
             if (confirmation.needsReload) {
