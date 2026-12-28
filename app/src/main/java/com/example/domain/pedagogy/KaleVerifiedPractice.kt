@@ -128,9 +128,10 @@ internal object KaleVerifiedPractice {
     fun focusForCourse(course: PracticeCourse): Skill = when (course) {
         PracticeCourse.PERCENTAGE, PracticeCourse.EQUATIONS -> Skill.MATH
         PracticeCourse.READING -> Skill.READING
-        PracticeCourse.WATER, PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.DIGITAL_SAFETY,
-        PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID,
-        PracticeCourse.PROBLEM_SOLVING -> Skill.APPLICATION
+        // P1 situation tasks cover planning, shortfalls and cost comparisons.
+        PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.PROBLEM_SOLVING -> Skill.SITUATION
+        PracticeCourse.WATER, PracticeCourse.DIGITAL_SAFETY,
+        PracticeCourse.CITIZENSHIP, PracticeCourse.FIRST_AID -> Skill.APPLICATION
     }
 
     /** A freshly authorized P1 LessonBrief; never retain or transfer the projection. */

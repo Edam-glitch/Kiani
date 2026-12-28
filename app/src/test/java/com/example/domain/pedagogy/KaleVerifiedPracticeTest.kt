@@ -56,6 +56,23 @@ class KaleVerifiedPracticeTest {
             KaleVerifiedPractice.recommendation(PracticeCourse.PERCENTAGE, profile))
     }
 
+    @Test fun everydayPlanningUsesSituationEvidenceBeforeTheFirstVerifiedAttempt() {
+        val task = SkillEvidence(Skill.SITUATION, "comparación de costos", 3, false, 4)
+        val strategy = PedagogicalStrategy.APRENDIZAJE_PROBLEMAS
+        val activity = JustifiedPractice(setOf(strategy), "Compara dos planes", "Actividad 4", setOf(4))
+        val brief = LessonBrief(LessonSource.PRELOADED, Skill.SITUATION, emptySet(), emptySet(),
+            listOf(task), Signal.TRY_WITH_HELP, listOf(activity))
+        val rules = brief.copy(focus = Skill.APPLICATION, observations = listOf(task.copy(skill = Skill.APPLICATION)))
+        for (course in listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.PROBLEM_SOLVING)) {
+            assertEquals(strategy, KaleVerifiedPractice.recommendation(course, brief))
+            assertNull(KaleVerifiedPractice.recommendation(course, rules))
+            assertEquals(PedagogicalStrategy.APRENDIZAJE_DOMINIO, KaleVerifiedPractice.recommendation(course,
+                brief.copy(signal = Signal.REPEATED_DIFFICULTY, observations = listOf(task, task.copy(activity = 7)))))
+        }
+        assertNull(KaleVerifiedPractice.recommendation(PracticeCourse.DIGITAL_SAFETY, brief))
+        assertEquals(strategy, KaleVerifiedPractice.recommendation(PracticeCourse.DIGITAL_SAFETY, rules))
+    }
+
     @Test fun lessonBriefDoesNotUseUnrelatedOrUnseenEvidence() {
         val evidence = SkillEvidence(Skill.MATH, "porcentajes", 1, false, 2)
         val method = JustifiedPractice(setOf(PedagogicalStrategy.CARGA_COGNITIVA), "Ejemplo corto", "Actividad 2", setOf(2))
