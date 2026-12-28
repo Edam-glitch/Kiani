@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun readingFocusRequiresPartialEvidenceAndRejectsSensitiveOrUnrelatedText() {
+        val task = PracticeCourse.READING.openResponse()
+        assertEquals(ReadingFocus.EVIDENCE, task.readingFocus("Una suposición inventa algo."))
+        assertEquals(ReadingFocus.ASSUMPTION, task.readingFocus("Busco pistas del texto."))
+        check(task.readingFocus("Busco pistas en privado@example.org") == null)
+        check(task.readingFocus("Me gustan las historias.") == null)
+    }
+
     @Test fun signedEquationsReadTheQuestionBeforeRevealingTheSolution() {
         val task = LinearEquationExercise(3, 5, -7)
         assertEquals("¿Cuánto vale equis en 3 por equis más 5 igual a menos 7?", task.narration(null).text)

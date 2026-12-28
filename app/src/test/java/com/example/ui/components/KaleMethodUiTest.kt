@@ -28,6 +28,38 @@ import org.robolectric.annotation.Config
 class KaleMethodUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingFocusSurvivesReentryAndStaysWithTheLearner() {
+        var reader by mutableStateOf("reading-focus-a")
+        val course = PracticeCourse.READING
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                androidx.compose.runtime.key(reader) {
+                    VerifiedMathPractice(reader, PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                        course, retryGuidance = "Revisa las pistas.")
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun finish(answer: String) {
+            click("verified_math_start")
+            for (option in listOf(1, 2)) {
+                click("verified_choice_$option")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput(answer)
+            click("verified_math_check")
+            click("verified_math_next")
+            compose.runOnIdle { reader = "reading-focus-b" }
+            compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+            compose.runOnIdle { reader = "reading-focus-a" }
+        }
+        finish("La inferencia se basa en pistas del texto.")
+        compose.onNodeWithTag("reading_retry_focus").assertTextContains("añade información", substring = true)
+        finish("La inferencia usa pistas del texto y la suposición añade algo sin respaldo.")
+        compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+    }
+
     @Test fun readingRetryUsesSavedGuidanceAndKeepsRehearsalSeparateFromTheFirstChallenge() {
         val course = PracticeCourse.READING
         val method = com.example.domain.pedagogy.KaleMethod.DOMINIO

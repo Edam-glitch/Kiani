@@ -70,6 +70,7 @@ import com.example.domain.pedagogy.KaleSessionPolicy
 import com.example.domain.pedagogy.KalePresentationChoice
 import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.ReadingFocus
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
 import com.example.domain.pedagogy.PracticeNarration
@@ -113,6 +114,11 @@ internal fun VerifiedMathPractice(
     val narrationSpeed = sharedSpeed ?: rememberSaveable(scope) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
+    val focusKey = "$scope:reading_focus"
+    var readingFocus by remember(scope) {
+        mutableStateOf(ReadingFocus.entries.firstOrNull { it.name == preferences.all[focusKey] })
+    }
+    var attemptFocus by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     val completedKey = "$scope:completed"
     val nextMethodKey = KalePracticeEvaluator.suggestionKey(course, profileId)
     var nextMethod by remember(scope) { mutableStateOf(preferences.all[nextMethodKey] as? String) }
@@ -222,6 +228,9 @@ internal fun VerifiedMathPractice(
     fun checkAnswer() {
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
+        if (course == PracticeCourse.READING && exercise is ReviewedOpenResponse) {
+            attemptFocus = exercise.readingFocus(answer)?.name
+        }
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
             if (exercise is ReviewedOpenResponse && exercise.containsPrivateData(answer)) {
@@ -251,6 +260,10 @@ internal fun VerifiedMathPractice(
                 .putInt(completedKey, completed)
                 .putInt(sessionBestKey, maxOf(sessionBest ?: 0, currentScore))
                 .putInt(bestKey, maxOf(preferences.getInt(bestKey, 0), currentScore))
+            if (course == PracticeCourse.READING && sessionPlan.maxStage == 3) {
+                readingFocus = ReadingFocus.entries.firstOrNull { it.name == attemptFocus }
+                edit.putString(focusKey, readingFocus?.name)
+            }
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
                 previous, sessionReviewLevel, readDay(), currentScore == sessionPlan.maxStage
@@ -374,7 +387,7 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
-            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed)
+            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
         }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1066,7 +1079,7 @@ internal fun EquationSignButton(answer: String, maxLength: Int, onChange: (Strin
 
 @Composable
 private fun ReadingRetryExample(
-    scope: String, guidance: String, speed: androidx.compose.runtime.MutableState<Float>
+    scope: String, guidance: String, speed: androidx.compose.runtime.MutableState<Float>, focus: ReadingFocus?
 ) {
     var choice by rememberSaveable(scope, guidance) { mutableIntStateOf(0) }
     val story = "Al salir de la biblioteca, Inés abrió el paraguas y esquivó varios charcos."
@@ -1079,9 +1092,11 @@ private fun ReadingRetryExample(
         else -> null
     }
     Text("Ensayo sin calificación", style = MaterialTheme.typography.titleMedium)
+    focus?.let { Text(it.prompt, modifier = Modifier.testTag("reading_retry_focus")) }
     Text(story)
     Text(question)
     val script = buildString {
+        focus?.let { append(it.prompt).append(' ') }
         append("$story $question")
         if (choice != 2) append(" Opción uno. $guess Opción dos. $evidence")
         if (feedback != null) append(" $feedback")

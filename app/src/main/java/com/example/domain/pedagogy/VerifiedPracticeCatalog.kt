@@ -112,6 +112,20 @@ internal class ReviewedOpenResponse(
     private fun matchesConcept(clean: String, index: Int) =
         conceptPatterns[index]?.containsMatchIn(clean) == true || requiredConcepts[index].any { " ${normalized(it)} " in clean }
 
+    private fun firstMissingAfterPartialMatch(clean: String): Int? {
+        if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
+        return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
+    }
+
+    fun readingFocus(answer: String): ReadingFocus? {
+        if (evaluate(answer) != MathAnswer.INCORRECT) return null
+        return when (firstMissingAfterPartialMatch(" ${normalized(answer)} ")) {
+            0 -> ReadingFocus.EVIDENCE
+            1 -> ReadingFocus.ASSUMPTION
+            else -> null
+        }
+    }
+
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
@@ -119,8 +133,7 @@ internal class ReviewedOpenResponse(
         if (sharesCode != null && contradictions.any { " ${normalized(it)} " in clean }) return VERIFY_SEPARATELY
         contradictionHints.entries.firstOrNull { it.key.containsMatchIn(clean) }?.let { return it.value }
         // Guide one step at a time, but keep the full example for unrelated answers.
-        if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
-        val missing = requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
+        val missing = firstMissingAfterPartialMatch(clean)
         return missing?.let { conceptHints[it] }
     }
 }
@@ -555,3 +568,8 @@ private val problemSolving = listOf(
         "Compara el resultado con la meta, reconoce límites y decide si mantener o cambiar el siguiente paso.", 0,
         "Comparar resultado y meta para decidir el ajuste", "Declarar éxito sin comprobar", "Cambiar todo sin mirar evidencia")
 )
+
+internal enum class ReadingFocus(val prompt: String) {
+    EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
+    ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
