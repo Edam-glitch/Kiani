@@ -2095,3 +2095,6 @@ fd9c635 amplía la prueba integrada con dos reaperturas de Room y recreación de
 
 ### Retorno de Parejas · base 624a535
 3614a29 amplía IntegratedProfileTest. Tras dos intentos de primeros auxilios, pausar y reanudar conserva la ficha, la nota y los registros completos sin duplicarlos, incluso al reabrir Room para consultar el historial. CI 52284096427 aprobada con 719 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea integrar una explicación accesible de la recomendación de juego según la etapa fallada y comprobarla en Compose. Sin APK.
+
+### Explicación de los descansos · base 4747124
+af0beb3 muestra el reto pendiente, la actividad del juego y su carácter voluntario sin efecto en la nota. Pruebas para cinco juegos y verificación en Compose antes de abrir Parejas. CI 52285681560 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea reutilizar la narración con velocidad del perfil para escuchar la explicación y detenerla al abrir el juego. Sin APK.
