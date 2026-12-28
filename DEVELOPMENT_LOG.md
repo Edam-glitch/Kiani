@@ -2827,3 +2827,6 @@ b7e8d54 ofrece Actualizar tras un fallo de lectura posterior a la compra, conser
 
 ### Recompra en Compose · base ee2b156
 5aa3ce9 enlaza en una prueba el diálogo de fruta_lulo, PendingInventory y el aviso. Cerrar y volver a confirmar conserva un único cargo. Actualizar permite una segunda compra. Cobro y lectura simulados en Robolectric. CI 52196570652 aprobada con 684 JUnit y 44 Node sin fallos ni omisiones. También pasaron tres pruebas locales de compras, catálogo y recibos en worker.test.mjs. Siguiente tarea comprobar en LocalMentiViewModel que una cartera remota inválida conserva el recibo y que una lectura válida lo libera. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Cartera tras compra · base 923c094
+49312c6 valida una única lectura de Room en LocalMentiViewModel. Una cartera ausente o inválida ya no confirma la actualización de una compra ni su reintento. CI 52197774365 aprobada con 685 JUnit y 44 Node sin fallos ni omisiones. La prueba de Room con cobro simulado verifica ausencia, saldo negativo y recuperación con 30 Koins sin segundo cargo. Pasaron tres pruebas locales de SQLite y catálogo. Siguiente tarea conectar Actualizar con refreshWallet para reparar la caché inválida sin repetir buy y probar con transporte simulado. Pendientes Android físico, voz real y TalkBack. Sin APK.
