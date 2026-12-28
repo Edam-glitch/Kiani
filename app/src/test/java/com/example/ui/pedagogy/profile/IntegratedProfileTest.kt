@@ -463,34 +463,43 @@ class IntegratedProfileTest {
             find("verified_math_start")
             ui.onNodeWithText("${PracticeCourse.PROBLEM_SOLVING.title} con Mochi").assertExists()
             val course = PracticeCourse.PROBLEM_SOLVING
-            val start = PracticeSchedule.today()
-            click("kale_pace_picker")
-            ui.onNodeWithText("Breve").performClick()
-            click("verified_math_start")
-            // Identify the goal correctly, then miss the plan review.
-            for (option in listOf(1, 2)) {
-                click("verified_choice_$option")
-                click("verified_math_check")
-                click("verified_math_next")
-            }
-            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
-            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
-            click("kale_finish")
-            find("nav_tab_home").performClick()
-            val home = find("home_scroll")
-            home.performScrollToIndex(0)
-            ui.onNodeWithTag("home_first_practice").assertDoesNotExist()
             val repeatTag = "home_repeat_${course.id}"
-            home.performScrollToNode(hasTestTag(repeatTag))
-            find("home_recent_score").assertTextEquals("Aciertos: 1 de 2")
+            fun complete(secondChoice: Int, expected: String) {
+                click("kale_pace_picker")
+                ui.onNodeWithText("Breve").performClick()
+                click("verified_math_start")
+                for (option in listOf(1, secondChoice)) {
+                    click("verified_choice_$option")
+                    click("verified_math_check")
+                    click("verified_math_next")
+                }
+                find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+                find("kale_traditional_result").assertTextContains(expected, substring = true)
+                click("kale_finish")
+                find("nav_tab_home").performClick()
+                val home = find("home_scroll")
+                home.performScrollToIndex(0)
+                ui.onNodeWithTag("home_first_practice").assertDoesNotExist()
+                home.performScrollToNode(hasTestTag(repeatTag))
+                find("home_recent_score").assertTextEquals("Aciertos: $expected")
+            }
+            fun savedAttempts() = runBlocking {
+                KianiEducationRepository(fx.db).learning(id).second.count {
+                    it.topicId == "verified_${course.id}" && it.userId == id
+                }
+            }
+            complete(2, "1 de 2")
             find(repeatTag).assertTextContains("Repasar ${course.title} con Mochi")
+            ui.onNodeWithTag("home_review_date").assertDoesNotExist()
+            assertEquals(1, savedAttempts())
+            val start = PracticeSchedule.today()
+            click(repeatTag)
+            complete(0, "2 de 2")
             val prefs = fx.context.getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
             val due = prefs.getLong(PracticeSchedule.dueKey(course, id), 0L)
             assertTrue(due in (start + 1)..(PracticeSchedule.today() + 1))
             find("home_review_date").assertTextEquals(requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today())))
-            find("home_review_now").assertExists()
-            val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
-            assertEquals(1, saved.count { it.topicId == "verified_${course.id}" && it.userId == id })
+            assertEquals(2, savedAttempts())
         }
     }
 
