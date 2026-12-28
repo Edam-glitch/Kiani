@@ -705,6 +705,50 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
     }
 
+    @Test fun filteredLibraryReopensOnlyForItsStudentAndGrade() {
+        var owner by mutableStateOf("library-ana")
+        var grade by mutableStateOf("10")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                )
+            }
+        }
+        fun open(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        fun library() = open("learn_scroll", "learn_open_practice_library")
+        library()
+        open("practice_library_scroll", "offline_lesson_savings")
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("library_pending_filter").performClick()
+        compose.onNodeWithTag("library_close_filtered").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        library()
+        compose.onNodeWithTag("library_close_filtered").assertExists()
+        open("practice_library_scroll", "offline_lesson_savings")
+        compose.onNodeWithText("Reto 1 de 3").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.runOnIdle { grade = "11" }
+        library()
+        compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
+        compose.runOnIdle { grade = "10"; owner = "library-luz" }
+        library()
+        compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
+        open("practice_library_scroll", "offline_lesson_savings")
+        compose.onNodeWithText("Comenzar práctica").assertExists()
+    }
+
     @Test fun libraryAndPracticeDraftStayWithinOneProfile() {
         var owner by mutableStateOf("library-ana")
         val restoration = StateRestorationTester(compose)

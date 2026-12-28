@@ -190,27 +190,33 @@ private fun LearnSession(
         KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
     }
     if (mangaOpen || libraryOpen) {
-        DiagnosticBankLab(
-            onClose = { mangaOpen = false; libraryOpen = false },
-            profileId = profile.userId,
-            educationGrade = profile.grade.takeIf { it.isNotBlank() },
-            openWaterComic = mangaOpen,
-            narrationSpeed = narrationSpeed,
-            lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
-            recommendedLessonId = review?.course?.optionalReview()?.lessonId,
-            onMockExam = { target ->
-                libraryOpen = false
-                mangaOpen = false
-                selectedCourse = null
-                entry = PracticeEntry.PRACTICE
-                mockCourse = target
-            },
-            onPractice = { courseId ->
-                selectedCourse = courseId
-                libraryOpen = false
-                mangaOpen = false
-            }
-        )
+        val library: @Composable () -> Unit = {
+            DiagnosticBankLab(
+                onClose = { mangaOpen = false; libraryOpen = false },
+                profileId = profile.userId,
+                educationGrade = profile.grade.takeIf { it.isNotBlank() },
+                openWaterComic = mangaOpen,
+                narrationSpeed = narrationSpeed,
+                lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
+                recommendedLessonId = review?.course?.optionalReview()?.lessonId,
+                onMockExam = { target ->
+                    libraryOpen = false
+                    mangaOpen = false
+                    selectedCourse = null
+                    entry = PracticeEntry.PRACTICE
+                    mockCourse = target
+                },
+                onPractice = { courseId ->
+                    selectedCourse = courseId
+                    libraryOpen = false
+                    mangaOpen = false
+                }
+            )
+        }
+        if (mangaOpen) library() else {
+            val owner = profile.userId
+            practiceState.SaveableStateProvider("library:${owner.length}:$owner:${profile.grade}", library)
+        }
         return
     }
     val course = PracticeCourse.entries.firstOrNull { it.id == selectedCourse }

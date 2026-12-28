@@ -116,7 +116,13 @@ private fun PracticeLibrary(
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         if (offlineLessonId == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back) { Text("Volver") }
-            Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (filtering && !comicOpen) {
+                TextButton(onClick = onClose, modifier = Modifier.testTag("library_close_filtered")) {
+                    Text("Cerrar biblioteca")
+                }
+            } else {
+                Text("Laboratorio Kiani", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
         }
         val localId = offlineLessonId
         if (localId != null) {
