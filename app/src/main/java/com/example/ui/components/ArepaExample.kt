@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ArepaExample(speed: MutableState<Float>) {
+internal fun ArepaExample(speed: MutableState<Float>, group: NarrationGroup? = null) {
     var quarters by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val explanation = if (quarters)
@@ -39,7 +39,7 @@ internal fun ArepaExample(speed: MutableState<Float>) {
     OutlinedButton(onClick = { quarters = !quarters }) {
         Text(if (quarters) "Volver a dos mitades" else "Dividir en cuatro partes")
     }
-    NarrationControl(text = explanation, speedState = speed, label = "Escuchar fracción",
+    NarrationControl(text = explanation, group = group, speedState = speed, label = "Escuchar fracción",
         transcriptLabel = "Leer fracción", tagPrefix = "arepa", alwaysOfferTranscript = true)
 }
 

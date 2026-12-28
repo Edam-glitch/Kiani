@@ -107,8 +107,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     ) {
                         Text(if (exampleFirst) "Ver primero el concepto" else "Ver primero el ejemplo")
                     }
+                    val introVoice = remember(id) { NarrationGroup() }
                     val narration: @Composable () -> Unit = {
-                        NarrationControl(text = lesson.speech(format), label = "Escuchar clase", speedState = speed)
+                        NarrationControl(text = lesson.speech(format), group = introVoice, label = "Escuchar clase", speedState = speed)
                     }
                     val readFirst = preferredMedia == KaleMediaMode.TEXT || preferredMedia == KaleMediaMode.EXAMPLE
                     if (!readFirst) narration()
@@ -119,15 +120,15 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(content, style = MaterialTheme.typography.bodyLarge)
-                                if (id == "budget" && content == lesson.example) BudgetExample(speed)
-                                if (id == "savings" && content == lesson.example) SavingsExample(speed)
-                                if (id == "fractions" && content == lesson.example) ArepaExample(speed)
-                                if (id == "equations" && content == lesson.example) TicketEquation(speed)
-                                if (id == "water_cycle" && content == lesson.example) WaterCycleExample(speed)
-                                if (id == "ecosystem" && content == lesson.example) GardenChain(speed)
-                                if (id == "main-idea" && content == lesson.example) ReadingEvidence(speed)
-                                if (id == "problem_solving" && content == lesson.example) RouteComparison(speed)
-                                if (content == lesson.example) DecisionPractice(id, speed)
+                                if (id == "budget" && content == lesson.example) BudgetExample(speed, group = introVoice)
+                                if (id == "savings" && content == lesson.example) SavingsExample(speed, group = introVoice)
+                                if (id == "fractions" && content == lesson.example) ArepaExample(speed, group = introVoice)
+                                if (id == "equations" && content == lesson.example) TicketEquation(speed, group = introVoice)
+                                if (id == "water_cycle" && content == lesson.example) WaterCycleExample(speed, group = introVoice)
+                                if (id == "ecosystem" && content == lesson.example) GardenChain(speed, group = introVoice)
+                                if (id == "main-idea" && content == lesson.example) ReadingEvidence(speed, group = introVoice)
+                                if (id == "problem_solving" && content == lesson.example) RouteComparison(speed, group = introVoice)
+                                if (content == lesson.example) DecisionPractice(id, speed, group = introVoice)
                             }
                         }
                     }
@@ -194,7 +195,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             androidx.compose.runtime.key(order[stage]) { BudgetExample(speed, voice) }
                         }
                         if (guided && id == "savings") {
-                            androidx.compose.runtime.key(order[stage]) { SavingsExample(speed, voice) }
+                            androidx.compose.runtime.key(order[stage]) { SavingsExample(speed, voice, guided = true) }
                         }
                         if (guided && id in guidedDecisions) {
                             androidx.compose.runtime.key(order[stage]) { DecisionPractice(id, speed, voice) }
@@ -212,7 +213,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             androidx.compose.runtime.key(order[stage]) { ReadingEvidence(speed, voice) }
                         }
                         if (guided && id == "problem_solving") {
-                            androidx.compose.runtime.key(order[stage]) { RouteComparison(speed, voice) }
+                            androidx.compose.runtime.key(order[stage]) { RouteComparison(speed, voice, guided = true) }
                         }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
@@ -391,7 +392,7 @@ private fun BudgetExample(speed: MutableState<Float>, group: NarrationGroup? = n
 }
 
 @Composable
-private fun SavingsExample(speed: MutableState<Float>, group: NarrationGroup? = null) {
+private fun SavingsExample(speed: MutableState<Float>, group: NarrationGroup, guided: Boolean = false) {
     val original = OpenMaicVerifiedSavings.balances
     var reduced by rememberSaveable { mutableStateOf(false) }
     val balances = if (!reduced) original else remember {
@@ -413,7 +414,7 @@ private fun SavingsExample(speed: MutableState<Float>, group: NarrationGroup? = 
         }
         Text(if (finished) "¡Meta alcanzada!" else "Faltan ${goal - saved}")
     }
-    if (group != null) {
+    if (guided) {
         OutlinedButton(onClick = { reduced = !reduced; week = 0 }) {
             Text(if (reduced) "Reiniciar con 30 por semana" else "Reiniciar con 20 por semana")
         }

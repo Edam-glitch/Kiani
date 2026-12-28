@@ -21,7 +21,7 @@ private fun arrival(cost: Int, minutesAfterEight: Int, delay: Int): String {
 }
 
 @Composable
-internal fun RouteComparison(speed: MutableState<Float>, group: NarrationGroup? = null) {
+internal fun RouteComparison(speed: MutableState<Float>, group: NarrationGroup, guided: Boolean = false) {
     var delay by rememberSaveable { mutableIntStateOf(0) }
     Text("¿Qué pasa si ambas rutas se retrasan?", style = MaterialTheme.typography.titleMedium)
     listOf(0, 10, 20, 30).forEach { minutes ->
@@ -29,7 +29,7 @@ internal fun RouteComparison(speed: MutableState<Float>, group: NarrationGroup? 
             label = { Text(if (minutes == 0) "Sin retraso" else "Retraso de $minutes minutos") })
     }
     var transfer by rememberSaveable { mutableStateOf(false) }
-    if (group != null) {
+    if (guided) {
         FilterChip(selected = transfer, onClick = { transfer = !transfer },
             label = { Text("Añadir transbordo de 3 a la primera ruta sin cambiar la hora") })
     }
