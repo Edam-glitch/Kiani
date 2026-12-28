@@ -277,7 +277,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         "Mochi Evaluador · Empieza por el reto ${index + 1} con Mochi Profesor. $activity"
                     }
                     recommendation?.let { Text(it, Modifier.testTag("lesson_evaluator_recommendation")) }
+                    val resultVoice = remember(id) { NarrationGroup() }
                     NarrationControl(
+                        group = resultVoice,
                         text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice, recommendation).joinToString(" "),
                         speedState = speed,
                         label = "Escuchar resultado y progreso",
@@ -323,7 +325,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         Text(question.prompt)
                         Text("Respuesta correcta: ${question.choices[question.correctIndex]}")
                         Text(question.explanation)
-                        NarrationControl(text = question.reviewSpeech(),
+                        NarrationControl(text = question.reviewSpeech(), group = resultVoice,
                             speedState = speed, label = "Escuchar repaso del reto ${index + 1}")
                     }
                 }

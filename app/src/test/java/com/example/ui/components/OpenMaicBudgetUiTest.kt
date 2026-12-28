@@ -64,15 +64,37 @@ class OpenMaicBudgetUiTest {
         checkGuide("problem_solving", listOf(2, 0, 0), "routes_control", "retraso de diez minutos", 1)
     }
 
-    private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
+    @Test fun resultAndIndividualReviewsStopBeforeNextVoiceAndOnRetry() {
         val events = mutableListOf<String>()
+        openWithVoice("savings", events) { it }
+        compose.onNodeWithTag("offline_next").performClick()
+        for (answer in listOf(1, 1, 0)) {
+            compose.onNodeWithTag("offline_option_$answer").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        fun listen(label: String) = compose.onNodeWithText(label, substring = true).performScrollTo().performClick()
+        listen("Escuchar resultado y progreso")
+        listen("Escuchar repaso del reto 1")
+        listen("Escuchar repaso del reto 3")
+        listen("Escuchar resultado y progreso")
+        compose.onNodeWithTag("lesson_teacher_review").performScrollTo().performClick()
+        compose.runOnIdle {
+            val questions = OpenMaicVerifiedSavings.lesson().questions
+            val summary = events.first()
+            org.junit.Assert.assertTrue(summary.contains("Mochi Evaluador"))
+            org.junit.Assert.assertEquals(listOf(summary, "stop", questions[0].reviewSpeech(), "stop",
+                questions[2].reviewSpeech(), "stop", summary, "stop"), events)
+        }
+    }
+
+    private fun openWithVoice(id: String, events: MutableList<String>, describe: (String) -> String): StateRestorationTester {
         val factory: (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
                 override val preparing = false
                 override var playing = false
                 override val message: String? = null
                 override fun play(text: String, speed: Float) {
-                    events.add(if (text.startsWith("Repaso.")) "concept" else "example")
+                    events.add(describe(text))
                     playing = true
                 }
                 override fun stop() {
@@ -90,6 +112,12 @@ class OpenMaicBudgetUiTest {
                 }
             }
         }
+        return restoration
+    }
+
+    private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
+        val events = mutableListOf<String>()
+        val restoration = openWithVoice(id, events) { if (it.startsWith("Repaso.")) "concept" else "example" }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         fun answer(option: Int) {
             click("offline_option_$option")
