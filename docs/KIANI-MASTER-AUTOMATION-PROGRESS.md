@@ -2170,3 +2170,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Mochi Profesor y errores de fracciones · base 76e1de6
 45d2c1a ofrece repaso guiado de los retos pendientes con pista y hojas específicas. OpenMaicFractionLessonUiTest verifica restauración, cambio a repaso independiente y regreso a Porcentajes sin registrar evaluación. CI 52358469968 aprobada tras reintentar la descarga de Robolectric con 734 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender el repaso guiado a ecuaciones reutilizando la balanza y los errores de despeje. Pendientes Android físico y TalkBack. Sin APK.
+
+### Repaso guiado de ecuaciones · base d7dcdb9
+371c287 añade seis pistas y abre el ejemplo de las entradas en el paso pertinente. TicketEquationUiTest verifica tres errores, la restauración del despeje y la corrección de los tres retos. CI 52361958473 aprobada con 735 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la alternancia entre la voz del paso y del concepto y extender la guía a presupuesto personal. Pendientes Android físico y TalkBack. Sin APK.
