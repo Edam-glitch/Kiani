@@ -2206,3 +2206,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Transcripción del resultado y corrección parcial · base 94285ec
 8e38162 permite leer el resultado aunque haya voz disponible. OpenMaicFractionLessonUiTest restaura la transcripción en tres resultados de ahorro, verifica el paso del reto 1 al 3 con la pista del último error y su retirada al completar la práctica. CI 52391225959 aprobada con 747 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar la reproducción del resumen y los repasos individuales para evitar voces simultáneas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Audio del resultado y repasos · base d2fc11f
+244604c comparte NarrationGroup entre el resultado y las explicaciones individuales. OpenMaicBudgetUiTest verifica con voz simulada cada parada al alternar resumen, retos 1 y 3, resumen y entrada a Mochi Profesor. CI 52392872004 aprobada con 748 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar el audio de introducción y ejemplo interactivo en el lector. Pendientes Android físico y TalkBack. Sin APK.
