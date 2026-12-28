@@ -272,7 +272,10 @@ internal fun NarrationControl(
     val speed: MutableState<Float> = speedState ?: rememberSaveable { mutableStateOf(.95f) }
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) session.stop()
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                group?.release(session)
+                session.stop()
+            }
         }
         lifecycle.addObserver(observer)
         onDispose {
@@ -286,8 +289,10 @@ internal fun NarrationControl(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
                 onClick = {
-                    if (session.playing || session.preparing) session.stop()
-                    else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    if (session.playing || session.preparing) {
+                        group?.release(session)
+                        session.stop()
+                    } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         group?.select(session)
                         session.play(text, speed.value)
                     }

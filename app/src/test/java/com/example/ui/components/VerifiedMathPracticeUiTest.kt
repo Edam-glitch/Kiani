@@ -145,16 +145,29 @@ class VerifiedMathPracticeUiTest {
 
     @Test fun budgetLessonAndPracticeReleaseSpeechBeforeSwitching() {
         val events = mutableListOf<String>()
+        var delayVoice = false
+        val callbacks = mutableListOf<(Int) -> Unit>()
         val factory: (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
-                override val preparing = false
+                private val startup = NarrationStartup({ _, _ -> }, {})
+                override var preparing = false
                 override var playing = false
                 override val message: String? = null
                 override fun play(text: String, speed: Float) {
+                    if (delayVoice) {
+                        preparing = true
+                        callbacks.add(startup.begin({ error("Unexpected timeout") }) {
+                            events.add("late voice")
+                        })
+                        return
+                    }
                     events.add("$speed $text")
                     playing = true
                 }
                 override fun stop() {
+                    startup.cancel()
+                    if (preparing) events.add("cancel")
+                    preparing = false
                     if (playing) events.add("stop")
                     playing = false
                 }
@@ -214,6 +227,17 @@ class VerifiedMathPracticeUiTest {
         compose.runOnIdle { assertEquals("stop", events.last()) }
         compose.onNodeWithText("Pausar").performScrollTo().performClick()
         compose.onNodeWithTag("kale_game_reason_speed").assertTextContains("1,15×")
+        compose.runOnIdle { delayVoice = true }
+        click("narration_control")
+        click("kale_game_reason_control")
+        click("kale_practice_game")
+        compose.onNodeWithTag("memory_tile_0").assertExists()
+        compose.runOnIdle {
+            assertEquals(2, callbacks.size)
+            callbacks.reversed().forEach { it(0) }
+            assertEquals(listOf("cancel", "cancel"), events.takeLast(2))
+        }
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
         click("kale_game_reason_read")
         compose.onNodeWithTag("kale_game_reason_script").assertTextContains("Jugar es opcional", substring = true)
     }
