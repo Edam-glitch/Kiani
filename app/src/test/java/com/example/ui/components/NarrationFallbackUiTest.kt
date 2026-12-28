@@ -84,6 +84,36 @@ class NarrationFallbackUiTest {
         compose.runOnIdle { check(events.isEmpty()) }
     }
 
+    @Test fun restoringAnotherCourseKeepsSpeedButStartsWithItsOwnContent() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        var course = PracticeCourse.BUDGET
+        restoration.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("restore-finance",
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = course, preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_speed")
+        click("verified_math_start")
+        click("verified_choice_1")
+        click("verified_math_check")
+        click("narration_read")
+        compose.onNodeWithTag("narration_script").assertExists()
+        course = PracticeCourse.SAVINGS
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("narration_script").assertDoesNotExist()
+        compose.onNodeWithTag("verified_math_next").assertDoesNotExist()
+        click("verified_math_start")
+        click("narration_control")
+        compose.runOnIdle {
+            assertEquals("1.15 ${course.first(null).narration(null).text}", events.single())
+        }
+    }
+
     @Test fun switchingLearnersClosesOpeningChallengeAndResultAudio() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)

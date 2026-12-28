@@ -111,9 +111,12 @@ internal fun VerifiedMathPractice(
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     androidx.compose.runtime.key(profileId) {
-        PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
-            recommendationNotice, retryGuidance, recovered, preferredMedia, practiceGame,
-            entry, onRelatedPractice, readDay, sharedSpeed, onRecordEvidence)
+        val narrationSpeed = sharedSpeed ?: rememberSaveable { mutableStateOf(.95f) }
+        androidx.compose.runtime.key(course.id) {
+            PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
+                recommendationNotice, retryGuidance, recovered, preferredMedia, practiceGame,
+                entry, onRelatedPractice, readDay, narrationSpeed, onRecordEvidence)
+        }
     }
 }
 
@@ -133,7 +136,7 @@ private fun PracticeContent(
     entry: PracticeEntry,
     onRelatedPractice: ((PracticeCourse) -> Unit)?,
     readDay: () -> Long,
-    sharedSpeed: androidx.compose.runtime.MutableState<Float>?,
+    narrationSpeed: androidx.compose.runtime.MutableState<Float>,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
 ) {
     val context = LocalContext.current
@@ -141,7 +144,6 @@ private fun PracticeContent(
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
     val today = currentReviewDay(readDay = readDay)
     val scope = course.progressScope(profileId)
-    val narrationSpeed = sharedSpeed ?: rememberSaveable(profileId) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val focusKey = "$scope:reading_focus"
