@@ -937,6 +937,7 @@ private fun PracticeContent(
                     Text(it, modifier = Modifier.testTag("kale_previous_result"))
                 }
                 val missed = assessment.missedStages(sessionResults())
+                val resultVoice = remember(scope, attemptId) { NarrationGroup() }
                 val practiceGame = gameForResult(missed)
                 if (missed.isNotEmpty()) {
                     TextButton(
@@ -1014,7 +1015,7 @@ private fun PracticeContent(
                 androidx.compose.runtime.key(scope, attemptId) {
                     NarrationControl(
                         text = speech.text, speedState = narrationSpeed, label = speech.label,
-                        alwaysOfferTranscript = mediaPlan.voiceFirst
+                        alwaysOfferTranscript = mediaPlan.voiceFirst, group = resultVoice
                     )
                 }
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
@@ -1102,10 +1103,10 @@ private fun PracticeContent(
                         NarrationControl(
                             text = reason, speedState = narrationSpeed, label = "Escuchar sugerencia de juego",
                             tagPrefix = "kale_game_reason", transcriptLabel = "Leer sugerencia de juego",
-                            alwaysOfferTranscript = true
+                            alwaysOfferTranscript = true, group = resultVoice
                         )
                     }
-                    OutlinedButton(onClick = { playing = true },
+                    OutlinedButton(onClick = { resultVoice.stop(); playing = true },
                         modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {
                         val label = reasoning[practiceGame]?.value?.resumeLabel(practiceGame)
                         val resume = practiceGame == MochiArcade.Game.MEMORY && memory.value.started ||

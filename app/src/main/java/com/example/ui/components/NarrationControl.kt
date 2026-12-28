@@ -235,6 +235,24 @@ private class NarrationSession(private val context: Context) : NarrationPlayer {
     }
 }
 
+internal class NarrationGroup {
+    private var current: NarrationPlayer? = null
+
+    fun select(player: NarrationPlayer) {
+        if (current !== player) stop()
+        current = player
+    }
+
+    fun stop() {
+        current?.stop()
+        current = null
+    }
+
+    fun release(player: NarrationPlayer) {
+        if (current === player) current = null
+    }
+}
+
 /** On-demand local speech. Never sends hidden answer keys, and never autoplays. */
 @Composable
 internal fun NarrationControl(
@@ -244,19 +262,24 @@ internal fun NarrationControl(
     speedState: MutableState<Float>? = null,
     transcriptLabel: String = "Leer la narración",
     tagPrefix: String = "narration",
-    alwaysOfferTranscript: Boolean = false
+    alwaysOfferTranscript: Boolean = false,
+    group: NarrationGroup? = null
 ) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val factory = LocalNarrationFactory.current
-    val session = remember(context, lifecycle, text, factory) { factory(context) }
+    val session = remember(context, lifecycle, text, factory, group) { factory(context) }
     val speed: MutableState<Float> = speedState ?: rememberSaveable { mutableStateOf(.95f) }
     DisposableEffect(session, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) session.stop()
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); session.close() }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            group?.release(session)
+            session.close()
+        }
     }
     if (text.isBlank()) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -265,6 +288,7 @@ internal fun NarrationControl(
                 onClick = {
                     if (session.playing || session.preparing) session.stop()
                     else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        group?.select(session)
                         session.play(text, speed.value)
                     }
                 },

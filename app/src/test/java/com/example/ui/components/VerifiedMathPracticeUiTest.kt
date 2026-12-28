@@ -199,11 +199,16 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput("Revisaría mis gastos.")
         click("verified_math_check")
         click("verified_math_next")
+        click("narration_control")
+        val resultVoice = compose.runOnIdle { events.last() }
         click("kale_game_reason_control")
+        compose.runOnIdle { assertEquals("stop", events[events.lastIndex - 1]) }
         compose.runOnIdle {
             assertTrue(events.last().startsWith("1.15 "))
             assertTrue(events.last().contains("Parejas de Mochi"))
         }
+        click("narration_control")
+        compose.runOnIdle { assertEquals(listOf("stop", resultVoice), events.takeLast(2)) }
         click("kale_practice_game")
         compose.onNodeWithTag("memory_tile_0").assertExists()
         compose.runOnIdle { assertEquals("stop", events.last()) }
