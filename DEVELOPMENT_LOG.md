@@ -2926,3 +2926,6 @@ fba2355 incorpora ejemplos ficticios narrables sobre distancia segura, aviso a e
 
 ### Aviso en primeros auxilios · base 787351b
 4afa495 exige una acción de aviso o petición de ayuda. Ocho casos cubren menciones, negativas y avisos explícitos. CI 52277773792 aprobada con 717 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Ampliada la guía de TalkBack, pendiente en Android físico con voz real. Siguiente tarea integrar la pista de aviso incompleto en una prueba de recorrido desde diagnóstico hasta repaso. Sin APK.
+
+### Diagnóstico y repaso de primeros auxilios · base 86b8858
+27a5d12 prueba con Compose y Room el diagnóstico, búsqueda desde Inicio, práctica completa, guardado y reapertura del ejemplo de llamada ante aviso incompleto. CI 52279337526 aprobada con 718 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Guía ampliada para Android físico, voz real y TalkBack pendientes. Siguiente tarea comprobar la persistencia del refuerzo tras cerrar y reabrir la app y su retirada al corregir el aviso. Sin APK.
