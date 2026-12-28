@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import com.example.data.preferences.AccessibilitySettings
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.KaleMediaMode
 import com.example.ui.theme.MentiTheme
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +101,31 @@ class KaleMethodUiTest {
 
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Aprendizaje por dominio")
+    }
+
+    @Test fun automaticPreviewTracksProfileMediaWithoutResettingPresentationOrSpeed() {
+        var format by mutableStateOf(KaleMediaMode.TEXT)
+        val speed = mutableStateOf(0.8f)
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings(highContrast = true, fontScale = 1.2f)) {
+                VerifiedMathPractice("kale-format-reset", PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, {}, preferredMedia = format, sharedSpeed = speed)
+            }
+        }
+        val media = compose.onNodeWithTag("kale_media_recommendation")
+        media.performScrollTo().assertTextContains("Formato recomendado: Texto y lectura")
+        compose.onNodeWithTag("kale_presentation_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Enfocada").performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
+        compose.onNodeWithText("Experiencial").performClick()
+        val auto = compose.onNodeWithTag("kale_method_auto")
+        auto.performScrollTo().assertTextContains("Texto y lectura", substring = true)
+        compose.runOnIdle { format = KaleMediaMode.VOICE }
+        media.performScrollTo().assertTextContains("Formato recomendado: Actividad interactiva")
+        auto.performScrollTo().assertTextContains("Voz y audio", substring = true).performClick()
+        media.performScrollTo().assertTextContains("Formato recomendado: Voz y audio")
+        compose.onNodeWithText("Presentación activa: Enfocada").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { check(speed.value == 0.8f) }
     }
 
     @Test fun explicitLearnerMethodWinsOverLaterAutomaticRecommendation() {

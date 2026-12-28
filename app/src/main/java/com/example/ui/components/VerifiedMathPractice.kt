@@ -433,7 +433,9 @@ internal fun VerifiedMathPractice(
                         },
                         modifier = Modifier.testTag("kale_method_auto")
                     ) {
-                        Text("Volver al método automático")
+                        val automatic = KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
+                        val format = KaleMediaPlanner.plan(course, automatic, hasManga, preferredMedia).primary
+                        Text("Volver al método automático · ${automatic.label} · ${format.label}")
                     }
                 }
                 Box {
