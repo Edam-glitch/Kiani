@@ -2959,3 +2959,6 @@ f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin men
 
 ### Saldo variable y precio exacto · base 204506b
 1011ee6 muestra el saldo disponible y avisa si quedarían cero Koins. Compose verifica que el cambio de saldo habilita o bloquea la compra y solo la confirmación explícita solicita una operación. CI 52295280130 aprobada con 722 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea verificar la actualización del inventario con confirmación abierta para impedir compras duplicadas de objetos únicos. Sin APK.
+
+### Inventario actualizado durante la confirmación · base 3944524
+210b982 prioriza el aviso de objeto único adquirido sobre el saldo insuficiente. Compose verifica que el inventario ajeno no bloquea la compra y que el propio mantiene el bloqueo incluso al recuperar saldo. CI 52296869414 aprobada con 723 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea comprobar la integración del inventario con la personalización de Mochi al equipar y reabrir el perfil. Sin APK.
