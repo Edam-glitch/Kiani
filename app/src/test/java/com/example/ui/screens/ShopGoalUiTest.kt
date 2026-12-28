@@ -202,6 +202,45 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
     }
 
+    @Test fun accessoryPreviewLeavesCurrentItemUntilExplicitSwitch() {
+        val owner = "accessory-switch"
+        val sprout = requireNotNull(ShopCatalog.byId("accesorio_brote_mochi"))
+        val glasses = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+        val stock = listOf(sprout, glasses).map {
+            InventoryItem(userId = owner, catalogId = it.catalogId, category = it.category.key, quantity = 1L)
+        }
+        val pet = mutableStateOf(VirtualPet(userId = owner, equippedAccessory = sprout.catalogId,
+            equippedOutfit = "ropa_basica"))
+        val changes = mutableListOf<String>()
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TiendaRoomSection(pet.value, 0L, emptyList(), stock, glasses.category, {},
+                    onBuy = { error("Compra inesperada") }, onEquip = {
+                        changes.add(it.catalogId)
+                        pet.value = pet.value.copy(equippedAccessory = it.catalogId)
+                    })
+            }
+        }
+        fun open(id: String) = compose.onNodeWithTag("shop_buy_$id").performScrollTo().performClick()
+        for ((from, to) in listOf(sprout to glasses, glasses to sprout)) {
+            open(to.catalogId)
+            compose.onNodeWithTag("shop_preview_status")
+                .assertTextEquals("Vista previa de ${to.name}. Mochi sigue usando ${from.name}.")
+            compose.onNodeWithText("Cerrar").performClick()
+            compose.runOnIdle { check(pet.value.equippedAccessory == from.catalogId) }
+            open(to.catalogId)
+            compose.onNodeWithTag("shop_equip").assertTextEquals("Equipar").performClick()
+            open(to.catalogId)
+            compose.onNodeWithTag("shop_preview_status").assertTextEquals("Mochi ya usa ${to.name}.")
+            compose.onNodeWithTag("shop_equip").assertTextEquals("Desequipar")
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        compose.runOnIdle {
+            check(changes == listOf(glasses.catalogId, sprout.catalogId))
+            check(pet.value.equippedOutfit == "ropa_basica")
+        }
+    }
+
     @Test fun changingBalanceRequiresExplicitConfirmationAtExactPrice() {
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
         val balance = mutableStateOf(item.price - 1L)

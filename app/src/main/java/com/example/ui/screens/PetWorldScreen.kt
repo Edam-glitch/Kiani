@@ -1129,6 +1129,17 @@ internal fun TiendaRoomSection(
         AlertDialog(onDismissRequest = { detailId = null }, text = {
             ShopDialogBody(detail.name) {
                 ShopItemArt(pet, detail, Modifier.size(146.dp))
+                if (detail.category in ShopStock.equipmentCategories) {
+                    val current = pet.equippedFor(detail.category)?.let { ShopCatalog.byId(it) }
+                        ?.takeIf { it.category == detail.category }
+                    val preview = when {
+                        equipped -> "Mochi ya usa ${detail.name}."
+                        current != null -> "Vista previa de ${detail.name}. Mochi sigue usando ${current.name}."
+                        else -> "Vista previa de ${detail.name}. El aspecto de Mochi sigue igual."
+                    }
+                    Text(preview, modifier = Modifier.testTag("shop_preview_status")
+                        .semantics { liveRegion = LiveRegionMode.Polite })
+                }
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
                 Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
