@@ -2041,3 +2041,6 @@ ada5834 ofrece ejemplos ficticios narrables sobre meta, plazo, aporte o revisió
 
 ### Seguridad digital · base 8f9409a
 7ac1379 reutiliza las pistas para repasar privacidad y canales oficiales. Pruebas de contradicción, datos sensibles, cambio de nivel y corrección. aed08cd restaura la prueba independiente de ahorro reemplazada al añadir la de seguridad. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52237109551 aprobada con 702 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar que la narración de seguridad solo lea contenido didáctico y se detenga al cambiar de perfil. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Privacidad del repaso narrado · base 2dc5d27
+1fb6eb2 separa controles por perfil y curso aunque coincida el guion. Compose con voz simulada comprueba el cierre de audio, transcripción y ejemplo al cambiar de perfil, y excluye notas privadas del guion. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52238399038 aprobada con 703 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea extender el aislamiento de narración a la práctica activa y los resultados cuando coincidan los textos. Pendientes Android físico, voz real y TalkBack. Sin APK.
