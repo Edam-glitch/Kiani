@@ -2914,3 +2914,6 @@ b3c7343 y 49dff7b amplían la prueba integrada. El primer intento parcial ofrece
 
 ### Repaso de problemas cotidianos · base d1a7b32
 7c52e82 reutiliza la pista del reto abierto para elegir un ejemplo narrable sobre meta, opciones o revisión. Pruebas de respuestas parciales, completas, ajenas y correo ficticio, reentrada por nivel y corrección. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52252506291 aprobada con 711 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de ciudadanía con ejemplos de participación y convivencia. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Refuerzo de ciudadanía · base d7cb151
+1e4819c reutiliza las pistas y correcciones para seleccionar ejemplos narrables sobre escucha, derechos y acuerdos. Pruebas de contradicciones, respuestas parciales, correo ficticio, reentrada por nivel y retirada tras corregir. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52253962945 aprobada con 713 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de primeros auxilios a la seguridad de la escena y el aviso a emergencias con ejemplos ficticios. Pendientes Android físico, voz real y TalkBack. Sin APK.
