@@ -2962,3 +2962,6 @@ f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin men
 
 ### Inventario actualizado durante la confirmación · base 3944524
 210b982 prioriza el aviso de objeto único adquirido sobre el saldo insuficiente. Compose verifica que el inventario ajeno no bloquea la compra y que el propio mantiene el bloqueo incluso al recuperar saldo. CI 52296869414 aprobada con 723 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea comprobar la integración del inventario con la personalización de Mochi al equipar y reabrir el perfil. Sin APK.
+
+### Personalización persistente de Mochi · base 9e70abd
+7b3ede8 identifica el objeto al equipar o quitar. La prueba con dos reaperturas de Room comprueba cuatro categorías, retirada selectiva, aspecto inicial, saldo, cantidades y movimientos. CI 52298561250 aprobada con 723 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Guía PRUEBA-PERSONALIZACION-MOCHI.md pendiente en Android físico con TalkBack. Siguiente tarea comprobar el cambio entre dos accesorios desde la tienda y la actualización de la vista previa. Sin APK.
