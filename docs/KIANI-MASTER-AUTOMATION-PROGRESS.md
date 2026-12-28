@@ -2143,3 +2143,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Recibo compartido entre SQLite y Android · base 3b426d4
 46ba7d9 conserva createdAt en milisegundos al leer la cartera. El servicio local y ShopGoalUiTest verifican por separado el mismo recibo de lulo de 5 Koins, saldo 20, sin duplicar el cargo al reintentar. 36 pruebas locales de sincronización aprobadas. CI 52340795414 aprobada con 727 JUnit sin fallos, errores ni omisiones y 44 Node. Siguiente tarea probar KianiSyncClient con transporte de prueba y pérdida de respuesta antes de confirmar la operación. Sin conexión a producción ni APK.
+
+### Reintento de compra tras perder la respuesta · base d66f0dd
+3776527 guarda la cartera y cierra la compra o consumo en una transacción Room. KianiRoomSyncTest usa transporte simulado y dos reaperturas de Room para verificar el mismo identificador de compra, un cargo, una unidad, saldo 20 y rechazo de la respuesta antigua ante otra compra del mismo artículo. CI 52342510907 aprobada con 728 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 36 pruebas locales del servicio. Siguiente tarea probar el consumo interrumpido durante la descarga paginada de recibos y verificar que el efecto se aplica una vez. Sin producción ni APK.
