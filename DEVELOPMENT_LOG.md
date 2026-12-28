@@ -3055,3 +3055,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Audio de clase y ejemplos · base 0d79a62
 858d88b coordina las narraciones de clase y ejemplos de once lecciones y separa los controles guiados de ahorro y rutas. Tras dos fallos en CI 52394564469, 3b21786 corrige la pulsación del botón fijo en las pruebas. OpenMaicBudgetUiTest confirma con voz simulada la alternancia y parada en fracciones y rutas. CI 52395628089 aprobada con 750 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar la narración de pistas y retos al reintentar sin profesor. Pendientes Android físico y TalkBack. Sin APK.
+
+### Pistas en reintentos independientes · base 0e72b50
+fbbd337 añade voz opcional sin perder la lectura silenciosa. OpenMaicBudgetUiTest verifica con voz simulada la velocidad compartida, la alternancia pista y reto y la parada al comprobar la respuesta. CI 52397799027 aprobada con 751 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la continuidad del repaso de retos pendientes al salir y volver desde la ruta de aprendizaje. Pendientes Android físico y TalkBack. Sin APK.
