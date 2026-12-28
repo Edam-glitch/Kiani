@@ -515,7 +515,8 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             else -> error("Objeto no equipable")
         }
         putRecord(accountId,"pet","mochi",encodePet(next.copy(happiness=(next.happiness+5).coerceAtMost(100))).toString())
-        "Apariencia de Mochi actualizada."
+        if (next.equippedFor(offer.category) == id) "Equipaste ${offer.name}."
+        else "Quitaste ${offer.name}. Sigue en tu colección."
     }
 
     internal suspend fun playOwnedToy(accountId:String,wallet:LocalWallet):MochiStateTransition=database.withTransaction {

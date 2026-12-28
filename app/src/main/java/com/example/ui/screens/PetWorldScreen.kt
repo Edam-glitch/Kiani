@@ -122,6 +122,7 @@ import com.example.data.model.ShopCatalog
 import com.example.data.model.ShopCategory
 import com.example.data.model.ShopItem
 import com.example.data.model.VirtualPet
+import com.example.data.model.equippedFor
 import com.example.ui.components.MentiCard
 import com.example.ui.components.NeedMeterRow
 import com.example.ui.components.PetAvatarView
@@ -1692,14 +1693,6 @@ private fun MochiCollectionsPreview() {
             }
         }
     }
-}
-
-private fun VirtualPet.equippedFor(category: ShopCategory): String? = when (category) {
-    ShopCategory.SKIN -> equippedSkin
-    ShopCategory.ROPA -> equippedOutfit
-    ShopCategory.ACCESORIO -> equippedAccessory
-    ShopCategory.DECORACION -> equippedDecor
-    else -> null
 }
 
 internal fun VirtualPet.previewing(item: ShopItem?): VirtualPet = when (item?.category) {

@@ -310,3 +310,11 @@ data class InventoryItem(
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+internal fun VirtualPet.equippedFor(category: ShopCategory): String? = when (category) {
+    ShopCategory.SKIN -> equippedSkin
+    ShopCategory.ROPA -> equippedOutfit
+    ShopCategory.ACCESORIO -> equippedAccessory
+    ShopCategory.DECORACION -> equippedDecor
+    else -> null
+}

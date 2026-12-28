@@ -455,27 +455,44 @@ class KianiRoomSyncTest {
                 repo.saveDiagnostic(owner, LearningProfileAnalysis("experiencial", emptyList(),
                     emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
                 repo.hatch(owner, "Mochi")
-                val stock = JSONObject().put("id", "ropa_basica").put("quantity", 1)
+                val stock = JSONArray()
+                for (item in listOf("ropa_basica", "decoracion_habitacion", "accesorio_brote_mochi", "skin_epica")) {
+                    stock.put(JSONObject().put("id", item).put("quantity", 1))
+                }
                 KianiRoomSyncStore(database, vault).saveWallet(owner, JSONObject()
-                    .put("balance", 10).put("stock", JSONArray().put(stock))
+                    .put("balance", 10).put("stock", stock)
                     .put("ledger", JSONArray()).put("consumptions", JSONArray()))
                 val original = repo.wallet(owner)
-                repo.equip(owner, "ropa_basica", original)
+                assertEquals(4, original.inventory.size)
+                for (entry in original.inventory) {
+                    assertTrue(repo.equip(owner, entry.catalogId, original).startsWith("Equipaste "))
+                }
                 owner to original
             }
             withDatabase { database ->
                 val repo = KianiEducationRepository(database)
-                assertEquals("ropa_basica", repo.dashboard(id).second?.equippedOutfit)
+                val pet = requireNotNull(repo.dashboard(id).second)
+                assertEquals("ropa_basica", pet.equippedOutfit)
+                assertEquals("decoracion_habitacion", pet.equippedDecor)
+                assertEquals("accesorio_brote_mochi", pet.equippedAccessory)
+                assertEquals("skin_epica", pet.equippedSkin)
                 val current = repo.wallet(id)
                 assertEquals(wallet.balance, current.balance)
-                assertEquals(wallet.inventory.map { it.catalogId to it.quantity },
-                    current.inventory.map { it.catalogId to it.quantity })
-                repo.equip(id, "ropa_basica", current)
+                assertTrue(repo.equip(id, "ropa_basica", current).contains("Sigue en tu colección"))
+                repo.equip(id, "skin_epica", current)
             }
             withDatabase { database ->
                 val repo = KianiEducationRepository(database)
-                assertEquals("", repo.dashboard(id).second?.equippedOutfit)
-                assertEquals(wallet.balance, repo.wallet(id).balance)
+                val pet = requireNotNull(repo.dashboard(id).second)
+                assertEquals("", pet.equippedOutfit)
+                assertEquals("skin_default", pet.equippedSkin)
+                assertEquals("decoracion_habitacion", pet.equippedDecor)
+                assertEquals("accesorio_brote_mochi", pet.equippedAccessory)
+                val current = repo.wallet(id)
+                assertEquals(wallet.balance, current.balance)
+                assertEquals(wallet.inventory.associate { it.catalogId to it.quantity },
+                    current.inventory.associate { it.catalogId to it.quantity })
+                assertEquals(wallet.transactions, current.transactions)
             }
         } finally {
             context.deleteDatabase(name)
