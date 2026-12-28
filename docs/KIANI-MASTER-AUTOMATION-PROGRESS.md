@@ -2203,3 +2203,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Mochi Evaluador y Profesor · base 5e15901
 2e9165c comparte la actividad recomendada del primer reto pendiente entre resultado narrado y repaso. Añade tres pistas de fracciones. LessonReviewHintsTest distingue las opciones erróneas de cada reto en once lecciones y verifica que se conserva la clave. OpenMaicBudgetUiTest comprueba la recomendación y su retirada. CI 52389543093 aprobada con 746 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar el cambio de recomendación tras una corrección parcial con restauración y transcripción de audio. Pendientes Android físico y TalkBack. Sin APK.
+
+### Transcripción del resultado y corrección parcial · base 94285ec
+8e38162 permite leer el resultado aunque haya voz disponible. OpenMaicFractionLessonUiTest restaura la transcripción en tres resultados de ahorro, verifica el paso del reto 1 al 3 con la pista del último error y su retirada al completar la práctica. CI 52391225959 aprobada con 747 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea coordinar la reproducción del resumen y los repasos individuales para evitar voces simultáneas. Pendientes Android físico y TalkBack. Sin APK.
