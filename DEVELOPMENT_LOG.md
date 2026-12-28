@@ -2890,3 +2890,6 @@ ada5834 ofrece ejemplos ficticios narrables sobre meta, plazo, aporte o revisió
 
 ### Audio de práctica por perfil · base 90838de
 734d5e6 separa el audio inicial y de resultados por perfil y curso. El reto activo ya tenía aislamiento. Prueba Compose con voz simulada en las tres etapas. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52239790491 aprobada con 704 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea ofrecer transcripción del resultado en modalidad de voz y verificar las correcciones y el caso cotidiano. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Transcripción de resultados · base 68938ff
+f2c6976 ofrece transcripción en modalidad de voz. Prueba Compose con voz simulada para resumen, correcciones, caso cotidiano, ocultación de la solución y cambio de perfil. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52241192976 aprobada con 705 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea verificar la continuidad del repaso entre presupuesto y ahorro desde resultados, incluida la velocidad de voz. Pendientes Android físico, voz real y TalkBack. Sin APK.
