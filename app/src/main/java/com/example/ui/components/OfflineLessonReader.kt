@@ -169,6 +169,14 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "savings" -> when (order[stage]) {
+                                    0 -> if (errors[0] == 1) "Observa el ahorro inicial. ¿Qué parte del precio ya está cubierta?"
+                                        else "Cuando ahorras más, ¿aumenta o disminuye lo que falta?"
+                                    1 -> if (errors[1] == 0) "Avanza cuatro semanas en el ejemplo de la bicicleta. ¿Ya alcanzaste la meta?"
+                                        else "Busca la primera semana en que alcanzas la meta. ¿Necesitas seguir aportando?"
+                                    else -> if (errors[2] == 0) "Prueba con 20 por semana. ¿Qué ocurre con el plazo?"
+                                        else "Prueba con 20 por semana para respetar el nuevo límite sin recortar gastos necesarios."
+                                }
                                 "budget" -> "Prueba con el presupuesto de ejemplo. Observa cuánto queda disponible al aumentar la reserva."
                                 else -> "Compara las hojas y explica qué cantidad se mantiene antes de responder."
                             }
@@ -194,6 +202,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         val equationReview = guided && id == "equations"
                         if (guided && id == "budget") {
                             androidx.compose.runtime.key(order[stage]) { BudgetExample(speed, voice) }
+                        }
+                        if (guided && id == "savings") {
+                            androidx.compose.runtime.key(order[stage]) { SavingsExample(speed, voice) }
                         }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
@@ -362,8 +373,14 @@ private fun BudgetExample(speed: MutableState<Float>, group: NarrationGroup? = n
 }
 
 @Composable
-private fun SavingsExample(speed: MutableState<Float>) {
-    val balances = OpenMaicVerifiedSavings.balances
+private fun SavingsExample(speed: MutableState<Float>, group: NarrationGroup? = null) {
+    val original = OpenMaicVerifiedSavings.balances
+    var reduced by rememberSaveable { mutableStateOf(false) }
+    val balances = if (!reduced) original else remember {
+        generateSequence(original.first()) { saved ->
+            if (saved >= original.last()) null else minOf(saved + 20, original.last())
+        }.toList()
+    }
     var week by rememberSaveable { mutableIntStateOf(0) }
     val saved = balances[week]
     val goal = balances.last()
@@ -378,6 +395,11 @@ private fun SavingsExample(speed: MutableState<Float>) {
         }
         Text(if (finished) "¡Meta alcanzada!" else "Faltan ${goal - saved}")
     }
+    if (group != null) {
+        OutlinedButton(onClick = { reduced = !reduced; week = 0 }) {
+            Text(if (reduced) "Reiniciar con 30 por semana" else "Reiniciar con 20 por semana")
+        }
+    }
     OutlinedButton(onClick = { week = (week + 1) % balances.size }) {
         Text(if (finished) "Volver al inicio del ahorro" else "Avanzar una semana")
     }
@@ -386,7 +408,7 @@ private fun SavingsExample(speed: MutableState<Float>) {
     val status = if (finished) "¡Meta alcanzada!" else "Te faltan ${goal - saved}."
     NarrationControl(
         text = "$contribution Llevas $saved de $goal. $status",
-        label = "Escuchar ahorro", speedState = speed, transcriptLabel = "Leer ahorro", tagPrefix = "balance",
+        label = "Escuchar ahorro", group = group, speedState = speed, transcriptLabel = "Leer ahorro", tagPrefix = "balance",
         alwaysOfferTranscript = true
     )
 }
@@ -479,7 +501,7 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
-private val guidedLessons = setOf("fractions", "equations", "budget")
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings")
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {

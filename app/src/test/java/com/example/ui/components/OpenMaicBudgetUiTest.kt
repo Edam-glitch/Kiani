@@ -32,6 +32,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("equations", listOf(1, 1, 0), "ticket_control", "cuatro veces", 2)
     }
 
+    @Test fun savingsGuideRestoresReducedContributionAndHandsOffSpeech() {
+        checkGuide("savings", listOf(0, 0, 2), "balance_control", "última semana completa", 1)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -71,6 +75,17 @@ class OpenMaicBudgetUiTest {
             compose.onNodeWithText("Reservar 50 más").performScrollTo().performClick()
             restoration.emulateSavedInstanceStateRestore()
             compose.onNodeWithText("Disponible: 100").performScrollTo().assertIsDisplayed()
+        }
+        if (id == "savings") {
+            fun advance() = compose.onNodeWithText("Avanzar una semana").performScrollTo().performClick()
+            repeat(4) { advance() }
+            compose.onNodeWithText("Semana 4 · Aporte: 30").assertTextContains("Faltan 10")
+            compose.onNodeWithText("Reiniciar con 20 por semana").performScrollTo().performClick()
+            repeat(6) { advance() }
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Semana 6 · Aporte: 20").assertTextContains("Faltan 10")
+            advance()
+            compose.onNodeWithText("Semana 7 · Aporte: 10").assertTextContains("Ahorrado: 200 de 200")
         }
         click(audio)
         click("narration_control")
