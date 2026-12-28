@@ -81,6 +81,9 @@ private fun PracticeLibrary(
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
     var resumeLabels by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    var pendingOnly by rememberSaveable { mutableStateOf(false) }
+    val pendingCards = cards.filter { it.id in resumeLabels }
+    val filtering = pendingOnly && pendingCards.isNotEmpty()
     val lessonStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val librarySpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
@@ -105,6 +108,7 @@ private fun PracticeLibrary(
             comicOpen -> { comicOpen = false; comicAnswer = null }
             selectedActivityId != null -> { selectedActivityId = null; answer = null }
             selectedFormat != null -> selectedFormat = null
+            filtering -> pendingOnly = false
             else -> onClose()
         }
     }
@@ -127,6 +131,7 @@ private fun PracticeLibrary(
                     onPausePractice = { label -> resumeLabels = resumeLabels + (localId to label) },
                     onCompletedExit = {
                         resumeLabels = resumeLabels - localId
+                        if (resumeLabels.isEmpty()) pendingOnly = false
                         lessonStates.removeState(localId)
                         offlineLessonId = null
                     },
@@ -219,8 +224,8 @@ private fun PracticeLibrary(
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
-                    if (loading) Text("Cargando actividades del banco…")
-                    else if (activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
+                    if (!filtering && loading) Text("Cargando actividades del banco…")
+                    else if (!filtering && activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
                 }
                 if (selectedFormat == null) {
                     item {
@@ -228,7 +233,15 @@ private fun PracticeLibrary(
                         Text("Clases incluidas en Kiani · sin solicitudes de IA", style = MaterialTheme.typography.bodyMedium)
                         educationGrade?.let { Text("Nivel educativo de tu matrícula: $it", style = MaterialTheme.typography.labelLarge) }
                     }
-                    items(cards, key = { "offline-${it.id}" }) { card ->
+                    if (pendingCards.isNotEmpty()) item(key = "pending_filter") {
+                        FilterChip(
+                            selected = filtering,
+                            onClick = { pendingOnly = !filtering },
+                            label = { Text("Solo pendientes (${pendingCards.size})") },
+                            modifier = Modifier.testTag("library_pending_filter")
+                        )
+                    }
+                    items(if (filtering) pendingCards else cards, key = { "offline-${it.id}" }) { card ->
                         Surface(onClick = { offlineLessonId = card.id },
                             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth().testTag("offline_lesson_${card.id}")) {
@@ -251,6 +264,7 @@ private fun PracticeLibrary(
                         }
                     }
                 }
+                if (filtering) return@LazyColumn
                 if (selectedFormat == null) item {
                     Surface(onClick = { attempt++; comicAnswer = null; comicOpen = true },
                         shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primaryContainer,
