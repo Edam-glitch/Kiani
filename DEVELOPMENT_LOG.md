@@ -2965,3 +2965,6 @@ f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin men
 
 ### Personalización persistente de Mochi · base 9e70abd
 7b3ede8 identifica el objeto al equipar o quitar. La prueba con dos reaperturas de Room comprueba cuatro categorías, retirada selectiva, aspecto inicial, saldo, cantidades y movimientos. CI 52298561250 aprobada con 723 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Guía PRUEBA-PERSONALIZACION-MOCHI.md pendiente en Android físico con TalkBack. Siguiente tarea comprobar el cambio entre dos accesorios desde la tienda y la actualización de la vista previa. Sin APK.
+
+### Vista previa y accesorio equipado · base d7ed15a
+af98a9a muestra el objeto en prueba y el actual. Compose verifica el intercambio entre gafas y brote en ambos sentidos, cierre sin equipar y conservación de la chaqueta con estado simulado. CI 52300071747 aprobada con 724 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Verificación visual y TalkBack en Android físico pendientes. Siguiente tarea verificar el intercambio desde el vestidor con persistencia en Room y retorno a la tienda. Sin APK.
