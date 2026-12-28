@@ -3064,3 +3064,6 @@ fbbd337 añade voz opcional sin perder la lectura silenciosa. OpenMaicBudgetUiTe
 
 ### Continuidad en la biblioteca · base b671311
 c9fc18d conserva por lección el estado de Compose al volver al catálogo. ComicCompletionUiTest comprueba restauración, descarte de ahorro y continuidad del segundo reto de fracciones. CI 52400935291 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea indicar en las tarjetas de biblioteca qué prácticas se pueden reanudar y comprobar que el indicador se retira al completar o descartar. Pendientes Android físico y TalkBack. Sin APK.
+
+### Indicadores de biblioteca · base 03e4fb1
+b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes. ComicCompletionUiTest verifica las tarjetas tras restauración, descarte de ahorro y finalización de fracciones. CI 52402533799 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea ofrecer un filtro para reanudar prácticas pendientes en el catálogo y verificar que se restablece al terminar la última. Pendientes Android físico y TalkBack. Sin APK.
