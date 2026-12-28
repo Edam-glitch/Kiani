@@ -76,12 +76,12 @@ object EduCoinLedgerGuard {
         if (liveOwnedQuantity >= MAX_ITEM_QUANTITY) {
             return "Tu inventario está lleno para este objeto."
         }
+        if (!item.consumable && liveOwnedQuantity > 0L) {
+            return "Ya tienes ${item.name} en tu colección."
+        }
         if (liveEduCoins < item.price) {
             val missing = item.price - liveEduCoins
             return if (missing == 1L) "Te falta 1 Koin." else "Te faltan $missing Koins."
-        }
-        if (!item.consumable && liveOwnedQuantity > 0L) {
-            return "Ya tienes ${item.name} en tu colección."
         }
         return null
     }

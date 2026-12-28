@@ -173,6 +173,35 @@ class ShopGoalUiTest {
         compose.onNodeWithText("Lulo (x7)").assertDoesNotExist()
     }
 
+    @Test fun uniqueItemAcquiredDuringConfirmationStaysBlockedAfterBalanceRecovers() {
+        val owner = "inventory-refresh"
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        val owned = InventoryItem(userId = owner, catalogId = item.catalogId,
+            category = item.category.key, quantity = 1L)
+        val inventory = mutableStateOf(emptyList<InventoryItem>())
+        val balance = mutableStateOf(item.price)
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TiendaRoomSection(VirtualPet(userId = owner), balance.value, emptyList(),
+                    inventory.value, item.category, {}, { error("Compra duplicada") })
+            }
+        }
+        compose.onNodeWithTag("shop_buy_${item.catalogId}").performScrollTo().performClick()
+        compose.onNodeWithText("Comprar").performClick()
+        compose.runOnIdle { inventory.value = listOf(owned.copy(userId = "other")) }
+        compose.onNodeWithTag("shop_confirm").assertIsEnabled()
+        compose.runOnIdle {
+            inventory.value = listOf(owned)
+            balance.value = 0L
+        }
+        compose.onNodeWithText("Ya tienes ${item.name} en tu colección.", substring = true).assertExists()
+        compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
+        compose.runOnIdle { balance.value = item.price }
+        compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
+    }
+
     @Test fun changingBalanceRequiresExplicitConfirmationAtExactPrice() {
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
         val balance = mutableStateOf(item.price - 1L)
