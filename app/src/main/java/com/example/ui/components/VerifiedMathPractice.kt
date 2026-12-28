@@ -553,7 +553,10 @@ internal fun VerifiedMathPractice(
                         suggested, mediaPlan.explanation(course, includeExample), label
                     )
                     if (mediaPlan.voiceFirst && speech != null)
-                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                        NarrationControl(
+                            text = speech.text, speedState = narrationSpeed, label = speech.label,
+                            alwaysOfferTranscript = true
+                        )
                     if (mediaPlan.exampleFirst) {
                         Text(course.exampleExplanation, modifier = Modifier.testTag("kale_leading_example"))
                         Text(course.rule)

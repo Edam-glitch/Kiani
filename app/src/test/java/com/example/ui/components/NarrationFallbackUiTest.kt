@@ -50,6 +50,47 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun narratedExampleCanBeReadBeforePlaybackAndAfterVoiceFailure() {
+        val course = PracticeCourse.PERCENTAGE
+        val failure = mutableStateOf<String?>(null)
+        val attempts = mutableListOf<String>()
+        val factory: (android.content.Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override val playing = false
+                override val message get() = failure.value
+                override fun play(text: String, speed: Float) {
+                    attempts.add(text)
+                    failure.value = "Voz no disponible"
+                }
+                override fun stop() = Unit
+                override fun close() = Unit
+            }
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("silent-example",
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.NARRATED_EXAMPLE)
+            }
+        }
+        fun read() {
+            compose.onNodeWithTag("narration_read").performScrollTo().performClick()
+            compose.onNodeWithTag("narration_script").assertIsDisplayed()
+                .assertTextContains(course.exampleExplanation.forPracticeSpeech(), substring = true)
+                .assertTextContains(course.rule.forPracticeSpeech(), substring = true)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        read()
+        compose.runOnIdle { assertEquals(0, attempts.size) }
+        compose.onNodeWithTag("narration_control").performScrollTo().performClick()
+        compose.onNodeWithText("Voz no disponible").performScrollTo().assertIsDisplayed()
+        read()
+        compose.onNodeWithTag("verified_math_start").performScrollTo().performClick()
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, attempts.size) }
+    }
+
     @Test fun resultNarrationOnlyIncludesMissedOriginalChallengesAndRounds() {
         val result = AssessmentOutcome(3.5, true, 1L, 1L, emptyList(),
             MasteryStatus.COMPRENDIDO, 1, 0L, null)
