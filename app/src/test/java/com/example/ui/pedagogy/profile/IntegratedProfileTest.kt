@@ -488,6 +488,9 @@ class IntegratedProfileTest {
                     fun grade() = find("kale_traditional_result").fetchSemanticsNode()
                         .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
                     val before = grade()
+                    find("kale_game_reason").performScrollTo().assertIsDisplayed()
+                        .assertTextContains("Parejas de Mochi", substring = true)
+                        .assertTextContains("Jugar es opcional y no cambia tu nota", substring = true)
                     click("kale_practice_game")
                     click("memory_tile_0")
                     ui.onNodeWithText("Pausar").performScrollTo().performClick()

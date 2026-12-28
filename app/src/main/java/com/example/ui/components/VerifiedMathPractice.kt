@@ -1095,6 +1095,8 @@ private fun PracticeContent(
                     }
                 }
                 if (practiceGame != null && !pendingSave) {
+                    Text(MochiArcade.gameReason(practiceGame, missed),
+                        modifier = Modifier.testTag("kale_game_reason"))
                     var playing by remember(scope, attemptId, practiceGame) { mutableStateOf(false) }
                     OutlinedButton(onClick = { playing = true },
                         modifier = Modifier.fillMaxWidth().testTag("kale_practice_game")) {

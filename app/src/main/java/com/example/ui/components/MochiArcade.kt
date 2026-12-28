@@ -12,6 +12,15 @@ internal object MochiArcade {
         EXPEDITION("Expedición de Mochi", "Explora mapas, recoge estrellas y protege tus tres corazones.", "5 clases completadas o nivel 4")
     }
 
+    fun gameReason(game: Game, missed: List<Int>): String {
+        val context = when {
+            3 in missed -> "Puedes hacer una pausa antes de revisar tu respuesta al reto 3."
+            missed.isNotEmpty() -> "Antes de volver al reto ${missed.first()}, puedes hacer una pausa."
+            else -> "Completaste todos los retos con acierto."
+        }
+        return "$context ${game.title}. ${game.description} Jugar es opcional y no cambia tu nota."
+    }
+
     fun practiceGame(course: PracticeCourse, lessons: Long, level: Long, missed: List<Int> = emptyList()): Game? {
         val game = when (course) {
             PracticeCourse.READING -> if (lessons >= 1 || level >= 2) Game.MEMORY else return null

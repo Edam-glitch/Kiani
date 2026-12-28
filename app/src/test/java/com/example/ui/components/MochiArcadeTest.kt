@@ -5,6 +5,16 @@ import com.example.domain.pedagogy.PracticeCourse
 import org.junit.Test
 
 class MochiArcadeTest {
+    @Test fun gameReasonsIdentifyTheActivityAndPrioritizeTheThirdChallenge() {
+        for (game in MochiArcade.Game.entries) {
+            val reason = MochiArcade.gameReason(game, listOf(1, 3))
+            assertTrue(reason.contains("reto 3"))
+            assertTrue(reason.contains(game.description))
+            assertTrue(MochiArcade.gameReason(game, listOf(2)).contains("reto 2"))
+            assertTrue(MochiArcade.gameReason(game, emptyList()).contains("con acierto"))
+        }
+    }
+
     @Test fun lifeSkillsUseCurrentMistakesAndRespectUnlocks() {
         for (course in listOf(PracticeCourse.FIRST_AID, PracticeCourse.CITIZENSHIP,
             PracticeCourse.DIGITAL_SAFETY, PracticeCourse.BUDGET, PracticeCourse.SAVINGS)) {
