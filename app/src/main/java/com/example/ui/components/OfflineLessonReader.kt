@@ -54,6 +54,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     onMockExam: (() -> Unit)? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
+    val supportsGuide = id in guidedLessons
     val original = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var errors by rememberSaveable(id) { mutableStateOf(IntArray(original.questions.size) { -1 }) }
     val lesson = remember(original, errors) { original.withReviewHints(errors) }
@@ -166,9 +167,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (retrying) retrySpeech(stage + 1, total, order[stage] + 1, script) else script
                     if (!checked && showConcept) {
                         if (guided) {
-                            val instruction = if (id == "equations")
-                                "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
-                            else "Compara las hojas y explica qué cantidad se mantiene antes de responder."
+                            val instruction = when (id) {
+                                "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "budget" -> "Prueba con el presupuesto de ejemplo. Observa cuánto queda disponible al aumentar la reserva."
+                                else -> "Compara las hojas y explica qué cantidad se mantiene antes de responder."
+                            }
                             Text("Mochi Profesor · $instruction",
                                 modifier = Modifier.testTag("lesson_teacher_step"),
                                 style = MaterialTheme.typography.titleMedium)
@@ -189,6 +192,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (comparison != null) FractionSheets(stacked, comparison) { stacked = !stacked }
                         val voice = remember(id, stage) { NarrationGroup() }
                         val equationReview = guided && id == "equations"
+                        if (guided && id == "budget") {
+                            androidx.compose.runtime.key(order[stage]) { BudgetExample(speed, voice) }
+                        }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
                                 TicketEquation(speed, initialStep = order[stage], group = voice)
@@ -200,7 +206,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         ).joinToString(" ")
                         NarrationControl(text = contextualSpeech(script), speedState = speed,
                             label = "Escuchar concepto", group = voice,
-                            alwaysOfferTranscript = comparison != null || equationReview,
+                            alwaysOfferTranscript = comparison != null || guided,
                             transcriptLabel = if (comparison != null) "Leer concepto y comparación" else "Leer la narración")
                     } else {
                         NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,
@@ -254,7 +260,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     )
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
-                        if (id == "fractions" || id == "equations") {
+                        if (supportsGuide) {
                             OutlinedButton(
                                 onClick = { beginReview(true) },
                                 modifier = Modifier.fillMaxWidth().testTag("lesson_teacher_review")
@@ -308,7 +314,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         else {
                             val index = order[stage]
                             missed = missed + index
-                            if (id == "fractions" || id == "equations") errors = errors.copyOf().also { it[index] = selected }
+                            if (supportsGuide) errors = errors.copyOf().also { it[index] = selected }
                         }
                     }
                     checked -> stage++
@@ -329,7 +335,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
 }
 
 @Composable
-private fun BudgetExample(speed: MutableState<Float>) {
+private fun BudgetExample(speed: MutableState<Float>, group: NarrationGroup? = null) {
     var extra by rememberSaveable { mutableStateOf(false) }
     val income = OpenMaicVerifiedBudget.income
     val expenses = OpenMaicVerifiedBudget.expenses
@@ -350,7 +356,7 @@ private fun BudgetExample(speed: MutableState<Float>) {
     }
     NarrationControl(
         text = "Después de los gastos quedan $remaining. Reservas $reserve y tienes $available disponibles.",
-        label = "Escuchar reparto", speedState = speed, transcriptLabel = "Leer reparto", tagPrefix = "balance",
+        label = "Escuchar reparto", group = group, speedState = speed, transcriptLabel = "Leer reparto", tagPrefix = "balance",
         alwaysOfferTranscript = true
     )
 }
@@ -473,12 +479,20 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
+private val guidedLessons = setOf("fractions", "equations", "budget")
+
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
-    if (card.id != "fractions" && card.id != "equations") return this
+    if (card.id !in guidedLessons) return this
     return copy(questions = questions.mapIndexed { index, question ->
         val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
         val hint = when (choice) {
+            "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
+            "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
+            "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."
+            "230" -> "La reserva sale del saldo restante. Observa qué ocurre con el disponible cuando apartas más."
+            "Comprar por 120 y pedir prestados 30" -> "Pedir prestado genera deuda. Resta el gasto necesario y ajusta la compra al dinero restante."
+            "Sacar 30 de la reserva" -> "Mantén la reserva intacta. ¿Cuánto puedes gastar después de cubrir el imprevisto?"
             "Sumar 5 a ambos lados" -> "Sumar cinco conserva la igualdad, pero aumenta el término que quieres quitar. ¿Qué operación lo lleva a cero?"
             "Restar 5 solo a la izquierda" -> "Si quitas cinco de un plato de la balanza, ¿qué debes quitar del otro para mantener el equilibrio?"
             "3,5" -> "Para deshacer una resta, busca la operación opuesta. ¿Qué debes hacer con el tres antes de dividir?"

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -22,6 +23,65 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class OpenMaicBudgetUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun budgetGuideRebalancesSavingsAndHandsOffSpeech() {
+        checkGuide("budget", listOf(2, 1, 1), "balance_control", "separa la reserva", 0)
+    }
+
+    @Test fun equationGuideHandsOffSpeechBetweenStepAndConcept() {
+        checkGuide("equations", listOf(1, 1, 0), "ticket_control", "cuatro veces", 2)
+    }
+
+    private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
+        val events = mutableListOf<String>()
+        val factory: (android.content.Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override var playing = false
+                override val message: String? = null
+                override fun play(text: String, speed: Float) {
+                    events.add(if (text.startsWith("Repaso.")) "concept" else "example")
+                    playing = true
+                }
+                override fun stop() {
+                    if (playing) events.add("stop")
+                    playing = false
+                }
+                override fun close() = stop()
+            }
+        }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    OfflineLessonReader(id, onExit = {}, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(option: Int) {
+            click("offline_option_$option")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithTag("offline_next").performClick()
+        answers.forEach { answer(it) }
+        click("lesson_teacher_review")
+        compose.onNodeWithTag("lesson_retry_hint").assertTextContains(hint, substring = true)
+        if (id == "budget") {
+            compose.onNodeWithText("Reservar 50 más").performScrollTo().performClick()
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Disponible: 100").performScrollTo().assertIsDisplayed()
+        }
+        click(audio)
+        click("narration_control")
+        click(audio)
+        answer(correction)
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(listOf("example", "stop", "concept", "stop", "example", "stop"), events)
+        }
+        compose.onNodeWithTag("lesson_teacher_review").assertDoesNotExist()
+        compose.onNodeWithText("1 de 1 respuestas correctas").assertExists()
+    }
 
     @Test fun weeklySavingsRestoreAndStopAtGoal() {
         val restoration = StateRestorationTester(compose)
