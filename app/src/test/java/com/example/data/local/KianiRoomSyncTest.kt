@@ -1,5 +1,7 @@
 package com.example.data.local
 
+import com.example.ui.viewmodel.retryDashboard
+
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -510,6 +512,57 @@ class KianiRoomSyncTest {
             assertEquals(10L,wallet.balance)
             assertEquals(0L,repo.dashboard(id).first.eduCoins) // cached wallet never rewrites local profile authority
         } finally {db.close()}
+    }
+
+    @Test fun paidRetryRepairsWalletAfterNetworkFailureWithoutResendingBuy() = runBlocking {
+        val db = db()
+        try {
+            val repo = KianiEducationRepository(db)
+            val id = repo.register("Estudiante", "primaria")
+            val owner = com.example.ui.pedagogy.profile.ProfileOwner(id, "student", "primaria")
+            val store = KianiRoomSyncStore(db, vault)
+            val kit = RecoveryKit.create()
+            store.saveBinding(id, SyncBinding(kit.accountId, SyncCrypto.random(), kit.dataKey))
+            val routes = mutableListOf<String>()
+            fun wallet(balance: Int) = JSONObject().put("balance", balance)
+                .put("stock", JSONArray().put(JSONObject().put("id", "fruta_lulo").put("quantity", 1)))
+                .put("ledger", JSONArray()).put("consumptions", JSONArray())
+            val transport = SyncTransport { path, _, _ ->
+                when (path) {
+                    "challenge" -> JSONObject().put("challenge", SyncCrypto.random())
+                    "login" -> JSONObject().put("token", SyncCrypto.random())
+                    "buy" -> { routes.add(path); wallet(-1) }
+                    "claim" -> {
+                        routes.add(path)
+                        if (routes.size == 2) throw java.io.IOException("interrupted")
+                        wallet(30)
+                    }
+                    else -> error("Unexpected route $path")
+                }
+            }
+            val client = KianiSyncCoordinator(store, transport, object : DeviceSigner {
+                override fun publicKey() = byteArrayOf(1)
+                override fun sign(challenge: ByteArray) = byteArrayOf(2)
+            })
+            client.buy(id, "fruta_lulo")
+            assertTrue(runCatching { repo.storedWallet(id) }.isFailure)
+            val request = com.example.ui.viewmodel.PracticeReload(owner, "Compra confirmada")
+            var reads = 0
+            val retry = requireNotNull(request.retryDashboard({ owner }, client) { reads++ })
+            assertEquals(0, reads)
+            assertEquals(request.purchaseReceipt, retry.purchaseReceipt)
+            assertNull(retry.retryDashboard({ owner }, client) { paid ->
+                assertTrue(paid)
+                reads++
+                val result = requireNotNull(repo.storedWallet(id))
+                assertEquals(30L, result.balance)
+                assertEquals(1L, result.inventory.single().quantity)
+            })
+            assertEquals(1, reads)
+            assertEquals(listOf("buy", "claim", "claim"), routes)
+        } finally {
+            db.close()
+        }
     }
 
     @Test fun receiptPagesResumeAfterInterruptionAndApplyEffectsOnlyOnce()=runBlocking {

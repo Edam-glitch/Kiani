@@ -64,7 +64,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     internal fun resolvePracticeReload(request: PracticeReload<ProfileOwner>, retry: Boolean) {
         if (!_practiceReload.compareAndSet(request, null) || !retry) return
         viewModelScope.launch {
-            val next = request.retry(::currentOwner) { refresh(requireInventory = request.purchaseReceipt != null) }
+            val next = request.retryDashboard(::currentOwner, sync) { refresh(requireInventory = it) }
             if (next != null) _practiceReload.compareAndSet(null, next)
         }
     }
@@ -651,4 +651,15 @@ internal suspend fun purchaseConfirmation(
     } catch (_: Exception) {
         PurchaseConfirmation("$receipt Actualiza el inventario. No repitas la compra.", true)
     }
+}
+
+internal suspend fun PracticeReload<ProfileOwner>.retryDashboard(
+    current: () -> ProfileOwner?,
+    sync: KianiSyncCoordinator?,
+    reload: suspend (Boolean) -> Unit
+): PracticeReload<ProfileOwner>? = retry(current) {
+    val paid = purchaseReceipt != null
+    if (paid) sync?.refreshWallet(owner.account)
+    // A profile switch during the network request invalidates this dashboard update.
+    if (current() == owner) reload(paid)
 }
