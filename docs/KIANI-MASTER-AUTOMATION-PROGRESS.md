@@ -2113,3 +2113,6 @@ e6b11f1 libera el control compartido al detener o pausar. Compose con reproducto
 
 ### Saldo insuficiente al volver a Parejas · base 832f4b4
 f71d56d muestra el saldo junto al faltante. Compose verifica que con un Koin menos se deshabilita Comprar, no aparece recibo y se conservan saldo, inventario, movimientos y ficha. CI 52293631675 aprobada con 721 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea comprobar cambios de saldo con el detalle abierto y la transición al precio exacto sin compra automática. Sin APK.
+
+### Saldo variable y precio exacto · base 204506b
+1011ee6 muestra el saldo disponible y avisa si quedarían cero Koins. Compose verifica que el cambio de saldo habilita o bloquea la compra y solo la confirmación explícita solicita una operación. CI 52295280130 aprobada con 722 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea verificar la actualización del inventario con confirmación abierta para impedir compras duplicadas de objetos únicos. Sin APK.
