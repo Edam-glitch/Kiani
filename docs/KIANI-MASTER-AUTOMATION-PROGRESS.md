@@ -2023,3 +2023,6 @@ a440f75 conserva localmente solo la categoría de refuerzo por perfil y curso al
 
 ### Refuerzo por nivel educativo · base 3b7be60
 2d5b5cd limita la consulta de pistas a lectura. Compose con Robolectric y PracticeSchedule.owner verificó pistas diferentes para primaria y secundaria del mismo perfil. Un acierto en primaria retiró solo su pista. CI 52214725824 aprobada con 694 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea extender el refuerzo conceptual al ciclo del agua con el contenido revisado de OpenMAIC. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Repaso de condensación · base 241ead4
+4f9ba29 guarda por perfil y nivel la categoría de refuerzo al completar tres retos. Reutiliza el ejemplo del charco de OpenMAIC con lectura y narración opcionales. Prueba unitaria de vapor, gotas, enfriamiento, contradicción, acierto, correo ficticio y respuesta ajena al tema. CI 52230697131 aprobada con 695 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea comprobar en Compose la reentrada y que la narración solo incluya el ejemplo cuando esté visible. Pendientes Android físico, voz real y TalkBack. Sin APK.
