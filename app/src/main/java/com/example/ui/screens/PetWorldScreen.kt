@@ -340,7 +340,7 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val lessons = profileTopics.sumOf { it.completedLessons.coerceAtLeast(0L) }
                         if (sameOwner) {
-                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, profileInventory, data.transactions) { category ->
+                            ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, profileInventory, data.transactions, pet) { category ->
                                 selectedShopFilter = category
                                 fromArcade = true
                                 currentRoom = PetRoom.TIENDA
@@ -1069,13 +1069,14 @@ internal fun ArcadeShopGoal(
     balance: Long,
     inventory: List<InventoryItem>,
     transactions: List<CoinTransaction> = emptyList(),
+    pet: VirtualPet? = null,
     onOpen: (ShopCategory) -> Unit
 ) {
     if (owner.isBlank()) return
     val context = LocalContext.current.applicationContext
     val id = remember(context, owner) { context.shopGoal(owner).current() } ?: return
     val item = ShopCatalog.byId(id) ?: return
-    val stock = ShopStock(owner, inventory)
+    val stock = ShopStock(owner, inventory, pet)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Lecciones completadas: $lessons · Saldo: $balance Koins")
         Text("Mi objetivo: ${item.name}", fontWeight = FontWeight.Bold)

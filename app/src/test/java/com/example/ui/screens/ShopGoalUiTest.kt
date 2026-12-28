@@ -490,6 +490,28 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
     }
 
+    @Test fun arcadeRecognizesOnlyTheCurrentProfilesEquipmentBeforeInventoryArrives() {
+        val owner = mutableStateOf("arcade-glasses")
+        val item = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+        val pet = VirtualPet(userId = owner.value, equippedAccessory = item.catalogId)
+        val app = RuntimeEnvironment.getApplication()
+        app.shopGoal(owner.value).select(item.catalogId)
+        app.shopGoal("arcade-second").select(item.catalogId)
+        compose.setContent {
+            ArcadeShopGoal(owner.value, 1L, item.price, emptyList(), pet = pet) {}
+        }
+        val fulfilled = "Objetivo cumplido. Ya está en tu colección."
+        val affordable = "Ya puedes comprar este artículo."
+        compose.onNodeWithText(fulfilled).assertExists()
+        compose.onNodeWithText(affordable).assertDoesNotExist()
+        compose.onNodeWithTag("arcade_goal_receipt").assertDoesNotExist()
+        compose.runOnIdle { owner.value = "arcade-second" }
+        compose.onNodeWithText(fulfilled).assertDoesNotExist()
+        compose.onNodeWithText(affordable).assertExists()
+        compose.runOnIdle { owner.value = pet.userId }
+        compose.onNodeWithText(fulfilled).assertExists()
+    }
+
     @Test fun arcadeGoalTracksLearningAndBalanceWithoutMixingProfiles() {
         val owner = mutableStateOf("arcade-owner")
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
