@@ -2167,3 +2167,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Transcripción del repaso de fracciones · base 5286227
 7b6f532 permite leer el concepto y la comparación con voz disponible. OpenMaicFractionLessonUiTest verifica con reproductor simulado que la descripción cambia al superponer y separar las hojas, la voz se detiene sin reinicio automático y se libera al ocultar el concepto. CI 52356655657 aprobada con 733 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Pendientes Android físico y TalkBack. Siguiente tarea revisar el enlace de los errores de la biblioteca de fracciones al itinerario de Mochi Profesor sin alterar las notas. Sin APK.
+
+### Mochi Profesor y errores de fracciones · base 76e1de6
+45d2c1a ofrece repaso guiado de los retos pendientes con pista y hojas específicas. OpenMaicFractionLessonUiTest verifica restauración, cambio a repaso independiente y regreso a Porcentajes sin registrar evaluación. CI 52358469968 aprobada tras reintentar la descarga de Robolectric con 734 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender el repaso guiado a ecuaciones reutilizando la balanza y los errores de despeje. Pendientes Android físico y TalkBack. Sin APK.
