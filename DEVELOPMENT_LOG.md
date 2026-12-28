@@ -2998,3 +2998,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Repaso de Mochi Evaluador · base aea6050
 badcc13 conserva la guía de la evaluación actual y ofrece el procedimiento narrable del primer reto fallado si es numérico. No guarda la respuesta personal. VerifiedMathPracticeUiTest prueba Porcentajes, apertura y restauración de la ayuda sin crear otro intento y ocultación al iniciar la práctica. CI 52347970519 aprobada con 729 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea cubrir el segundo reto adaptativo cuando se acierta el primero y comprobar el cambio de curso durante la narración. Pendientes Android físico y TalkBack. Sin APK.
+
+### Descuento y precio final · base ca25b4d
+3694ed7 distingue el descuento del pago final en el segundo reto y descarta la coincidencia a mitad de precio. VerifiedMathPracticeUiTest verifica la pista, el cálculo y la detención del reproductor simulado al cambiar a Presupuesto. CI 52349813410 aprobada tras reintentar la descarga de Robolectric, 731 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea adaptar el repaso de fracciones a errores de denominador y verificar el cambio de estrategia. Pendientes Android físico y TalkBack. Sin APK.
