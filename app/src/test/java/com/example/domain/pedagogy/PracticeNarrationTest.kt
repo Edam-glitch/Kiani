@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun firstAidRetryPrioritizesUnsafeActionsAndNeverRepeatsPrivateText() {
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        assertEquals(FirstAidFocus.DISTANCE, task.firstAidFocus("Avisaría a emergencias del peligro y la ubicación."))
+        assertEquals(FirstAidFocus.CALL, task.firstAidFocus("Desde un lugar seguro describiría la ubicación y el riesgo."))
+        assertEquals(FirstAidFocus.LOCATION, task.firstAidFocus("Desde un lugar seguro avisaría a emergencias del riesgo."))
+        assertEquals(FirstAidFocus.HAZARD, task.firstAidFocus("Desde un lugar seguro daría la ubicación a emergencias."))
+        assertEquals(FirstAidFocus.CALL, task.firstAidFocus("No llamaría a emergencias."))
+        assertEquals(FirstAidFocus.HAZARD, task.firstAidFocus("Desde un lugar seguro daría la ubicación a emergencias pero no mencionaría el peligro."))
+        assertNull(task.firstAidFocus(task.explanation))
+        assertNull(task.firstAidFocus("Emergencias privado@example.org"))
+        assertNull(task.firstAidFocus("No lo recuerdo."))
+    }
+
     @Test fun citizenshipRetryPrioritizesContradictionsAndRejectsPrivateInput() {
         val task = PracticeCourse.CITIZENSHIP.openResponse()
         assertEquals(CitizenshipFocus.LISTEN, task.citizenshipFocus("Propongo un acuerdo con respeto."))

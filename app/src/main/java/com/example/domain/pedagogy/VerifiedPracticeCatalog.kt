@@ -45,6 +45,24 @@ internal data class LinearEquationExercise(
 
 // Input is lowercase, accent-free and space-delimited. Check each clause independently
 // so a refusal cannot mask a later proposal to disregard someone else's rights.
+internal enum class FirstAidFocus(val prompt: String, val example: String) {
+    DISTANCE("Mantén una distancia segura. ¿Cómo evitarías exponerte al peligro?",
+        "En este ejemplo hay cables caídos. Ana se mantiene lejos de los cables y de la zona peligrosa mientras pide ayuda."),
+    CALL("Desde un lugar seguro, ¿a qué servicio avisarías de inmediato?",
+        "Ana llama al servicio local de emergencias desde una zona segura y sigue las instrucciones del operador."),
+    LOCATION("¿Cómo explicarías dónde ocurrió el accidente? Usa un lugar inventado.",
+        "En este caso ficticio, Ana indica que ocurrió frente a la entrada norte del parque de las Nubes, junto al quiosco azul."),
+    HAZARD("¿Qué riesgo comunicarías a emergencias sin acercarte a la escena?",
+        "Desde una distancia segura, Ana informa que hay cables caídos cerca de una persona herida. No se acerca para comprobar si tienen corriente.")
+}
+
+private val firstAidCorrections = mapOf(
+    Regex("""\b(?:no mantendria|sin mantener distancia|no guardaria distancia|(?<!no )entraria en la zona peligrosa)\b""") to FirstAidFocus.DISTANCE.prompt,
+    Regex("""\b(?:no (?:llamaria|llamar|llamo|avisaria|avisar|pediria ayuda|activaria)|sin (?:llamar|pedir ayuda))\b""") to FirstAidFocus.CALL.prompt,
+    Regex("""\bno (?:daria|indicaria) la ubicacion\b""") to FirstAidFocus.LOCATION.prompt,
+    Regex("""\bno (?:indicaria|describiria|mencionaria) el (?:riesgo|peligro)\b""") to FirstAidFocus.HAZARD.prompt
+)
+
 internal enum class CitizenshipFocus(val prompt: String, val example: String, val correction: String = prompt) {
     LISTEN("¿Cómo escucharías a cada persona antes de responder? Resume lo que preocupa a cada una.",
         "En una reunión vecinal, Ana escucha a quienes quieren ensayar música y a quienes necesitan descansar. Resume ambas necesidades y pregunta si entendió bien.",
@@ -127,6 +145,11 @@ internal class ReviewedOpenResponse(
     private fun firstMissingAfterPartialMatch(clean: String): Int? {
         if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
+    }
+
+    fun firstAidFocus(answer: String): FirstAidFocus? {
+        val hint = partialHint(answer) ?: return null
+        return FirstAidFocus.entries.firstOrNull { it.prompt == hint }
     }
 
     fun citizenshipFocus(answer: String): CitizenshipFocus? {
@@ -425,11 +448,8 @@ internal enum class PracticeCourse(
                 setOf("ubicación", "dirección", "lugar del accidente", "dónde estoy", "dónde ocurrió", "dónde estamos"),
                 setOf("peligro", "riesgo", "riesgos", "peligros")
             ),
-            contradictions = setOf(
-                "no llamaría", "no llamar", "no llamo", "sin llamar", "no avisaría", "no avisar",
-                "no pediría ayuda", "sin pedir ayuda", "no activaría", "no mantendría", "sin mantener distancia",
-                "no guardaría distancia", "no daría la ubicación", "no indicaría la ubicación"
-            )
+            conceptHints = FirstAidFocus.entries.map { it.prompt },
+            contradictionHints = firstAidCorrections
         )
         PROBLEM_SOLVING -> ReviewedOpenResponse(
             "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",

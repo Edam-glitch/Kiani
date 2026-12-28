@@ -76,6 +76,7 @@ import com.example.domain.pedagogy.SavingsFocus
 import com.example.domain.pedagogy.SafetyFocus
 import com.example.domain.pedagogy.ProblemFocus
 import com.example.domain.pedagogy.CitizenshipFocus
+import com.example.domain.pedagogy.FirstAidFocus
 import com.example.domain.pedagogy.WaterFocus
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
@@ -177,6 +178,11 @@ private fun PracticeContent(
     var citizenshipFocus by remember(scope) {
         val saved = if (course == PracticeCourse.CITIZENSHIP) preferences.all[citizenshipKey] else null
         mutableStateOf(CitizenshipFocus.entries.firstOrNull { it.name == saved })
+    }
+    val firstAidKey = "$scope:first_aid_focus"
+    var firstAidFocus by remember(scope) {
+        val saved = if (course == PracticeCourse.FIRST_AID) preferences.all[firstAidKey] else null
+        mutableStateOf(FirstAidFocus.entries.firstOrNull { it.name == saved })
     }
     val waterKey = "$scope:water_focus"
     var waterFocus by remember(scope) {
@@ -307,6 +313,8 @@ private fun PracticeContent(
             attemptFocus = exercise.problemFocus(answer)?.name
         } else if (course == PracticeCourse.CITIZENSHIP && exercise is ReviewedOpenResponse) {
             attemptFocus = exercise.citizenshipFocus(answer)?.name
+        } else if (course == PracticeCourse.FIRST_AID && exercise is ReviewedOpenResponse) {
+            attemptFocus = exercise.firstAidFocus(answer)?.name
         }
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
@@ -358,6 +366,9 @@ private fun PracticeContent(
             } else if (course == PracticeCourse.CITIZENSHIP && sessionPlan.maxStage == 3) {
                 citizenshipFocus = CitizenshipFocus.entries.firstOrNull { it.name == attemptFocus }
                 edit.putString(citizenshipKey, citizenshipFocus?.name)
+            } else if (course == PracticeCourse.FIRST_AID && sessionPlan.maxStage == 3) {
+                firstAidFocus = FirstAidFocus.entries.firstOrNull { it.name == attemptFocus }
+                edit.putString(firstAidKey, firstAidFocus?.name)
             }
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
@@ -502,6 +513,9 @@ private fun PracticeContent(
                 }
                 citizenshipFocus?.let { focus ->
                     RetryExample(scope, "citizenship_retry", focus.prompt, "ejemplo de convivencia", focus.example, narrationSpeed)
+                }
+                firstAidFocus?.let { focus ->
+                    RetryExample(scope, "first_aid_retry", focus.prompt, "ejemplo de primeros auxilios", focus.example, narrationSpeed)
                 }
                 if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
             }
