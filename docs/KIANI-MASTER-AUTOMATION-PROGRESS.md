@@ -2035,3 +2035,6 @@ ca844f3 guarda la categoría de refuerzo por perfil tras tres retos y comparte c
 
 ### Corrección de presupuesto por nivel · base efadbc2
 fd3bd1c reutiliza el recorrido de lectura en Compose para comprobar el ejemplo de saldo, su retirada al corregir y la conservación del refuerzo de ingresos en secundaria. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52234602142 aprobada con 698 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de ahorro a meta, plazo, aporte y revisión con ejemplos ficticios. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Ahorro adaptativo · base 15fc0fd
+ada5834 ofrece ejemplos ficticios narrables sobre meta, plazo, aporte o revisión. Pruebas de respuestas parciales, completas, correo ficticio, texto ajeno y reentrada por nivel tras corregir. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52235887051 aprobada con 700 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de seguridad digital a la protección de códigos y verificación por canales oficiales sin solicitar datos. Pendientes Android físico, voz real y TalkBack. Sin APK.
