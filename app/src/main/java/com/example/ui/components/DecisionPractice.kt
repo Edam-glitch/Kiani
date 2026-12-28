@@ -54,7 +54,7 @@ private val scenarios = mapOf(
 )
 
 @Composable
-internal fun DecisionPractice(id: String, speed: MutableState<Float>) {
+internal fun DecisionPractice(id: String, speed: MutableState<Float>, group: NarrationGroup? = null) {
     val steps = scenarios[id] ?: return
     var index by rememberSaveable(id) { mutableIntStateOf(0) }
     var choice by rememberSaveable(id) { mutableIntStateOf(-1) }
@@ -78,6 +78,6 @@ internal fun DecisionPractice(id: String, speed: MutableState<Float>) {
         }) { Text(if (index == steps.lastIndex) "Repetir caso" else "Siguiente decisión") }
     }
     val script = if (choice < 0) step.choices.joinToString(" o ") else "${step.choices[choice]}. $feedback"
-    NarrationControl(text = "${step.question} $script", speedState = speed, label = "Escuchar caso",
+    NarrationControl(text = "${step.question} $script", speedState = speed, label = "Escuchar caso", group = group,
         transcriptLabel = "Leer caso", tagPrefix = "decision", alwaysOfferTranscript = true)
 }

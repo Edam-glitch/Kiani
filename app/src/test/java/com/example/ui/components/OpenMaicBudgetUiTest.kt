@@ -36,6 +36,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("savings", listOf(0, 0, 2), "balance_control", "última semana completa", 1)
     }
 
+    @Test fun safetyGuideRestoresReportingDecisionAndHandsOffSpeech() {
+        checkGuide("digital_safety", listOf(1, 1, 2), "decision_control", "¿Quién eligió ese teléfono?", 0)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -86,6 +90,19 @@ class OpenMaicBudgetUiTest {
             compose.onNodeWithText("Semana 6 · Aporte: 20").assertTextContains("Faltan 10")
             advance()
             compose.onNodeWithText("Semana 7 · Aporte: 10").assertTextContains("Ahorrado: 200 de 200")
+        }
+        if (id == "digital_safety") {
+            fun choose(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+            choose("Responder al remitente")
+            compose.onNodeWithText("Siguiente decisión").assertDoesNotExist()
+            choose("Consultar el portal habitual")
+            choose("Siguiente decisión")
+            choose("Reenviarlo al grupo")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Decisión 2 de 2").assertExists()
+            compose.onNodeWithText("Repetir caso").assertDoesNotExist()
+            choose("Reportar fraude y bloquear")
+            compose.onNodeWithText("Repetir caso").assertExists()
         }
         click(audio)
         click("narration_control")

@@ -169,6 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
                                 "savings" -> when (order[stage]) {
                                     0 -> if (errors[0] == 1) "Observa el ahorro inicial. ¿Qué parte del precio ya está cubierta?"
                                         else "Cuando ahorras más, ¿aumenta o disminuye lo que falta?"
@@ -205,6 +206,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         }
                         if (guided && id == "savings") {
                             androidx.compose.runtime.key(order[stage]) { SavingsExample(speed, voice) }
+                        }
+                        if (guided && id == "digital_safety") {
+                            androidx.compose.runtime.key(order[stage]) { DecisionPractice(id, speed, voice) }
                         }
                         if (equationReview) {
                             androidx.compose.runtime.key(order[stage]) {
@@ -501,7 +505,7 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
-private val guidedLessons = setOf("fractions", "equations", "budget", "savings")
+private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "digital_safety")
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
 internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
@@ -509,6 +513,12 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
     return copy(questions = questions.mapIndexed { index, question ->
         val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
         val hint = when (choice) {
+            "Usa el logotipo del servicio" -> "Un logotipo se puede copiar. ¿Qué te pide entregar el supuesto agente?"
+            "Escribe en horario laboral" -> "La hora del mensaje no identifica al agente. Busca una petición que ponga en riesgo tu acceso."
+            "Llamar al número del correo" -> "¿Quién eligió ese teléfono? Busca un canal que conocías antes de recibir el aviso."
+            "Responder al mismo correo" -> "La respuesta vuelve a quien envió el aviso. ¿Cómo consultarías el cobro por tu cuenta?"
+            "Reenviarlo a todo el grupo" -> "El enlace también llegaría al grupo. Busca una herramienta del correo para avisar al proveedor."
+            "Responder al remitente" -> "El remitente recibiría tu respuesta. ¿Qué opción avisa directamente al proveedor del correo?"
             "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
             "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
             "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."
