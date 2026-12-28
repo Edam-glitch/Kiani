@@ -169,6 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (guided) {
                             val instruction = when (id) {
                                 "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                                "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
                                 "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
                                 "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
                                 "savings" -> when (order[stage]) {
@@ -506,7 +507,7 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
-private val guidedDecisions = setOf("digital_safety", "citizenship")
+private val guidedDecisions = setOf("digital_safety", "citizenship", "first_aid")
 private val guidedLessons = setOf("fractions", "equations", "budget", "savings") + guidedDecisions
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
@@ -527,6 +528,12 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
             "La cantidad de mensajes del grupo" -> "Una persona puede escribir varias veces sin visitar la biblioteca. ¿Cómo contarías las visitas de los sábados?"
             "Ocultar su propuesta" -> "¿Qué dificultad del horario podría pasar inadvertida si el barrio desconoce la propuesta?"
             "Publicar sus datos personales" -> "Protege la privacidad de la vecina. ¿Qué razones puedes comparar sin revelar su identidad?"
+            "Tocar el cable para comprobarlo" -> "El cable puede tener corriente aunque no veas chispas. No lo toques. Mantente lejos y llama a emergencias desde un lugar seguro."
+            "Acercarte para tomar una fotografía" -> "Acercarte te expone a una descarga. Mantén la distancia y avisa a emergencias sin perder tiempo tomando fotos."
+            "Una suposición sobre la causa" -> "Describe lo que ves desde un lugar seguro. ¿Qué punto de referencia ayudaría al equipo a llegar?"
+            "La historia del barrio" -> "El equipo necesita encontrar el sitio ahora. Indica la calle, una referencia cercana y el peligro visible."
+            "Inventar una respuesta aproximada" -> "Una suposición puede confundir al equipo. Explica qué dato desconoces y sigue las instrucciones desde un lugar seguro."
+            "Entrar en la zona de riesgo" -> "Mantente fuera de la zona de peligro. Explica al operador qué no puedes comprobar sin exponerte."
             "1100" -> "Sumaste el límite de la tarjeta al salario. Separa el dinero prestado del que recibes por trabajar."
             "500" -> "Un límite de crédito sin usar no es un gasto. Identifica cuánto recibes por tu trabajo."
             "180" -> "Ya descontaste los gastos. Ahora separa la reserva antes de decidir cuánto gastar."
