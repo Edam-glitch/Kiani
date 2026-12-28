@@ -173,6 +173,49 @@ class ShopGoalUiTest {
         compose.onNodeWithText("Lulo (x7)").assertDoesNotExist()
     }
 
+    @Test fun oneKoinShortReturnsToPausedGameWithoutSpending() {
+        val owner = "shop-shortfall"
+        val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))
+        RuntimeEnvironment.getApplication().shopGoal(owner).select(item.catalogId)
+        val wallet = com.example.data.local.OfflineWallet.read()
+        wallet.reward("fractions", item.price - 1L)
+        val before = wallet.display(owner)
+        val data = com.example.ui.viewmodel.DashboardData(
+            profile = com.example.data.model.StudentProfile(userId = owner, age = 20L, eduCoins = before.balance),
+            pet = VirtualPet(userId = owner), inventory = before.inventory, transactions = before.transactions
+        )
+        compose.setContent {
+            PetWorldScreen(data, { _, _ -> }, { error("Compra sin saldo") }, {}, {}, {})
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun showRoom() = compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+        click("pet_room_sala_juegos")
+        showRoom()
+        click("arcade_memory")
+        click("memory_tile_0")
+        compose.onNodeWithText("Pausar").performScrollTo().performClick()
+        showRoom()
+        click("arcade_shop_goal")
+        showRoom()
+        click("shop_goal_detail")
+        compose.onNodeWithTag("shop_detail_balance").assertTextEquals("Saldo disponible: ${before.balance} Koins")
+        compose.onNodeWithTag("shop_detail_block").assertTextEquals("Te falta 1 Koin.")
+        compose.onNodeWithText("Comprar").assertIsNotEnabled()
+        compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
+        compose.onNodeWithText("Cerrar").performClick()
+        showRoom()
+        click("shop_return_arcade")
+        showRoom()
+        compose.onNodeWithTag("arcade_goal_receipt").assertDoesNotExist()
+        compose.onNodeWithText("Lecciones completadas: 0 · Saldo: ${before.balance} Koins").assertExists()
+        click("arcade_memory")
+        compose.onNodeWithTag("memory_tile_0").assertIsNotEnabled()
+        compose.runOnIdle {
+            val after = wallet.display(owner)
+            check(before.transactions == after.transactions && before.inventory == after.inventory)
+        }
+    }
+
     @Test fun confirmedGoalPurchaseSurvivesWalletReloadAndKeepsMemory() {
         val owner = "shop-wallet"
         val item = requireNotNull(ShopCatalog.byId("decoracion_habitacion"))

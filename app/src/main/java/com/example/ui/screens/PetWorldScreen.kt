@@ -1128,7 +1128,14 @@ internal fun TiendaRoomSection(
                 Text(detail.description)
                 Text(detail.effectSummary, style = MaterialTheme.typography.bodySmall)
                 Text(if (owned) "En tu colección" else "${detail.price} Koins", fontWeight = FontWeight.Bold)
-                if (!owned && eligibility != null) Text(eligibility, style = MaterialTheme.typography.bodySmall)
+                if (!owned && eligibility != null) {
+                    if (eduCoins in 0L until detail.price) {
+                        Text("Saldo disponible: $eduCoins " + if (eduCoins == 1L) "Koin" else "Koins",
+                            modifier = Modifier.testTag("shop_detail_balance"))
+                    }
+                    Text(eligibility, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("shop_detail_block"))
+                }
             }
         }, confirmButton = {
             if (equipment != null && onEquip != null) {
