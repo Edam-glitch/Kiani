@@ -90,9 +90,10 @@ class OpenMaicBudgetUiTest {
     @Test fun introductionAndArepaStopBeforeEachOtherAndOnChallenge() {
         val events = mutableListOf<String>()
         openWithVoice("fractions", events) { if (it.startsWith("Una de dos")) "arepa" else "lesson" }
-        for (tag in listOf("narration_control", "arepa_control", "narration_control", "offline_next")) {
+        for (tag in listOf("narration_control", "arepa_control", "narration_control")) {
             compose.onNodeWithTag(tag).performScrollTo().performClick()
         }
+        compose.onNodeWithTag("offline_next").performClick()
         compose.runOnIdle {
             org.junit.Assert.assertEquals(listOf("lesson", "stop", "arepa", "stop", "lesson", "stop"), events)
         }
@@ -102,9 +103,10 @@ class OpenMaicBudgetUiTest {
         val events = mutableListOf<String>()
         openWithVoice("problem_solving", events) { if (it.startsWith("Retraso de")) "routes" else "lesson" }
         compose.onNodeWithText("Añadir transbordo", substring = true).assertDoesNotExist()
-        for (tag in listOf("routes_control", "narration_control", "routes_control", "offline_next")) {
+        for (tag in listOf("routes_control", "narration_control", "routes_control")) {
             compose.onNodeWithTag(tag).performScrollTo().performClick()
         }
+        compose.onNodeWithTag("offline_next").performClick()
         compose.runOnIdle {
             org.junit.Assert.assertEquals(listOf("routes", "stop", "lesson", "stop", "routes", "stop"), events)
         }
