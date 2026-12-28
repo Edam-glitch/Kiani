@@ -1204,10 +1204,12 @@ class IntegratedProfileTest {
             find("nav_tab_home")
             val first = read(fx, id)
             val pet = requireNotNull(model.dashboard.value?.pet)
+            await { !model.busy.value }
             ui.runOnIdle { model.settings("Estudiante", "secundaria", 2, 3.0) }
             find("start")
             assertEquals("secundaria", (navigation.route.value as ProfileRoute.Diagnostic).session.grade)
             ui.onNodeWithTag("section-0").assertDoesNotExist()
+            await { !model.busy.value }
             ui.runOnIdle { model.settings("Estudiante", "primaria", 2, 3.0) }
             find("nav_tab_home")
             assertEquals(first, read(fx, id))
