@@ -2188,3 +2188,6 @@ ac22c4b integra seis pistas y tres decisiones sobre la biblioteca. OpenMaicBudge
 
 ### Primeros auxilios · base 324b5ce
 30df434 incorpora seis pistas y dos decisiones sobre un cable caído. OpenMaicBudgetUiTest verifica la restauración de la advertencia, el bloqueo ante respuestas inseguras, la alternancia de voz simulada y la corrección. CI 52372433734 aprobada con 741 JUnit sin fallos, errores ni omisiones. Pasaron 44 pruebas Node locales. Siguiente tarea integrar el ciclo del agua en el repaso guiado de ciencias. Pendientes Android físico y TalkBack. Sin APK.
+
+### Ciclo del agua · base 02949d0
+ef9a6e1 incorpora seis pistas y abre el cómic en el proceso que requiere repaso. OpenMaicBudgetUiTest comprueba el inicio en condensación, la restauración en precipitación, el reinicio en evaporación y la alternancia de voz simulada. CI 52382812041 aprobada con 742 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de ecosistemas. Pendientes Android físico y TalkBack. Sin APK.
