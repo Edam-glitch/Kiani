@@ -2887,3 +2887,6 @@ ada5834 ofrece ejemplos ficticios narrables sobre meta, plazo, aporte o revisió
 
 ### Privacidad del repaso narrado · base 2dc5d27
 1fb6eb2 separa controles por perfil y curso aunque coincida el guion. Compose con voz simulada comprueba el cierre de audio, transcripción y ejemplo al cambiar de perfil, y excluye notas privadas del guion. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52238399038 aprobada con 703 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea extender el aislamiento de narración a la práctica activa y los resultados cuando coincidan los textos. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Audio de práctica por perfil · base 90838de
+734d5e6 separa el audio inicial y de resultados por perfil y curso. El reto activo ya tenía aislamiento. Prueba Compose con voz simulada en las tres etapas. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52239790491 aprobada con 704 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea ofrecer transcripción del resultado en modalidad de voz y verificar las correcciones y el caso cotidiano. Pendientes Android físico, voz real y TalkBack. Sin APK.
