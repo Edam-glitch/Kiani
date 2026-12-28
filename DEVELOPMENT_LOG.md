@@ -3076,3 +3076,6 @@ b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes.
 
 ### Retorno a repasos · base 16c4dd3
 7de66ed activa Solo pendientes al salir con errores hacia Mochi o un simulacro. Tras el fallo de CI 52407248304, af56e97 corrige la interacción con botones fijos en la prueba. CI 52408317950 aprobada con 755 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Se verificó restaurar el simulacro, volver de Mochi y corregir el único error de ecuaciones. Siguiente tarea verificar que al corregir una clase se conserva otra pendiente tras esos saltos. Pendientes Android físico y TalkBack. Sin APK.
+
+### Última clase pendiente · base 7b2735d
+d753206 añade Retomar en DiagnosticBankLab.kt cuando queda una sola clase filtrada. KaleTopicPracticeUiTest.kt verifica que tras pasar por simulacro y Mochi, corregir ecuaciones y restaurar la pantalla, ahorro conserva el segundo reto. CI 52410157598 aprobada con 756 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 43 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea conectar la recomendación de Mochi Profesor con el progreso pendiente de la clase recomendada desde Aprender.
