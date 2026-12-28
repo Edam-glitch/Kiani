@@ -232,6 +232,9 @@ private fun PracticeContent(
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
     val retryScope = rememberCoroutineScope()
+    var currentGuidance by rememberSaveable(scope) { mutableStateOf<String?>(null) }
+    var retryPrompt by rememberSaveable(scope) { mutableStateOf<String?>(null) }
+    var retryExplanation by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var previousResult by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var reviewedStages by rememberSaveable(scope, attemptId) { mutableStateOf(arrayListOf<Int>()) }
     var evidenceStatus by rememberSaveable(scope) { mutableStateOf("idle") }
@@ -491,11 +494,16 @@ private fun PracticeContent(
                 modifier = Modifier.testTag("mochi_recovered"))
             RecoveryExplanation(course, narrationSpeed)
         }
-        if (stage == 0 && !paused) retryGuidance?.let {
+        if (stage == 0 && !paused) (currentGuidance ?: retryGuidance)?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
             // Identical scripts still belong to different learners.
             androidx.compose.runtime.key(scope) {
+                val prompt = retryPrompt
+                val explanation = retryExplanation
+                if (prompt != null && explanation != null) {
+                    RetryExample(scope, "math_retry", prompt, "procedimiento del reto", explanation, narrationSpeed)
+                }
                 waterFocus?.let { focus ->
                     RetryExample(scope, "water_retry", focus.prompt, "ejemplo del charco",
                         remember { OpenMaicVerifiedWaterCycle.lesson().example }, narrationSpeed)
@@ -1073,6 +1081,18 @@ private fun PracticeContent(
                             style = MaterialTheme.typography.bodySmall)
                     }
                     Button(enabled = !pendingSave, onClick = {
+                        // Capture the actual adaptive branch before resetting firstCorrect.
+                        // Only course material is saved, never the learner's answer.
+                        currentGuidance = assessment.guidanceFor(course)
+                        val number = missed.firstOrNull()
+                        val challenge = number?.let { exerciseAt(it) }
+                        if (challenge != null && challenge !is ReviewedOpenResponse) {
+                            retryPrompt = "Revisa el reto $number · ${challenge.prompt}"
+                            retryExplanation = challenge.explanation
+                        } else {
+                            retryPrompt = null
+                            retryExplanation = null
+                        }
                         previousResult = assessment.retrySummary(method)
                         // Accepting the proposed retry is an explicit choice, just like using the picker.
                         methodChosenByLearner = true
