@@ -432,20 +432,23 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
-            waterFocus?.let { focus ->
-                RetryExample(scope, "water_retry", focus.prompt, "ejemplo del charco",
-                    remember { OpenMaicVerifiedWaterCycle.lesson().example }, narrationSpeed)
+            // Identical scripts still belong to different learners.
+            androidx.compose.runtime.key(scope) {
+                waterFocus?.let { focus ->
+                    RetryExample(scope, "water_retry", focus.prompt, "ejemplo del charco",
+                        remember { OpenMaicVerifiedWaterCycle.lesson().example }, narrationSpeed)
+                }
+                budgetFocus?.let { focus ->
+                    RetryExample(scope, "budget_retry", focus.prompt, "ejemplo de presupuesto", focus.example, narrationSpeed)
+                }
+                savingsFocus?.let { focus ->
+                    RetryExample(scope, "savings_retry", focus.prompt, "ejemplo de ahorro", focus.example, narrationSpeed)
+                }
+                safetyFocus?.let { focus ->
+                    RetryExample(scope, "safety_retry", focus.prompt, "ejemplo de seguridad", focus.example, narrationSpeed)
+                }
+                if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
             }
-            budgetFocus?.let { focus ->
-                RetryExample(scope, "budget_retry", focus.prompt, "ejemplo de presupuesto", focus.example, narrationSpeed)
-            }
-            savingsFocus?.let { focus ->
-                RetryExample(scope, "savings_retry", focus.prompt, "ejemplo de ahorro", focus.example, narrationSpeed)
-            }
-            safetyFocus?.let { focus ->
-                RetryExample(scope, "safety_retry", focus.prompt, "ejemplo de seguridad", focus.example, narrationSpeed)
-            }
-            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
         }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)

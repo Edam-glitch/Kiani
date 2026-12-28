@@ -51,6 +51,47 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun identicalSafetyScriptsClosePlaybackAndTranscriptOnProfileChange() {
+        val course = PracticeCourse.DIGITAL_SAFETY
+        val focus = com.example.domain.pedagogy.SafetyFocus.CHANNEL
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val preferences = context.getSharedPreferences(
+            com.example.domain.pedagogy.PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+        val first = "safety-audio-a"
+        val second = "safety-audio-b"
+        preferences.edit()
+            .putString("${course.progressScope(first)}:safety_focus", focus.name)
+            .putString("${course.progressScope(second)}:safety_focus", focus.name)
+            .apply()
+        val learner = mutableStateOf(first)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val speed = mutableStateOf(0.8f)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice(learner.value,
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = course, retryGuidance = "Nota privada de ${learner.value}", sharedSpeed = speed)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("safety_retry_control")
+        click("safety_retry_read")
+        compose.onNodeWithTag("safety_retry_script").assertTextEquals(focus.prompt)
+        compose.runOnIdle { learner.value = second }
+        compose.onNodeWithTag("safety_retry_script").assertDoesNotExist()
+        compose.onNodeWithTag("safety_retry_focus").assertTextEquals(focus.prompt)
+        compose.runOnIdle { assertEquals(listOf("0.8 ${focus.prompt}", "closed"), events) }
+        click("safety_retry_toggle")
+        click("safety_retry_control")
+        compose.runOnIdle { learner.value = first }
+        compose.onNodeWithTag("safety_retry_example").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf("0.8 ${focus.prompt}", "closed",
+                "0.8 ${focus.prompt} ${focus.example}", "closed"), events)
+        }
+    }
+
     @Test fun waterRetryRestoresOnlyOwnFocusAndReadsOnlyVisibleExample() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
