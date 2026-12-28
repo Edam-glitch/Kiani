@@ -425,6 +425,17 @@ internal fun VerifiedMathPractice(
                         }
                     }
                 }
+                if (methodChosenByLearner) {
+                    TextButton(
+                        onClick = {
+                            methodChosenByLearner = false
+                            showExample = false
+                        },
+                        modifier = Modifier.testTag("kale_method_auto")
+                    ) {
+                        Text("Volver al método automático")
+                    }
+                }
                 Box {
                     TextButton(
                         onClick = { presentationMenuOpen = true },

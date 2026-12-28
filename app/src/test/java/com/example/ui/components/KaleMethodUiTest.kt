@@ -104,7 +104,8 @@ class KaleMethodUiTest {
 
     @Test fun explicitLearnerMethodWinsOverLaterAutomaticRecommendation() {
         var recommendation by mutableStateOf(PedagogicalStrategy.RECUPERACION_ACTIVA)
-        compose.setContent {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 VerifiedMathPractice("kale-manual-method", recommendation, null, {})
             }
@@ -118,6 +119,18 @@ class KaleMethodUiTest {
 
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Experiencial")
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Experiencial")
+        compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
+        compose.onNodeWithTag("kale_method_auto").assertDoesNotExist()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Aprendizaje por dominio")
+
+        compose.runOnIdle { recommendation = PedagogicalStrategy.RECUPERACION_ACTIVA }
+        compose.onNodeWithTag("kale_method_picker").performScrollTo()
+            .assertTextContains("Práctica de recuperación")
     }
 
 
