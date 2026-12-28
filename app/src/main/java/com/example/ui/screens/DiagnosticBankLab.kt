@@ -143,10 +143,16 @@ private fun PracticeLibrary(
                     },
                     modifier = Modifier.weight(1f),
                     onMockExam = if (course != null && onMockExam != null) {
-                        { onMockExam(course) }
+                        {
+                            if (localId in resumeLabels) pendingOnly = true
+                            onMockExam(course)
+                        }
                     } else null,
                     onPracticeWithMochi = if (course != null && onPractice != null) {
-                        { onPractice(course.id) }
+                        {
+                            if (localId in resumeLabels) pendingOnly = true
+                            onPractice(course.id)
+                        }
                     } else null
                 )
             }

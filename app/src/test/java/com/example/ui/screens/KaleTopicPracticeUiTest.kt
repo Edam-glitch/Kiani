@@ -705,6 +705,58 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("narration_speed").assertTextContains("Normal")
     }
 
+    @Test fun missedChallengesSurviveMockAndMochiDetours() {
+        val owner by mutableStateOf("library-ana")
+        val grade by mutableStateOf("10")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                )
+            }
+        }
+        fun open(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        fun library() = open("learn_scroll", "learn_open_practice_library")
+        fun equations() = open("practice_library_scroll", "offline_lesson_equations")
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        library()
+        equations()
+        click("offline_next")
+        for (choice in listOf(0, 2, 0)) {
+            click("offline_option_$choice")
+            repeat(2) { click("offline_next") }
+        }
+        click("lesson_mock_exam")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("mock_close").performClick()
+        library()
+        compose.onNodeWithTag("library_close_filtered").assertExists()
+        equations()
+        compose.onNodeWithText("Repasa el reto 1").performScrollTo().assertExists()
+        click("lesson_practice_mochi")
+        click("verified_math_start")
+        click("verified_math_exit")
+        library()
+        compose.onNodeWithTag("library_close_filtered").assertExists()
+        equations()
+        compose.onNodeWithText("Repetir solo los retos fallados").performScrollTo().performClick()
+        click("offline_option_1")
+        repeat(2) { click("offline_next") }
+        compose.onNodeWithText("Repaso completado").assertExists()
+        click("lesson_return")
+        compose.onNodeWithTag("library_pending_filter").assertDoesNotExist()
+    }
+
     @Test fun filteredLibraryReopensOnlyForItsStudentAndGrade() {
         var owner by mutableStateOf("library-ana")
         var grade by mutableStateOf("10")
