@@ -2875,3 +2875,6 @@ a100235 añade una prueba de Compose con tres retos, cambio de perfil y retorno.
 
 ### Presupuesto adaptativo · base f2a925f
 ca844f3 guarda la categoría de refuerzo por perfil tras tres retos y comparte con Ciencias el control de ejemplo y narración. Se prueban las tres omisiones, una respuesta correcta, correo ficticio y texto ajeno. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52233277695 aprobada con 697 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar en Compose el retorno a presupuesto y la eliminación del refuerzo tras acertar. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Corrección de presupuesto por nivel · base efadbc2
+fd3bd1c reutiliza el recorrido de lectura en Compose para comprobar el ejemplo de saldo, su retirada al corregir y la conservación del refuerzo de ingresos en secundaria. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52234602142 aprobada con 698 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de ahorro a meta, plazo, aporte y revisión con ejemplos ficticios. Pendientes Android físico, voz real y TalkBack. Sin APK.
