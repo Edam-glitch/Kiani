@@ -2893,3 +2893,6 @@ ada5834 ofrece ejemplos ficticios narrables sobre meta, plazo, aporte o revisió
 
 ### Transcripción de resultados · base 68938ff
 f2c6976 ofrece transcripción en modalidad de voz. Prueba Compose con voz simulada para resumen, correcciones, caso cotidiano, ocultación de la solución y cambio de perfil. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52241192976 aprobada con 705 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea verificar la continuidad del repaso entre presupuesto y ahorro desde resultados, incluida la velocidad de voz. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Continuidad de voz en finanzas · base 36b37e6
+b4296a3 conserva la velocidad local por perfil cuando falta la preferencia compartida de LearnScreen. Prueba Compose con voz simulada desde resultados de presupuesto hasta ahorro a 0,8× y cambio de perfil. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52242571205 aprobada con 705 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar la restauración de la velocidad local al recrear la actividad con un perfil distinto. Pendientes Android físico, voz real y TalkBack. Sin APK.
