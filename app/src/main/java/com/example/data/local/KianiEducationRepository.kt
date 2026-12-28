@@ -451,7 +451,8 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             val amount=row.getLong("amount").also { require(it in 1..2500) }
             val label=if(kind=="spend") "Compra: "+requireNotNull(ShopCatalog.byId(row.getString("item"))).name else "Recompensa verificada"
             CoinTransaction(id=row.getString("id"),userId=accountId,txType=kind,amount=amount,reason=label,
-                referenceKey=row.getString("id"),balanceAfter=row.getLong("balanceAfter").also { require(it in 0..10_000_000) })
+                referenceKey = if (kind == "spend") row.getString("item") else row.getString("id"),
+                balanceAfter=row.getLong("balanceAfter").also { require(it in 0..10_000_000) })
         }
         val consumed=j.optJSONArray("consumptions")?:JSONArray()
         val receipts=(0 until consumed.length()).map { i ->

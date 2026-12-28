@@ -490,6 +490,44 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("memory_tile_1").assertIsEnabled()
     }
 
+    @Test fun arcadeMatchesRestoredReceiptByOwnerAndItemWithoutLosingOperationId() {
+        ProfileRoomFixture().use { fx ->
+            val item = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+            val owner = runBlocking {
+                val id = KianiEducationRepository(fx.db).register("Estudiante", "primaria")
+                val purchase = JSONObject().put("id", "purchase-42").put("kind", "spend")
+                    .put("item", item.catalogId).put("amount", item.price).put("balanceAfter", 7)
+                val stock = JSONObject().put("id", item.catalogId).put("quantity", 1)
+                KianiRoomSyncStore(fx.db, fx.vault).saveWallet(id, JSONObject()
+                    .put("balance", 7).put("stock", JSONArray().put(stock))
+                    .put("ledger", JSONArray().put(purchase)).put("consumptions", JSONArray()))
+                id
+            }
+            fx.reopen()
+            val wallet = runBlocking { KianiEducationRepository(fx.db).wallet(owner) }
+            val receipt = wallet.transactions.single()
+            check(receipt.id == "purchase-42" && receipt.referenceKey == item.catalogId)
+            val other = "receipt-other"
+            val active = mutableStateOf(owner)
+            val app = RuntimeEnvironment.getApplication()
+            for (id in listOf(owner, other)) app.shopGoal(id).select(item.catalogId)
+            val inventory = wallet.inventory + wallet.inventory.single().copy(userId = other)
+            val history = listOf(
+                receipt.copy(id = "other-item", referenceKey = "ropa_basica", amount = 12L),
+                receipt.copy(id = "other-owner", userId = other, amount = item.price + 1L),
+                receipt
+            )
+            compose.setContent {
+                ArcadeShopGoal(active.value, 0L, wallet.balance, inventory, history) {}
+            }
+            compose.onNodeWithTag("arcade_goal_receipt")
+                .assertTextEquals("Compra registrada por ${item.price} Koins")
+            compose.runOnIdle { active.value = other }
+            compose.onNodeWithTag("arcade_goal_receipt")
+                .assertTextEquals("Compra registrada por ${item.price + 1L} Koins")
+        }
+    }
+
     @Test fun arcadeRecognizesOnlyTheCurrentProfilesEquipmentBeforeInventoryArrives() {
         val owner = mutableStateOf("arcade-glasses")
         val item = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
