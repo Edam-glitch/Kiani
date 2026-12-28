@@ -60,6 +60,10 @@ class OpenMaicBudgetUiTest {
         checkGuide("main-idea", listOf(0, 1, 0), "evidence_control", "Omite la clasificación", 2)
     }
 
+    @Test fun routeGuideRestoresTransferAndStrictArrivalLimit() {
+        checkGuide("problem_solving", listOf(2, 0, 0), "routes_control", "retraso de diez minutos", 1)
+    }
+
     private fun checkGuide(id: String, answers: List<Int>, audio: String, hint: String, correction: Int) {
         val events = mutableListOf<String>()
         val factory: (android.content.Context) -> NarrationPlayer = {
@@ -133,6 +137,17 @@ class OpenMaicBudgetUiTest {
             choose("Cuidaron las zonas verdes")
             choose("Comprobar evidencias")
             compose.onNodeWithText("Repetir lectura").assertExists()
+        }
+        if (id == "problem_solving") {
+            val transfer = "Añadir transbordo de 3 a la primera ruta sin cambiar la hora"
+            choose(transfer)
+            compose.onNodeWithText("Solo la segunda sirve", substring = true).assertExists()
+            choose("Retraso de 10 minutos")
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Ninguna sirve", substring = true)
+                .assertTextContains("nueve en punto", substring = true)
+            choose(transfer)
+            compose.onNodeWithText("Solo la primera llega", substring = true).assertExists()
         }
         if (id == "water_cycle") {
             compose.onNodeWithText("Viñeta 2 de 3").assertTextContains("condensación", substring = true)

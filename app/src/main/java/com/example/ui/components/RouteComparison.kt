@@ -21,16 +21,23 @@ private fun arrival(cost: Int, minutesAfterEight: Int, delay: Int): String {
 }
 
 @Composable
-internal fun RouteComparison(speed: MutableState<Float>) {
+internal fun RouteComparison(speed: MutableState<Float>, group: NarrationGroup? = null) {
     var delay by rememberSaveable { mutableIntStateOf(0) }
     Text("¿Qué pasa si ambas rutas se retrasan?", style = MaterialTheme.typography.titleMedium)
     listOf(0, 10, 20, 30).forEach { minutes ->
         FilterChip(selected = delay == minutes, onClick = { delay = minutes },
             label = { Text(if (minutes == 0) "Sin retraso" else "Retraso de $minutes minutos") })
     }
-    val first = arrival(6, 30, delay)
+    var transfer by rememberSaveable { mutableStateOf(false) }
+    if (group != null) {
+        FilterChip(selected = transfer, onClick = { transfer = !transfer },
+            label = { Text("Añadir transbordo de 3 a la primera ruta sin cambiar la hora") })
+    }
+    val first = arrival(if (transfer) 9 else 6, 30, delay)
     val second = arrival(7, 50, delay)
     val conclusion = when {
+        transfer && delay < 10 -> "Solo la segunda sirve. La primera supera el presupuesto en 1."
+        transfer -> "Ninguna sirve. La primera supera el presupuesto y la segunda llega a las nueve o después."
         delay < 10 -> "Ambas sirven. La primera deja más tiempo y dinero."
         delay < 30 -> "Solo la primera llega antes de las nueve."
         else -> "Ninguna sirve. Busca una salida más temprana."
@@ -39,5 +46,5 @@ internal fun RouteComparison(speed: MutableState<Float>) {
     NarrationControl(text = "Retraso de $delay minutos. $first $second $conclusion"
         .replace(" − ", " menos ").replace(" = ", " igual a "),
         speedState = speed, label = "Escuchar rutas", transcriptLabel = "Leer rutas",
-        tagPrefix = "routes", alwaysOfferTranscript = true)
+        tagPrefix = "routes", group = group, alwaysOfferTranscript = true)
 }
