@@ -218,12 +218,16 @@ internal fun VerifiedMathPractice(
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
 
+    var privateAnswerCleared by remember(scope, attemptId, stage) { mutableStateOf(false) }
     fun checkAnswer() {
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
-            if (exercise is ReviewedOpenResponse && exercise.containsPrivateData(answer)) answer = ""
+            if (exercise is ReviewedOpenResponse && exercise.containsPrivateData(answer)) {
+                answer = ""
+                privateAnswerCleared = true
+            }
             return
         }
         focus.clearFocus()
@@ -624,9 +628,11 @@ internal fun VerifiedMathPractice(
                     mediaPlan.explanation(course, includeExample = true) else null
                 val speech = if (guidance == null) exercise.narration(result)
                     else PracticeNarration("Escuchar el repaso de Mochi Profesor", guidance.forPracticeSpeech())
+                val clearedNotice = if (privateAnswerCleared && result == MathAnswer.INVALID)
+                    "Borramos tu respuesta porque detectamos posibles datos personales. " else ""
                 androidx.compose.runtime.key(scope, attemptId, stage) {
                     NarrationControl(
-                        text = speech.text, label = speech.label, speedState = narrationSpeed,
+                        text = clearedNotice + speech.text, label = speech.label, speedState = narrationSpeed,
                         alwaysOfferTranscript = mediaPlan.voiceFirst
                     )
                 }
@@ -654,6 +660,7 @@ internal fun VerifiedMathPractice(
                             modifier = Modifier.testTag("reading_transfer_guide"))
                     }
                     OutlinedTextField(value = answer, onValueChange = {
+                        privateAnswerCleared = false
                         answer = it
                         if (result == MathAnswer.INVALID) resultName = null
                     }, label = { Text("Explica con tus palabras") },
@@ -693,7 +700,7 @@ internal fun VerifiedMathPractice(
                 }
                 if (result == MathAnswer.INVALID) {
                     if (exercise is ReviewedOpenResponse) {
-                        Text(exercise.correctionHint, color = MaterialTheme.colorScheme.error,
+                        Text(clearedNotice + exercise.correctionHint, color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     } else NumericFormatHint(answer)
                 }

@@ -34,6 +34,7 @@ import com.example.ui.viewmodel.MinigameUiState
 import com.example.ui.viewmodel.LessonSessionUiState
 import com.example.ui.viewmodel.privateActivities
 import com.example.domain.pedagogy.forPracticeSpeech
+import com.example.domain.pedagogy.narration
 import org.junit.Assert.assertEquals
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -49,6 +50,46 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun choiceAndPrivateCorrectionReadOnlyReviewedContent() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val course = PracticeCourse.READING
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("private-reading", com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO,
+                    null, {}, course = course, preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun read(expected: String) {
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextEquals(expected)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        click("verified_math_start")
+        val question = course.first(null).narration(null).text
+        read(question)
+        click("verified_choice_1")
+        read(question)
+        click("verified_math_check")
+        click("verified_math_next")
+        click("verified_choice_2")
+        click("verified_math_check")
+        click("verified_math_next")
+        val field = compose.onNodeWithTag("verified_open_answer")
+        field.performScrollTo().performTextInput("privado@example.org")
+        click("verified_math_check")
+        assertEquals("", field.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        val task = course.openResponse()
+        val notice = "Borramos tu respuesta porque detectamos posibles datos personales. "
+        val correction = notice + "${task.correctionHint} ${task.prompt}".forPracticeSpeech()
+        read(correction)
+        click("narration_control")
+        compose.runOnIdle { assertEquals(correction, events.single().substringAfter(' ')) }
+        field.performScrollTo().performTextInput("Una inferencia usa pistas del texto.")
+        read(task.prompt.forPracticeSpeech())
+    }
 
     @Test fun activeRecallTranscriptFollowsOnlyTheCurrentChallengeWithoutPlayback() {
         val events = mutableListOf<String>()
