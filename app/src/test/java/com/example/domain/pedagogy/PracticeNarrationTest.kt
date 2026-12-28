@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun everydayRetryTargetsTheFirstMissingStepWithoutKeepingPrivateText() {
+        val task = PracticeCourse.PROBLEM_SOLVING.openResponse()
+        assertEquals(ProblemFocus.GOAL, task.problemFocus("Revisaría el plan."))
+        assertEquals(ProblemFocus.OPTIONS, task.problemFocus("Comparo el resultado con la meta."))
+        assertEquals(ProblemFocus.REVIEW, task.problemFocus("Defino el objetivo y comparo opciones."))
+        assertNull(task.problemFocus("Defino el objetivo y comparo opciones para revisar el resultado."))
+        assertNull(task.problemFocus("Mi plan es escribir a privado@example.org"))
+        assertNull(task.problemFocus("No lo recuerdo."))
+    }
+
     @Test fun safetyRetryPrioritizesDisclosureAndIgnoresSensitiveInput() {
         val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
         assertEquals(SafetyFocus.PRIVACY, task.safetyFocus("Consultaría la app oficial."))

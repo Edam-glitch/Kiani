@@ -118,6 +118,11 @@ internal class ReviewedOpenResponse(
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
     }
 
+    fun problemFocus(answer: String): ProblemFocus? {
+        val hint = partialHint(answer) ?: return null
+        return ProblemFocus.entries.firstOrNull { it.prompt == hint }
+    }
+
     fun safetyFocus(answer: String): SafetyFocus? = when (partialHint(answer)) {
         KEEP_CODE_PRIVATE, NAME_CODE -> SafetyFocus.PRIVACY
         VERIFY_SEPARATELY -> SafetyFocus.CHANNEL
@@ -418,11 +423,7 @@ internal enum class PracticeCourse(
             "Explica cómo resolverías un problema cotidiano cuando la primera opción no funciona.",
             "Aclararía el problema y la meta, compararía otras opciones, elegiría un plan seguro y comprobaría el resultado para ajustarlo.",
             listOf(setOf("problema", "meta", "objetivo"), setOf("opcion", "opciones", "plan", "alternativa", "alternativas"), setOf("comprobar", "comprobaría", "revisar", "revisaría", "ajustar", "ajustaría", "resultado")),
-            conceptHints = listOf(
-                "¿Cuál es tu objetivo? Describe el problema y cómo sabrás que lo resolviste.",
-                "Compara dos opciones. ¿Cuál puedes poner en práctica con el tiempo y los recursos disponibles?",
-                "¿Cómo comprobarías el resultado? Explica qué cambiarías si el plan falla."
-            )
+            conceptHints = ProblemFocus.entries.map { it.prompt }
         )
     }
 
@@ -612,6 +613,15 @@ private val problemSolving = listOf(
 internal enum class ReadingFocus(val prompt: String) {
     EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
     ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
+
+internal enum class ProblemFocus(val prompt: String, val example: String) {
+    GOAL("¿Cuál es tu objetivo? Describe el problema y cómo sabrás que lo resolviste.",
+        "La biblioteca está cerrada. La meta de Ana es devolver el libro antes de las seis para evitar una multa."),
+    OPTIONS("Compara dos opciones. ¿Cuál puedes poner en práctica con el tiempo y los recursos disponibles?",
+        "La biblioteca abre mañana, después del plazo. Ana consulta si el buzón de devoluciones acepta el libro hoy y registra la hora de entrega."),
+    REVIEW("¿Cómo comprobarías el resultado? Explica qué cambiarías si el plan falla.",
+        "Ana revisa el comprobante del buzón. Si el préstamo sigue activo, contactará con la biblioteca y mostrará el comprobante.")
 }
 
 internal enum class SafetyFocus(val prompt: String, val example: String) {
