@@ -2077,3 +2077,6 @@ b3c7343 y 49dff7b amplían la prueba integrada. El primer intento parcial ofrece
 
 ### Refuerzo de primeros auxilios · base f7be7d6
 fba2355 incorpora ejemplos ficticios narrables sobre distancia segura, aviso a emergencias, ubicación y riesgos. Pruebas de respuestas parciales y contradictorias, correo ficticio y corrección por nivel en Compose. CI 52255494764 aprobada con 715 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea cubrir expresiones condicionales de riesgo y distinguirlas de negativas seguras en el evaluador. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Negaciones en primeros auxilios · base 5a3085e
+1cf01c6 distingue cinco formas de acercarse al peligro de sus negativas con no, nunca y jamás. Detecta también la negativa a avisar. CI 52276214854 aprobada con 716 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Guía PRUEBA-AUDIO-PRIMEROS-AUXILIOS.md pendiente en Android físico con voz y TalkBack. Siguiente tarea comprobar que mencionar emergencias sin proponer pedir ayuda no baste para aprobar. Sin APK.
