@@ -28,6 +28,29 @@ import org.robolectric.annotation.Config
 class KaleMethodUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingRetryUsesSavedGuidanceAndKeepsRehearsalSeparateFromTheFirstChallenge() {
+        val course = PracticeCourse.READING
+        val method = com.example.domain.pedagogy.KaleMethod.DOMINIO
+        val previous = com.example.domain.pedagogy.KaleVerifiedEvidenceSnapshot(
+            "reader", "verified_reading", 2L, 3L, method.strategy.key, method.key
+        )
+        val guidance = requireNotNull(previous.guidanceFor("reader", course))
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                VerifiedMathPractice("reader", method.strategy, null, {}, course, retryGuidance = guidance)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithTag("reading_retry_feedback").assertDoesNotExist()
+        click("reading_retry_guess")
+        compose.onNodeWithTag("reading_retry_feedback").assertTextContains("Busca dos pistas", substring = true)
+        click("reading_retry_evidence")
+        compose.onNodeWithTag("reading_retry_feedback").assertTextContains("paraguas y los charcos", substring = true)
+        click("verified_math_start")
+        compose.onNodeWithTag("reading_retry_feedback").assertDoesNotExist()
+        compose.onNodeWithTag("verified_choice_0").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun recallHidesExplanationUntilLearnerRequestsIt() {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings(fontScale = 1.35f)) {

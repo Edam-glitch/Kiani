@@ -374,6 +374,7 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
+            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it)
         }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1061,4 +1062,27 @@ internal fun EquationSignButton(answer: String, maxLength: Int, onChange: (Strin
     ) {
         Text(if (negative) "Quitar el signo menos" else "Poner el signo menos")
     }
+}
+
+@Composable
+private fun ReadingRetryExample(scope: String, guidance: String) {
+    var choice by rememberSaveable(scope, guidance) { mutableIntStateOf(0) }
+    Text("Ensayo sin calificación", style = MaterialTheme.typography.titleMedium)
+    Text("Al salir de la biblioteca, Inés abrió el paraguas y esquivó varios charcos.")
+    Text("¿Qué conclusión tiene más apoyo en el texto?")
+    if (choice != 2) {
+        OutlinedButton(onClick = { choice = 1 }, modifier = Modifier.testTag("reading_retry_guess")) {
+            Text("Inés olvidó devolver un libro.")
+        }
+        OutlinedButton(onClick = { choice = 2 }, modifier = Modifier.testTag("reading_retry_evidence")) {
+            Text("Es probable que haya llovido.")
+        }
+    }
+    val feedback = when (choice) {
+        1 -> "La biblioteca indica dónde estaba Inés. ¿Qué detalle habla de una devolución? Busca dos pistas que apoyen la otra conclusión."
+        2 -> "El paraguas y los charcos apuntan a la lluvia. Decir «es probable» deja abierta la posibilidad de otra explicación."
+        else -> return
+    }
+    Text(feedback, modifier = Modifier.testTag("reading_retry_feedback")
+        .semantics { liveRegion = LiveRegionMode.Polite })
 }
