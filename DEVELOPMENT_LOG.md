@@ -2872,3 +2872,6 @@ a440f75 conserva localmente solo la categoría de refuerzo por perfil y curso al
 
 ### Reentrada al repaso del agua · base f968543
 a100235 añade una prueba de Compose con tres retos, cambio de perfil y retorno. Contrasta la transcripción y el audio simulado a velocidad 0,8 al mostrar y ocultar el ejemplo del charco. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52232015990 aprobada con 696 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el repaso de presupuesto a la omisión de gastos, ingresos o saldo con cifras ficticias. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Presupuesto adaptativo · base f2a925f
+ca844f3 guarda la categoría de refuerzo por perfil tras tres retos y comparte con Ciencias el control de ejemplo y narración. Se prueban las tres omisiones, una respuesta correcta, correo ficticio y texto ajeno. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52233277695 aprobada con 697 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar en Compose el retorno a presupuesto y la eliminación del refuerzo tras acertar. Pendientes Android físico, voz real y TalkBack. Sin APK.
