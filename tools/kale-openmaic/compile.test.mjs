@@ -231,3 +231,13 @@ test('even a matching hint cannot authorize a gap or ambiguous review index', ()
     reviewHints.set(topic, original);
   }
 });
+
+test('narrated text rejects line separators and unpaired surrogates but accepts complete symbols', () => {
+  const lesson = source('citizenship');
+  for (const mark of ['\u2028', '\u2029', '\ud800', '\udfff']) {
+    lesson.recall.hint = 'Escucha' + mark + 'a ambas partes.';
+    assert.throws(() => compileLesson(lesson), /plain text/);
+  }
+  lesson.recall.hint = '💬 Escucha a ambas partes.';
+  assert.ok(compileLesson(lesson).includes(lesson.recall.hint));
+});

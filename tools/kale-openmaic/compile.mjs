@@ -15,7 +15,7 @@ function exactKeys(value, keys, what) {
 }
 function plain(value, limit, what) {
   if (typeof value !== 'string' || value.trim() !== value || !value ||
-      value.length > limit || /[<>\u0000-\u001f\u007f-\u009f\p{Default_Ignorable_Code_Point}]|(?:https?:\/\/|www\.)/iu.test(value)) {
+      value.length > limit || /[<>\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cs}\p{Default_Ignorable_Code_Point}]|(?:https?:\/\/|www\.)/iu.test(value)) {
     fail('Not bounded plain text: ' + what);
   }
   return value;
