@@ -2185,3 +2185,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Participación ciudadana · base bac6859
 ac22c4b integra seis pistas y tres decisiones sobre la biblioteca. OpenMaicBudgetUiTest comprueba la restauración de la segunda decisión, la alternancia de voz simulada y la corrección del reto. CI 52370684521 aprobada con 740 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el caso de primeros auxilios en el repaso guiado. Pendientes Android físico y TalkBack. Sin APK.
+
+### Primeros auxilios · base 324b5ce
+30df434 incorpora seis pistas y dos decisiones sobre un cable caído. OpenMaicBudgetUiTest verifica la restauración de la advertencia, el bloqueo ante respuestas inseguras, la alternancia de voz simulada y la corrección. CI 52372433734 aprobada con 741 JUnit sin fallos, errores ni omisiones. Pasaron 44 pruebas Node locales. Siguiente tarea integrar el ciclo del agua en el repaso guiado de ciencias. Pendientes Android físico y TalkBack. Sin APK.
