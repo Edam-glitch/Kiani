@@ -50,6 +50,38 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun activeRecallTranscriptFollowsOnlyTheCurrentChallengeWithoutPlayback() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val course = PracticeCourse.PERCENTAGE
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("silent-recall",
+                    com.example.domain.pedagogy.PedagogicalStrategy.RECUPERACION_ACTIVA, null, {},
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun read(expected: String) {
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextEquals(expected.forPracticeSpeech())
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        compose.onNodeWithTag("kale_reveal_example").assertExists()
+        compose.onNodeWithTag("narration_read").assertDoesNotExist()
+        click("verified_math_start")
+        val first = course.first(null)
+        read(first.prompt)
+        compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput("999")
+        read(first.prompt)
+        click("verified_math_check")
+        read("Respuesta incorrecta. ${first.explanation}")
+        click("verified_math_next")
+        compose.onNodeWithTag("narration_script").assertDoesNotExist()
+        read(course.next(false).prompt)
+        compose.runOnIdle { assertEquals(emptyList<String>(), events) }
+    }
+
     @Test fun narratedExampleCanBeReadBeforePlaybackAndAfterVoiceFailure() {
         val course = PracticeCourse.PERCENTAGE
         val failure = mutableStateOf<String?>(null)

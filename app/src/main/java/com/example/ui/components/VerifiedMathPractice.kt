@@ -624,7 +624,12 @@ internal fun VerifiedMathPractice(
                     mediaPlan.explanation(course, includeExample = true) else null
                 val speech = if (guidance == null) exercise.narration(result)
                     else PracticeNarration("Escuchar el repaso de Mochi Profesor", guidance.forPracticeSpeech())
-                NarrationControl(text = speech.text, label = speech.label, speedState = narrationSpeed)
+                androidx.compose.runtime.key(scope, attemptId, stage) {
+                    NarrationControl(
+                        text = speech.text, label = speech.label, speedState = narrationSpeed,
+                        alwaysOfferTranscript = mediaPlan.voiceFirst
+                    )
+                }
                 if (exercise is ChoicePracticeExercise) {
                     Column(Modifier.selectableGroup()) {
                         exercise.options.forEach { option ->
