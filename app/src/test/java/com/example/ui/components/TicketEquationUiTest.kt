@@ -23,6 +23,42 @@ import org.robolectric.annotation.Config
 class TicketEquationUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun teacherStartsAtTheRelevantEquationStepForEachMiss() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("equations", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(option: Int) {
+            click("offline_option_$option")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(2)
+        answer(1)
+        answer(1)
+        click("lesson_teacher_review")
+        fun checkStep(hint: String, equation: String) {
+            compose.onNodeWithTag("lesson_retry_hint").assertTextContains(hint, substring = true)
+            compose.onNodeWithText(equation).performScrollTo().assertIsDisplayed()
+        }
+        checkStep("plato de la balanza", "3x + 6 = 30")
+        answer(1)
+        checkStep("cuatro veces", "3x = 24")
+        compose.onNodeWithText("Dividir ambos lados entre 3").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        checkStep("cuatro veces", "x = 8")
+        answer(2)
+        checkStep("duplica también el envío", "x = 8")
+        compose.onNodeWithText("Comprobar el precio").performScrollTo().performClick()
+        checkStep("duplica también el envío", "30 = 30")
+        answer(0)
+        compose.onNodeWithText("3 de 3 respuestas correctas").assertExists()
+        compose.onNodeWithTag("lesson_teacher_review").assertDoesNotExist()
+    }
+
     @Test fun bothSidesStayEqualAfterRestorationAndVerification() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

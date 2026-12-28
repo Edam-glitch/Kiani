@@ -56,7 +56,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
 ) {
     val original = remember(id) { OfflineLearningLibrary.open(id) } ?: return
     var errors by rememberSaveable(id) { mutableStateOf(IntArray(original.questions.size) { -1 }) }
-    val lesson = remember(original, errors) { original.withFractionHints(errors) }
+    val lesson = remember(original, errors) { original.withReviewHints(errors) }
     var stage by rememberSaveable(id) { mutableIntStateOf(-1) }
     var selected by rememberSaveable(id, stage) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(id, stage) { mutableStateOf(false) }
@@ -166,7 +166,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         if (retrying) retrySpeech(stage + 1, total, order[stage] + 1, script) else script
                     if (!checked && showConcept) {
                         if (guided) {
-                            Text("Mochi Profesor · Compara las hojas y explica qué cantidad se mantiene antes de responder.",
+                            val instruction = if (id == "equations")
+                                "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+                            else "Compara las hojas y explica qué cantidad se mantiene antes de responder."
+                            Text("Mochi Profesor · $instruction",
                                 modifier = Modifier.testTag("lesson_teacher_step"),
                                 style = MaterialTheme.typography.titleMedium)
                         }
@@ -184,13 +187,20 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         } else null
                         var stacked by rememberSaveable(id, stage) { mutableStateOf(false) }
                         if (comparison != null) FractionSheets(stacked, comparison) { stacked = !stacked }
+                        val voice = remember(id, stage) { NarrationGroup() }
+                        val equationReview = guided && id == "equations"
+                        if (equationReview) {
+                            androidx.compose.runtime.key(order[stage]) {
+                                TicketEquation(speed, initialStep = order[stage], group = voice)
+                            }
+                        }
                         val script = listOfNotNull(
                             lesson.conceptWithContext(q, retrying, lesson.conceptSpeech()),
                             comparison?.description(stacked)
                         ).joinToString(" ")
                         NarrationControl(text = contextualSpeech(script), speedState = speed,
-                            label = "Escuchar concepto",
-                            alwaysOfferTranscript = comparison != null,
+                            label = "Escuchar concepto", group = voice,
+                            alwaysOfferTranscript = comparison != null || equationReview,
                             transcriptLabel = if (comparison != null) "Leer concepto y comparación" else "Leer la narración")
                     } else {
                         NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,
@@ -244,7 +254,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     )
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
-                        if (id == "fractions") {
+                        if (id == "fractions" || id == "equations") {
                             OutlinedButton(
                                 onClick = { beginReview(true) },
                                 modifier = Modifier.fillMaxWidth().testTag("lesson_teacher_review")
@@ -298,7 +308,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         else {
                             val index = order[stage]
                             missed = missed + index
-                            if (id == "fractions") errors = errors.copyOf().also { it[index] = selected }
+                            if (id == "fractions" || id == "equations") errors = errors.copyOf().also { it[index] = selected }
                         }
                     }
                     checked -> stage++
@@ -376,12 +386,12 @@ private fun SavingsExample(speed: MutableState<Float>) {
 }
 
 @Composable
-private fun TicketEquation(speed: MutableState<Float>) {
+private fun TicketEquation(speed: MutableState<Float>, initialStep: Int = 0, group: NarrationGroup? = null) {
     val fee = OpenMaicVerifiedEquations.ticketFee
     val total = OpenMaicVerifiedEquations.ticketTotal
     val subtotal = total - fee
     val price = subtotal / 3
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    var step by rememberSaveable(initialStep) { mutableIntStateOf(initialStep) }
     val (operation, result, explanation) = when (step) {
         0 -> Triple("x + x + x + $fee", "3x + $fee = $total",
             "Tres entradas del mismo precio más un cargo de $fee cuestan $total. ¿Cómo eliminas el cargo?")
@@ -408,7 +418,7 @@ private fun TicketEquation(speed: MutableState<Float>) {
             else -> "Reiniciar ecuación"
         })
     }
-    NarrationControl(text = explanation, speedState = speed, label = "Escuchar paso",
+    NarrationControl(text = explanation, speedState = speed, label = "Escuchar paso", group = group,
         transcriptLabel = "Leer paso", tagPrefix = "ticket", alwaysOfferTranscript = true)
 }
 
@@ -464,11 +474,17 @@ internal fun RecallPrompt(
 }
 
 /** Keep the reviewed questions and scoring intact. Only the next review cue changes. */
-internal fun OfflineLearningLibrary.Lesson.withFractionHints(errors: IntArray): OfflineLearningLibrary.Lesson {
-    if (card.id != "fractions") return this
+internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): OfflineLearningLibrary.Lesson {
+    if (card.id != "fractions" && card.id != "equations") return this
     return copy(questions = questions.mapIndexed { index, question ->
         val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
         val hint = when (choice) {
+            "Sumar 5 a ambos lados" -> "Sumar cinco conserva la igualdad, pero aumenta el término que quieres quitar. ¿Qué operación lo lleva a cero?"
+            "Restar 5 solo a la izquierda" -> "Si quitas cinco de un plato de la balanza, ¿qué debes quitar del otro para mantener el equilibrio?"
+            "3,5" -> "Para deshacer una resta, busca la operación opuesta. ¿Qué debes hacer con el tres antes de dividir?"
+            "20" -> "Llegaste al valor de cuatro veces la incógnita. ¿Cómo obtienes el valor de una sola?"
+            "2 × (9 + 4) = 26" -> "El paréntesis duplica también el envío. ¿Qué parte del pedido se cobra una sola vez?"
+            "9 + 4 = 13" -> "Contaste un solo cuaderno. Reúne el precio de los dos antes de agregar el envío."
             "1/4" -> "Imagina media arepa. Divide cada mitad en dos partes iguales y cuenta cuántos cuartos cubren la mitad inicial."
             "2/9" -> "Cambiaste solo el denominador. Si cada tercio se divide en tres, ¿cuántos trozos salen de los dos tercios marcados?"
             "6/3" -> "Cambiaste solo el numerador. Multiplica también el denominador por tres para conservar la cantidad."
