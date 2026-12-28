@@ -2224,3 +2224,6 @@ c9fc18d conserva por lección el estado de Compose al volver al catálogo. Comic
 
 ### Indicadores de biblioteca · base 03e4fb1
 b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes. ComicCompletionUiTest verifica las tarjetas tras restauración, descarte de ahorro y finalización de fracciones. CI 52402533799 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea ofrecer un filtro para reanudar prácticas pendientes en el catálogo y verificar que se restablece al terminar la última. Pendientes Android físico y TalkBack. Sin APK.
+
+### Filtro de pendientes · base e0436e8
+5d4f4ce añade Solo pendientes y su contador. ComicCompletionUiTest comprueba la selección tras restaurar, el cambio de dos pendientes a una al descartar ahorro y el regreso al catálogo tras completar fracciones. CI 52404014576 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar la continuidad del filtro al cerrar y reabrir la biblioteca desde Aprender y el aislamiento entre perfiles. Pendientes Android físico y TalkBack. Sin APK.
