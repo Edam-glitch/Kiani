@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import com.example.data.preferences.AccessibilitySettings
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PracticeCourse
+import com.example.domain.pedagogy.PracticeSchedule
 import com.example.domain.pedagogy.KaleMediaMode
 import com.example.ui.theme.MentiTheme
 import org.junit.Rule
@@ -29,7 +30,10 @@ class KaleMethodUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun readingFocusSurvivesReentryAndStaysWithTheLearner() {
-        var reader by mutableStateOf("reading-focus-a")
+        val prefs = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, android.content.Context.MODE_PRIVATE)
+        fun owner(grade: String) = PracticeSchedule.owner(prefs, "reading-focus-a", grade)
+        var reader by mutableStateOf(owner("primaria"))
         val course = PracticeCourse.READING
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -52,12 +56,23 @@ class KaleMethodUiTest {
             click("verified_math_next")
             compose.runOnIdle { reader = "reading-focus-b" }
             compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
-            compose.runOnIdle { reader = "reading-focus-a" }
+        }
+        fun switchGrade(grade: String) {
+            compose.runOnIdle { reader = owner(grade) }
         }
         finish("La inferencia se basa en pistas del texto.")
+        switchGrade("secundaria")
+        compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+        finish("Una suposición inventa algo.")
+        switchGrade("secundaria")
+        compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
+        switchGrade("primaria")
         compose.onNodeWithTag("reading_retry_focus").assertTextContains("añade información", substring = true)
         finish("La inferencia usa pistas del texto y la suposición añade algo sin respaldo.")
+        switchGrade("primaria")
         compose.onNodeWithTag("reading_retry_focus").assertDoesNotExist()
+        switchGrade("secundaria")
+        compose.onNodeWithTag("reading_retry_focus").assertTextContains("Busca dos detalles", substring = true)
     }
 
     @Test fun readingRetryUsesSavedGuidanceAndKeepsRehearsalSeparateFromTheFirstChallenge() {

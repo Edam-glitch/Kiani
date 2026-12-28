@@ -116,7 +116,8 @@ internal fun VerifiedMathPractice(
     val levelKey = "$scope:level"
     val focusKey = "$scope:reading_focus"
     var readingFocus by remember(scope) {
-        mutableStateOf(ReadingFocus.entries.firstOrNull { it.name == preferences.all[focusKey] })
+        val savedFocus = if (course == PracticeCourse.READING) preferences.all[focusKey] else null
+        mutableStateOf(ReadingFocus.entries.firstOrNull { it.name == savedFocus })
     }
     var attemptFocus by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     val completedKey = "$scope:completed"
