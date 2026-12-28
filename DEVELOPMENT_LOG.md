@@ -3070,3 +3070,6 @@ b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes.
 
 ### Filtro de pendientes · base e0436e8
 5d4f4ce añade Solo pendientes y su contador. ComicCompletionUiTest comprueba la selección tras restaurar, el cambio de dos pendientes a una al descartar ahorro y el regreso al catálogo tras completar fracciones. CI 52404014576 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar la continuidad del filtro al cerrar y reabrir la biblioteca desde Aprender y el aislamiento entre perfiles. Pendientes Android físico y TalkBack. Sin APK.
+
+### Reapertura desde Aprender · base ca4ba24
+4740f53 conserva la biblioteca en el estado de Compose por perfil y grado. Cerrar biblioteca conserva Solo pendientes y Volver elimina el filtro. KaleTopicPracticeUiTest verifica reapertura tras restauración, reanudación de ahorro y aislamiento al cambiar grado o perfil. CI 52405672618 aprobada con 754 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar el retorno desde la práctica con Mochi y el simulacro a los repasos pendientes. Pendientes Android físico y TalkBack. Sin APK.
