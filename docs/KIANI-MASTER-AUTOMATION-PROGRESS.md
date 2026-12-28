@@ -2098,3 +2098,6 @@ fd9c635 amplía la prueba integrada con dos reaperturas de Room y recreación de
 
 ### Explicación de los descansos · base 4747124
 af0beb3 muestra el reto pendiente, la actividad del juego y su carácter voluntario sin efecto en la nota. Pruebas para cinco juegos y verificación en Compose antes de abrir Parejas. CI 52285681560 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz y TalkBack. Siguiente tarea reutilizar la narración con velocidad del perfil para escuchar la explicación y detenerla al abrir el juego. Sin APK.
+
+### Voz de las sugerencias de juego · base 17ba42a
+2e7fd9b integra narración y transcripción con velocidad compartida. Compose con reproductor simulado comprueba 1,15×, parada al abrir Parejas y lectura al volver. CI 52287291705 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea coordinar la voz de resultados y sugerencias para impedir lecturas simultáneas. Sin APK.
