@@ -66,21 +66,21 @@ class KaleMethodUiTest {
         verify(::finish, ::switchGrade)
     }
 
-    @Test fun savingsReviewDisappearsAfterCorrectingThePlan() =
-        practiceAcrossGrades(PracticeCourse.SAVINGS, "savings", "Revisa tu plan.") { finish, switchGrade ->
-            val review = com.example.domain.pedagogy.SavingsFocus.REVIEW
-            finish("Defino meta, plazo y aporte.")
+    @Test fun safetyReviewDisappearsAfterChoosingOfficialChannel() =
+        practiceAcrossGrades(PracticeCourse.DIGITAL_SAFETY, "safety", "Protege tus datos.") { finish, switchGrade ->
+            val review = com.example.domain.pedagogy.SafetyFocus.CHANNEL
+            finish("No comparto el código.")
             switchGrade("secundaria")
-            compose.onNodeWithTag("savings_retry_focus").assertDoesNotExist()
+            compose.onNodeWithTag("safety_retry_focus").assertDoesNotExist()
             switchGrade("primaria")
-            compose.onNodeWithTag("savings_retry_focus").assertTextEquals(review.prompt)
-            compose.onNodeWithTag("savings_retry_toggle").performScrollTo().performClick()
-            compose.onNodeWithTag("savings_retry_example").assertTextEquals(review.example)
-            finish("Defino meta, plazo y aporte para revisar el avance.")
+            compose.onNodeWithTag("safety_retry_focus").assertTextEquals(review.prompt)
+            compose.onNodeWithTag("safety_retry_toggle").performScrollTo().performClick()
+            compose.onNodeWithTag("safety_retry_example").assertTextEquals(review.example)
+            finish("No comparto el código y consulto la app oficial.")
             switchGrade("primaria")
             compose.onNodeWithTag("mochi_retry_guidance").assertExists()
-            compose.onNodeWithTag("savings_retry_focus").assertDoesNotExist()
-            compose.onNodeWithTag("savings_retry_control").assertDoesNotExist()
+            compose.onNodeWithTag("safety_retry_focus").assertDoesNotExist()
+            compose.onNodeWithTag("safety_retry_control").assertDoesNotExist()
         }
 
     @Test fun budgetCorrectionClearsOnlyTheCurrentGradesRetry() =

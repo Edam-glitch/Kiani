@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun safetyRetryPrioritizesDisclosureAndIgnoresSensitiveInput() {
+        val task = PracticeCourse.DIGITAL_SAFETY.openResponse()
+        assertEquals(SafetyFocus.PRIVACY, task.safetyFocus("Consultaría la app oficial."))
+        assertEquals(SafetyFocus.PRIVACY, task.safetyFocus("No comparto el código pero lo enviaría."))
+        assertEquals(SafetyFocus.CHANNEL, task.safetyFocus("No comparto el código."))
+        assertEquals(SafetyFocus.CHANNEL, task.safetyFocus("No comparto el código y abriría el enlace del mensaje."))
+        assertNull(task.safetyFocus("No comparto el código y consulto la app oficial."))
+        assertNull(task.safetyFocus("No comparto el código 7"))
+        assertNull(task.safetyFocus("Código privado@example.org"))
+        assertNull(task.safetyFocus("No lo recuerdo."))
+    }
+
     @Test fun savingsReviewUsesOnlyPartialNonSensitiveEvidence() {
         val task = PracticeCourse.SAVINGS.openResponse()
         assertEquals(SavingsFocus.GOAL, task.savingsFocus("Revisaría el aporte cada semana."))

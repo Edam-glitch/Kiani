@@ -53,6 +53,7 @@ private val citizenshipCorrections = mapOf(
         "Antes de decidir, ¿cómo escucharías a las dos partes y comprobarías que entendiste sus razones?"
 )
 
+private const val NAME_CODE = "¿Qué dato protegerías? Basta con nombrarlo, sin escribir su valor."
 private const val KEEP_CODE_PRIVATE = "Mantén el código en privado, incluso si alguien dice ser de soporte. ¿Cómo rechazarías la solicitud?"
 private const val VERIFY_SEPARATELY = "Abre tú mismo la aplicación o el sitio oficial sin seguir enlaces del mensaje. ¿Cómo comprobarías allí la solicitud?"
 
@@ -115,6 +116,12 @@ internal class ReviewedOpenResponse(
     private fun firstMissingAfterPartialMatch(clean: String): Int? {
         if (requiredConcepts.indices.none { matchesConcept(clean, it) }) return null
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
+    }
+
+    fun safetyFocus(answer: String): SafetyFocus? = when (partialHint(answer)) {
+        KEEP_CODE_PRIVATE, NAME_CODE -> SafetyFocus.PRIVACY
+        VERIFY_SEPARATELY -> SafetyFocus.CHANNEL
+        else -> null
     }
 
     fun savingsFocus(answer: String): SavingsFocus? {
@@ -368,7 +375,7 @@ internal enum class PracticeCourse(
             contradictions = setOf("no pediría ayuda", "no pedir ayuda", "no pido ayuda", "no usaría el canal oficial"),
             conceptHints = listOf(
                 KEEP_CODE_PRIVATE,
-                "¿Qué dato protegerías? Basta con nombrarlo, sin escribir su valor.",
+                NAME_CODE,
                 VERIFY_SEPARATELY
             ),
             contradictionHints = mapOf(
@@ -605,6 +612,13 @@ private val problemSolving = listOf(
 internal enum class ReadingFocus(val prompt: String) {
     EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
     ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
+
+internal enum class SafetyFocus(val prompt: String, val example: String) {
+    PRIVACY(KEEP_CODE_PRIVATE,
+        "Un supuesto agente pide un código de verificación. Ana cierra el chat sin responder ni enviar el código."),
+    CHANNEL(VERIFY_SEPARATELY,
+        "Ana ignora el enlace recibido. Abre la aplicación desde su teléfono y consulta el aviso con el soporte oficial.")
 }
 
 internal enum class SavingsFocus(val prompt: String, val example: String) {
