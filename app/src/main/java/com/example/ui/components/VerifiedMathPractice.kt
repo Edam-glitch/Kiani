@@ -89,6 +89,7 @@ import com.example.domain.pedagogy.MathReview
 import com.example.domain.pedagogy.AssessmentView
 import com.example.domain.pedagogy.MochiAssessment
 import com.example.domain.pedagogy.PedagogicalStrategy
+import com.example.domain.pedagogy.PercentageExercise
 import com.example.domain.pedagogy.VerifiedMathTutor
 import com.example.domain.pedagogy.PracticeSchedule
 import com.example.domain.pedagogy.PracticeEntry
@@ -232,6 +233,7 @@ private fun PracticeContent(
     var resultName by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var attemptId by rememberSaveable(scope) { mutableStateOf("") }
     val retryScope = rememberCoroutineScope()
+    var discountStage by rememberSaveable(scope, attemptId) { mutableIntStateOf(0) }
     var currentGuidance by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var retryPrompt by rememberSaveable(scope) { mutableStateOf<String?>(null) }
     var retryExplanation by rememberSaveable(scope) { mutableStateOf<String?>(null) }
@@ -303,6 +305,9 @@ private fun PracticeContent(
     fun checkAnswer() {
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
+        if (exercise is PercentageExercise && exercise.answeredWithDiscount(answer)) {
+            discountStage = stage
+        }
         if (course == PracticeCourse.READING && exercise is ReviewedOpenResponse) {
             attemptFocus = exercise.readingFocus(answer)?.name
         } else if (course == PracticeCourse.WATER && exercise is ReviewedOpenResponse) {
@@ -1087,7 +1092,10 @@ private fun PracticeContent(
                         val number = missed.firstOrNull()
                         val challenge = number?.let { exerciseAt(it) }
                         if (challenge != null && challenge !is ReviewedOpenResponse) {
-                            retryPrompt = "Revisa el reto $number · ${challenge.prompt}"
+                            val hint = if (discountStage == number)
+                                "Calculaste el descuento. Réstalo del precio inicial para saber cuánto pagas. "
+                            else ""
+                            retryPrompt = "Revisa el reto $number · $hint${challenge.prompt}"
                             retryExplanation = challenge.explanation
                         } else {
                             retryPrompt = null

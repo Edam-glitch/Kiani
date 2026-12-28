@@ -21,6 +21,15 @@ class VerifiedMathTutorTest {
         assertEquals(MathAnswer.INCORRECT, remaining.evaluate("20"))
     }
 
+    @Test fun discountHintDistinguishesTheFinalPriceAndTheHalfPriceCase() {
+        val item = VerifiedMathTutor.nextExercise(true)
+        assertEquals(true, item.answeredWithDiscount("18,00"))
+        assertEquals(false, item.answeredWithDiscount("102"))
+        assertEquals(false, item.answeredWithDiscount("12"))
+        assertEquals(false, PercentageExercise(120, 50, true).answeredWithDiscount("60"))
+        assertEquals(false, VerifiedMathTutor.nextExercise(false).answeredWithDiscount("10"))
+    }
+
     @Test fun adaptsTheNextExerciseToDemonstratedUnderstanding() {
         assertNotEquals(VerifiedMathTutor.nextExercise(false), VerifiedMathTutor.nextExercise(true))
         assertEquals(false, VerifiedMathTutor.nextExercise(false).remaining)

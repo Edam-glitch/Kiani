@@ -150,6 +150,58 @@ class VerifiedMathPracticeUiTest {
         compose.onNodeWithText(course.reinforcement).assertExists()
     }
 
+    @Test fun discountRetryKeepsTheAdvancedProblemAndReleasesVoiceOnCourseChange() {
+        val course = mutableStateOf(PracticeCourse.PERCENTAGE)
+        val spoken = mutableListOf<String>()
+        var stops = 0
+        val factory: (Context) -> NarrationPlayer = {
+            object : NarrationPlayer {
+                override val preparing = false
+                override var playing = false
+                override val message: String? = null
+                override fun play(text: String, speed: Float) {
+                    spoken.add(text)
+                    playing = true
+                }
+                override fun stop() {
+                    if (playing) stops++
+                    playing = false
+                }
+                override fun close() = stop()
+            }
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    VerifiedMathPractice("discount-review", PedagogicalStrategy.CARGA_COGNITIVA,
+                        null, {}, course = course.value)
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("kale_pace_picker")
+        compose.onNodeWithText("Breve").performClick()
+        click("verified_math_start")
+        for (answer in listOf("15", "18")) {
+            compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(answer)
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        click("kale_adaptive_retry")
+        compose.onNodeWithTag("math_retry_focus")
+            .assertTextContains("Revisa el reto 2 · Calculaste el descuento", substring = true)
+            .assertTextContains("120 pesos", substring = true)
+        click("math_retry_toggle")
+        compose.onNodeWithTag("math_retry_example").assertTextContains("120 − 18 = 102", substring = true)
+        click("math_retry_control")
+        compose.runOnIdle {
+            assertTrue(spoken.single().contains("Calculaste el descuento"))
+            course.value = PracticeCourse.BUDGET
+        }
+        compose.onNodeWithTag("math_retry_focus").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, stops) }
+    }
+
     @Test fun budgetLessonAndPracticeReleaseSpeechBeforeSwitching() {
         val events = mutableListOf<String>()
         var delayVoice = false

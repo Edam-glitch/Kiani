@@ -25,6 +25,9 @@ internal data class PercentageExercise(val base: Int, val percent: Int, val rema
 
     override fun evaluate(answer: String) = checkNumericAnswer(answer, expected)
 
+    fun answeredWithDiscount(answer: String): Boolean =
+        remaining && part.compareTo(expected) != 0 && checkNumericAnswer(answer, part) == MathAnswer.CORRECT
+
     private fun format(value: BigDecimal) = value.stripTrailingZeros().toPlainString().replace('.', ',')
 
 }
