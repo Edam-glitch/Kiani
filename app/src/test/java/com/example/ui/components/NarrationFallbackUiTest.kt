@@ -51,6 +51,54 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun switchingLearnersClosesOpeningChallengeAndResultAudio() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val learner = mutableStateOf("audio-opening")
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice(learner.value,
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = PracticeCourse.READING,
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun switchDuringPlayback(next: String, transcript: Boolean) {
+            click("narration_control")
+            if (transcript) {
+                click("narration_read")
+                compose.onNodeWithTag("narration_script").assertExists()
+            }
+            val count = compose.runOnIdle {
+                check(events.last() != "closed")
+                learner.value = next
+                events.size
+            }
+            compose.onNodeWithTag("narration_script").assertDoesNotExist()
+            compose.onNodeWithTag("verified_math_start").assertExists()
+            compose.runOnIdle {
+                assertEquals(count + 1, events.size)
+                assertEquals("closed", events.last())
+            }
+        }
+        switchDuringPlayback("audio-question", true)
+        click("verified_math_start")
+        switchDuringPlayback("audio-result", true)
+        click("verified_math_start")
+        for (option in listOf(1, 2)) {
+            click("verified_choice_$option")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("verified_open_answer").performScrollTo()
+            .performTextInput("La inferencia usa pistas del texto y la suposición añade algo sin respaldo.")
+        click("verified_math_check")
+        click("verified_math_next")
+        compose.onNodeWithTag("kale_adaptive_evaluation").assertExists()
+        switchDuringPlayback("audio-next", false)
+    }
+
     @Test fun identicalSafetyScriptsClosePlaybackAndTranscriptOnProfileChange() {
         val course = PracticeCourse.DIGITAL_SAFETY
         val focus = com.example.domain.pedagogy.SafetyFocus.CHANNEL

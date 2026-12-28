@@ -632,10 +632,12 @@ internal fun VerifiedMathPractice(
                         suggested, mediaPlan.explanation(course, includeExample), label
                     )
                     if (mediaPlan.voiceFirst && speech != null)
-                        NarrationControl(
-                            text = speech.text, speedState = narrationSpeed, label = speech.label,
-                            alwaysOfferTranscript = true
-                        )
+                        androidx.compose.runtime.key(scope) {
+                            NarrationControl(
+                                text = speech.text, speedState = narrationSpeed, label = speech.label,
+                                alwaysOfferTranscript = true
+                            )
+                        }
                     if (mediaPlan.exampleFirst) {
                         Text(course.exampleExplanation, modifier = Modifier.testTag("kale_leading_example"))
                         Text(course.rule)
@@ -645,7 +647,9 @@ internal fun VerifiedMathPractice(
                         else TextButton(onClick = { showExample = true }) { Text("Ver ejemplo") }
                     }
                     if (!mediaPlan.voiceFirst && speech != null)
-                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                        androidx.compose.runtime.key(scope) {
+                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                        }
                     if (recallFirst) {
                         TextButton(onClick = { showExample = false },
                             modifier = Modifier.testTag("kale_hide_example")) {
@@ -654,7 +658,9 @@ internal fun VerifiedMathPractice(
                     }
                 } else {
                     KalePracticeEvaluator.openingSpeech(suggested, null, "")?.let { speech ->
-                        NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                        androidx.compose.runtime.key(scope) {
+                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                        }
                     }
                     TextButton(onClick = { showExample = true },
                         modifier = Modifier.testTag("kale_reveal_example")) { Text("Ver regla y ejemplo") }
@@ -933,7 +939,9 @@ internal fun VerifiedMathPractice(
                         reviewNotice = PracticeSchedule.spokenNotice(dueDay, today)
                     )
                 }
-                NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                androidx.compose.runtime.key(scope, attemptId) {
+                    NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                }
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
                 Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",
