@@ -115,7 +115,7 @@ internal fun VerifiedMathPractice(
     val preferences = remember(context) { context.getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE) }
     val today = currentReviewDay(readDay = readDay)
     val scope = course.progressScope(profileId)
-    val narrationSpeed = sharedSpeed ?: rememberSaveable(scope) { mutableStateOf(.95f) }
+    val narrationSpeed = sharedSpeed ?: rememberSaveable(profileId) { mutableStateOf(.95f) }
     val dueKey = PracticeSchedule.dueKey(course, profileId)
     val levelKey = "$scope:level"
     val focusKey = "$scope:reading_focus"

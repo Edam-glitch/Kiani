@@ -104,12 +104,15 @@ class NarrationFallbackUiTest {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
         val course = PracticeCourse.BUDGET
+        val active = mutableStateOf(course)
+        val learner = mutableStateOf("budget-transcript")
         val scenario = requireNotNull(course.everydayCase())
         compose.setContent {
             CompositionLocalProvider(LocalNarrationFactory provides factory) {
-                VerifiedMathPractice("budget-transcript",
+                VerifiedMathPractice(learner.value,
                     com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
-                    course = course, preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+                    course = active.value, onRelatedPractice = { active.value = it },
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
             }
         }
         fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -131,6 +134,8 @@ class NarrationFallbackUiTest {
             .performTextInput("Comparo gastos e ingresos para mi viaje ficticio.")
         click("verified_math_check")
         click("verified_math_next")
+        click("narration_speed")
+        click("narration_speed")
         val result = compareTranscript()
         check(scenario.question.forPracticeSpeech() in result && "Solución." !in result)
         click("kale_toggle_corrections")
@@ -141,7 +146,21 @@ class NarrationFallbackUiTest {
             compareTranscript())
         click("kale_case_toggle")
         assertEquals(result, compareTranscript())
-        compose.runOnIdle { check(events.none { "viaje ficticio" in it }) }
+        click("kale_related_practice")
+        compose.onNodeWithTag("kale_case").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(PracticeCourse.SAVINGS, active.value)
+            assertEquals("closed", events.last())
+            check(events.none { "viaje ficticio" in it })
+        }
+        click("verified_math_start")
+        val question = PracticeCourse.SAVINGS.first(null).narration(null).text
+        assertEquals(question, compareTranscript())
+        compose.runOnIdle {
+            assertEquals("0.8 $question", events.last())
+            learner.value = "another-finance-learner"
+        }
+        compose.onNodeWithTag("narration_speed").assertTextContains("Normal", substring = true)
     }
 
     @Test fun identicalSafetyScriptsClosePlaybackAndTranscriptOnProfileChange() {
