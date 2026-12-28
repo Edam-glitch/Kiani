@@ -112,6 +112,32 @@ class OpenMaicBudgetUiTest {
         }
     }
 
+    @Test fun independentRetryAlternatesHintAndQuestionAndStopsOnCheck() {
+        val events = mutableListOf<String>()
+        val hint = requireNotNull(OpenMaicVerifiedSavings.lesson().questions[1].reviewHint)
+        openWithVoice("savings", events) { if (it == hint) "hint" else "question" }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun next() = compose.onNodeWithTag("offline_next").performClick()
+        next()
+        for (choice in listOf(0, 0, 2)) {
+            click("offline_option_$choice")
+            next()
+            next()
+        }
+        click("lesson_retry_missed")
+        click("retry_hint_1_speed")
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×")
+        click("retry_hint_1_control")
+        click("narration_control")
+        click("retry_hint_1_control")
+        click("offline_option_1")
+        next()
+        compose.onNodeWithTag("retry_hint_1_control").assertDoesNotExist()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(listOf("hint", "stop", "question", "stop", "hint", "stop"), events)
+        }
+    }
+
     private fun openWithVoice(id: String, events: MutableList<String>, describe: (String) -> String): StateRestorationTester {
         val factory: (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {

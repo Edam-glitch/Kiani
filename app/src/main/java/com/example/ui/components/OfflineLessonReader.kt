@@ -149,12 +149,15 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     } else {
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                     }
+                    val voice = remember(id, stage) { NarrationGroup() }
                     var showConcept by rememberSaveable(id, stage, checked) { mutableStateOf(guided) }
                     if (!checked) {
                         if (retrying && !showConcept) {
                             q.reviewHint?.let { hint ->
-                                NarrationFallback(
-                                    message = null, text = hint, label = "Leer pista de repaso",
+                                NarrationControl(
+                                    text = hint, speedState = speed, group = voice,
+                                    label = "Escuchar pista de repaso",
+                                    alwaysOfferTranscript = true, transcriptLabel = "Leer pista de repaso",
                                     tagPrefix = "retry_hint_${order[stage]}"
                                 )
                             }
@@ -189,7 +192,6 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         } else null
                         var stacked by rememberSaveable(id, stage) { mutableStateOf(false) }
                         if (comparison != null) FractionSheets(stacked, comparison) { stacked = !stacked }
-                        val voice = remember(id, stage) { NarrationGroup() }
                         val equationReview = guided && id == "equations"
                         if (guided && id == "budget") {
                             androidx.compose.runtime.key(order[stage]) { BudgetExample(speed, voice) }
@@ -230,7 +232,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             alwaysOfferTranscript = comparison != null || guided,
                             transcriptLabel = if (comparison != null) "Leer concepto y comparación" else "Leer la narración")
                     } else {
-                        NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed,
+                        NarrationControl(text = contextualSpeech(q.speech(checked)), speedState = speed, group = voice,
                             label = if (checked) "Escuchar explicación" else "Escuchar reto")
                     }
                     if (checked) {
