@@ -3079,3 +3079,6 @@ b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes.
 
 ### Última clase pendiente · base 7b2735d
 d753206 añade Retomar en DiagnosticBankLab.kt cuando queda una sola clase filtrada. KaleTopicPracticeUiTest.kt verifica que tras pasar por simulacro y Mochi, corregir ecuaciones y restaurar la pantalla, ahorro conserva el segundo reto. CI 52410157598 aprobada con 756 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 43 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea conectar la recomendación de Mochi Profesor con el progreso pendiente de la clase recomendada desde Aprender.
+
+### Clase recomendada pendiente · base b60c6d4
+641b819 conecta LearnScreen.kt y DiagnosticBankLab.kt para retomar desde Aprender la clase pendiente asociada a la recomendación sin sustituir la práctica nueva. KaleTopicPracticeUiTest.kt verifica porcentajes, restauración, segundo reto de fracciones y retorno al catálogo. CI 52411637201 aprobada con 757 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md incluye el paso 44 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea mostrar el título de la clase vinculada y comprobar el cambio de recomendación al superar el tema con otra clase pausada.
