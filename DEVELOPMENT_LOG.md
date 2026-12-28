@@ -2896,3 +2896,6 @@ f2c6976 ofrece transcripción en modalidad de voz. Prueba Compose con voz simula
 
 ### Continuidad de voz en finanzas · base 36b37e6
 b4296a3 conserva la velocidad local por perfil cuando falta la preferencia compartida de LearnScreen. Prueba Compose con voz simulada desde resultados de presupuesto hasta ahorro a 0,8× y cambio de perfil. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52242571205 aprobada con 705 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar la restauración de la velocidad local al recrear la actividad con un perfil distinto. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Restauración de práctica por perfil · base fadbf64
+42a4dd1 separa el estado de Compose por estudiante. StateRestorationTester simula la restauración del reto y velocidad del perfil original y el inicio de otro perfil sin la transcripción previa. Pasaron 44 pruebas locales de KALE y OpenMAIC. La CI 52243961110 falló con ClassFormatError. e377790 separa el contenedor del contenido. CI 52245788506 aprobada con 706 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea aislar la restauración del reto por curso conservando la velocidad del perfil. Pendientes Android físico, voz real y TalkBack. Sin APK.
