@@ -247,6 +247,7 @@ class ShopGoalUiTest {
             }
             room("pet_room_habitacion")
             compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").performScrollTo().performClick()
+            compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").assertIsSelected()
             compose.onNodeWithTag("wardrobe_preview_${glasses.catalogId}").performScrollTo().performClick()
             compose.onNodeWithTag("wardrobe_status").assertTextEquals("Prueba: ${glasses.name}")
             compose.onNodeWithTag("wardrobe_equip").performScrollTo().performClick()

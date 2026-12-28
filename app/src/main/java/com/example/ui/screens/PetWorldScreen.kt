@@ -1379,6 +1379,7 @@ private fun SalaJuegosRoomSection(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun HabitacionRoomSection(
     pet: VirtualPet,
     inventory: List<InventoryItem>,
@@ -1411,7 +1412,7 @@ internal fun HabitacionRoomSection(
             }, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("wardrobe_status")
                 .semantics { liveRegion = LiveRegionMode.Polite })
             Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { cat ->
                     FilterChip(selected = category == cat, onClick = { category = cat; previewId = null },
                         modifier = Modifier.testTag("wardrobe_category_${cat.key}"), label = { Text(cat.label) })
