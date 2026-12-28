@@ -2080,3 +2080,6 @@ fba2355 incorpora ejemplos ficticios narrables sobre distancia segura, aviso a e
 
 ### Negaciones en primeros auxilios · base 5a3085e
 1cf01c6 distingue cinco formas de acercarse al peligro de sus negativas con no, nunca y jamás. Detecta también la negativa a avisar. CI 52276214854 aprobada con 716 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Guía PRUEBA-AUDIO-PRIMEROS-AUXILIOS.md pendiente en Android físico con voz y TalkBack. Siguiente tarea comprobar que mencionar emergencias sin proponer pedir ayuda no baste para aprobar. Sin APK.
+
+### Aviso en primeros auxilios · base 787351b
+4afa495 exige una acción de aviso o petición de ayuda. Ocho casos cubren menciones, negativas y avisos explícitos. CI 52277773792 aprobada con 717 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Ampliada la guía de TalkBack, pendiente en Android físico con voz real. Siguiente tarea integrar la pista de aviso incompleto en una prueba de recorrido desde diagnóstico hasta repaso. Sin APK.
