@@ -2218,3 +2218,6 @@ fbbd337 añade voz opcional sin perder la lectura silenciosa. OpenMaicBudgetUiTe
 
 ### Continuidad de repasos en la ruta · base 0fadb7b
 67a99b2 conserva el resumen pendiente en el estado guardado de Compose y permite descartarlo. VerifiedMathPracticeUiTest comprueba retorno y restauración, corrección parcial, reintento solo del tercer reto y reinicio tras resolverlo sin registrar nota. CI 52399392010 aprobada con 752 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender la continuidad a la biblioteca de DiagnosticBankLab y probar el descarte explícito. Pendientes Android físico y TalkBack. Sin APK.
+
+### Continuidad en la biblioteca · base b671311
+c9fc18d conserva por lección el estado de Compose al volver al catálogo. ComicCompletionUiTest comprueba restauración, descarte de ahorro y continuidad del segundo reto de fracciones. CI 52400935291 aprobada con 753 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea indicar en las tarjetas de biblioteca qué prácticas se pueden reanudar y comprobar que el indicador se retira al completar o descartar. Pendientes Android físico y TalkBack. Sin APK.
