@@ -374,7 +374,7 @@ internal fun VerifiedMathPractice(
         if (stage == 0 && !paused) retryGuidance?.let {
             Text("Mochi Evaluador · $it", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("mochi_retry_guidance"))
-            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it)
+            if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed)
         }
         Text(teacherCue.message, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1065,24 +1065,39 @@ internal fun EquationSignButton(answer: String, maxLength: Int, onChange: (Strin
 }
 
 @Composable
-private fun ReadingRetryExample(scope: String, guidance: String) {
+private fun ReadingRetryExample(
+    scope: String, guidance: String, speed: androidx.compose.runtime.MutableState<Float>
+) {
     var choice by rememberSaveable(scope, guidance) { mutableIntStateOf(0) }
-    Text("Ensayo sin calificación", style = MaterialTheme.typography.titleMedium)
-    Text("Al salir de la biblioteca, Inés abrió el paraguas y esquivó varios charcos.")
-    Text("¿Qué conclusión tiene más apoyo en el texto?")
-    if (choice != 2) {
-        OutlinedButton(onClick = { choice = 1 }, modifier = Modifier.testTag("reading_retry_guess")) {
-            Text("Inés olvidó devolver un libro.")
-        }
-        OutlinedButton(onClick = { choice = 2 }, modifier = Modifier.testTag("reading_retry_evidence")) {
-            Text("Es probable que haya llovido.")
-        }
-    }
+    val story = "Al salir de la biblioteca, Inés abrió el paraguas y esquivó varios charcos."
+    val question = "¿Qué conclusión tiene más apoyo en el texto?"
+    val guess = "Inés olvidó devolver un libro."
+    val evidence = "Es probable que haya llovido."
     val feedback = when (choice) {
         1 -> "La biblioteca indica dónde estaba Inés. ¿Qué detalle habla de una devolución? Busca dos pistas que apoyen la otra conclusión."
         2 -> "El paraguas y los charcos apuntan a la lluvia. Decir «es probable» deja abierta la posibilidad de otra explicación."
-        else -> return
+        else -> null
     }
-    Text(feedback, modifier = Modifier.testTag("reading_retry_feedback")
+    Text("Ensayo sin calificación", style = MaterialTheme.typography.titleMedium)
+    Text(story)
+    Text(question)
+    val script = buildString {
+        append("$story $question")
+        if (choice != 2) append(" Opción uno. $guess Opción dos. $evidence")
+        if (feedback != null) append(" $feedback")
+    }
+    NarrationControl(
+        text = script, label = "Escuchar ensayo", speedState = speed,
+        transcriptLabel = "Leer el ensayo", tagPrefix = "reading_retry", alwaysOfferTranscript = true
+    )
+    if (choice != 2) {
+        OutlinedButton(onClick = { choice = 1 }, modifier = Modifier.testTag("reading_retry_guess")) {
+            Text(guess)
+        }
+        OutlinedButton(onClick = { choice = 2 }, modifier = Modifier.testTag("reading_retry_evidence")) {
+            Text(evidence)
+        }
+    }
+    if (feedback != null) Text(feedback, modifier = Modifier.testTag("reading_retry_feedback")
         .semantics { liveRegion = LiveRegionMode.Polite })
 }

@@ -51,6 +51,44 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingRetryNarratesOnlyVisibleChoicesAndFeedback() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val speed = mutableStateOf(0.8f)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice("reading-retry-audio",
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = PracticeCourse.READING, retryGuidance = "Repasa la lectura.", sharedSpeed = speed)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun listen() {
+            click("reading_retry_control")
+            val script = compose.runOnIdle { events.last().removePrefix("0.8 ") }
+            click("reading_retry_read")
+            compose.onNodeWithTag("reading_retry_script").assertTextEquals(script)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        listen()
+        compose.runOnIdle {
+            val initial = events.single()
+            check(initial.startsWith("0.8 Al salir"))
+            check(initial.endsWith("Opción uno. Inés olvidó devolver un libro. Opción dos. Es probable que haya llovido."))
+            check("Busca dos pistas" !in initial && "apuntan a la lluvia" !in initial)
+        }
+        click("reading_retry_guess")
+        compose.runOnIdle { assertEquals("closed", events.last()) }
+        listen()
+        compose.runOnIdle { check("Busca dos pistas" in events.last() && "apuntan a la lluvia" !in events.last()) }
+        click("reading_retry_evidence")
+        listen()
+        compose.runOnIdle { check("apuntan a la lluvia" in events.last() && "Opción uno" !in events.last()) }
+        click("verified_math_start")
+        compose.onNodeWithTag("reading_retry_control").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(3, events.count { it == "closed" }) }
+    }
+
     @Test fun choiceAndPrivateCorrectionReadOnlyReviewedContent() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
