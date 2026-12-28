@@ -456,7 +456,7 @@ class IntegratedProfileTest {
         ProfileRoomFixture().use { fx ->
             host(fx)
             mount(fx)
-            begin()
+            val id = begin()
             repeat(11) { answer(it) }
             finish()
             find("nav_tab_home").performClick()
@@ -465,7 +465,12 @@ class IntegratedProfileTest {
             click("home_practice_first_aid")
             click("kale_pace_picker")
             ui.onNodeWithText("Completo").performClick()
-            fun completeAndReopen(answer: String) {
+            fun savedReports() = runBlocking {
+                KianiEducationRepository(fx.db).learning(id).second.filter {
+                    it.topicId == "verified_first_aid" && it.userId == id
+                }.sortedBy { it.id }
+            }
+            fun completeAndReopen(answer: String, attempt: Int) {
                 click("verified_math_start")
                 // Keep a choice incorrect so general guidance remains after correcting the report.
                 for (option in listOf(1, 2)) {
@@ -477,6 +482,22 @@ class IntegratedProfileTest {
                 click("verified_math_check")
                 click("verified_math_next")
                 find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+                val reports = savedReports()
+                assertEquals(attempt, reports.size)
+                if (attempt == 2) {
+                    fun grade() = find("kale_traditional_result").fetchSemanticsNode()
+                        .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+                    val before = grade()
+                    click("kale_practice_game")
+                    click("memory_tile_0")
+                    ui.onNodeWithText("Pausar").performScrollTo().performClick()
+                    find("kale_practice_game").assertTextContains("Reanudar", substring = true)
+                    click("kale_practice_game")
+                    find("memory_tile_0").assertIsNotEnabled()
+                    ui.onNodeWithText("Pausar").performScrollTo().performClick()
+                    assertEquals(before, grade())
+                    assertEquals(reports, savedReports())
+                }
                 click("kale_finish")
                 find("nav_tab_home").performClick()
                 find("home_scroll").performScrollToNode(hasTestTag("home_repeat_first_aid"))
@@ -484,15 +505,16 @@ class IntegratedProfileTest {
                 fx.reopen()
                 mount(fx)
                 find("home_scroll").performScrollToNode(hasTestTag("home_repeat_first_aid"))
+                assertEquals(reports, savedReports())
                 click("home_repeat_first_aid")
                 find("mochi_retry_guidance").assertExists()
             }
-            completeAndReopen("Desde un lugar seguro conozco el número de emergencia. Describiría la ubicación y el peligro.")
+            completeAndReopen("Desde un lugar seguro conozco el número de emergencia. Describiría la ubicación y el peligro.", 1)
             val focus = com.example.domain.pedagogy.FirstAidFocus.CALL
             find("first_aid_retry_focus").assertTextEquals(focus.prompt)
             click("first_aid_retry_toggle")
             find("first_aid_retry_example").assertTextEquals(focus.example)
-            completeAndReopen("Desde un lugar seguro llamaré al número de emergencia. Describiría la ubicación y el peligro.")
+            completeAndReopen("Desde un lugar seguro llamaré al número de emergencia. Describiría la ubicación y el peligro.", 2)
             ui.onNodeWithTag("first_aid_retry_focus").assertDoesNotExist()
             ui.onNodeWithTag("first_aid_retry_toggle").assertDoesNotExist()
             ui.onNodeWithTag("first_aid_retry_example").assertDoesNotExist()
