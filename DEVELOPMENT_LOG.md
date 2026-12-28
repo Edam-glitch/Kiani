@@ -3019,3 +3019,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Presupuesto personal y audio de Mochi Profesor · base 1ff80e3
 172317e añade seis pistas de presupuesto y reutiliza el reparto interactivo. OpenMaicBudgetUiTest verifica la restauración del saldo del ejemplo y la secuencia de reproducción y parada con voz simulada en presupuesto y ecuaciones. CI 52363743680 aprobada con 737 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea conectar el repaso guiado con las metas de ahorro y comprobar el último aporte parcial. Pendientes Android físico y TalkBack. Sin APK.
+
+### Metas de ahorro · base 4716b80
+15327c7 incorpora indicaciones según el error y permite comparar aportes de 30 y 20. OpenMaicBudgetUiTest verifica la restauración en la sexta semana, el aporte final de 10 y la alternancia de voz simulada. CI 52365712762 aprobada con 738 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender el repaso guiado a seguridad digital con decisiones simuladas. Pendientes Android físico y TalkBack. Sin APK.
