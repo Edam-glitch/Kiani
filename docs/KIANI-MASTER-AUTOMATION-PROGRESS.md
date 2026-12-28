@@ -2200,3 +2200,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Resolución de problemas · base 64a6cc4
 60ce4de añade seis pistas y combina el coste del transbordo con retrasos. OpenMaicBudgetUiTest verifica la restauración de ambos ajustes, el límite de llegada estricto y la alternancia de voz simulada. CI 52387833729 aprobada con 745 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la cobertura de errores en las once lecciones guiadas y conectar la recomendación de Mochi Evaluador con el repaso adecuado. Pendientes Android físico y TalkBack. Sin APK.
+
+### Mochi Evaluador y Profesor · base 5e15901
+2e9165c comparte la actividad recomendada del primer reto pendiente entre resultado narrado y repaso. Añade tres pistas de fracciones. LessonReviewHintsTest distingue las opciones erróneas de cada reto en once lecciones y verifica que se conserva la clave. OpenMaicBudgetUiTest comprueba la recomendación y su retirada. CI 52389543093 aprobada con 746 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea verificar el cambio de recomendación tras una corrección parcial con restauración y transcripción de audio. Pendientes Android físico y TalkBack. Sin APK.
