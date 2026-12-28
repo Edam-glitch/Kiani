@@ -2191,3 +2191,6 @@ ac22c4b integra seis pistas y tres decisiones sobre la biblioteca. OpenMaicBudge
 
 ### Ciclo del agua · base 02949d0
 ef9a6e1 incorpora seis pistas y abre el cómic en el proceso que requiere repaso. OpenMaicBudgetUiTest comprueba el inicio en condensación, la restauración en precipitación, el reinicio en evaporación y la alternancia de voz simulada. CI 52382812041 aprobada con 742 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de ecosistemas. Pendientes Android físico y TalkBack. Sin APK.
+
+### Ecosistemas · base cc558dd
+be6d91f incorpora seis pistas y abre la cadena alimentaria según el reto. OpenMaicBudgetUiTest comprueba el inicio en el ave, la explicación del calor, la restauración de la selección de la oruga y la alternancia de voz simulada. CI 52384375232 aprobada con 743 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de idea principal. Pendientes Android físico y TalkBack. Sin APK.
