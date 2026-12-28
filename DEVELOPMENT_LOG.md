@@ -2857,3 +2857,6 @@ f1a1e73 separa la narración por intento y reto y ofrece lectura directa cuando 
 
 ### Refuerzo de inferencias · base aa438f1
 0c3a96d ofrece un ensayo opcional sin puntuación al recibir orientación de reintento en lectura. La evidencia agregada no identifica el error concreto. Compose con Robolectric usó una evidencia de prueba de 2/3, verificó la pista, la explicación y el paso al primer reto. CI 52211081153 aprobada con 691 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea integrar narración del ensayo con pistas solo después de elegir. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Narración del refuerzo de lectura · base dab4b59
+39611a1 comparte la velocidad de clase y ofrece texto y audio del ensayo. Compose con Robolectric y reproductor simulado verificó transcripciones iguales al guion, opciones sin pistas iniciales, ayuda tras error, explicación al acertar y cierre al cambiar de estado o empezar el reto. CI 52212292196 aprobada con 692 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea revisar cómo conservar la categoría del error de lectura entre sesiones sin guardar respuestas libres. Pendientes Android físico, voz real y TalkBack. Sin APK.
