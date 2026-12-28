@@ -3016,3 +3016,6 @@ d964a4d integra tres comparaciones con trama y descripción narrable en el repas
 
 ### Repaso guiado de ecuaciones · base d7dcdb9
 371c287 añade seis pistas y abre el ejemplo de las entradas en el paso pertinente. TicketEquationUiTest verifica tres errores, la restauración del despeje y la corrección de los tres retos. CI 52361958473 aprobada con 735 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la alternancia entre la voz del paso y del concepto y extender la guía a presupuesto personal. Pendientes Android físico y TalkBack. Sin APK.
+
+### Presupuesto personal y audio de Mochi Profesor · base 1ff80e3
+172317e añade seis pistas de presupuesto y reutiliza el reparto interactivo. OpenMaicBudgetUiTest verifica la restauración del saldo del ejemplo y la secuencia de reproducción y parada con voz simulada en presupuesto y ecuaciones. CI 52363743680 aprobada con 737 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea conectar el repaso guiado con las metas de ahorro y comprobar el último aporte parcial. Pendientes Android físico y TalkBack. Sin APK.
