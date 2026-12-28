@@ -3073,3 +3073,6 @@ b8f4529 muestra el reto en curso, el repaso pausado o la cantidad de pendientes.
 
 ### Reapertura desde Aprender · base ca4ba24
 4740f53 conserva la biblioteca en el estado de Compose por perfil y grado. Cerrar biblioteca conserva Solo pendientes y Volver elimina el filtro. KaleTopicPracticeUiTest verifica reapertura tras restauración, reanudación de ahorro y aislamiento al cambiar grado o perfil. CI 52405672618 aprobada con 754 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar el retorno desde la práctica con Mochi y el simulacro a los repasos pendientes. Pendientes Android físico y TalkBack. Sin APK.
+
+### Retorno a repasos · base 16c4dd3
+7de66ed activa Solo pendientes al salir con errores hacia Mochi o un simulacro. Tras el fallo de CI 52407248304, af56e97 corrige la interacción con botones fijos en la prueba. CI 52408317950 aprobada con 755 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Se verificó restaurar el simulacro, volver de Mochi y corregir el único error de ecuaciones. Siguiente tarea verificar que al corregir una clase se conserva otra pendiente tras esos saltos. Pendientes Android físico y TalkBack. Sin APK.
