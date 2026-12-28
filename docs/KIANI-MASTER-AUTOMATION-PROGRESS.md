@@ -2128,3 +2128,6 @@ af98a9a muestra el objeto en prueba y el actual. Compose verifica el intercambio
 
 ### Vestidor y tienda tras reabrir Room · base 28c78ae
 15d4b7f distingue la prueba del artículo en uso. La prueba Compose conecta el vestidor al repositorio, cambia brote por gafas, reabre Room y verifica el saldo y la opción Desequipar en la tienda. CI 52301815667 aprobada con 725 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes validación visual y TalkBack en Android físico. Siguiente tarea validar el recorrido con navegación real de PetWorldScreen y el inventario recargado desde Room. Sin APK.
+
+### Navegación entre Habitación y Tienda · base 1915052
+acfc9df conecta la prueba a PetWorldScreen y recarga el inventario desde Room con el detalle abierto. CI 52303485901 falló al buscar las gafas. 2abba1c distribuye las categorías en filas y comprueba la selección. CI 52304605000 aprobada con 725 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Quedan pendientes la validación visual y TalkBack en Android físico. La siguiente tarea es evitar que se ofrezca comprar un objeto ya equipado mientras llega el inventario, incluso con saldo suficiente. Sin APK.
