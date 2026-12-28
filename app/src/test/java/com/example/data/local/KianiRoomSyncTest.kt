@@ -663,7 +663,10 @@ class KianiRoomSyncTest {
             repo.hatch(id,"Mochi")
             val store=KianiRoomSyncStore(db,vault);val kit=RecoveryKit.create()
             store.saveBinding(id,SyncBinding(kit.accountId,SyncCrypto.random(),kit.dataKey))
-            val ids=(1..3).map { "consume:12345678-1234-1234-1234-"+it.toString().padStart(12,'0') }
+            val item = "fruta_lulo"
+            val operation = store.pending(id, "consume", item)
+            val requests = mutableListOf<String>()
+            val ids=(1..2).map { "consume:12345678-1234-1234-1234-"+it.toString().padStart(12,'0') } + "consume:$operation"
             fun receipt(n:Int)=JSONObject().put("id",ids[n]).put("item","fruta_lulo")
             fun cursor(n:Int)=JSONObject().put("createdAt",1000L).put("id",ids[n])
             fun page(n:Int)=JSONObject().put("consumptions",JSONArray().put(receipt(n)))
@@ -673,7 +676,14 @@ class KianiRoomSyncTest {
                 when(path){
                     "challenge"->JSONObject().put("challenge",SyncCrypto.random())
                     "login"->JSONObject().put("token",SyncCrypto.random())
-                    "claim"->page(0).put("balance",10).put("stock",JSONArray()).put("ledger",JSONArray()).put("consumptionCount",expectedCount)
+                    "consume", "claim" -> {
+                        if (path == "consume") {
+                            val request = requireNotNull(body)
+                            assertEquals(item, request.getString("itemId"))
+                            requests.add(request.getString("operationId"))
+                        }
+                        page(0).put("balance",10).put("stock",JSONArray()).put("ledger",JSONArray()).put("consumptionCount",expectedCount)
+                    }
                     "wallet/consumptions"->{
                         when(body!!.getString("id")){
                             ids[0]->{firstPageRequests++;page(1)}
@@ -689,13 +699,28 @@ class KianiRoomSyncTest {
                 override fun sign(challenge:ByteArray)=byteArrayOf(2)
             }
             val client=KianiSyncCoordinator(store,transport,signer)
-            assertTrue(runCatching{client.refreshWallet(id)}.exceptionOrNull() is java.io.IOException)
+            val initialXp = repo.dashboard(id).second!!.petXp
+            assertTrue(runCatching{client.consume(id, item)}.exceptionOrNull() is java.io.IOException)
             assertNull(store.wallet(id))
             assertNotNull(store.receiptStage(id))
-            client.refreshWallet(id)
+            assertEquals(initialXp, repo.dashboard(id).second!!.petXp)
+            assertEquals(operation, store.pending(id, "consume", item))
+            val pending = KianiRoomSyncStore.PendingAction("consume", item, operation)
+            for (rows in listOf(JSONArray(), JSONArray().put(receipt(2).put("item", "comida_completa")),
+                JSONArray().put(receipt(2)).put(receipt(2)))) {
+                val invalid = JSONObject().put("consumptions", rows)
+                assertTrue(runCatching { store.saveWallet(id, invalid, pending) }.exceptionOrNull() is IllegalStateException)
+                assertNull(store.wallet(id))
+                assertNotNull(store.receiptStage(id))
+                assertEquals(operation, store.pending(id, "consume", item))
+            }
+            KianiSyncCoordinator(store, transport, signer).consume(id, item)
+            assertEquals(listOf(operation, operation), requests)
+            assertNull(db.records().get(id, "sync_pending", "consume-$item"))
             assertEquals(1,firstPageRequests)
             assertNull(store.receiptStage(id))
             val wallet=repo.wallet(id);assertEquals(3,wallet.consumptions.size)
+            assertEquals(operation to item, wallet.consumptions.last())
             assertNotNull(repo.reconcileWallet(id,wallet))
             val xp=repo.dashboard(id).second!!.petXp
             assertNull(repo.reconcileWallet(id,wallet))

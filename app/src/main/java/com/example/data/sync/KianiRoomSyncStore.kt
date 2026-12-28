@@ -258,6 +258,16 @@ internal class KianiRoomSyncStore(private val db: KianiDatabase, private val vau
         if (action != null) {
             val key = "${action.kind}-${action.item}"
             check(dao.get(id, "sync_pending", key)?.payload == action.operation)
+            if (action.kind == "consume") {
+                val rows = wallet.getJSONArray("consumptions")
+                val receiptId = "consume:${action.operation}"
+                val index = (0 until rows.length()).singleOrNull {
+                    rows.getJSONObject(it).getString("id") == receiptId
+                }
+                check(index != null && rows.getJSONObject(index).getString("item") == action.item) {
+                    "Falta el recibo del consumo. Vuelve a sincronizar."
+                }
+            }
             dao.delete(id, "sync_pending", key)
         }
         put(id,"sync_meta","wallet",wallet.toString())
