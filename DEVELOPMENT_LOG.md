@@ -3004,3 +3004,6 @@ badcc13 conserva la guía de la evaluación actual y ofrece el procedimiento nar
 
 ### Fracciones equivalentes · base 107f3f7
 378050b adapta cinco pistas del lector OpenMAIC al error elegido, sin cambiar la calificación. OpenMaicFractionLessonUiTest verifica el paso de 2/9 a 6/3, la restauración de la pista y su retirada al acertar 6/9. CI 52353194405 aprobada con 732 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Siguiente tarea integrar la representación visual de partes iguales en el repaso del reto fallado y comprobar su accesibilidad. Pendientes Android físico y TalkBack. Sin APK.
+
+### Hojas accesibles de fracciones · base 83b03d6
+d964a4d integra tres comparaciones con trama y descripción narrable en el repaso de OpenMAIC. OpenMaicFractionLessonUiTest verifica 2/3 y 6/9, la superposición, restauración y región accesible de Compose. CI 52354994467 aprobada con 732 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Pendientes Android físico y TalkBack. Siguiente tarea probar el cambio de vista durante la narración para evitar que se siga leyendo una descripción anterior. Sin APK.
