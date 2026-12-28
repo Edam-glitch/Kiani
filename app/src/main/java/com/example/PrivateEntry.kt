@@ -83,10 +83,6 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     }
     val data = dashboard
     val profile = data?.profile
-    val recovery by model.recoveryNotice.collectAsStateWithLifecycle()
-    PracticeRecoveryNotice(snackbar, recovery, profile?.userId, model::dismissRecovery)
-    val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
-    PracticeReloadNotice(snackbar, pendingReload, profile?.userId, profile?.grade, model::resolvePracticeReload)
     var showSync by remember { mutableStateOf(false) }
     if(allowRecovery && showSync) { KianiSyncPanel(model,profile!=null,onClose={showSync=false},onLegacyAccess=onLegacyAccess);return }
     if (profile == null) {
@@ -165,6 +161,10 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
         return
     }
     val practiceOwner = ProfileOwner(profile.userId, "student", profile.grade)
+    val recovery by model.recoveryNotice.collectAsStateWithLifecycle()
+    val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
+    PracticeNotices(snackbar, practiceOwner, pendingReload, recovery,
+        model::resolvePracticeReload, model::dismissRecovery)
     KianiMainShell(
         privateProfile = true,
         onRestoreTopic = model::restoreTopic,
@@ -235,6 +235,23 @@ internal fun KianiRegistrationForm(busy:Boolean,error:String?,onRegister:(String
             modifier=Modifier.fillMaxWidth().testTag("local_register")) {Text("Continuar al diagnóstico")}
         if (onRecover != null) TextButton(onClick=onRecover,enabled=!busy){Text("Recuperar cuenta Kiani")}
         TextButton(onClick=onBack,enabled=!busy){Text("Volver")}
+    }
+}
+
+@Composable
+internal fun PracticeNotices(
+    snackbar: SnackbarHostState,
+    owner: ProfileOwner,
+    reload: PracticeReload<ProfileOwner>?,
+    recovery: RecoveryNotice?,
+    resolve: (PracticeReload<ProfileOwner>, Boolean) -> Unit,
+    dismiss: (RecoveryNotice) -> Unit
+) {
+    // Interrupt the informational notice without consuming it while an action is pending.
+    if (reload != null) {
+        PracticeReloadNotice(snackbar, reload, owner.account, owner.grade, resolve)
+    } else {
+        PracticeRecoveryNotice(snackbar, recovery, owner.account, dismiss)
     }
 }
 

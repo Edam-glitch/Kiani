@@ -55,6 +55,52 @@ class PracticeReloadNoticeTest {
         assertEquals("Recuperamos 2 resultados pendientes.", RecoveryNotice("a", Recovery(2, 0)).message)
     }
 
+    @Test fun updatePreemptsRecoveryThenRestoresItOnce() {
+        val recovery = RecoveryNotice("ana", Recovery(1, 0))
+        val pending = mutableStateOf<PracticeReload<ProfileOwner>?>(null)
+        val dismissed = mutableListOf<RecoveryNotice>()
+        compose.setContent {
+            SnackbarHost(host)
+            PracticeNotices(host, request.owner, pending.value, recovery, { actual, retry ->
+                assertSame(request, actual)
+                decisions.add(retry)
+                pending.value = null
+            }, { dismissed.add(it) })
+        }
+        compose.onNodeWithText(recovery.message).assertIsDisplayed()
+        compose.runOnIdle { pending.value = request }
+        compose.onNodeWithText("Actualizar").assertIsDisplayed().performClick()
+        compose.onNodeWithText(recovery.message).assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(true), decisions)
+            check(dismissed.isEmpty())
+            requireNotNull(host.currentSnackbarData).dismiss()
+        }
+        compose.runOnIdle { assertEquals(listOf(recovery), dismissed) }
+    }
+
+    @Test fun switchingAccountsDropsBothQueuedNotices() {
+        val recovery = RecoveryNotice("ana", Recovery(1, 2))
+        val pending = mutableStateOf<PracticeReload<ProfileOwner>?>(request)
+        val owner = mutableStateOf(request.owner)
+        val dismissed = mutableListOf<RecoveryNotice>()
+        compose.setContent {
+            SnackbarHost(host)
+            PracticeNotices(host, owner.value, pending.value, recovery, { _, retry ->
+                decisions.add(retry)
+                pending.value = null
+            }, { dismissed.add(it) })
+        }
+        compose.onNodeWithText("Actualizar").assertIsDisplayed()
+        compose.runOnIdle { owner.value = ProfileOwner("otro", "student", "9") }
+        compose.onNodeWithText("Actualizar").assertDoesNotExist()
+        compose.onNodeWithText(recovery.message).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(false), decisions)
+            assertEquals(listOf(recovery), dismissed)
+        }
+    }
+
     private fun show() {
         compose.setContent {
             SnackbarHost(host)
