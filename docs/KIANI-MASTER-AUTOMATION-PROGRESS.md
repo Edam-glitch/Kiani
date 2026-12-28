@@ -2194,3 +2194,6 @@ ef9a6e1 incorpora seis pistas y abre el cómic en el proceso que requiere repaso
 
 ### Ecosistemas · base cc558dd
 be6d91f incorpora seis pistas y abre la cadena alimentaria según el reto. OpenMaicBudgetUiTest comprueba el inicio en el ave, la explicación del calor, la restauración de la selección de la oruga y la alternancia de voz simulada. CI 52384375232 aprobada con 743 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de idea principal. Pendientes Android físico y TalkBack. Sin APK.
+
+### Idea principal · base b5b1a47
+ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. OpenMaicBudgetUiTest comprueba la restauración del comentario sobre la inferencia, la selección de evidencias y la alternancia de voz simulada. CI 52386202808 aprobada con 744 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea integrar el repaso guiado de resolución de problemas. Pendientes Android físico y TalkBack. Sin APK.
