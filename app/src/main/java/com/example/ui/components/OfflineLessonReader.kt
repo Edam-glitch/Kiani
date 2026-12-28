@@ -51,6 +51,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     preferredMedia: KaleMediaMode? = null,
     narrationSpeed: MutableState<Float>? = null,
     recallFirst: Boolean = false,
+    onPausePractice: ((String) -> Unit)? = null,
     onMockExam: (() -> Unit)? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
@@ -78,7 +79,22 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
         correct = 0
         stage = 0
     }
-    val leave = if (stage >= total && missed.isEmpty()) onCompletedExit else onExit
+    val leave: () -> Unit = {
+        if (stage >= total && missed.isEmpty()) {
+            onCompletedExit()
+        } else {
+            if (stage >= 0) {
+                val label = when {
+                    stage >= total && missed.size == 1 -> "Repasar 1 reto pendiente"
+                    stage >= total -> "Repasar ${missed.size} retos pendientes"
+                    retrying -> "Continuar repaso · Reto ${stage + 1} de $total"
+                    else -> "Continuar práctica · Reto ${stage + 1} de $total"
+                }
+                onPausePractice?.invoke(label)
+            }
+            onExit()
+        }
+    }
     if (returnLabel != null) BackHandler(onBack = leave)
     val speed = narrationSpeed ?: rememberSaveable(id) { mutableStateOf(.95f) }
     Column(modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

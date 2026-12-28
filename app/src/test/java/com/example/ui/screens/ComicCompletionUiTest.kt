@@ -23,13 +23,13 @@ class ComicCompletionUiTest {
         restoration.setContent {
             DiagnosticBankLab(onClose = { error("Unexpected exit") }, profileId = "library", persistReading = false)
         }
-        fun open(id: String) {
+        fun open(id: String, status: String = "3 retos · Escuchar o leer") {
             compose.waitUntil(10000) {
                 compose.onAllNodesWithTag("practice_library_scroll").fetchSemanticsNodes().isNotEmpty()
             }
             val tag = "offline_lesson_$id"
             compose.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag(tag))
-            compose.onNodeWithTag(tag).performClick()
+            compose.onNodeWithTag(tag).assertTextContains(status).performClick()
         }
         fun next() = compose.onNodeWithTag("offline_next").performClick()
         fun leave() = compose.onNodeWithTag("lesson_return").performClick()
@@ -49,14 +49,23 @@ class ComicCompletionUiTest {
         answer(1)
         leave()
         restoration.emulateSavedInstanceStateRestore()
-        open("savings")
+        open("savings", "Repasar 1 reto pendiente")
         compose.onNodeWithTag("lesson_evaluator_recommendation").assertTextContains("reto 2", substring = true)
         compose.onNodeWithTag("lesson_discard_review").performScrollTo().performClick()
         open("savings")
         compose.onNodeWithText("Comenzar práctica").assertExists()
         leave()
-        open("fractions")
+        open("fractions", "Continuar práctica · Reto 2 de 3")
         compose.onNodeWithText("Reto 2 de 3").assertExists()
+        answer(3)
+        answer(0)
+        compose.onNodeWithTag("lesson_teacher_review").performScrollTo().performClick()
+        leave()
+        open("fractions", "Continuar repaso · Reto 1 de 1")
+        answer(2)
+        next()
+        open("fractions")
+        compose.onNodeWithText("Comenzar práctica").assertExists()
     }
 
     @Test fun libraryOffersWaterPracticeOnlyAfterSubmittingTheChallenge() {

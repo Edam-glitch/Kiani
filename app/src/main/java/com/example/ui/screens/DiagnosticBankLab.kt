@@ -80,6 +80,7 @@ private fun PracticeLibrary(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    var resumeLabels by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
     val lessonStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val librarySpeed = narrationSpeed ?: rememberSaveable { mutableStateOf(.95f) }
     var comicOpen by rememberSaveable { mutableStateOf(openWaterComic) }
@@ -123,7 +124,9 @@ private fun PracticeLibrary(
                     narrationSpeed = librarySpeed,
                     returnLabel = "Volver",
                     onExit = { offlineLessonId = null },
+                    onPausePractice = { label -> resumeLabels = resumeLabels + (localId to label) },
                     onCompletedExit = {
+                        resumeLabels = resumeLabels - localId
                         lessonStates.removeState(localId)
                         offlineLessonId = null
                     },
@@ -237,7 +240,13 @@ private fun PracticeLibrary(
                                 Text(card.area, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(card.summary, style = MaterialTheme.typography.bodyMedium)
-                                Text("3 retos · Escuchar o leer", style = MaterialTheme.typography.labelMedium)
+                                val resume = resumeLabels[card.id]
+                                if (resume == null) {
+                                    Text("3 retos · Escuchar o leer", style = MaterialTheme.typography.labelMedium)
+                                } else {
+                                    Text(resume, style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
