@@ -2152,3 +2152,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### De la práctica evaluada a Arcade · base 852c8cf
 73ec9e3 muestra el tema y el importe de la última recompensa de práctica del perfil presente en el historial. ShopGoalUiTest conecta recordPractice, Room y PetWorldScreen. Verifica fallo sin premio, aprobación, reenvío tras reabrir Room y repaso con una sola recompensa y una lección. CI 52346205599 aprobada con 729 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron también 44 Node locales. Siguiente tarea conectar el resultado de Mochi Evaluador con el repaso adaptativo del tema fallado y probarlo desde la interfaz. Pendientes Android físico y TalkBack. Sin APK.
+
+### Repaso de Mochi Evaluador · base aea6050
+badcc13 conserva la guía de la evaluación actual y ofrece el procedimiento narrable del primer reto fallado si es numérico. No guarda la respuesta personal. VerifiedMathPracticeUiTest prueba Porcentajes, apertura y restauración de la ayuda sin crear otro intento y ocultación al iniciar la práctica. CI 52347970519 aprobada con 729 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea cubrir el segundo reto adaptativo cuando se acierta el primero y comprobar el cambio de curso durante la narración. Pendientes Android físico y TalkBack. Sin APK.
