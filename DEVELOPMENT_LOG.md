@@ -2908,3 +2908,6 @@ a42b4a2 conecta las recomendaciones iniciales de presupuesto, ahorro y problemas
 
 ### Primera práctica desde Inicio · base 5251beb
 c961b29 propone problemas cotidianos con método de P1 confirmado si no hay práctica reciente, fechas ni simulacro guardado. Prueba integrada desde las once actividades hasta la práctica y comprobación de ausencia con repaso programado. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52249883818 aprobada con 709 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea comprobar que la sugerencia inicial se sustituye por el resultado y el próximo repaso al terminar la práctica sin reiniciar. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Inicio después de la primera práctica · base 60fd5df
+b3c7343 y 49dff7b amplían la prueba integrada. El primer intento parcial ofrece refuerzo inmediato. Tras acertar ambos retos se programa el repaso para mañana. Se comprueban los registros en Room sin reiniciar. Pasaron 44 pruebas locales de KALE y OpenMAIC. CI 52251204522 aprobada con 709 JUnit y 44 Node sin fallos ni omisiones. Siguiente tarea adaptar el refuerzo de problemas cotidianos según el concepto omitido en el reto abierto. Pendientes Android físico, voz real y TalkBack. Sin APK.
