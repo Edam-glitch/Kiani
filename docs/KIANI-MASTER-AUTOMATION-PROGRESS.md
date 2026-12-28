@@ -2005,3 +2005,6 @@ eaca86a muestra el método y formato disponibles antes de volver al modo automá
 
 ### Acceso al texto antes de escuchar · base cbff68a
 e29ac6a ofrece la transcripción inicial para voz y ejemplo narrado. Compose con Robolectric verificó ejemplo y regla de porcentajes antes de reproducir, tras fallo de voz simulado y acceso al campo de respuesta sin reintento de audio. CI 52207394400 aprobada con 688 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea verificar que la transcripción no anticipe la respuesta en recuperación activa y que se cierre al cambiar de reto. Pendientes Android físico, voz real y TalkBack. Sin APK.
+
+### Transcripción por reto · base 8a3bef5
+f1a1e73 separa la narración por intento y reto y ofrece lectura directa cuando se prioriza la voz. Compose con Robolectric verificó recuperación activa en porcentajes, solo pregunta antes de comprobar incluso con respuesta escrita, explicación tras error y nueva pregunta de refuerzo sin audio. La prueba cierra el diálogo antes de avanzar. CI 52208720307 aprobada con 689 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de tools/kale-openmaic. Siguiente tarea comprobar la lectura de opciones y la corrección de respuestas abiertas sin revelar datos escritos. Pendientes Android físico, voz real y TalkBack. Sin APK.
