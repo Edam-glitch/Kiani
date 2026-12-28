@@ -51,6 +51,58 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun waterRetryRestoresOnlyOwnFocusAndReadsOnlyVisibleExample() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val speed = mutableStateOf(0.8f)
+        val learner = mutableStateOf("water-a")
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                androidx.compose.runtime.key(learner.value) {
+                    VerifiedMathPractice(learner.value,
+                        com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                        course = PracticeCourse.WATER, retryGuidance = "Repasa el agua.", sharedSpeed = speed)
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun listen(script: String) {
+            click("water_retry_control")
+            compose.runOnIdle { assertEquals("0.8 $script", events.last()) }
+            click("water_retry_read")
+            compose.onNodeWithTag("water_retry_script").assertTextEquals(script)
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        click("verified_math_start")
+        for (option in listOf(0, 2)) {
+            click("verified_choice_$option")
+            click("verified_math_check")
+            click("verified_math_next")
+        }
+        compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput("El vapor forma gotas.")
+        click("verified_math_check")
+        click("verified_math_next")
+        compose.runOnIdle { learner.value = "water-b" }
+        compose.onNodeWithTag("water_retry_focus").assertDoesNotExist()
+        compose.onNodeWithTag("water_retry_control").assertDoesNotExist()
+        compose.runOnIdle { learner.value = "water-a" }
+        val prompt = com.example.domain.pedagogy.WaterFocus.COOLING.prompt
+        val example = OpenMaicVerifiedWaterCycle.lesson().example
+        compose.onNodeWithTag("water_retry_focus").assertTextEquals(prompt)
+        compose.onNodeWithTag("water_retry_example").assertDoesNotExist()
+        listen(prompt)
+        click("water_retry_toggle")
+        compose.runOnIdle { assertEquals("closed", events.last()) }
+        compose.onNodeWithTag("water_retry_example").assertTextEquals(example)
+        listen("$prompt $example")
+        click("water_retry_toggle")
+        compose.runOnIdle { assertEquals("closed", events.last()) }
+        compose.onNodeWithTag("water_retry_example").assertDoesNotExist()
+        listen(prompt)
+        click("verified_math_start")
+        compose.runOnIdle { assertEquals(3, events.count { it == "closed" }) }
+    }
+
     @Test fun readingRetryNarratesOnlyVisibleChoicesAndFeedback() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
