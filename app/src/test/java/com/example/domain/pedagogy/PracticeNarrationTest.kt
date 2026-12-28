@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun savingsReviewUsesOnlyPartialNonSensitiveEvidence() {
+        val task = PracticeCourse.SAVINGS.openResponse()
+        assertEquals(SavingsFocus.GOAL, task.savingsFocus("Revisaría el aporte cada semana."))
+        assertEquals(SavingsFocus.DEADLINE, task.savingsFocus("Revisaría mi aporte para la meta."))
+        assertEquals(SavingsFocus.CONTRIBUTION, task.savingsFocus("Revisaría la meta cada semana."))
+        assertEquals(SavingsFocus.REVIEW, task.savingsFocus("Defino meta, plazo y aporte."))
+        assertNull(task.savingsFocus("Defino meta, plazo y aporte para revisar el avance."))
+        assertNull(task.savingsFocus("Mi meta es privada@example.org"))
+        assertNull(task.savingsFocus("No lo recuerdo."))
+    }
+
     @Test fun budgetRetryTargetsOnlyMissingConceptsInPartialAnswers() {
         val task = PracticeCourse.BUDGET.openResponse()
         assertEquals(BudgetFocus.EXPENSES, task.budgetFocus("Los ingresos afectan al saldo."))

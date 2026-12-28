@@ -72,6 +72,7 @@ import com.example.domain.pedagogy.KalePresentationPolicy
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.ReadingFocus
 import com.example.domain.pedagogy.BudgetFocus
+import com.example.domain.pedagogy.SavingsFocus
 import com.example.domain.pedagogy.WaterFocus
 import com.example.domain.pedagogy.ReviewedOpenResponse
 import com.example.domain.pedagogy.narration
@@ -125,6 +126,11 @@ internal fun VerifiedMathPractice(
     var budgetFocus by remember(scope) {
         val saved = if (course == PracticeCourse.BUDGET) preferences.all[budgetKey] else null
         mutableStateOf(BudgetFocus.entries.firstOrNull { it.name == saved })
+    }
+    val savingsKey = "$scope:savings_focus"
+    var savingsFocus by remember(scope) {
+        val saved = if (course == PracticeCourse.SAVINGS) preferences.all[savingsKey] else null
+        mutableStateOf(SavingsFocus.entries.firstOrNull { it.name == saved })
     }
     val waterKey = "$scope:water_focus"
     var waterFocus by remember(scope) {
@@ -247,6 +253,8 @@ internal fun VerifiedMathPractice(
             attemptFocus = exercise.waterFocus(answer)?.name
         } else if (course == PracticeCourse.BUDGET && exercise is ReviewedOpenResponse) {
             attemptFocus = exercise.budgetFocus(answer)?.name
+        } else if (course == PracticeCourse.SAVINGS && exercise is ReviewedOpenResponse) {
+            attemptFocus = exercise.savingsFocus(answer)?.name
         }
         resultName = checked.name
         if (checked == MathAnswer.INVALID) {
@@ -286,6 +294,9 @@ internal fun VerifiedMathPractice(
             } else if (course == PracticeCourse.BUDGET && sessionPlan.maxStage == 3) {
                 budgetFocus = BudgetFocus.entries.firstOrNull { it.name == attemptFocus }
                 edit.putString(budgetKey, budgetFocus?.name)
+            } else if (course == PracticeCourse.SAVINGS && sessionPlan.maxStage == 3) {
+                savingsFocus = SavingsFocus.entries.firstOrNull { it.name == attemptFocus }
+                edit.putString(savingsKey, savingsFocus?.name)
             }
             val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
             val review = PracticeSchedule.afterPractice(
@@ -416,6 +427,9 @@ internal fun VerifiedMathPractice(
             }
             budgetFocus?.let { focus ->
                 RetryExample(scope, "budget_retry", focus.prompt, "ejemplo de presupuesto", focus.example, narrationSpeed)
+            }
+            savingsFocus?.let { focus ->
+                RetryExample(scope, "savings_retry", focus.prompt, "ejemplo de ahorro", focus.example, narrationSpeed)
             }
             if (course == PracticeCourse.READING) ReadingRetryExample(scope, it, narrationSpeed, readingFocus)
         }

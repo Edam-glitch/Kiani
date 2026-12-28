@@ -117,6 +117,17 @@ internal class ReviewedOpenResponse(
         return requiredConcepts.indices.firstOrNull { !matchesConcept(clean, it) }
     }
 
+    fun savingsFocus(answer: String): SavingsFocus? {
+        if (evaluate(answer) != MathAnswer.INCORRECT) return null
+        return when (firstMissingAfterPartialMatch(" ${normalized(answer)} ")) {
+            0 -> SavingsFocus.GOAL
+            1 -> SavingsFocus.DEADLINE
+            2 -> SavingsFocus.CONTRIBUTION
+            3 -> SavingsFocus.REVIEW
+            else -> null
+        }
+    }
+
     fun budgetFocus(answer: String): BudgetFocus? {
         if (evaluate(answer) != MathAnswer.INCORRECT) return null
         return when (firstMissingAfterPartialMatch(" ${normalized(answer)} ")) {
@@ -594,6 +605,17 @@ private val problemSolving = listOf(
 internal enum class ReadingFocus(val prompt: String) {
     EVIDENCE("Busca dos detalles del relato que apoyen tu conclusión."),
     ASSUMPTION("Identifica qué opción añade información que el relato no confirma.")
+}
+
+internal enum class SavingsFocus(val prompt: String, val example: String) {
+    GOAL("Imagina una compra. ¿Qué quieres conseguir y cuánto cuesta?",
+        "La meta de Ana es reunir 120 pesos para una mochila."),
+    DEADLINE("¿En cuántas semanas alcanzarías tu meta? Usa cifras inventadas.",
+        "Si Ana reserva 20 pesos por semana, tarda seis semanas en reunir 120 pesos."),
+    CONTRIBUTION("¿Cuánto podrías reservar después de cubrir los gastos esenciales? Usa cifras inventadas.",
+        "Para reunir 120 pesos en seis semanas, Ana divide 120 entre seis y comprueba si puede reservar 20 pesos cada semana."),
+    REVIEW("¿Cómo ajustarías el plan si una semana no pudieras ahorrar?",
+        "Tras seis semanas Ana tiene 100 de los 120 pesos previstos. Le faltan 20. Si puede reservarlos la próxima semana, amplía el plazo una semana.")
 }
 
 internal enum class BudgetFocus(val prompt: String, val example: String) {
