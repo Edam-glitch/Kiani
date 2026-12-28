@@ -12,13 +12,20 @@ internal object MochiArcade {
         EXPEDITION("Expedición de Mochi", "Explora mapas, recoge estrellas y protege tus tres corazones.", "5 clases completadas o nivel 4")
     }
 
-    fun practiceGame(course: PracticeCourse, lessons: Long, level: Long): Game? {
+    fun practiceGame(course: PracticeCourse, lessons: Long, level: Long, missed: List<Int> = emptyList()): Game? {
         val game = when (course) {
             PracticeCourse.READING -> if (lessons >= 1 || level >= 2) Game.MEMORY else return null
             PracticeCourse.WATER -> if (unlocked(Game.EXPEDITION, lessons, level)) Game.EXPEDITION else Game.COLOR_SORT
             PracticeCourse.EQUATIONS, PracticeCourse.PERCENTAGE -> Game.PATTERN
             PracticeCourse.PROBLEM_SOLVING -> Game.LOGIC
-            else -> return null
+            PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.FIRST_AID,
+            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.CITIZENSHIP -> when {
+                missed.isEmpty() -> return null
+                3 in missed && unlocked(Game.LOGIC, lessons, level) -> Game.LOGIC
+                course in listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS) &&
+                    unlocked(Game.PATTERN, lessons, level) -> Game.PATTERN
+                else -> Game.MEMORY
+            }
         }
         return game.takeIf { unlocked(it, lessons, level) }
     }

@@ -5,6 +5,17 @@ import com.example.domain.pedagogy.PracticeCourse
 import org.junit.Test
 
 class MochiArcadeTest {
+    @Test fun lifeSkillsUseCurrentMistakesAndRespectUnlocks() {
+        for (course in listOf(PracticeCourse.FIRST_AID, PracticeCourse.CITIZENSHIP,
+            PracticeCourse.DIGITAL_SAFETY, PracticeCourse.BUDGET, PracticeCourse.SAVINGS)) {
+            assertNull(MochiArcade.practiceGame(course, 8, 5, emptyList()))
+            assertEquals(MochiArcade.Game.MEMORY, MochiArcade.practiceGame(course, 0, 1, listOf(3)))
+            assertEquals(MochiArcade.Game.LOGIC, MochiArcade.practiceGame(course, 8, 1, listOf(1, 3)))
+        }
+        assertEquals(MochiArcade.Game.PATTERN, MochiArcade.practiceGame(PracticeCourse.BUDGET, 3, 1, listOf(2)))
+        assertEquals(MochiArcade.Game.MEMORY, MochiArcade.practiceGame(PracticeCourse.FIRST_AID, 8, 5, listOf(1)))
+    }
+
     @Test fun resultsRespectArcadeMilestonesAndTopic() {
         for (course in PracticeCourse.entries) assertNull(MochiArcade.practiceGame(course, 0, 1))
         assertNull(MochiArcade.practiceGame(PracticeCourse.WATER, 1, 1))

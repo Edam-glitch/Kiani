@@ -110,6 +110,7 @@ internal fun VerifiedMathPractice(
     entry: PracticeEntry = PracticeEntry.PRACTICE,
     onRelatedPractice: ((PracticeCourse) -> Unit)? = null,
     readDay: () -> Long = PracticeSchedule::today,
+    gameForResult: ((List<Int>) -> MochiArcade.Game?)? = null,
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
@@ -117,7 +118,7 @@ internal fun VerifiedMathPractice(
         val narrationSpeed = sharedSpeed ?: rememberSaveable { mutableStateOf(.95f) }
         androidx.compose.runtime.key(course.id) {
             PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
-                recommendationNotice, retryGuidance, recovered, preferredMedia, practiceGame,
+                recommendationNotice, retryGuidance, recovered, preferredMedia, gameForResult ?: { practiceGame },
                 entry, onRelatedPractice, readDay, narrationSpeed, onRecordEvidence)
         }
     }
@@ -135,7 +136,7 @@ private fun PracticeContent(
     retryGuidance: String?,
     recovered: Boolean,
     preferredMedia: KaleMediaMode?,
-    practiceGame: MochiArcade.Game?,
+    gameForResult: (List<Int>) -> MochiArcade.Game?,
     entry: PracticeEntry,
     onRelatedPractice: ((PracticeCourse) -> Unit)?,
     readDay: () -> Long,
@@ -936,6 +937,7 @@ private fun PracticeContent(
                     Text(it, modifier = Modifier.testTag("kale_previous_result"))
                 }
                 val missed = assessment.missedStages(sessionResults())
+                val practiceGame = gameForResult(missed)
                 if (missed.isNotEmpty()) {
                     TextButton(
                         onClick = {

@@ -281,8 +281,8 @@ private fun LearnSession(
                 recovered = progress != null && progress.latest.correct == progress.latest.total &&
                     progress.previous?.let { it.correct < it.total } == true,
                 retryGuidance = progress?.latest?.takeIf { it.correct < it.total }?.guidanceFor(profile.userId, course),
-                practiceGame = MochiArcade.practiceGame(course,
-                    data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level),
+                gameForResult = { missed -> MochiArcade.practiceGame(course,
+                    data.topics.sumOf { it.completedLessons.coerceAtLeast(0L) }, profile.level, missed) },
                 entry = entry,
                 onRelatedPractice = { next ->
                     practiceState.removeState(stateKey)
