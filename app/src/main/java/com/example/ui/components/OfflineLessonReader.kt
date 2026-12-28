@@ -169,26 +169,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     val readingPassage = if (readingReview) q.passage ?: lesson.questions.first().passage else null
                     if (!checked && showConcept) {
                         if (guided) {
-                            val instruction = when (id) {
-                                "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
-                                "problem_solving" -> "En el ejemplo puedes gastar hasta 8 y debes llegar antes de las nueve. Cambia el coste y el retraso para comprobar ambos límites."
-                                "main-idea" -> "Comprueba qué acciones aparecen en el relato. Después explica qué tenían en común sin enumerarlas todas."
-                                "ecosystem" -> "Sigue las flechas del jardín. Explica de dónde obtiene energía cada organismo y qué ocurre cuando pasa al siguiente."
-                                "water_cycle" -> "Observa la viñeta de Mochi. ¿Dónde estaba el agua antes y dónde está ahora? Describe si cambió de estado."
-                                "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
-                                "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
-                                "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
-                                "savings" -> when (order[stage]) {
-                                    0 -> if (errors[0] == 1) "Observa el ahorro inicial. ¿Qué parte del precio ya está cubierta?"
-                                        else "Cuando ahorras más, ¿aumenta o disminuye lo que falta?"
-                                    1 -> if (errors[1] == 0) "Avanza cuatro semanas en el ejemplo de la bicicleta. ¿Ya alcanzaste la meta?"
-                                        else "Busca la primera semana en que alcanzas la meta. ¿Necesitas seguir aportando?"
-                                    else -> if (errors[2] == 0) "Prueba con 20 por semana. ¿Qué ocurre con el plazo?"
-                                        else "Prueba con 20 por semana para respetar el nuevo límite sin recortar gastos necesarios."
-                                }
-                                "budget" -> "Prueba con el presupuesto de ejemplo. Observa cuánto queda disponible al aumentar la reserva."
-                                else -> "Compara las hojas y explica qué cantidad se mantiene antes de responder."
-                            }
+                            val instruction = reviewActivity(id, order[stage], errors[order[stage]])
                             Text("Mochi Profesor · $instruction",
                                 modifier = Modifier.testTag("lesson_teacher_step"),
                                 style = MaterialTheme.typography.titleMedium)
@@ -291,8 +272,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     val advice = lesson.reviewAdvice(missed)
                     advice?.let { Text(it, modifier = Modifier.testTag("lesson_review_advice")) }
+                    val recommendation = lesson.retryOrder(missed).firstOrNull()?.takeIf { supportsGuide }?.let { index ->
+                        val activity = reviewActivity(id, index, errors[index])
+                        "Mochi Evaluador · Empieza por el reto ${index + 1} con Mochi Profesor. $activity"
+                    }
+                    recommendation?.let { Text(it, Modifier.testTag("lesson_evaluator_recommendation")) }
                     NarrationControl(
-                        text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice).joinToString(" "),
+                        text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice, recommendation).joinToString(" "),
                         speedState = speed,
                         label = "Escuchar resultado y progreso",
                         modifier = Modifier.testTag("lesson_result_audio")
@@ -529,6 +515,27 @@ internal fun RecallPrompt(
         speedState = speed)
 }
 
+internal fun reviewActivity(id: String, index: Int, choice: Int): String = when (id) {
+    "equations" -> "Usa el ejemplo de las entradas como balanza. Explica qué haces en ambos lados."
+    "problem_solving" -> "En el ejemplo puedes gastar hasta 8 y debes llegar antes de las nueve. Cambia el coste y el retraso para comprobar ambos límites."
+    "main-idea" -> "Comprueba qué acciones aparecen en el relato. Después explica qué tenían en común sin enumerarlas todas."
+    "ecosystem" -> "Sigue las flechas del jardín. Explica de dónde obtiene energía cada organismo y qué ocurre cuando pasa al siguiente."
+    "water_cycle" -> "Observa la viñeta de Mochi. ¿Dónde estaba el agua antes y dónde está ahora? Describe si cambió de estado."
+    "first_aid" -> "Simula el aviso de un cable caído. Mantente lejos del cable y de la persona. Llama a emergencias desde un lugar seguro y describe solo lo que ves."
+    "citizenship" -> "La biblioteca del barrio estudia abrir los sábados. Decide cómo escuchar al vecindario, comparar horarios y comprobar el resultado."
+    "digital_safety" -> "Practica con el aviso de la beca. Explica cómo verificarlo y cómo proteger al grupo."
+    "savings" -> when (index) {
+        0 -> if (choice == 1) "Observa el ahorro inicial. ¿Qué parte del precio ya está cubierta?"
+            else "Cuando ahorras más, ¿aumenta o disminuye lo que falta?"
+        1 -> if (choice == 0) "Avanza cuatro semanas en el ejemplo de la bicicleta. ¿Ya alcanzaste la meta?"
+            else "Busca la primera semana en que alcanzas la meta. ¿Necesitas seguir aportando?"
+        else -> if (choice == 0) "Prueba con 20 por semana. ¿Qué ocurre con el plazo?"
+            else "Prueba con 20 por semana para respetar el nuevo límite sin recortar gastos necesarios."
+    }
+    "budget" -> "Prueba con el presupuesto de ejemplo. Observa cuánto queda disponible al aumentar la reserva."
+    else -> "Compara las hojas y explica qué cantidad se mantiene antes de responder."
+}
+
 private val guidedDecisions = setOf("digital_safety", "citizenship", "first_aid")
 private val guidedLessons = setOf("fractions", "equations", "budget", "savings", "water_cycle", "ecosystem", "main-idea", "problem_solving") + guidedDecisions
 
@@ -537,6 +544,7 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
     if (card.id !in guidedLessons) return this
     return copy(questions = questions.mapIndexed { index, question ->
         val choice = question.choices.getOrNull(errors.getOrNull(index) ?: -1)
+        if (errors.getOrNull(index) == question.correctIndex) return@mapIndexed question
         val hint = if (card.id == "water_cycle") when (choice) {
             "Infiltración" -> "El patio es impermeable. Si el agua no atraviesa el suelo, ¿hacia dónde señalan las flechas del lago?"
             "Congelación" -> "Al congelarse el agua forma hielo. ¿Qué pasa en la superficie del lago cuando recibe energía del sol?"
@@ -594,6 +602,9 @@ internal fun OfflineLearningLibrary.Lesson.withReviewHints(errors: IntArray): Of
             "20" -> "Llegaste al valor de cuatro veces la incógnita. ¿Cómo obtienes el valor de una sola?"
             "2 × (9 + 4) = 26" -> "El paréntesis duplica también el envío. ¿Qué parte del pedido se cobra una sola vez?"
             "9 + 4 = 13" -> "Contaste un solo cuaderno. Reúne el precio de los dos antes de agregar el envío."
+            "3/4" -> "Colorea tres de cuatro partes iguales. ¿Queda la misma cantidad coloreada que sin colorear?"
+            "2/3" -> "Si dos partes de tres están marcadas, ¿cuántas quedan libres? Compara ambas cantidades."
+            "Tienen los mismos números" -> "Los números escritos son distintos. Compara la superficie que cubren sobre dos hojas iguales."
             "1/4" -> "Imagina media arepa. Divide cada mitad en dos partes iguales y cuenta cuántos cuartos cubren la mitad inicial."
             "2/9" -> "Cambiaste solo el denominador. Si cada tercio se divide en tres, ¿cuántos trozos salen de los dos tercios marcados?"
             "6/3" -> "Cambiaste solo el numerador. Multiplica también el denominador por tres para conservar la cantidad."

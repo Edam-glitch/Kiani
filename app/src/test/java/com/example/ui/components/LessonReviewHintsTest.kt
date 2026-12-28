@@ -4,6 +4,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LessonReviewHintsTest {
+    @Test fun everyGuidedErrorHasDistinctSupportWithoutChangingScoring() {
+        val ids = listOf("fractions", "equations", "budget", "savings", "water_cycle", "ecosystem",
+            "main-idea", "problem_solving", "first_aid", "digital_safety", "citizenship")
+        for (id in ids) {
+            val source = requireNotNull(OfflineLearningLibrary.open(id))
+            source.questions.forEachIndexed { index, question ->
+                val cues = mutableSetOf<Pair<String, String?>>()
+                for (choice in question.choices.indices) {
+                    val errors = IntArray(source.questions.size) { -1 }
+                    errors[index] = choice
+                    val updated = source.withReviewHints(errors).questions[index]
+                    assertEquals(question, updated.copy(reviewHint = question.reviewHint))
+                    if (choice == question.correctIndex) assertEquals(question, updated)
+                    else assertTrue("$id/$index/$choice", cues.add(reviewActivity(id, index, choice) to updated.reviewHint))
+                }
+            }
+        }
+    }
+
     @Test fun retryAnnouncesBothPositionsWithoutReplayingTheSolution() {
         val question = OpenMaicVerifiedFractions.lesson().questions.last()
         val prompt = retrySpeech(2, 2, 3, question.speech(false))

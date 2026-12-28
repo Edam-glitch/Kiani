@@ -97,6 +97,10 @@ class OpenMaicBudgetUiTest {
         }
         compose.onNodeWithTag("offline_next").performClick()
         answers.forEach { answer(it) }
+        val questions = requireNotNull(OfflineLearningLibrary.open(id)).questions
+        val firstMiss = answers.indices.first { answers[it] != questions[it].correctIndex }
+        compose.onNodeWithTag("lesson_evaluator_recommendation")
+            .assertTextContains("reto ${firstMiss + 1} con Mochi Profesor", substring = true)
         click("lesson_teacher_review")
         compose.onNodeWithTag("lesson_retry_hint").assertTextContains(hint, substring = true)
         if (id == "budget") {
@@ -202,6 +206,7 @@ class OpenMaicBudgetUiTest {
         compose.runOnIdle {
             org.junit.Assert.assertEquals(listOf("example", "stop", "concept", "stop", "example", "stop"), events)
         }
+        compose.onNodeWithTag("lesson_evaluator_recommendation").assertDoesNotExist()
         compose.onNodeWithTag("lesson_teacher_review").assertDoesNotExist()
         compose.onNodeWithText("1 de 1 respuestas correctas").assertExists()
     }
