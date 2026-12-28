@@ -452,6 +452,19 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun confirmedDiagnosticOpensFirstEverydayPracticeFromHome() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            begin()
+            repeat(11) { answer(it) }
+            finish()
+            click("home_first_practice")
+            find("verified_math_start")
+            ui.onNodeWithText("${PracticeCourse.PROBLEM_SOLVING.title} con Mochi").assertExists()
+        }
+    }
+
     @Test fun privatePracticeUpdatesHomeAndRecommendsReviewWithoutRestart() {
         ProfileRoomFixture().use { fx ->
             host(fx)
@@ -463,6 +476,7 @@ class IntegratedProfileTest {
             val start = PracticeSchedule.today()
             repeat(11) { answer(it) }
             finish()
+            ui.onNodeWithTag("home_first_practice").assertDoesNotExist()
             find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
             find("home_topic_search").performTextReplacement("Porcentajes")
             click("home_practice_percent")

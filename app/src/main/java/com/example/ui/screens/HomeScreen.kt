@@ -240,6 +240,15 @@ internal fun HomeScreen(
             )
         }
 
+        if (onOpenPractice != null && lessonAdvice != null && data.hasEducationalProfile &&
+            recent == null && review == null && savedReview == null && dueCourses.isEmpty() &&
+            PracticeCourse.entries.none { PracticeSchedule.dueKey(it, reviewOwner) in schedule }
+        ) {
+            item(key = "first-practice-$reviewOwner") {
+                FirstPracticeSuggestion(lessonAdvice, onOpenPractice)
+            }
+        }
+
         if (data.partialSyncWarnings.isNotEmpty()) {
             item {
                 MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -996,6 +1005,35 @@ private fun ScheduledReviewButton(course: PracticeCourse, open: (String) -> Unit
     if (course == PracticeCourse.WATER) {
         TextButton(onClick = openCycle, modifier = Modifier.fillMaxWidth().testTag("home_due_water_cycle")) {
             Text(WATER_CYCLE_REMINDER_LABEL)
+        }
+    }
+}
+
+
+@Composable
+private fun FirstPracticeSuggestion(
+    advice: suspend (String) -> KaleProfileAdvice?,
+    open: (String) -> Unit
+) {
+    val course = PracticeCourse.PROBLEM_SOLVING
+    var method by remember { mutableStateOf<KaleMethod?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        method = try {
+            advice(course.id)?.strategy?.let { KaleMethod.fromStrategy(it, course, false) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val suggested = method ?: return
+    MentiCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Tu primera práctica con Mochi", style = MaterialTheme.typography.titleMedium)
+            Text("Según tu diagnóstico, puedes probar el método ${suggested.label} para comparar opciones y resolver una situación cotidiana.")
+            Button(onClick = { open(course.id) }, modifier = Modifier.testTag("home_first_practice")) {
+                Text(course.title)
+            }
         }
     }
 }
