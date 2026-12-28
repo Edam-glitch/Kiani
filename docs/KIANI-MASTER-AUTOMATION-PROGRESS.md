@@ -2215,3 +2215,6 @@ ab35a13 incorpora seis pistas y el relato narrado en el repaso del resumen. Open
 
 ### Pistas en reintentos independientes · base 0e72b50
 fbbd337 añade voz opcional sin perder la lectura silenciosa. OpenMaicBudgetUiTest verifica con voz simulada la velocidad compartida, la alternancia pista y reto y la parada al comprobar la respuesta. CI 52397799027 aprobada con 751 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea comprobar la continuidad del repaso de retos pendientes al salir y volver desde la ruta de aprendizaje. Pendientes Android físico y TalkBack. Sin APK.
+
+### Continuidad de repasos en la ruta · base 0fadb7b
+67a99b2 conserva el resumen pendiente en el estado guardado de Compose y permite descartarlo. VerifiedMathPracticeUiTest comprueba retorno y restauración, corrección parcial, reintento solo del tercer reto y reinicio tras resolverlo sin registrar nota. CI 52399392010 aprobada con 752 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea extender la continuidad a la biblioteca de DiagnosticBankLab y probar el descarte explícito. Pendientes Android físico y TalkBack. Sin APK.
