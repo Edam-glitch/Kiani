@@ -2158,3 +2158,6 @@ badcc13 conserva la guía de la evaluación actual y ofrece el procedimiento nar
 
 ### Descuento y precio final · base ca25b4d
 3694ed7 distingue el descuento del pago final en el segundo reto y descarta la coincidencia a mitad de precio. VerifiedMathPracticeUiTest verifica la pista, el cálculo y la detención del reproductor simulado al cambiar a Presupuesto. CI 52349813410 aprobada tras reintentar la descarga de Robolectric, 731 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Siguiente tarea adaptar el repaso de fracciones a errores de denominador y verificar el cambio de estrategia. Pendientes Android físico y TalkBack. Sin APK.
+
+### Fracciones equivalentes · base 107f3f7
+378050b adapta cinco pistas del lector OpenMAIC al error elegido, sin cambiar la calificación. OpenMaicFractionLessonUiTest verifica el paso de 2/9 a 6/3, la restauración de la pista y su retirada al acertar 6/9. CI 52353194405 aprobada con 732 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Siguiente tarea integrar la representación visual de partes iguales en el repaso del reto fallado y comprobar su accesibilidad. Pendientes Android físico y TalkBack. Sin APK.
