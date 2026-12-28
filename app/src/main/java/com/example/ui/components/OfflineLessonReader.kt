@@ -281,6 +281,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice, recommendation).joinToString(" "),
                         speedState = speed,
                         label = "Escuchar resultado y progreso",
+                        alwaysOfferTranscript = true,
+                        transcriptLabel = "Leer resultado y progreso",
                         modifier = Modifier.testTag("lesson_result_audio")
                     )
                     Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")

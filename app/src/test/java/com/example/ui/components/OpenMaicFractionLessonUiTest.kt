@@ -292,6 +292,41 @@ class OpenMaicFractionLessonUiTest {
         compose.onNodeWithTag("mochi_evaluator").assertDoesNotExist()
     }
 
+    @Test fun restoredTranscriptTracksLatestSavingsErrorAndClearsAfterCorrection() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                OfflineLessonReader("savings", onExit = {}, modifier = Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun answer(choice: Int) {
+            click("offline_option_$choice")
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        fun transcript(expected: String, obsolete: String) {
+            compose.onNodeWithText("Leer resultado y progreso").performScrollTo().performClick()
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("narration_script").assertTextContains(expected, substring = true)
+            compose.onNodeWithText(obsolete, substring = true).assertDoesNotExist()
+            compose.onNodeWithText("Cerrar").performClick()
+        }
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(1)
+        answer(1)
+        answer(0)
+        transcript("reto 1 con Mochi Profesor. Observa el ahorro inicial", "reto 3 con Mochi Profesor")
+        click("lesson_teacher_review")
+        answer(0)
+        answer(1)
+        transcript("reto 3 con Mochi Profesor. Prueba con 20 por semana para respetar", "Observa el ahorro inicial")
+        click("lesson_teacher_review")
+        compose.onNodeWithTag("lesson_teacher_step").assertTextContains("para respetar el nuevo límite", substring = true)
+        answer(2)
+        compose.onNodeWithTag("lesson_evaluator_recommendation").assertDoesNotExist()
+        transcript("3 de 3", "Empieza por el reto")
+    }
+
     @Test fun summaryRestoresOnlyMissedChallenges() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
