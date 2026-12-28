@@ -452,6 +452,42 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun incompleteEmergencyReportReturnsWithCallExampleAfterDiagnosis() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            begin()
+            repeat(11) { answer(it) }
+            finish()
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_topic_search"))
+            find("home_topic_search").performTextReplacement("Primeros auxilios")
+            click("home_practice_first_aid")
+            click("kale_pace_picker")
+            ui.onNodeWithText("Completo").performClick()
+            click("verified_math_start")
+            for (option in listOf(1, 2)) {
+                click("verified_choice_$option")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("verified_open_answer").performScrollTo().performTextReplacement(
+                "Desde un lugar seguro conozco el número de emergencia. Describiría la ubicación y el peligro."
+            )
+            click("verified_math_check")
+            click("verified_math_next")
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            click("kale_finish")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag("home_repeat_first_aid"))
+            click("home_repeat_first_aid")
+            val focus = com.example.domain.pedagogy.FirstAidFocus.CALL
+            find("first_aid_retry_focus").assertTextEquals(focus.prompt)
+            click("first_aid_retry_toggle")
+            find("first_aid_retry_example").assertTextEquals(focus.example)
+        }
+    }
+
     @Test fun firstEverydayPracticeReplacesHomeSuggestionWithScoreAndReview() {
         ProfileRoomFixture().use { fx ->
             host(fx)
