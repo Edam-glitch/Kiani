@@ -2989,3 +2989,6 @@ cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y ex
 
 ### Reintento de compra tras perder la respuesta · base d66f0dd
 3776527 guarda la cartera y cierra la compra o consumo en una transacción Room. KianiRoomSyncTest usa transporte simulado y dos reaperturas de Room para verificar el mismo identificador de compra, un cargo, una unidad, saldo 20 y rechazo de la respuesta antigua ante otra compra del mismo artículo. CI 52342510907 aprobada con 728 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 36 pruebas locales del servicio. Siguiente tarea probar el consumo interrumpido durante la descarga paginada de recibos y verificar que el efecto se aplica una vez. Sin producción ni APK.
+
+### Consumo interrumpido de Mochi · base 4f6fdc6
+9c90b4a exige un recibo único de la operación y del artículo. KianiRoomSyncTest interrumpe la última página con transporte simulado, rechaza recibos ausentes, duplicados o de otro producto y reanuda con el mismo identificador. Al volver a aplicar la cartera no se repite el efecto. CI 52344442490 aprobada con 728 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 36 pruebas locales del servicio. Siguiente tarea verificar el recorrido educativo desde una práctica evaluada hasta el saldo de Arcade, con reintento sin recompensa duplicada. Sin producción ni APK.
