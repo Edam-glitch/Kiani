@@ -2947,3 +2947,6 @@ af0beb3 muestra el reto pendiente, la actividad del juego y su carácter volunta
 
 ### Coordinación de voz por intento · base 94eee88
 f17057b detiene la lectura anterior al alternar entre resultado y sugerencia de juego. Compose con reproductor simulado verifica ambas direcciones y la interrupción del resultado al abrir Parejas. CI 52288842466 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea comprobar el cambio durante la preparación del motor y conservar cobertura de apertura directa desde la sugerencia. Sin APK.
+
+### Cancelación durante la preparación de voz · base 9b31c31
+e6b11f1 libera el control compartido al detener o pausar. Compose con reproductor simulado y NarrationStartup comprueba la cancelación al cambiar de lectura y abrir Parejas desde la sugerencia, con dos respuestas tardías en orden inverso. CI 52290335014 aprobada con 720 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Pendientes Android físico, voz real y TalkBack. Siguiente tarea verificar la integración de la tienda con los descansos, conservando desbloqueos y saldo al volver de una partida. Sin APK.
