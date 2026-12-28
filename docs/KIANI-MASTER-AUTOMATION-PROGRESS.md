@@ -2134,3 +2134,6 @@ acfc9df conecta la prueba a PetWorldScreen y recarga el inventario desde Room co
 
 ### Protección durante la carga de inventario · base 23274e6
 cd5bb49 usa el equipo activo del perfil para bloquear la recompra en Tienda y exige inventario real para desequipar. ShopGoalUiTest cubre saldo suficiente y confirmación abierta. CI 52328233447 agotó el tiempo en checkout y pasó al reintentar (725 JUnit, 0 fallos y 44 Node). También pasaron 44 Node locales. Siguiente tarea aplicar la protección al objetivo de Arcade y probar el aislamiento entre perfiles. Pendientes TalkBack y Android físico. Sin APK.
+
+### Objetivos de Arcade por perfil · base de5ba46
+43f221c conecta Mochi a ShopStock en Arcade. La prueba Compose cambia de perfil y vuelve con el mismo objetivo, saldo suficiente e inventario vacío. CI 52337146339 aprobada con 726 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron también 44 Node locales. Siguiente tarea comprobar el aislamiento de recibos con transacciones mezcladas de dos perfiles. Pendientes TalkBack y Android físico. Sin APK.
