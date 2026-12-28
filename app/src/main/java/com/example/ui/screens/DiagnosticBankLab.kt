@@ -43,11 +43,14 @@ internal fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWater
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)? = null,
     recommendedLessonId: String? = null,
     narrationSpeed: MutableState<Float>? = null,
+    pendingLessons: MutableState<Map<String, String>>? = null,
+    resumeRequest: MutableState<String?>? = null,
     onMockExam: ((PracticeCourse) -> Unit)? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
-        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, narrationSpeed, onMockExam, onPractice)
+        PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, narrationSpeed,
+            pendingLessons ?: rememberSaveable { mutableStateOf(mapOf<String, String>()) }, resumeRequest, onMockExam, onPractice)
     }
 }
 
@@ -61,6 +64,8 @@ private fun PracticeLibrary(
     lessonAdvice: (suspend (String) -> KaleProfileAdvice?)?,
     recommendedLessonId: String?,
     narrationSpeed: MutableState<Float>?,
+    pendingLessons: MutableState<Map<String, String>>,
+    resumeRequest: MutableState<String?>?,
     onMockExam: ((PracticeCourse) -> Unit)?,
     onPractice: ((String) -> Unit)?
 ) {
@@ -80,7 +85,14 @@ private fun PracticeLibrary(
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     var offlineLessonId by rememberSaveable { mutableStateOf<String?>(null) }
-    var resumeLabels by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    var resumeLabels by pendingLessons
+    LaunchedEffect(resumeRequest?.value) {
+        val requested = resumeRequest?.value ?: return@LaunchedEffect
+        if (requested in resumeLabels && cards.any { it.id == requested }) {
+            offlineLessonId = requested
+        }
+        resumeRequest.value = null
+    }
     var pendingOnly by rememberSaveable { mutableStateOf(false) }
     val pendingCards = cards.filter { it.id in resumeLabels }
     val filtering = pendingOnly && pendingCards.isNotEmpty()

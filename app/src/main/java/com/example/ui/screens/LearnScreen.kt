@@ -142,6 +142,8 @@ private fun LearnSession(
     val narrationSpeed = sharedSpeed ?: rememberStudySpeed(profile.userId, profile.grade)
     val listState = rememberLazyListState()
     val practiceState = rememberSaveableStateHolder()
+    val pendingLessons = rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    val resumeRequest = rememberSaveable { mutableStateOf<String?>(null) }
     var mockCourse by rememberSaveable(profile.userId, profile.grade,
         saver = mockCourseSaver(profile.userId, profile.grade)
     ) { mutableStateOf<PracticeCourse?>(null) }
@@ -198,6 +200,8 @@ private fun LearnSession(
                 openWaterComic = mangaOpen,
                 narrationSpeed = narrationSpeed,
                 lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
+                pendingLessons = pendingLessons,
+                resumeRequest = resumeRequest,
                 recommendedLessonId = review?.course?.optionalReview()?.lessonId,
                 onMockExam = { target ->
                     libraryOpen = false
@@ -451,6 +455,14 @@ private fun LearnSession(
                 if (review != null) {
                     Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
                         style = MaterialTheme.typography.bodySmall)
+                    review.course.optionalReview()?.lessonId?.let { id ->
+                        pendingLessons.value[id]?.let { progress ->
+                            OutlinedButton(
+                                onClick = { resumeRequest.value = id; libraryOpen = true },
+                                modifier = Modifier.fillMaxWidth().testTag("learn_resume_recommended")
+                            ) { Text("Clase pendiente · $progress") }
+                        }
+                    }
                     review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     OutlinedButton(
                         onClick = { selectedCourse = review.course.id },

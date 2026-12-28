@@ -775,6 +775,43 @@ class KaleTopicPracticeUiTest {
         }
     }
 
+    @Test fun recommendedReviewResumesMatchingLesson() {
+        val owner by mutableStateOf("library-ana")
+        val grade by mutableStateOf("10")
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
+                        evaluations = listOf(EvaluationRecord(userId = owner, topicId = "verified_percent", correctCount = 1, totalCount = 3))),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                )
+            }
+        }
+        fun open(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        fun library() = open("learn_scroll", "learn_open_practice_library")
+        library()
+        open("practice_library_scroll", "offline_lesson_fractions")
+        compose.onNodeWithTag("offline_next").performClick()
+        compose.onNodeWithTag("offline_option_0").performScrollTo().performClick()
+        repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Volver").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        open("learn_scroll", "learn_resume_recommended")
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithTag("practice_library_scroll").assertExists()
+    }
+
     @Test fun filteredLibraryReopensOnlyForItsStudentAndGrade() {
         var owner by mutableStateOf("library-ana")
         var grade by mutableStateOf("10")
