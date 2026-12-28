@@ -52,6 +52,38 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun restoringPracticeKeepsSpeedAndChallengeOnlyForTheOriginalLearner() {
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        // Change the owner only when the composition is recreated.
+        var learner = "restore-a"
+        restoration.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                VerifiedMathPractice(learner,
+                    com.example.domain.pedagogy.PedagogicalStrategy.APRENDIZAJE_DOMINIO, null, {},
+                    course = PracticeCourse.READING,
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.VOICE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("narration_speed")
+        click("verified_math_start")
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("verified_choice_1").assertExists()
+        compose.onNodeWithTag("narration_speed").assertTextContains("1,15×", substring = true)
+        click("narration_read")
+        compose.onNodeWithTag("narration_script").assertExists()
+        learner = "restore-b"
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("narration_script").assertDoesNotExist()
+        compose.onNodeWithTag("verified_choice_1").assertDoesNotExist()
+        compose.onNodeWithTag("verified_math_start").assertExists()
+        compose.onNodeWithTag("narration_speed").assertTextContains("Normal", substring = true)
+        compose.runOnIdle { check(events.isEmpty()) }
+    }
+
     @Test fun switchingLearnersClosesOpeningChallengeAndResultAudio() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
