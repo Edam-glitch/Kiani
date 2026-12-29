@@ -114,6 +114,7 @@ internal fun VerifiedMathPractice(
     gameForResult: ((List<Int>) -> MochiArcade.Game?)? = null,
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
     latestVerifiedId: String? = null,
+    pinnedReview: Boolean = false,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     androidx.compose.runtime.key(profileId) {
@@ -121,7 +122,7 @@ internal fun VerifiedMathPractice(
         androidx.compose.runtime.key(course.id) {
             PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
                 recommendationNotice, retryGuidance, recovered, preferredMedia, gameForResult ?: { practiceGame },
-                entry, onRelatedPractice, readDay, narrationSpeed, latestVerifiedId, onRecordEvidence)
+                entry, onRelatedPractice, readDay, narrationSpeed, latestVerifiedId, pinnedReview, onRecordEvidence)
         }
     }
 }
@@ -144,6 +145,7 @@ private fun PracticeContent(
     readDay: () -> Long,
     narrationSpeed: androidx.compose.runtime.MutableState<Float>,
     latestVerifiedId: String?,
+    pinnedReview: Boolean,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
 ) {
     val context = LocalContext.current
@@ -1076,7 +1078,8 @@ private fun PracticeContent(
                     ).documentId
                 if (reflected) {
                     val automatic = KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
-                    Text("Al volver, según tu historial: ${automatic.label}",
+                    val source = if (pinnedReview) "Al volver al repaso guardado en Inicio" else "Al volver, según tu historial"
+                    Text("$source: ${automatic.label}",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("kale_return_method"))
                 }

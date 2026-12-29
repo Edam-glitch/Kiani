@@ -467,6 +467,7 @@ class KaleTopicPracticeUiTest {
                 compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1
             }
         }
+        var history by mutableStateOf(emptyList<EvaluationRecord>())
         var progress by mutableStateOf<DashboardData?>(null)
         val opened = mutableListOf<String>()
         val restoration = StateRestorationTester(compose)
@@ -475,7 +476,7 @@ class KaleTopicPracticeUiTest {
                 val dashboard = progress
                 if (dashboard != null) ProgressScreen(dashboard, onOpenPractice = { opened.add(it) })
                 else HomeScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, age = 20L, testCompleted = true), evaluations = history),
                     generatingTopics = false, surpriseDismissed = true,
                     onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
@@ -534,6 +535,16 @@ class KaleTopicPracticeUiTest {
             repo.learning(owner).second
         }
         assertEquals(original, rows.single())
+        // The write was acknowledged before the dashboard refreshed.
+        compose.onNodeWithTag("kale_return_method").assertDoesNotExist()
+        compose.runOnIdle {
+            history = listOf(original.copy(id = "older"), original.copy(userId = "other"))
+        }
+        compose.onNodeWithTag("kale_return_method").assertDoesNotExist()
+        compose.runOnIdle { history = rows }
+        compose.onNodeWithTag("kale_return_method").performScrollTo()
+            .assertTextContains("Al volver al repaso guardado en Inicio: Práctica de recuperación")
+        compose.runOnIdle { assertEquals(3, requests.size) }
         click("verified_math_exit")
         compose.runOnIdle {
             progress = DashboardData(

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.domain.pedagogy.kaleSnapshot
+import com.example.domain.pedagogy.latestVerifiedId
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -143,6 +144,8 @@ internal fun HomeScreen(
                 reviewOwner, pinnedMethod.strategy, pet = data.pet, course = pinnedCourse,
                 onExit = { activePin = null }, sharedSpeed = sharedSpeed,
                 recommendationNotice = "Guardaste este repaso tras el simulacro. La práctica se evalúa por separado.",
+                latestVerifiedId = data.evaluations.latestVerifiedId(profile.userId, pinnedCourse),
+                pinnedReview = true,
                 onRecordEvidence = onRecordVerifiedPractice
             )
         }
