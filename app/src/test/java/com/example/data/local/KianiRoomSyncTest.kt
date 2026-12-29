@@ -881,12 +881,18 @@ class KianiRoomSyncTest {
                 emptyList(), emptyList(), "Perfil de ensayo", 0))
             repo.hatch(id, "Mochi")
             val cards = OfflineLearningLibrary.cards.take(2)
-            for (card in cards) {
-                repo.addTopics(id, card.title)
-                val count = requireNotNull(OfflineLearningLibrary.open(card.id)).questions.size
-                repo.recordPractice(id, "attempt-${card.id}", card.id,
-                    com.example.data.model.EvaluationType.QUIZ_LECCION, count, count)
-            }
+            val game = cards.first()
+            val gameType = com.example.data.model.EvaluationType.MINIJUEGO
+            val gameSize = requireNotNull(OfflineLearningLibrary.open(game.id)).questions.size
+            val gameAttempt = "attempt-${game.id}"
+            repo.addTopics(id, game.title)
+            val earned = repo.saveFinalPractice(id, gameAttempt, game.id, gameType, gameSize, gameSize)
+            assertEquals(75L, earned.coinsEarned)
+            val quiz = cards.last()
+            repo.addTopics(id, quiz.title)
+            val count = requireNotNull(OfflineLearningLibrary.open(quiz.id)).questions.size
+            repo.saveFinalPractice(id, "attempt-${quiz.id}", quiz.id,
+                com.example.data.model.EvaluationType.QUIZ_LECCION, count, count)
             repo.buyOffline(id, "fruta_lulo")
             repo.buyOffline(id, "ropa_basica")
             repo.equip(id, "ropa_basica", repo.offlineWallet(id))
@@ -1001,6 +1007,18 @@ class KianiRoomSyncTest {
             assertFalse(math.contains(foreignPace))
             assertNull(restored.binding(id))
             assertNull(restored.wallet(id))
+
+            // A lost receipt can replay the graded game after the purchases and restore.
+            repeat(2) {
+                val replay = profile.saveFinalPractice(id, gameAttempt, game.id, gameType, gameSize, gameSize)
+                assertEquals(0L, replay.coinsEarned)
+                assertEquals(0L, replay.xpEarned)
+                automaticRestore.restoreIfPresent()
+                assertEquals(expectedWallet, profile.offlineWallet(id))
+                assertEquals(expectedLearning, profile.learning(id))
+                assertEquals(games, restoredGames.read(id))
+                assertTrue(restoredDb.records().pendingPractices(id).isEmpty())
+            }
 
             profile.updateSettings(id, "Nuevo apodo", "primaria", 2, 3.0)
             automaticRestore.restoreIfPresent()
