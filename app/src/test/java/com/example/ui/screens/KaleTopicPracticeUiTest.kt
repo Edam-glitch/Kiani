@@ -1046,6 +1046,66 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("offline_option_0").assertDoesNotExist()
     }
 
+    @Test fun resumingLibraryLessonDoesNotSettleScheduledReview() {
+        val writes = mutableListOf<PracticeCourse>()
+        val owner = "agenda-library"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val percentKey = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner)
+        val date = PracticeSchedule.today() - 1
+        prefs.edit().putLong(percentKey, date).apply()
+        val percent = EvaluationRecord(userId = owner, topicId = "verified_percent", correctCount = 1, totalCount = 3)
+        val results = listOf(percent)
+        val grade = "primaria"
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true), evaluations = results),
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                    onRecordVerifiedPractice = { course, _, _, _, _ ->
+                        writes.add(course)
+                        Result.success(Unit)
+                    }
+                )
+            }
+        }
+        fun show(tag: String) {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+        }
+        fun answer(index: Int) {
+            compose.onNodeWithTag("offline_option_$index").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        show("learn_open_practice_library")
+        compose.onNodeWithTag("learn_open_practice_library").performClick()
+        compose.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_fractions"))
+        compose.onNodeWithTag("offline_lesson_fractions").performClick()
+        compose.onNodeWithTag("offline_next").performClick()
+        answer(1)
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Volver").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        show("learn_resume_recommended")
+        compose.onNodeWithTag("learn_pending_review_notice").assertTextContains("no da Koins", substring = true)
+        compose.onNodeWithTag("learn_resume_recommended").performClick()
+        compose.onNodeWithText("Reto 2 de 3").assertExists()
+        answer(3)
+        answer(2)
+        compose.onNodeWithText("Práctica completada").assertExists()
+        compose.onNodeWithTag("lesson_return").performClick()
+        compose.onNodeWithText("Volver").performClick()
+        show("learn_due_percent")
+        compose.onNodeWithTag("learn_resume_recommended").assertDoesNotExist()
+        compose.onNodeWithTag("learn_pending_review_notice").assertDoesNotExist()
+        assertEquals(date, prefs.getLong(percentKey, 0L))
+        assertEquals(emptyList<PracticeCourse>(), writes)
+        val start = completePercentReview()
+        assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
+        org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
+    }
+
     @Test fun sameDayReviewsKeepDatesUntilOnlyOneCourseIsCompleted() {
         val writes = mutableListOf<PracticeCourse>()
         val owner = "same-day-learn"

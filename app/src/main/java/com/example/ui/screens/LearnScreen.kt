@@ -343,6 +343,13 @@ private fun LearnSession(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("learn_resume_recommended")
                     ) { Text("${card.title} · $progress") }
+                    if (reviewDue) {
+                        Text(
+                            "Esta clase no da Koins ni cambia la fecha. Completa la evaluación de ${review.course.title} para actualizar tu agenda.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("learn_pending_review_notice")
+                        )
+                    }
                 }
             }
             review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
