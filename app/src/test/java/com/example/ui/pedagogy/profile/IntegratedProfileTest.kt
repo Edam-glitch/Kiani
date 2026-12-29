@@ -17,6 +17,7 @@ import com.example.resolveKianiAccessRoute
 import com.example.data.local.KianiEducationRepository
 import com.example.data.repository.VerifiedPracticeEvidence
 import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.kaleSnapshot
 import com.example.domain.pedagogy.PracticeSchedule
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.data.model.DiagnosticAnswerRecord
@@ -242,9 +243,32 @@ class IntegratedProfileTest {
             find("verified_math_start")
             await { ui.onAllNodes(hasTestTag("kale_method_picker") and hasText(expected.label))
                 .fetchSemanticsNodes().size == 1 }
+            val chosen = if (expected == KaleMethod.EXPERIENCIAL) KaleMethod.GAMIFICACION else KaleMethod.EXPERIENCIAL
+            click("kale_method_picker")
+            ui.onNodeWithText(chosen.label).performScrollTo().performClick()
+            find("kale_method_picker").assertTextContains(chosen.label)
+            ui.runOnIdle { online = false }
+            find("kiani_online_gate").assertIsDisplayed()
+            ui.onNodeWithTag("verified_math_start").assertDoesNotExist()
+            ui.runOnIdle { online = true }
+            find("kale_method_picker").assertTextContains(chosen.label)
+            find("kale_method_auto").assertExists()
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
             click("verified_math_start")
             find("verified_choice_1")
-            assertTrue(runBlocking { KianiEducationRepository(fx.db).learning(id).second.isEmpty() })
+            val repo = KianiEducationRepository(fx.db)
+            assertTrue(runBlocking { repo.learning(id).second.isEmpty() })
+            for (option in listOf(1, 0)) {
+                click("verified_choice_$option")
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved")
+            find("kale_completed_method").assertTextContains(chosen.label, substring = true)
+            val saved = runBlocking { repo.learning(id).second.single() }
+            assertEquals("verified_${course.id}", saved.topicId)
+            assertEquals(chosen, saved.kaleSnapshot().recordedMethod)
             unmount()
         }
     }

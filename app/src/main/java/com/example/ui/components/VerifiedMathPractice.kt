@@ -1092,6 +1092,8 @@ private fun PracticeContent(
                         alwaysOfferTranscript = mediaPlan.voiceFirst, group = resultVoice
                     )
                 }
+                Text("Método de esta práctica: ${method.label}",
+                    modifier = Modifier.testTag("kale_completed_method"))
                 Text(decision.message, modifier = Modifier.testTag("kale_adaptive_evaluation"))
                 Text(assessment.guidanceFor(course), modifier = Modifier.testTag("kale_next_class"))
                 Text("Sin Koins ni premios automáticos: primero se verifica y guarda la evidencia.",
