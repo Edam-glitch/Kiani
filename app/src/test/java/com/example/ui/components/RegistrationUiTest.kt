@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
@@ -54,6 +58,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class RegistrationUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Config(qualifiers = "w640dp-h360dp-land")
+    @Test fun enlargedOfflineNoticeScrollsInShortLandscapeWindow() {
+        var online by mutableStateOf(false)
+        compose.setContent {
+            MentiTheme(AccessibilitySettings(fontScale = 1.35f, highContrast = true)) {
+                Box(Modifier.height(168.dp)) {
+                    com.example.KianiOnlineGate(online) {
+                        androidx.compose.material3.Text("Práctica disponible")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Necesitas Internet").assertIsDisplayed()
+        compose.onNodeWithText("Para volver a escuchar", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Práctica disponible").assertDoesNotExist()
+        compose.onNodeWithText("Necesitas Internet").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { online = true }
+        compose.onNodeWithTag("kiani_online_gate").assertDoesNotExist()
+        compose.onNodeWithText("Práctica disponible").assertIsDisplayed()
+    }
 
     @Test fun privateEntryRequiresInternetAndAdultConfirmationBeforeOpeningProfile() {
         val online = mutableStateOf<Boolean?>(null)

@@ -5,6 +5,12 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -95,7 +101,9 @@ internal fun KianiOnlineGate(
     } else {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp).testTag("kiani_online_gate"),
+                Modifier.fillMaxSize().safeDrawingPadding().testTag("kiani_online_gate")
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -106,10 +114,18 @@ internal fun KianiOnlineGate(
                 }
                 val detail = when {
                     internet == null -> "Un momento…"
-                    else -> "Activa Wi-Fi o datos móviles. Kiani volverá automáticamente. Si escuchabas a Mochi, pulsa de nuevo el botón de audio para repetir la narración."
+                    else -> "Activa Wi-Fi o datos móviles. Kiani volverá automáticamente."
                 }
-                Text(title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(title, Modifier.padding(top = 16.dp).semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 Text(detail, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                if (internet == false) {
+                    Text("Para volver a escuchar a Mochi, pulsa el botón de audio al reconectar.",
+                        Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center)
+                }
             }
         }
     }
