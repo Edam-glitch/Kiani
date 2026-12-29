@@ -2425,3 +2425,6 @@ d4bf02f añade práctica opcional sin totales y pistas de doble conteo. MochiAss
 
 ### Selección accesible de respuestas · base 9a6587b
 8987f01 comparte filas de selección única de 48 dp en Ahorro y Presupuesto. KaleTopicPracticeUiTest comprueba semántica inicial, corrección, limpieza al avanzar y restauración. CI 52547198481 aprobada con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 106 pendiente con TalkBack físico. Sin APK. Siguiente tarea integrar lectura opcional de preguntas y alternativas de ambos simuladores en el orden visible sin anticipar soluciones.
+
+### Preguntas narradas de Mochi Evaluador · base a6930ea
+9c1040f comparte voz y velocidad en Ahorro y Presupuesto. KaleTopicPracticeUiTest compara la transcripción exacta con cada pregunta y sus tres opciones en orden visual, también después de restaurar con una respuesta marcada. CI 52549162589 aprobada con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 107 pendiente con audio físico. Sin APK. Siguiente tarea integrar lectura separada de la retroalimentación tras responder, deteniéndola al corregir o avanzar.
