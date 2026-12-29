@@ -1527,9 +1527,16 @@ class KaleTopicPracticeUiTest {
 
     @Test fun resolvingEquationsPreservesPausedSavings() = reviewAfterDetours(true)
 
-    private fun reviewAfterDetours(pauseSavings: Boolean) {
+    @Test fun dueReviewFromLibraryPreservesMissedChallenge() = reviewAfterDetours(false, due = true)
+
+    private fun reviewAfterDetours(pauseSavings: Boolean, due: Boolean = false) {
         val owner by mutableStateOf("library-ana")
         val grade by mutableStateOf("10")
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val key = PracticeSchedule.dueKey(PracticeCourse.EQUATIONS, owner)
+        val yesterday = PracticeSchedule.today() - 1L
+        if (due) prefs.edit().putLong(key, yesterday).apply()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -1572,9 +1579,17 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("library_close_filtered").assertExists()
         equations()
         compose.onNodeWithText("Repasa el reto 1").performScrollTo().assertExists()
+        compose.onNodeWithTag("lesson_practice_mochi").assertTextContains(
+            if (due) "Hacer el repaso pendiente con Mochi" else "Practicar con Mochi")
         click("lesson_practice_mochi")
+        if (due) {
+            compose.onNodeWithTag("lesson_return").assertDoesNotExist()
+            compose.onNodeWithText("Tu repaso está disponible.").performScrollTo().assertIsDisplayed()
+            restoration.emulateSavedInstanceStateRestore()
+        }
         click("verified_math_start")
         click("verified_math_exit")
+        if (due) assertEquals(yesterday, prefs.getLong(key, 0L))
         library()
         compose.onNodeWithTag("library_close_filtered").assertExists()
         equations()
@@ -1582,6 +1597,10 @@ class KaleTopicPracticeUiTest {
         click("offline_option_1")
         repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         compose.onNodeWithText("Repaso completado").assertExists()
+        if (due) {
+            compose.onNodeWithTag("lesson_pending_review").assertExists()
+            assertEquals(yesterday, prefs.getLong(key, 0L))
+        }
         compose.onNodeWithTag("lesson_return").performClick()
         if (pauseSavings) {
             restoration.emulateSavedInstanceStateRestore()

@@ -368,7 +368,9 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                                 onPracticeWithMochi()
                             },
                             modifier = Modifier.fillMaxWidth().testTag("lesson_practice_mochi")
-                        ) { Text("Practicar con Mochi") }
+                        ) {
+                            Text(if (reviewNotice != null) "Hacer el repaso pendiente con Mochi" else "Practicar con Mochi")
+                        }
                     }
                     if (onMockExam != null) {
                         TextButton(

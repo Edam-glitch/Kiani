@@ -220,6 +220,8 @@ private fun LearnSession(
                     mockCourse = target
                 },
                 onPractice = { courseId ->
+                    // The lesson is already complete. Practice checks the due date at start.
+                    entry = PracticeEntry.PRACTICE
                     selectedCourse = courseId
                     libraryOpen = false
                     mangaOpen = false
