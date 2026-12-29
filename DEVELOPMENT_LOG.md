@@ -3109,3 +3109,6 @@ e2f1da6 conecta PetWorldScreen.kt con give_gift y confirma antes de gastar una u
 
 ### Accesorios en la tienda · base 823b414
 0520ef8 distingue Equipado y Tuyo en PetWorldScreen.kt. ShopGoalUiTest.kt compra el brote mediante el repositorio, lo equipa y lo retira desde la tienda. Reabre Room en disco y recrea la tienda tras cada cambio. Verifica estado del accesorio, inventario, saldo y movimientos. CI 52425577236 aprobada con 762 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 53 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar el cambio de accesorio desde el armario y su reflejo en la tienda sin afectar otras categorías.
+
+### Cambio de accesorio en el vestidor · base 02309e0
+4f08906 identifica la sustitución en PetWorldScreen.kt. ShopGoalUiTest.kt comprueba cancelar la prueba, cambiar el brote por gafas, conservar la chaqueta y recuperar cartera e inventario al reabrir Room. CI 52426850450 aprobada tras reintentar únicamente firestore-revocation por cancelación durante checkout. Pasaron 762 JUnit y 44 Node en CI y 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 54 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar que la vista previa del vestidor se descarta al cambiar de perfil y al perder la propiedad del artículo.
