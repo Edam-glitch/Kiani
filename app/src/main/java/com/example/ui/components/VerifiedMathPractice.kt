@@ -713,7 +713,9 @@ private fun PracticeContent(
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.EQUATIONS) {
                     androidx.compose.runtime.key(scope, attemptId) { EquationBudgetCheck() }
                 }
-                if (method.draft) {
+                if (method == KaleMethod.PROYECTOS && course == PracticeCourse.DIGITAL_SAFETY) {
+                    androidx.compose.runtime.key(scope, attemptId) { SafetyNoticeProject() }
+                } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
                         supportingText = { Text("No se guarda ni se califica. No incluyas información personal.") },
@@ -1429,5 +1431,40 @@ private fun ReadingNoticeCheck() {
                 Text(if (index == noticeClaims.lastIndex) "Practicar de nuevo" else "Siguiente afirmación")
             }
         }
+    }
+}
+
+@Composable
+private fun SafetyNoticeProject() {
+    var verified by rememberSaveable { mutableStateOf(false) }
+    var complete by rememberSaveable { mutableStateOf(false) }
+    var retry by rememberSaveable { mutableStateOf(false) }
+    val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Actividad opcional sin nota")
+    if (complete) {
+        Text("Guía para el grupo. Ante la presión, detente y protege tu código. Consulta a secretaría por un canal oficial que ya conozcas. Si el aviso es falso, repórtalo y avisa al grupo sin compartir capturas ni enlaces.",
+            modifier = announcement.testTag("safety_guide"))
+        TextButton(onClick = { verified = false; complete = false },
+            modifier = Modifier.testTag("safety_reset")) { Text("Practicar de nuevo") }
+        return
+    }
+    Text(if (verified) "Secretaría confirma que el aviso es falso. ¿Cómo alertas al grupo?"
+        else "¿Cómo compruebas quién envió el aviso?", modifier = announcement)
+    fun choose(safe: Boolean) {
+        retry = !safe
+        if (safe) {
+            if (verified) complete = true else verified = true
+        }
+    }
+    TextButton(onClick = { choose(verified) }, modifier = Modifier.testTag("safety_first")) {
+        Text(if (verified) "Reportar y avisar sin reenviar el mensaje" else "Llamar al número del aviso")
+    }
+    TextButton(onClick = { choose(!verified) }, modifier = Modifier.testTag("safety_second")) {
+        Text(if (verified) "Reenviar una captura completa" else "Llamar a secretaría con el número del directorio oficial de la escuela")
+    }
+    if (retry) {
+        Text(if (verified) "Una captura puede revelar datos personales. Prueba otra forma de avisar."
+            else "El número del aviso podría ser del mismo remitente. Busca un canal independiente.",
+            modifier = announcement.testTag("safety_retry"))
     }
 }

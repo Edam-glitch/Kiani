@@ -59,6 +59,31 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun safetyProjectBuildsAGuideWithoutFreeText() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("safe-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.DIGITAL_SAFETY)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag("safety_$tag").performScrollTo().performClick()
+        val retry = compose.onNodeWithTag("safety_retry")
+        val guide = compose.onNodeWithTag("safety_guide")
+        compose.onNodeWithTag("kale_method_draft").assertDoesNotExist()
+        tap("first")
+        retry.assertTextContains("canal independiente", substring = true)
+        tap("second")
+        retry.assertDoesNotExist()
+        restoration.emulateSavedInstanceStateRestore()
+        tap("second")
+        retry.assertTextContains("datos personales", substring = true)
+        guide.assertDoesNotExist()
+        tap("first")
+        guide.assertTextContains("protege tu código", substring = true)
+        tap("reset")
+        guide.assertDoesNotExist()
+        compose.onNodeWithTag("safety_first").assertTextContains("Llamar al número del aviso")
+    }
+
     @Test fun readingProjectSeparatesFactsInferencesAndUnsupportedClaims() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -122,7 +147,7 @@ class KaleTopicPracticeUiTest {
         var strategy by mutableStateOf(PedagogicalStrategy.COGNITIVISMO)
         compose.setContent {
             com.example.ui.components.VerifiedMathPractice("fallback-test", strategy, null, {},
-                course = PracticeCourse.DIGITAL_SAFETY, recommendationNotice = "Método sugerido")
+                course = PracticeCourse.CITIZENSHIP, recommendationNotice = "Método sugerido")
         }
         val reason = compose.onNodeWithTag("kale_method_fallback")
         val picker = compose.onNodeWithTag("kale_method_picker")
