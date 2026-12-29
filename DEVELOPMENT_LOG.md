@@ -3223,3 +3223,6 @@ d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. State
 
 ### Proyecto de seguridad digital · base 8da42ca
 62a2bf7 integra una simulación de verificación independiente y aviso al grupo sin texto libre. KaleTopicPracticeUiTest verifica ambas correcciones, restauración, guía y reinicio. CI 52509537082 aprobada con 785 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 91 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de ciudadanía para construir un acuerdo ante un desacuerdo escolar.
+
+### Proyecto de ciudadanía · base 525822b
+6bdb29d incorpora diálogo y reparto de una sala de ensayo. KaleTopicPracticeUiTest verifica pistas, dos acuerdos válidos, restauración, edición y reinicio. CI 52511113125 aprobada con 786 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 92 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de primeros auxilios para practicar cómo pedir ayuda desde un lugar seguro sin llamadas ni datos reales.
