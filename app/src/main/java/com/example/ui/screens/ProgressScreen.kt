@@ -406,6 +406,11 @@ fun ProgressScreen(
                                             style = MaterialTheme.typography.labelMedium)
                                         val course = catalog[ev.topicId]
                                         if (onOpenPractice != null && course != null && ev.topicId !in passedTopics) {
+                                            practice[course.id]?.latest?.let { latest ->
+                                                Text("Última práctica con Mochi · ${latest.correct} de ${latest.total} aciertos. Tu nota se conserva.",
+                                                    modifier = Modifier.testTag("history_feedback_${ev.id}"),
+                                                    style = MaterialTheme.typography.bodySmall)
+                                            }
                                             TextButton(
                                                 onClick = { onOpenPractice(course.id) },
                                                 modifier = Modifier.testTag("history_practice_${ev.id}")

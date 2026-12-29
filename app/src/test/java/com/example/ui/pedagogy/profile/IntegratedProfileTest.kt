@@ -842,6 +842,54 @@ class IntegratedProfileTest {
         }
     }
 
+    @Test fun historyPracticeReturnsToSecondPageWithSeparateVerifiedFeedback() {
+        ProfileRoomFixture().use { fx ->
+            host(fx)
+            mount(fx)
+            val id = begin()
+            repeat(11) { answer(it) }
+            finish()
+            unmount()
+            val original = runBlocking {
+                val repo = KianiEducationRepository(fx.db)
+                repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
+                repeat(9) {
+                    repo.recordPractice(id, "history-$it", "equations",
+                        com.example.data.model.EvaluationType.QUIZ_LECCION, 0, 3)
+                }
+                repo.learning(id).second.map { it.id to it.grade }
+            }
+            fx.reopen()
+            mount(fx)
+            fun history() {
+                find("nav_tab_profile").performClick()
+                find("profile_scroll").performScrollToNode(hasTestTag("profile_open_progress"))
+                click("profile_open_progress")
+                find("progress_scroll").performScrollToNode(hasTestTag("history_next"))
+            }
+            history()
+            click("history_next")
+            val attempt = original.last().first
+            click("history_practice_$attempt")
+            find("verified_math_start")
+            ui.onNodeWithText("Ecuaciones con Mochi").assertExists()
+            click("kale_pace_picker")
+            ui.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            for (response in listOf("6", "-4")) {
+                find("verified_math_answer").performScrollTo().performTextReplacement(response)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
+            click("verified_math_exit")
+            history()
+            find("history_feedback_$attempt").assertTextContains("2 de 2 aciertos", substring = true)
+            val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(original, saved.filter { it.topicId == "equations" }.map { it.id to it.grade })
+        }
+    }
+
     @Test fun progressMovesToNextWeakCourseAfterSuccessfulReview() {
         ProfileRoomFixture().use { fx ->
             host(fx)
