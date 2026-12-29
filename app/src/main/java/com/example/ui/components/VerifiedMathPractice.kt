@@ -1123,7 +1123,9 @@ private fun PracticeContent(
                 }
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
                 if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
-                    Text("Completaste el repaso de ${course.title}. Ya tienes una nueva fecha para practicar.",
+                    val remaining = dueDay - today
+                    val nextPractice = if (remaining == 1L) "mañana" else "en $remaining días"
+                    Text("Completaste el repaso de ${course.title}. Vuelve a practicar $nextPractice.",
                         modifier = Modifier.testTag("kale_review_completed"))
                 } else if (sessionReviewLevel != null && score < sessionPlan.maxStage && dueDay == today + 1L) {
                     Text("Mañana volverás a practicar ${course.title}. Hoy puedes revisar los errores con Mochi.",
