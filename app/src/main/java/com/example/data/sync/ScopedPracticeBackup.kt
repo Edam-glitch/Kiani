@@ -58,8 +58,8 @@ internal class ScopedPracticeBackup(
         .put("math", practiceSnapshot(id))
         .put("manga", capture(manga, mangaKeys(id)))
 
-    suspend fun snapshotSettings(): JSONObject {
-        val settings = accessibility.settingsFlow.first()
+    suspend fun snapshotSettings(id: String): JSONObject {
+        val settings = accessibility.settingsFor(id).first()
         return JSONObject()
             .put("theme", settings.themeMode.key)
             .put("contrast", settings.highContrast)
@@ -147,9 +147,9 @@ internal class ScopedPracticeBackup(
         readSettings(payload)
     }
 
-    suspend fun restoreSettings(payload: JSONObject) {
+    suspend fun restoreSettings(id: String, payload: JSONObject) {
         val settings = readSettings(payload)
-        accessibility.restoreMissing(settings.accessibility)
+        accessibility.restoreMissing(settings.accessibility, id)
         MochiAudio.restoreMissing(context, settings.volume, settings.muted)
     }
 

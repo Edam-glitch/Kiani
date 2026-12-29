@@ -165,43 +165,54 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
     PracticeNotices(snackbar, practiceOwner, pendingReload, recovery,
         model::resolvePracticeReload, model::dismissRecovery)
-    KianiMainShell(
-        privateProfile = true,
-        onRestoreTopic = model::restoreTopic,
-        data = data.copy(
-            hasEducationalProfile = navigation?.homeEntry?.p1Completed == true,
-            hasPausedDiagnostic = navigation?.homeEntry?.let { it.p1InProgress || it.legacyInProgress } == true
-        ), pet = data.pet, lessonState = lesson, minigameState = game,
-        accessibility = accessibility, generatingTopics = false, surpriseDismissed = false,
-        snackbarHostState = snackbar,
-        onGenerateTopics = model::addTopics,
-        onStartLesson = model::startLesson,
-        onStartMinigame = model::startGame,
-        onDeleteTopic = model::hideTopic,
-        onDismissEvolution = {}, onPostponeSurprise = {},
-        onBeginLessonActivities = { model.beginActivities(lesson) }, onRequestLessonHint = { model.hint(lesson) },
-        onExtraHint = if (model.syncEnabled) null else ({ model.extraHint(lesson) }), onToggleAlternativeExample = { model.alternative(lesson) },
-        onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = { correct, score, weak -> model.advanceLesson(lesson, correct, score, weak) }, onCloseLesson = model::closeLesson,
-        onRetryLessonSave = { model.retryLessonSave(lesson) },
-        onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
-        onRetryGame = { model.retryGame(game) },
-        onCareForPet = model::care, onBuyShopItem = model::buy, onEquipItem = model::equip,
-        onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },
-        onSetHighContrast = { scope.launch { prefs.setHighContrast(it) } },
-        onSetFontStyle = { scope.launch { prefs.setFontStyle(it) } },
-        onSetFontScale = { scope.launch { prefs.setFontScale(it) } },
-        onSetHaptics = { scope.launch { prefs.setHapticsEnabled(it) } },
-        onSetAccentTheme = { scope.launch { prefs.setAccentTheme(it) } },
-        onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
-        onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
-        connectedRecommendation = { courseId ->
-            navigation?.recommendedAdvice(practiceOwner, courseId)
-        },
-        onRecordVerifiedPractice = { course, method, correct, total, attemptId ->
-            model.recordVerifiedPractice(practiceOwner, course, method, correct, total, attemptId)
-        },
-        mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted
-    )
+    val unlocked = profile.userId.isNotBlank() && data.inventory.any {
+        it.userId == profile.userId && it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L
+    }
+    val personal = if (unlocked) key(profile.userId) {
+        LaunchedEffect(prefs) { prefs.migrateAccent(profile.userId) }
+        val flow = remember(prefs) { prefs.settingsFor(profile.userId) }
+        val settings by flow.collectAsStateWithLifecycle(initialValue = accessibility.copy(accentTheme = "indigo"))
+        settings
+    } else accessibility.copy(accentTheme = "indigo")
+    com.example.ui.theme.MentiTheme(accessibility = personal) {
+        KianiMainShell(
+            privateProfile = true,
+            onRestoreTopic = model::restoreTopic,
+            data = data.copy(
+                hasEducationalProfile = navigation?.homeEntry?.p1Completed == true,
+                hasPausedDiagnostic = navigation?.homeEntry?.let { it.p1InProgress || it.legacyInProgress } == true
+            ), pet = data.pet, lessonState = lesson, minigameState = game,
+            accessibility = personal, generatingTopics = false, surpriseDismissed = false,
+            snackbarHostState = snackbar,
+            onGenerateTopics = model::addTopics,
+            onStartLesson = model::startLesson,
+            onStartMinigame = model::startGame,
+            onDeleteTopic = model::hideTopic,
+            onDismissEvolution = {}, onPostponeSurprise = {},
+            onBeginLessonActivities = { model.beginActivities(lesson) }, onRequestLessonHint = { model.hint(lesson) },
+            onExtraHint = if (model.syncEnabled) null else ({ model.extraHint(lesson) }), onToggleAlternativeExample = { model.alternative(lesson) },
+            onEvaluateOpenAnswer = { model.remoteUnavailable() }, onAdvanceLessonActivity = { correct, score, weak -> model.advanceLesson(lesson, correct, score, weak) }, onCloseLesson = model::closeLesson,
+            onRetryLessonSave = { model.retryLessonSave(lesson) },
+            onAdvanceMinigameRound = model::advanceGame, onCloseMinigame = model::closeGame,
+            onRetryGame = { model.retryGame(game) },
+            onCareForPet = model::care, onBuyShopItem = model::buy, onEquipItem = model::equip,
+            onSetThemeMode = { scope.launch { prefs.setThemeMode(it) } },
+            onSetHighContrast = { scope.launch { prefs.setHighContrast(it) } },
+            onSetFontStyle = { scope.launch { prefs.setFontStyle(it) } },
+            onSetFontScale = { scope.launch { prefs.setFontScale(it) } },
+            onSetHaptics = { scope.launch { prefs.setHapticsEnabled(it) } },
+            onSetAccentTheme = { accent -> if (unlocked) scope.launch { prefs.setAccentTheme(accent, profile.userId) } },
+            onSaveProfileSettings = model::settings, onRetakeTest = model::openDiagnostic,
+            onSignOut = { welcome() }, onRetrySync = model::retryOpen, onHatchMochi = model::hatch,
+            connectedRecommendation = { courseId ->
+                navigation?.recommendedAdvice(practiceOwner, courseId)
+            },
+            onRecordVerifiedPractice = { course, method, correct, total, attemptId ->
+                model.recordVerifiedPractice(practiceOwner, course, method, correct, total, attemptId)
+            },
+            mochiCareFeedback = careFeedback, onMochiClipComplete = model::onMochiAnimationCompleted
+        )
+    }
 }
 
 /** Only the two approved fields, persisted atomically when the student confirms. */

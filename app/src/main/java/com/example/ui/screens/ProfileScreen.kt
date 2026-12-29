@@ -87,7 +87,7 @@ fun ProfileScreen(
     var grade by remember(profile.grade) { mutableStateOf(profile.grade) }
     var dailyGoal by remember(profile.dailyGoalLessons) { mutableIntStateOf(profile.dailyGoalLessons.toInt()) }
     var passingGrade by remember(profile.passingGrade) { mutableDoubleStateOf(profile.passingGrade) }
-    val unlockedCustomThemes = data.inventory.any { it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L }
+    val unlockedCustomThemes = data.inventory.any { profile.userId.isNotBlank() && it.userId == profile.userId && it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("profile_scroll"),

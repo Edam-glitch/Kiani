@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
                 initialValue = AccessibilitySettings()
             )
             val internet by rememberValidatedInternet()
-            MentiTheme(accessibility = accessibility) {
+            MentiTheme(accessibility = accessibility.copy(accentTheme = "indigo")) {
                 KianiOnlineGate(internet) {
                     Surface(Modifier.fillMaxSize()) {
                         PrivateEntry(accessibility, a11yPrefs)

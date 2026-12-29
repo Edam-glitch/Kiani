@@ -53,25 +53,39 @@ class AccessibilityPreferences internal constructor(private val store: DataStore
         val ACCENT_THEME = stringPreferencesKey("accent_theme")
     }
 
-    val settingsFlow: Flow<AccessibilitySettings> = store.data.map { prefs ->
+    private fun accentKey(owner: String?) = if (owner == null) Keys.ACCENT_THEME
+        else stringPreferencesKey("accent_theme_profile_" + owner.also { require(it.isNotBlank()) })
+
+    internal suspend fun migrateAccent(owner: String) {
+        store.edit { prefs ->
+            val legacy = prefs.remove(Keys.ACCENT_THEME) ?: return@edit
+            val key = accentKey(owner)
+            if (prefs[key] == null) prefs[key] = legacy
+        }
+    }
+
+    val settingsFlow = settingsFor(null)
+
+    internal fun settingsFor(owner: String?): Flow<AccessibilitySettings> = store.data.map { prefs ->
         AccessibilitySettings(
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
             fontStyle = FontStyleOption.fromKey(prefs[Keys.FONT_STYLE]),
             fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.35f),
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-            accentTheme = prefs[Keys.ACCENT_THEME] ?: "indigo"
+            accentTheme = prefs[accentKey(owner)] ?: "indigo"
         )
     }
 
-    internal suspend fun restoreMissing(settings: AccessibilitySettings) {
+    internal suspend fun restoreMissing(settings: AccessibilitySettings, owner: String? = null) {
         store.edit {
             if (it[Keys.THEME_MODE] == null) it[Keys.THEME_MODE] = settings.themeMode.key
             if (it[Keys.HIGH_CONTRAST] == null) it[Keys.HIGH_CONTRAST] = settings.highContrast
             if (it[Keys.FONT_STYLE] == null) it[Keys.FONT_STYLE] = settings.fontStyle.key
             if (it[Keys.FONT_SCALE] == null) it[Keys.FONT_SCALE] = settings.fontScale
             if (it[Keys.HAPTICS_ENABLED] == null) it[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
-            if (it[Keys.ACCENT_THEME] == null) it[Keys.ACCENT_THEME] = settings.accentTheme
+            val key = accentKey(owner)
+            if (it[key] == null) it[key] = settings.accentTheme
         }
     }
 
@@ -95,7 +109,8 @@ class AccessibilityPreferences internal constructor(private val store: DataStore
         store.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
-    suspend fun setAccentTheme(theme: String) {
-        store.edit { it[Keys.ACCENT_THEME] = theme }
+    suspend fun setAccentTheme(theme: String, owner: String? = null) {
+        require(theme in setOf("indigo", "emerald", "sunset"))
+        store.edit { it[accentKey(owner)] = theme }
     }
 }
