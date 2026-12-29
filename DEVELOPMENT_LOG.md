@@ -3337,3 +3337,6 @@ f15afe0 explica la cobertura antes de comprar. streakProtectorBridgesOneMissedDa
 
 ### Misión especial · base 6c463ac
 2a668cc conecta el pase permanente de 100 Koins con Organiza una feria. Room verifica un único descuento ante reenvío y recompra. Compose comprueba que un pase ajeno no habilita el acceso, resuelve el presupuesto con tres carteles y dos mesas y reabre sin pedir otro pago. CI 52614469776 aprobada con 817 JUnit sin fallos, errores ni omisiones. Pasaron 36 pruebas locales de sincronización. Paso 130 pendiente en Android físico. Sin APK. Siguiente tarea verificar la activación de ventaja_tema_interfaz y la persistencia de la personalización por perfil.
+
+### Paletas por perfil · base f27f4ed
+8b1540b verifica propietario y cantidad de la ventaja, aplica la paleta al espacio privado y separa su clave en DataStore y copias. La primera apertura de un perfil con compra migra la antigua preferencia global una sola vez. KianiRoomSyncTest comprueba aislamiento de Esmeralda y Atardecer y restauración. CI 52616347793 aprobada con 817 JUnit sin fallos, errores ni omisiones. Pasaron 36 pruebas locales de sincronización. Paso 131 pendiente en dispositivo físico. Sin APK. Siguiente tarea probar en Compose el selector tras la compra, la prioridad del alto contraste y el cambio de perfil.
