@@ -3166,3 +3166,6 @@ bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest
 
 ### Koins tras una compra · base c489089
 30655c7 distingue el reenvío de un intento del repaso de un tema previamente recompensado. Tras el fallo de CI 52463421677 por comparar toda la billetera, 9207014 comprueba por separado la XP y la conservación de saldo, inventario y movimientos tras comprar un lulo y reabrir Room. CI 52464483983 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 72 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea verificar los mensajes de recompensa en pantalla de Mochi Evaluador al aprobar por primera vez y al repetir el tema.
+
+### Narración de recompensas · base ab9c924
+f9adba3 comparte el aviso visible de Koins con la narración de la lección. NarrationFallbackUiTest comprueba en Compose la primera aprobación y el repaso con resultados simulados y reproductor de prueba. CI 52466282048 aprobada con 775 JUnit sin fallos, errores ni omisiones. 44 Node locales aprobadas. Pendiente paso 73 con voz real en Android. Sin APK. Siguiente tarea conectar la comprobación de mensajes con resultados reales de Room y cubrir el reenvío sin XP.
