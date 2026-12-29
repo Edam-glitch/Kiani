@@ -305,7 +305,10 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             old != null -> "Este intento ya estaba registrado. Tu saldo y tu experiencia siguen iguales."
             previouslyRewarded -> "Ya recibiste los Koins de este tema. Puedes seguir practicando sin cambiar tu saldo."
             coins > 0 -> "Recibiste $coins Koins por aprobar este tema por primera vez."
-            !passed -> "Para conseguir Koins, aprueba un tema que todavía no haya recibido recompensa."
+            !passed -> {
+                val minimum = (correct + 1..total).first { it * 5.0 / total >= profile.passingGrade }
+                "Acertaste $correct de $total. En un nuevo intento, acierta al menos $minimum de $total para aprobar este tema y ganar Koins."
+            }
             else -> "Práctica registrada sin añadir Koins."
         }
         AssessmentOutcome(grade, passed, coins, xp, listOf(rewardNotice),

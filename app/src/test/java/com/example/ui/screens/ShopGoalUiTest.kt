@@ -244,8 +244,21 @@ class ShopGoalUiTest {
                     emptyList(), emptyList(), "Perfil inicial", 0))
                 repo.hatch(id, "Mochi")
                 repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
-                val first = repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
-                check(first.coinsEarned > 0)
+                val before = repo.offlineWallet(id)
+                val failed = repo.recordPractice(id, "equations-start", "equations",
+                    com.example.data.model.EvaluationType.QUIZ_LECCION, 1, 3)
+                check(!failed.passed && failed.coinsEarned == 0L && failed.xpEarned == 0L)
+                val guidance = failed.rewardDetails.single()
+                check(guidance.contains("Acertaste 1 de 3") && guidance.contains("al menos 2 de 3"))
+                check(failed.resultSpeech(currency = "Koins").contains(guidance))
+                org.junit.Assert.assertEquals(before, repo.offlineWallet(id))
+                val first = repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 2, 3)
+                check(first.passed && first.coinsEarned > 0 && first.xpEarned > 0)
+                val afterPass = repo.offlineWallet(id)
+                org.junit.Assert.assertEquals(before.balance + first.coinsEarned, afterPass.balance)
+                org.junit.Assert.assertEquals(before.xp + first.xpEarned, afterPass.xp)
+                org.junit.Assert.assertEquals(before.transactions.size + 1, afterPass.transactions.size)
+                org.junit.Assert.assertEquals("earn", afterPass.transactions.first().txType)
                 val award = "Recibiste ${first.coinsEarned} Koins por aprobar este tema por primera vez."
                 org.junit.Assert.assertEquals(award, first.rewardDetails.single())
                 check(first.resultSpeech(currency = "Koins").split(award).size == 2)
@@ -295,7 +308,7 @@ class ShopGoalUiTest {
                 val purchased = repo.offlineWallet(owner)
                 for (attempt in listOf("local-equations", "equations-review")) {
                     val result = repo.recordPractice(owner, attempt, "equations",
-                        com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                        com.example.data.model.EvaluationType.QUIZ_LECCION, 2, 3)
                     org.junit.Assert.assertEquals(0L, result.coinsEarned)
                     val expected = if (attempt == "local-equations") "Este intento ya estaba registrado"
                         else "Ya recibiste los Koins de este tema"
