@@ -121,6 +121,19 @@ internal data class KaleAssessmentSummary(
  * This summary never grants coins or grades by itself.
  */
 internal object MochiAssessment {
+    data class SavingsCheck(val first: Int, val second: Int, val third: Int) {
+        val total = first + second + third
+        val choices = listOf(third, total, total + third)
+        fun feedback(answer: Int, cumulative: Boolean): String = when {
+            answer == total + third -> "Has contado dos veces el último aporte. Revisa la tercera semana."
+            cumulative && answer == third -> "Ese es solo el último aporte. Suma las tres semanas."
+            !cumulative && answer == total -> "Ese es el acumulado. Busca solo lo que añadiste en la tercera semana."
+            cumulative && answer == total -> "Correcto. $first más $second más $third suman $total mil pesos."
+            !cumulative && answer == third -> "Correcto. Añadiste $third mil pesos en la tercera semana."
+            else -> error("Opción de ahorro desconocida")
+        }
+    }
+
     data class BudgetCheck(val income: Int, val expenses: Int, val saving: Int) {
         val before = income - expenses
         val after = before - saving

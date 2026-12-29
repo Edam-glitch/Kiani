@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun savingsCheckDistinguishesEachFinalDepositFromTheTotal() {
+        val amounts = listOf(10, 15, 20, 25)
+        for (a in amounts) for (b in amounts) for (c in amounts) {
+            val check = MochiAssessment.SavingsCheck(a, b, c)
+            assertEquals(3, check.choices.distinct().size)
+            for (answer in check.choices) {
+                assertEquals(answer == c, check.feedback(answer, false).startsWith("Correcto"))
+                assertEquals(answer == a + b + c, check.feedback(answer, true).startsWith("Correcto"))
+            }
+        }
+    }
+
     @Test fun budgetFeedbackSeparatesIncomeAndBothBalances() {
         for (income in listOf(50, 70, 90)) for (expenses in 30..70 step 10)
             for (saving in listOf(10, 15, 20, 25)) {

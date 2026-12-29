@@ -1637,7 +1637,10 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
     var goal by rememberSaveable { mutableIntStateOf(60) }
     var deposits by rememberSaveable { mutableStateOf(intArrayOf()) }
     var editing by rememberSaveable { mutableIntStateOf(-1) }
+    var hideTotals by rememberSaveable { mutableStateOf(false) }
     Text("Simulación opcional sin nota. Elige cuánto reunir para materiales en tres semanas. Todas las cantidades son ficticias, en miles de pesos.")
+    androidx.compose.material3.FilterChip(selected = hideTotals, onClick = { hideTotals = !hideTotals },
+        label = { Text("Practicar sin ver los acumulados") }, modifier = Modifier.testTag("savings_hide"))
     Row {
         for (amount in savingsGoals) {
             androidx.compose.material3.FilterChip(
@@ -1650,14 +1653,15 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
     deposits.forEachIndexed { index, amount ->
         total += amount
         TextButton(onClick = { editing = index }, modifier = Modifier.testTag("week_$index")) {
-            Text("Semana ${index + 1} · $amount mil. Acumulado $total mil. Ajustar")
+            val subtotal = if (hideTotals) "" else " Acumulado $total mil."
+            Text("Semana ${index + 1} · $amount mil.$subtotal Ajustar")
         }
     }
     val week = if (editing >= 0) editing else deposits.size
     if (week < 3) {
         val remaining = (goal - total + deposits.getOrElse(week) { 0 }).coerceAtLeast(0)
         val slots = 3 - deposits.size + if (editing >= 0) 1 else 0
-        Text("Aporte de la semana ${week + 1}. Para alcanzar la meta faltan $remaining mil ${if (slots == 1) "en este aporte" else "entre $slots aportes"}.",
+        Text(if (hideTotals) "Aporte de la semana ${week + 1}" else "Aporte de la semana ${week + 1}. Para alcanzar la meta faltan $remaining mil ${if (slots == 1) "en este aporte" else "entre $slots aportes"}.",
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Row {
             for (amount in weeklyContributions) {
@@ -1669,15 +1673,18 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
             }
         }
     } else {
-        val feedback = when {
-            total < goal -> "Faltan ${goal - total} mil. Ajusta un aporte o revisa la meta."
-            total > goal -> "Superaste la meta por ${total - goal} mil."
-            else -> "Alcanzaste la meta exacta."
+        SavingsSelfCheck(MochiAssessment.SavingsCheck(deposits[0], deposits[1], deposits[2]))
+        if (!hideTotals) {
+            val feedback = when {
+                total < goal -> "Faltan ${goal - total} mil. Ajusta un aporte o revisa la meta."
+                total > goal -> "Superaste la meta por ${total - goal} mil."
+                else -> "Alcanzaste la meta exacta."
+            }
+            ProjectSummary("En tres semanas reuniste $total mil pesos de una meta de $goal mil. $feedback",
+                "savings_plan", "el balance de ahorro", speed, group)
         }
-        ProjectSummary("En tres semanas reuniste $total mil pesos de una meta de $goal mil. $feedback",
-            "savings_plan", "el balance de ahorro", speed, group)
     }
-    TextButton(onClick = { deposits = intArrayOf(); editing = -1; goal = 60 },
+    TextButton(onClick = { deposits = intArrayOf(); editing = -1; goal = 60; hideTotals = false },
         modifier = Modifier.testTag("savings_restart")) { Text("Reiniciar simulación") }
 }
 
@@ -1782,6 +1789,30 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
             TextButton(onClick = { selected = null; reserved = !reserved },
                 modifier = Modifier.testTag("balance_next")) {
                 Text(if (reserved) "Repetir comprobación" else "Comprobar saldo con ahorro")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck) {
+    var cumulative by rememberSaveable(check) { mutableStateOf(false) }
+    var selected by rememberSaveable(check) { mutableStateOf<Int?>(null) }
+    val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Mochi Evaluador · comprobación opcional sin nota")
+    Text(if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?",
+        modifier = announcement.testTag("savings_question"))
+    check.choices.forEach { amount ->
+        TextButton(onClick = { selected = amount }, modifier = Modifier.testTag("savings_pick_$amount")) {
+            Text("$amount mil pesos")
+        }
+    }
+    selected?.let { answer ->
+        Text(check.feedback(answer, cumulative), modifier = announcement.testTag("savings_feedback"))
+        if (answer == (if (cumulative) check.total else check.third)) {
+            TextButton(onClick = { selected = null; cumulative = !cumulative },
+                modifier = Modifier.testTag("savings_next")) {
+                Text(if (cumulative) "Repetir comprobación" else "Comprobar el acumulado")
             }
         }
     }

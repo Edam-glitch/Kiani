@@ -59,6 +59,36 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun savingsCheckRecalculatesAfterReplacingAnEarlierDeposit() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("saving-check",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.SAVINGS)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        tap("savings_hide")
+        listOf(10, 15, 20).forEach { tap("deposit_$it") }
+        val feedback = compose.onNodeWithTag("savings_feedback")
+        compose.onNodeWithTag("savings_plan_read").assertDoesNotExist()
+        tap("savings_pick_45")
+        feedback.assertTextContains("Ese es el acumulado", substring = true)
+        tap("savings_pick_20")
+        tap("savings_next")
+        tap("savings_pick_65")
+        restoration.emulateSavedInstanceStateRestore()
+        feedback.assertTextContains("dos veces", substring = true)
+        tap("week_0")
+        tap("deposit_25")
+        feedback.assertDoesNotExist()
+        compose.onNodeWithTag("savings_pick_45").assertDoesNotExist()
+        tap("savings_pick_20")
+        tap("savings_next")
+        tap("savings_pick_60")
+        feedback.assertTextContains("suman 60 mil", substring = true)
+        tap("savings_hide")
+        compose.onNodeWithTag("savings_plan").assertTextContains("meta exacta", substring = true)
+    }
+
     @Test fun hiddenBudgetResultsStayOutOfTheLessonUntilRevealed() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
