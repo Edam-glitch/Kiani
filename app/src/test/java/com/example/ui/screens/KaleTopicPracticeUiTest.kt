@@ -1047,16 +1047,32 @@ class KaleTopicPracticeUiTest {
     }
 
     @Test fun resumingLibraryLessonDoesNotSettleScheduledReview() {
-        val writes = mutableListOf<PracticeCourse>()
-        val owner = "agenda-library"
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        try { checkAgendaWallet(KianiEducationRepository(db)) } finally { db.close() }
+    }
+
+    private fun checkAgendaWallet(repo: KianiEducationRepository) {
+        val grade = "primaria"
+        val owner = runBlocking {
+            val id = repo.register("Luz", grade)
+            repo.addTopics(id, OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
+            repo.recordPractice(id, "local-equations", "equations", EvaluationType.QUIZ_LECCION, 3, 3)
+            repo.recordVerified(id, VerifiedPracticeEvidence(
+                PracticeCourse.PERCENTAGE, com.example.domain.pedagogy.KaleMethod.VISUAL,
+                1, 3, "00000000-0000-4000-8000-000000000001"
+            ), grade)
+            id
+        }
+        val wallet = runBlocking { repo.offlineWallet(owner) }
+        org.junit.Assert.assertTrue(wallet.balance > 0)
+        val results = runBlocking { repo.learning(owner).second }
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val percentKey = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner)
         val date = PracticeSchedule.today() - 1
         prefs.edit().putLong(percentKey, date).apply()
-        val percent = EvaluationRecord(userId = owner, topicId = "verified_percent", correctCount = 1, totalCount = 3)
-        val results = listOf(percent)
-        val grade = "primaria"
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
@@ -1064,9 +1080,10 @@ class KaleTopicPracticeUiTest {
                     data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true), evaluations = results),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    onRecordVerifiedPractice = { course, _, _, _, _ ->
-                        writes.add(course)
-                        Result.success(Unit)
+                    onRecordVerifiedPractice = { course, method, correct, total, attempt ->
+                        runCatching {
+                            repo.recordVerified(owner, VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+                        }
                     }
                 )
             }
@@ -1100,9 +1117,18 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_resume_recommended").assertDoesNotExist()
         compose.onNodeWithTag("learn_pending_review_notice").assertDoesNotExist()
         assertEquals(date, prefs.getLong(percentKey, 0L))
-        assertEquals(emptyList<PracticeCourse>(), writes)
+        runBlocking {
+            assertEquals(wallet, repo.offlineWallet(owner))
+            assertEquals(results.map { it.id }, repo.learning(owner).second.map { it.id })
+        }
         val start = completePercentReview()
-        assertEquals(listOf(PracticeCourse.PERCENTAGE), writes)
+        runBlocking {
+            assertEquals(wallet, repo.offlineWallet(owner))
+            val attempts = repo.learning(owner).second.filter { it.topicId == "verified_percent" }
+            assertEquals(2, attempts.size)
+            assertEquals(2L, attempts.first().correctCount)
+            assertEquals(2L, attempts.first().totalCount)
+        }
         org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
     }
 
@@ -1184,6 +1210,9 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextReplacement(response)
             click("verified_math_check")
             click("verified_math_next")
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("kale_evidence_saved").performScrollTo().assertIsDisplayed()
         click("kale_finish")
