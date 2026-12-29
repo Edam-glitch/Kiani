@@ -470,6 +470,35 @@ class KianiNavigationAndStateTest {
     }
 
     @Test
+    fun historyUsesOnlyTheLatestVerifiedGuidanceForThisProfileAndTopic() {
+        val record = EvaluationRecord(id = "pending", userId = "student_10", topicId = "equations",
+            topicTitle = "Ecuaciones", grade = 1.0, correctCount = 1, totalCount = 5, passed = false)
+        val method = KaleMethod.MICROAPRENDIZAJE
+        val partial = record.copy(id = "partial", topicId = "verified_equations",
+            strategyUsed = method.strategy.key, localMethodKey = method.key)
+        val attempts = mutableStateOf(listOf(partial.copy(userId = "other", correctCount = 5),
+            partial.copy(topicId = "verified_water", correctCount = 5), partial, record))
+        val dashboard = sampleDashboardData()
+        composeRule.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.ui.screens.ProgressScreen(dashboard.copy(evaluations = attempts.value)) {}
+            }
+        }
+        val scroll = composeRule.onNodeWithTag("progress_scroll")
+        scroll.performScrollToNode(hasTestTag("history_practice_pending"))
+        val advice = composeRule.onNodeWithTag("history_guidance_pending", useUnmergedTree = true)
+        advice.assertExists()
+        composeRule.onNodeWithText("Mochi Profesor · Ecuaciones", substring = true,
+            useUnmergedTree = true).assertExists()
+        composeRule.runOnIdle {
+            attempts.value = listOf(partial.copy(id = "perfect", correctCount = 5)) + attempts.value
+        }
+        scroll.performScrollToNode(hasTestTag("history_practice_pending"))
+        composeRule.onNodeWithTag("history_feedback_pending", useUnmergedTree = true).assertExists()
+        advice.assertDoesNotExist()
+    }
+
+    @Test
     fun historyOpensPendingPracticeAndChecksPassesAcrossPages() {
         val attempt = EvaluationRecord(id = "pending", userId = "student_10", topicId = "equations",
             topicTitle = "Ecuaciones", grade = 1.0, correctCount = 1, totalCount = 5, passed = false)

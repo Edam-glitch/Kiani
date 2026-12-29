@@ -410,6 +410,13 @@ fun ProgressScreen(
                                                 Text("Última práctica con Mochi · ${latest.correct} de ${latest.total} aciertos. Tu nota se conserva.",
                                                     modifier = Modifier.testTag("history_feedback_${ev.id}"),
                                                     style = MaterialTheme.typography.bodySmall)
+                                                if (latest.correct < latest.total) {
+                                                    latest.guidanceFor(profile.userId, course)?.let { guidance ->
+                                                        Text("Mochi Profesor · $guidance",
+                                                            modifier = Modifier.testTag("history_guidance_${ev.id}"),
+                                                            style = MaterialTheme.typography.bodyMedium)
+                                                    }
+                                                }
                                             }
                                             TextButton(
                                                 onClick = { onOpenPractice(course.id) },
