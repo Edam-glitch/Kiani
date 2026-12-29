@@ -3238,3 +3238,6 @@ e0e3c90 adapta el repaso a ambas predicciones mediante RetryExample con narraci�
 
 ### Narración coordinada en condensación · base 179f7a7
 e3f271a comparte NarrationGroup entre explicación inicial y repaso. KaleTopicPracticeUiTest verifica con reproductores simulados el relevo en ambos sentidos, los dos textos de transcripción y la parada al cambiar predicción. CI 52517599444 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 96 pendiente con audio físico. Sin APK. Siguiente tarea incorporar narración y transcripción de los resultados comparados de ambos vasos con el mismo grupo de voz.
+
+### Comparación narrada de los vasos · base 53fdca5
+46d180d añade narración y transcripción en el orden elegido con velocidad y grupo de voz compartidos. KaleTopicPracticeUiTest verifica ambos órdenes, transcripción, relevo y parada con reproductores simulados. CI 52519232747 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 97 pendiente con audio físico. Sin APK. Siguiente tarea extender la narración coordinada al aviso final del proyecto de primeros auxilios, sin incluir datos personales.
