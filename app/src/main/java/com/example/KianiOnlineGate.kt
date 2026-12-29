@@ -106,7 +106,7 @@ internal fun KianiOnlineGate(
                 }
                 val detail = when {
                     internet == null -> "Un momento…"
-                    else -> "Activa Wi-Fi o datos móviles. Kiani se abrirá automáticamente cuando vuelva la conexión."
+                    else -> "Activa Wi-Fi o datos móviles. Kiani volverá automáticamente. Si escuchabas a Mochi, pulsa de nuevo el botón de audio para repetir la narración."
                 }
                 Text(title, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 Text(detail, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)

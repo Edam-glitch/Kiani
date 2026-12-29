@@ -52,6 +52,43 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun networkLossClosesMochiAndRequiresExplicitReplayAtSelectedSpeed() {
+        val online = mutableStateOf<Boolean?>(true)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        val draft = "Desde un lugar seguro conozco el número de emergencia. Describiría la ubicación y el peligro."
+        val script = task.narration(task.evaluate(draft), task.partialHintIndex(draft))
+        check(script.text.contains(com.example.domain.pedagogy.FirstAidFocus.CALL.prompt))
+        check(!script.text.contains("conozco el número"))
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                com.example.KianiOnlineGate(online.value) {
+                    NarrationControl(text = script.text, label = script.label)
+                }
+            }
+        }
+        compose.onNodeWithTag("narration_speed").performClick()
+        compose.onNodeWithTag("narration_control").performClick()
+        val played = "1.15 ${script.text}"
+        compose.runOnIdle {
+            assertEquals(listOf(played), events)
+            online.value = false
+        }
+        compose.onNodeWithTag("kiani_online_gate").assertIsDisplayed()
+        compose.onNodeWithTag("narration_control").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(played, "closed"), events)
+            online.value = null
+        }
+        compose.onNodeWithText("Comprobando conexión").assertExists()
+        compose.runOnIdle { online.value = true }
+        compose.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+        compose.runOnIdle { assertEquals(listOf(played, "closed"), events) }
+        compose.onNodeWithTag("narration_control").performClick()
+        compose.runOnIdle { assertEquals(listOf(played, "closed", played), events) }
+    }
+
     @Test fun guidedEquationStopsTheExampleAndQuestionWhenReturningToAnswer() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events, trackStops = true)
