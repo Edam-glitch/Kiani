@@ -2293,3 +2293,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Lecciones pendientes en Inicio · base 4f27bc5
 6c292af permite reanudar lecciones por perfil y nivel aunque cambie el tema recomendado. KaleTopicPracticeUiTest verifica la solicitud de práctica de ecuaciones, cambio de historial, restauración de pantalla y descarte de retos pendientes. CI 52450342441 aprobada con 768 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 62 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la reanudación mediante navegación real entre pestañas y completar el refuerzo con Mochi Profesor.
+
+### Refuerzo entre pestañas · base 18208c1
+5e4b6ab identifica el repaso guiado y el número de reto. IntegratedProfileTest recorre Inicio y Aprender en Compose, retoma el error de ecuaciones con Mochi Profesor, lo corrige y verifica que desaparece el acceso y sigue una sola evaluación en Room. ComicCompletionUiTest cubre la etiqueta en fracciones. CI 52451656402 aprobada con 768 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 63 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la continuidad del repaso programado del ciclo del agua cuando cambia la fecha de la agenda.
