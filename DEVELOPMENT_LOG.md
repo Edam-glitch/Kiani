@@ -3163,3 +3163,6 @@ bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest
 
 ### Evaluación y refuerzo interrumpido · base ef457df
 4232d1c separa la primera ronda del repaso en pantalla y guion. IntegratedProfileTest verifica 2/3 y 1/1 al reanudar ecuaciones y compara los registros completos de evaluación en Room antes y después. LessonSpeechTest comprueba varias rondas en el catálogo. CI 52462065613 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 71 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea comprobar el saldo y la ausencia de recompensas duplicadas al repetir un refuerzo desde una actividad de la tienda.
+
+### Koins tras una compra · base c489089
+30655c7 distingue el reenvío de un intento del repaso de un tema previamente recompensado. Tras el fallo de CI 52463421677 por comparar toda la billetera, 9207014 comprueba por separado la XP y la conservación de saldo, inventario y movimientos tras comprar un lulo y reabrir Room. CI 52464483983 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 72 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea verificar los mensajes de recompensa en pantalla de Mochi Evaluador al aprobar por primera vez y al repetir el tema.
