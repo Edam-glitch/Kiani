@@ -2302,3 +2302,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Agenda de Aprender por perfil · base 0465930
 2ac781f resume los pendientes de varias fechas. KaleTopicPracticeUiTest verifica la agrupación en vivo de presupuesto y ahorro, el cambio al perfil con agua y la eliminación de una fecha del perfil inactivo. CI 52454186424 aprobada con 770 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 65 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea contrastar la metodología de KALE con el formato multimedia del primer repaso de OpenMAIC cuando cambia el nivel educativo.
+
+### Formato del lector por nivel · base 0fb87d9
+7d43cea conecta OfflineLessonReader con KaleMediaPlanner y muestra el formato de lectura o audio. KaleTopicPracticeUiTest usa recomendaciones simuladas para comprobar la preferencia por ejemplos en décimo, el cambio a lectura en otro nivel y el ajuste manual. CI 52455595698 aprobada con 770 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 66 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar la recomendación multimedia desde un diagnóstico confirmado en Room hasta el lector de OpenMAIC.
