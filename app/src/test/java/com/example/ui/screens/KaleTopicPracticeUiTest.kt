@@ -61,6 +61,17 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun checkQuestionTranscript(prefix: String, order: List<Int>) {
+        fun visibleText(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        val question = visibleText("${prefix}_question")
+        val options = order.mapIndexed { index, value ->
+            val label = visibleText("${prefix}_pick_$value")
+            "Opción ${index + 1}. $label."
+        }
+        checkProjectTranscript("${prefix}_pick", question + " " + options.joinToString(" "), exact = true)
+    }
+
     @Test fun savingsCheckRecalculatesAfterReplacingAnEarlierDeposit() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -74,6 +85,7 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("savings_pick_$it").fetchSemanticsNode().positionInRoot.y
         }
         val initial = order()
+        checkQuestionTranscript("savings", initial)
         val feedback = compose.onNodeWithTag("savings_feedback")
         compose.onNodeWithTag("savings_plan_read").assertDoesNotExist()
         fun checkSelection(expected: Int?) {
@@ -96,6 +108,7 @@ class KaleTopicPracticeUiTest {
         tap("savings_pick_65")
         restoration.emulateSavedInstanceStateRestore()
         assertEquals(next, order())
+        checkQuestionTranscript("savings", next)
         checkSelection(65)
         feedback.assertTextContains("dos veces", substring = true)
         tap("week_0")
@@ -159,6 +172,7 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("balance_pick_$it").fetchSemanticsNode().positionInRoot.y
         }
         val initial = order()
+        checkQuestionTranscript("balance", initial)
         val feedback = compose.onNodeWithTag("balance_feedback")
         fun checkSelection(expected: Int?) {
             order().forEach { value ->
@@ -181,6 +195,7 @@ class KaleTopicPracticeUiTest {
         tap("balance_pick_10")
         restoration.emulateSavedInstanceStateRestore()
         assertEquals(next, order())
+        checkQuestionTranscript("balance", next)
         checkSelection(10)
         feedback.assertTextContains("Falta descontar", substring = true)
         tap("balance_pick_-10")
@@ -275,10 +290,10 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("week_0").assertDoesNotExist()
     }
 
-    private fun checkProjectTranscript(tag: String, phrase: String) {
+    private fun checkProjectTranscript(tag: String, phrase: String, exact: Boolean = false) {
         compose.onNodeWithTag("${tag}_control").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("${tag}_read").performScrollTo().performClick()
-        compose.onNodeWithTag("${tag}_script").assertTextContains(phrase, substring = true)
+        compose.onNodeWithTag("${tag}_script").assertTextContains(phrase, substring = !exact)
         compose.onNodeWithText("Cerrar").performClick()
     }
 

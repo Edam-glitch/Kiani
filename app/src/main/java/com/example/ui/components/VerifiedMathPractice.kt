@@ -1673,7 +1673,7 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
             }
         }
     } else {
-        SavingsSelfCheck(MochiAssessment.SavingsCheck(deposits[0], deposits[1], deposits[2]))
+        SavingsSelfCheck(MochiAssessment.SavingsCheck(deposits[0], deposits[1], deposits[2]), speed, group)
         if (!hideTotals) {
             val feedback = when {
                 total < goal -> "Faltan ${goal - total} mil. Ajusta un aporte o revisa la meta."
@@ -1724,7 +1724,7 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
         val check = MochiAssessment.BudgetCheck(income, expenses, saving)
         val balance = check.before
         val remaining = check.after
-        androidx.compose.runtime.key(income, transit, meals, saving) { BudgetSelfCheck(check) }
+        androidx.compose.runtime.key(income, transit, meals, saving) { BudgetSelfCheck(check, speed, group) }
         if (!hideResults) {
             val advice = when {
                 balance < 0 -> "Faltan ${-balance} mil para cubrir los gastos. Revisa el presupuesto antes de ahorrar."
@@ -1766,16 +1766,16 @@ private val savingsGoals = listOf(45, 60, 75)
 private val weeklyContributions = listOf(10, 15, 20, 25)
 
 @Composable
-private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
+private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck, speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var order by rememberSaveable(check) { mutableStateOf(check.choices.shuffled().toIntArray()) }
     var reserved by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Text("Mochi Evaluador · comprobación opcional sin nota")
-    Text(if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
-        else "¿Qué saldo queda después de los gastos y antes de ahorrar?",
-        modifier = announce.testTag("balance_question"))
-    SelfCheckOptions(order, selected, "balance_pick", { selected = it }) {
+    val question = if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
+        else "¿Qué saldo queda después de los gastos y antes de ahorrar?"
+    Text(question, modifier = announce.testTag("balance_question"))
+    SelfCheckOptions(order, selected, "balance_pick", question, speed, group, { selected = it }) {
         when {
             it < 0 -> "Faltan ${-it} mil"
             it == 0 -> "Saldo cero"
@@ -1798,15 +1798,15 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
 }
 
 @Composable
-private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck) {
+private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck, speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var order by rememberSaveable(check) { mutableStateOf(check.choices.shuffled().toIntArray()) }
     var cumulative by rememberSaveable(check) { mutableStateOf(false) }
     var selected by rememberSaveable(check) { mutableStateOf<Int?>(null) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Text("Mochi Evaluador · comprobación opcional sin nota")
-    Text(if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?",
-        modifier = announcement.testTag("savings_question"))
-    SelfCheckOptions(order, selected, "savings_pick", { selected = it }) {
+    val question = if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?"
+    Text(question, modifier = announcement.testTag("savings_question"))
+    SelfCheckOptions(order, selected, "savings_pick", question, speed, group, { selected = it }) {
         "$it mil pesos"
     }
     selected?.let { answer ->
@@ -1836,8 +1836,16 @@ private fun IntArray.nextChoiceOrder(): IntArray {
 
 @Composable
 private fun SelfCheckOptions(
-    order: IntArray, selected: Int?, tag: String, choose: (Int) -> Unit, label: (Int) -> String
+    order: IntArray, selected: Int?, tag: String, question: String,
+    speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup,
+    choose: (Int) -> Unit, label: (Int) -> String
 ) {
+    val alternatives = order.mapIndexed { index, value -> "Opción ${index + 1}. ${label(value)}." }
+    NarrationControl(
+        text = question + " " + alternatives.joinToString(" "),
+        label = "Escuchar pregunta y opciones", transcriptLabel = "Leer pregunta y opciones",
+        tagPrefix = tag, speedState = speed, group = group, alwaysOfferTranscript = true
+    )
     Column(Modifier.selectableGroup()) {
         order.forEach { value ->
             val checked = selected == value
