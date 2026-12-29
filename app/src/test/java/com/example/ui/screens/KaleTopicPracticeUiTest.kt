@@ -58,29 +58,76 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+    private fun ProfileRoomFixture.confirmAndReopen(owner: ProfileOwner, preference: Preference) = runBlocking {
+        val session = ProfileSession(useOwner(owner), store()).settled().act(START)
+        while (session.page is ProfilePage.Question) {
+            val card = session.question.activity
+            if (card.multiple) {
+                val option = card.options.singleOrNull { it.text == preference.description }
+                if (option == null) session.act(SKIP) else {
+                    session.send(ProfileEvent.Choose(option.id))
+                    session.act(SUBMIT)
+                }
+            } else {
+                session.answer()
+                session.settled()
+            }
+        }
+        session.act(FINISH)
+        session.detach()
+        reopen()
+        useOwner(owner)
+    }
+
+    @Test fun restoredRoomPreferenceCanBeReappliedAfterManualLessonOrder() {
+        ProfileRoomFixture().use { fixture ->
+            val owner = exampleOwner.copy(grade = "decimo")
+            val lease = fixture.confirmAndReopen(owner, Preference.EXAMPLE)
+            val store = fixture.store()
+            val water = EvaluationRecord(userId = owner.account, topicId = "verified_water",
+                correctCount = 1, totalCount = 3)
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    HomeScreen(
+                        data = DashboardData(
+                            profile = StudentProfile(userId = owner.account, grade = owner.grade, age = 20L),
+                            evaluations = listOf(water), hasEducationalProfile = true
+                        ),
+                        generatingTopics = false, surpriseDismissed = true,
+                        onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                        onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                        onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                        lessonAdvice = { id ->
+                            check(id == PracticeCourse.WATER.id)
+                            store.read(lease).confirmedAdvice(PracticeCourse.WATER)
+                        },
+                        onOpenPractice = { error("Unexpected practice") }
+                    )
+                }
+            }
+            fun awaitTag(tag: String) = compose.waitUntil(10000) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_reinforce_water"))
+            compose.onNodeWithTag("home_reinforce_water").performClick()
+            awaitTag("lesson_format")
+            val example = "Formato de la clase: Ejemplo práctico"
+            compose.onNodeWithTag("lesson_format").assertTextContains(example)
+            compose.onNodeWithTag("lesson_swap_order").performScrollTo().performClick()
+            restoration.emulateSavedInstanceStateRestore()
+            awaitTag("lesson_restore_order")
+            compose.onNodeWithTag("lesson_format").assertTextContains("Formato de la clase: Texto y lectura")
+            compose.onNodeWithTag("lesson_restore_order").performScrollTo().performClick()
+            compose.onNodeWithTag("lesson_format").assertTextContains(example)
+            compose.onNodeWithTag("lesson_restore_order").assertDoesNotExist()
+        }
+    }
+
     @Test fun firstBudgetPracticeExplainsConfirmedProfileUntilManualChoice() {
         ProfileRoomFixture().use { fixture ->
             val owner = exampleOwner.copy(grade = "autodidacta")
-            val lease = runBlocking {
-                val session = ProfileSession(fixture.useOwner(owner), fixture.store()).settled().act(START)
-                while (session.page is ProfilePage.Question) {
-                    val card = session.question.activity
-                    if (card.multiple) {
-                        val option = card.options.singleOrNull { it.text == Preference.AUTONOMY.description }
-                        if (option == null) session.act(SKIP) else {
-                            session.send(ProfileEvent.Choose(option.id))
-                            session.act(SUBMIT)
-                        }
-                    } else {
-                        session.answer()
-                        session.settled()
-                    }
-                }
-                session.act(FINISH)
-                session.detach()
-                fixture.reopen()
-                fixture.useOwner(owner)
-            }
+            val lease = fixture.confirmAndReopen(owner, Preference.AUTONOMY)
             val store = fixture.store()
             val course = PracticeCourse.BUDGET
             var results by mutableStateOf(emptyList<EvaluationRecord>())

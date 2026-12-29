@@ -138,6 +138,12 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     ) {
                         Text(if (exampleFirst) "Ver primero el concepto" else "Ver primero el ejemplo")
                     }
+                    if (manualOrder != null && preferredMedia != null) {
+                        TextButton(
+                            onClick = { manualOrder = null },
+                            modifier = Modifier.testTag("lesson_restore_order")
+                        ) { Text("Volver al orden sugerido por Mochi") }
+                    }
                     val introVoice = remember(id) { NarrationGroup() }
                     val narration: @Composable () -> Unit = {
                         NarrationControl(text = lesson.speech(format), group = introVoice, label = "Escuchar clase", speedState = speed)
