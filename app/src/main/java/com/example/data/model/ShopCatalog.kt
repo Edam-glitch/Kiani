@@ -64,11 +64,11 @@ object ShopCatalog {
         ShopItem(
             catalogId = "juguete_basico",
             name = "Cubo luminoso de juegos",
-            description = "Juguete interactivo para divertirse en el parque o la casa.",
+            description = "Úsalo en la sala de juegos tantas veces como quieras.",
             price = 40L,
             category = ShopCategory.JUGUETE,
             consumable = false,
-            effectSummary = "+20 Felicidad y +8 Creatividad al usarlo"
+            effectSummary = "Hasta +24 de felicidad y +9 de creatividad por uso"
         ),
         ShopItem(
             catalogId = "material_escolar",

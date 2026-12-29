@@ -340,6 +340,18 @@ fun PetWorldScreen(
                     PetRoom.SALA_JUEGOS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val lessons = profileTopics.sumOf { it.completedLessons.coerceAtLeast(0L) }
                         if (sameOwner) {
+                            if (pet.hatched) {
+                                profileInventory.filter { it.quantity > 0 && it.category == ShopCategory.JUGUETE.key }
+                                    .distinctBy { it.catalogId }.forEach { toy ->
+                                        val offer = ShopCatalog.byId(toy.catalogId)
+                                        if (offer?.category == ShopCategory.JUGUETE && !offer.consumable) {
+                                            OutlinedButton(
+                                                onClick = { onCareAction("play_toy", toy) },
+                                                modifier = Modifier.fillMaxWidth().testTag("arcade_toy_${toy.catalogId}")
+                                            ) { Text("Jugar con ${pet.name} · ${offer.name} (reutilizable)") }
+                                        }
+                                    }
+                            }
                             ArcadeShopGoal(profile.userId, lessons, profile.eduCoins, profileInventory, data.transactions, pet) { category ->
                                 selectedShopFilter = category
                                 fromArcade = true
