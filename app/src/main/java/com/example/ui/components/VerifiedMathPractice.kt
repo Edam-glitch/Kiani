@@ -1771,7 +1771,7 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck, speed: androidx.
     var reserved by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    Text("Mochi Evaluador · comprobación opcional sin nota")
+    Text("Mochi Evaluador · comprobación opcional sin nota. Tus respuestas aquí no cambian el método recomendado.")
     val question = if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
         else "¿Qué saldo queda después de los gastos y antes de ahorrar?"
     Text(question, modifier = announce.testTag("balance_question"))
@@ -1803,7 +1803,7 @@ private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck, speed: android
     var cumulative by rememberSaveable(check) { mutableStateOf(false) }
     var selected by rememberSaveable(check) { mutableStateOf<Int?>(null) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    Text("Mochi Evaluador · comprobación opcional sin nota")
+    Text("Mochi Evaluador · comprobación opcional sin nota. Tus respuestas aquí no cambian el método recomendado.")
     val question = if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?"
     Text(question, modifier = announcement.testTag("savings_question"))
     SelfCheckOptions(order, selected, "savings_pick", question, speed, group, { selected = it }) {

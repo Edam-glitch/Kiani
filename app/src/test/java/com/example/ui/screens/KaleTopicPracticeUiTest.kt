@@ -671,6 +671,89 @@ class KaleTopicPracticeUiTest {
         }
     }
 
+    @Test fun budgetSelfCheckDoesNotReplaceVerifiedAdviceAfterReopen() {
+        checkFinancialAdvice(PracticeCourse.BUDGET, "balance",
+            listOf("weekly_income_70", "weekly_transit_20", "weekly_meals_40", "weekly_saving_20"), -10, 10)
+    }
+
+    @Test fun savingsSelfCheckDoesNotReplaceVerifiedAdviceAfterReopen() {
+        checkFinancialAdvice(PracticeCourse.SAVINGS, "savings",
+            listOf("deposit_10", "deposit_15", "deposit_20"), 45, 20)
+    }
+
+    private fun checkFinancialAdvice(course: PracticeCourse, prefix: String, setup: List<String>, wrong: Int, right: Int) {
+        ProfileRoomFixture().use { fixture ->
+            val owner = exampleOwner.copy(grade = "autodidacta")
+            var lease = fixture.confirmAndReopen(owner, Preference.AUTONOMY)
+            var store = fixture.store()
+            var results by mutableStateOf(emptyList<EvaluationRecord>())
+            var visible by mutableStateOf(true)
+            val writes = java.util.concurrent.atomic.AtomicInteger()
+            compose.setContent {
+                if (visible) {
+                    MentiTheme(accessibility = AccessibilitySettings()) {
+                        LearnScreen(
+                            data = DashboardData(profile = StudentProfile(userId = owner.account, grade = owner.grade,
+                                age = 20L, testCompleted = false), evaluations = results, hasEducationalProfile = true),
+                            onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                            onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                            requestedPractice = course.id,
+                            onRecordVerifiedPractice = { _, _, _, _, _ ->
+                                writes.incrementAndGet()
+                                Result.success(Unit)
+                            },
+                            connectedRecommendation = { id ->
+                                check(id == course.id)
+                                store.read(lease).confirmedAdvice(course)
+                            }
+                        )
+                    }
+                }
+            }
+            fun reopen() {
+                compose.runOnIdle { visible = false }
+                compose.waitForIdle()
+                fixture.reopen()
+                store = fixture.store()
+                val saved = runBlocking {
+                    lease = fixture.useOwner(owner)
+                    KianiEducationRepository(fixture.db).learning(owner.account).second
+                }
+                compose.runOnIdle {
+                    results = saved
+                    visible = true
+                }
+            }
+            fun expectMethod(label: String) {
+                compose.waitUntil(10000) {
+                    compose.onAllNodesWithTag("kale_method_picker").fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(label)
+            }
+            fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            expectMethod("Basado en proyectos")
+            setup.forEach { tap(it) }
+            tap("${prefix}_pick_$wrong")
+            tap("${prefix}_pick_$right")
+            tap("${prefix}_next")
+            tap("${prefix}_pick_$wrong")
+            reopen()
+            expectMethod("Basado en proyectos")
+            assertEquals(0, writes.get())
+            assertEquals(0, results.size)
+
+            runBlocking {
+                KianiEducationRepository(fixture.db).recordVerified(owner.account, VerifiedPracticeEvidence(
+                    course, com.example.domain.pedagogy.KaleMethod.PROYECTOS,
+                    1, 3, "00000000-0000-4000-8000-000000000109"
+                ), owner.grade)
+            }
+            reopen()
+            expectMethod("Aprendizaje por dominio")
+            assertEquals(1, results.size)
+        }
+    }
+
     @Test fun firstBudgetPracticeExplainsConfirmedProfileUntilManualChoice() {
         ProfileRoomFixture().use { fixture ->
             val owner = exampleOwner.copy(grade = "autodidacta")
