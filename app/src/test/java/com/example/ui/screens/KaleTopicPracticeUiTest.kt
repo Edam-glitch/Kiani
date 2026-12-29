@@ -59,6 +59,32 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun savingsProjectReplacesContributionsAndRecomputesTheBalance() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("savings-project",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.SAVINGS)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        val plan = compose.onNodeWithTag("savings_plan")
+        compose.onNodeWithTag("kale_method_draft").assertDoesNotExist()
+        tap("deposit_10")
+        tap("deposit_20")
+        tap("deposit_20")
+        plan.assertTextContains("Faltan 10 mil", substring = true)
+        tap("week_0")
+        plan.assertDoesNotExist()
+        restoration.emulateSavedInstanceStateRestore()
+        tap("deposit_20")
+        plan.assertTextContains("meta exacta", substring = true)
+        compose.onNodeWithTag("week_1").assertTextContains("Acumulado 40 mil", substring = true)
+        tap("goal_45")
+        checkProjectTranscript("savings_plan", "Superaste la meta por 15 mil")
+        tap("savings_restart")
+        plan.assertDoesNotExist()
+        compose.onNodeWithTag("week_0").assertDoesNotExist()
+    }
+
     private fun checkProjectTranscript(tag: String, phrase: String) {
         compose.onNodeWithTag("${tag}_control").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("${tag}_read").performScrollTo().performClick()

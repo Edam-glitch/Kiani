@@ -723,6 +723,8 @@ private fun PracticeContent(
                     androidx.compose.runtime.key(scope, attemptId) { ClassroomAgreement(narrationSpeed, openingVoice) }
                 } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.FIRST_AID) {
                     androidx.compose.runtime.key(scope, attemptId) { EmergencyNoticeProject(narrationSpeed, openingVoice) }
+                } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.SAVINGS) {
+                    androidx.compose.runtime.key(scope, attemptId) { SavingsProject(narrationSpeed, openingVoice) }
                 } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1626,4 +1628,53 @@ private fun ProjectSummary(
         text = text, label = "Escuchar $label", transcriptLabel = "Leer $label",
         speedState = speed, group = group, tagPrefix = tag, alwaysOfferTranscript = true
     )
+}
+
+@Composable
+private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
+    var goal by rememberSaveable { mutableIntStateOf(60) }
+    var deposits by rememberSaveable { mutableStateOf(intArrayOf()) }
+    var editing by rememberSaveable { mutableIntStateOf(-1) }
+    Text("Simulación opcional sin nota. Elige cuánto reunir para materiales en tres semanas. Todas las cantidades son ficticias, en miles de pesos.")
+    Row {
+        for (amount in listOf(45, 60, 75)) {
+            androidx.compose.material3.FilterChip(
+                selected = goal == amount, onClick = { goal = amount },
+                label = { Text("$amount mil") }, modifier = Modifier.testTag("goal_$amount")
+            )
+        }
+    }
+    var total = 0
+    deposits.forEachIndexed { index, amount ->
+        total += amount
+        TextButton(onClick = { editing = index }, modifier = Modifier.testTag("week_$index")) {
+            Text("Semana ${index + 1} · $amount mil. Acumulado $total mil. Ajustar")
+        }
+    }
+    val week = if (editing >= 0) editing else deposits.size
+    if (week < 3) {
+        val remaining = (goal - total + deposits.getOrElse(week) { 0 }).coerceAtLeast(0)
+        val slots = 3 - deposits.size + if (editing >= 0) 1 else 0
+        Text("Aporte de la semana ${week + 1}. Para alcanzar la meta faltan $remaining mil ${if (slots == 1) "en este aporte" else "entre $slots aportes"}.",
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Row {
+            for (amount in listOf(10, 15, 20, 25)) {
+                TextButton(onClick = {
+                    deposits = if (editing < 0) deposits + amount
+                        else deposits.copyOf().also { it[editing] = amount }
+                    editing = -1
+                }, modifier = Modifier.testTag("deposit_$amount")) { Text("$amount mil") }
+            }
+        }
+    } else {
+        val feedback = when {
+            total < goal -> "Faltan ${goal - total} mil. Ajusta un aporte o revisa la meta."
+            total > goal -> "Superaste la meta por ${total - goal} mil."
+            else -> "Alcanzaste la meta exacta."
+        }
+        ProjectSummary("En tres semanas reuniste $total mil pesos de una meta de $goal mil. $feedback",
+            "savings_plan", "el balance de ahorro", speed, group)
+    }
+    TextButton(onClick = { deposits = intArrayOf(); editing = -1; goal = 60 },
+        modifier = Modifier.testTag("savings_restart")) { Text("Reiniciar simulación") }
 }
