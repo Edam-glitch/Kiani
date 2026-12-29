@@ -884,7 +884,9 @@ class IntegratedProfileTest {
             find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
             click("verified_math_exit")
             history()
-            find("history_feedback_$attempt").assertTextContains("2 de 2 aciertos", substring = true)
+            find("history_practice_$attempt")
+            ui.onNodeWithTag("history_feedback_$attempt", useUnmergedTree = true)
+                .assertTextContains("2 de 2 aciertos", substring = true)
             val saved = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
             assertEquals(original, saved.filter { it.topicId == "equations" }.map { it.id to it.grade })
         }
