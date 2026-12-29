@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.pedagogy.profile.*
+import com.example.ui.pedagogy.profile.ProfileEvent.Command.*
+import com.example.domain.pedagogy.profile.Preference
 import android.content.Context
 import androidx.room.Room
 import com.example.data.local.KianiDatabase
@@ -55,6 +58,69 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+    @Test fun firstBudgetPracticeExplainsConfirmedProfileUntilManualChoice() {
+        ProfileRoomFixture().use { fixture ->
+            val owner = exampleOwner.copy(grade = "autodidacta")
+            val lease = runBlocking {
+                val session = ProfileSession(fixture.useOwner(owner), fixture.store()).settled().act(START)
+                repeat(12) {
+                    val card = session.question.activity
+                    if (card.multiple) {
+                        val option = card.options.singleOrNull { it.text == Preference.AUTONOMY.description }
+                        if (option == null) session.act(SKIP) else {
+                            session.send(ProfileEvent.Choose(option.id))
+                            session.act(SUBMIT)
+                        }
+                    } else {
+                        session.answer()
+                        session.settled()
+                    }
+                }
+                session.act(FINISH)
+                session.detach()
+                fixture.reopen()
+                fixture.useOwner(owner)
+            }
+            val store = fixture.store()
+            val course = PracticeCourse.BUDGET
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    LearnScreen(
+                        data = DashboardData(profile = StudentProfile(userId = owner.account, grade = owner.grade,
+                            age = 20L, testCompleted = false), hasEducationalProfile = true),
+                        onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                        onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                        requestedPractice = course.id,
+                        connectedRecommendation = { id ->
+                            check(id == course.id)
+                            store.read(lease).confirmedAdvice(course)
+                        }
+                    )
+                }
+            }
+            val notice = "Mochi usó tu diagnóstico para sugerir este método. Puedes cambiarlo."
+            fun checkMethod(label: String) {
+                compose.waitUntil(10000) {
+                    compose.onAllNodesWithTag("kale_method_picker").fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(label)
+            }
+            checkMethod("Basado en proyectos")
+            compose.onNodeWithText(notice).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
+            compose.onNodeWithText("Experiencial").performScrollTo().performClick()
+            checkMethod("Experiencial")
+            compose.onNodeWithText(notice).assertDoesNotExist()
+            restoration.emulateSavedInstanceStateRestore()
+            checkMethod("Experiencial")
+            compose.onNodeWithText(notice).assertDoesNotExist()
+            compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
+            checkMethod("Basado en proyectos")
+            compose.onNodeWithText(notice).performScrollTo().assertIsDisplayed()
+        }
+    }
+
 
     @Test fun recoveredScoreOpensGuidedPracticeFromHome() {
         val db = Room.inMemoryDatabaseBuilder(

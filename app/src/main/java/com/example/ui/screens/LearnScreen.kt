@@ -264,6 +264,8 @@ private fun LearnSession(
             KaleVerifiedPractice.recommendationFromVerifiedEvidence(course, profile.userId, verifiedEvidence, profileFallback)
         }
         val recommendationNotice = when {
+            !decision.usedVerifiedEvidence && advice?.strategy != null ->
+                "Mochi usó tu diagnóstico para sugerir este método. Puedes cambiarlo."
             !lookupFailed -> decision.notice
             decision.usedVerifiedEvidence -> "No se pudo consultar tu perfil. ${decision.notice}"
             else -> "No se pudo consultar tu perfil. Puedes elegir el método sin usar el diagnóstico."
