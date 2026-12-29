@@ -3247,3 +3247,6 @@ e3f271a comparte NarrationGroup entre explicación inicial y repaso. KaleTopicPr
 
 ### Simulador de ahorro · base 7837315
 fc4fe80 integra tres semanas de aportes ficticios editables, metas y balance narrado. KaleTopicPracticeUiTest verifica déficit, edición tras restaurar, acumulado, meta exacta, excedente, transcripción y reinicio. CI 52522624239 aprobada con 790 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 99 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea integrar el simulador de presupuesto con ingresos y gastos ficticios para contrastar el saldo disponible con el aporte de ahorro.
+
+### Presupuesto semanal · base e076b60
+fbfbe55 integra ingreso, dos gastos y ahorro ficticios con balance narrado. KaleTopicPracticeUiTest comprueba déficit de gastos, aporte inviable, restauración, saldo cero, excedente, transcripción y reinicio. CI 52524239533 aprobada con 791 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 100 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea conectar el presupuesto con una proyección de tres semanas para comparar el aporte viable con las metas del simulador de ahorro.
