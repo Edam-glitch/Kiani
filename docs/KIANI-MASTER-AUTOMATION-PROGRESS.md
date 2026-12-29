@@ -2401,3 +2401,6 @@ e3f271a comparte NarrationGroup entre explicación inicial y repaso. KaleTopicPr
 
 ### Resultados narrados de conocimientos para la vida · base 8091b59
 9b17a8f comparte ProjectSummary, velocidad y grupo de voz en primeros auxilios, seguridad digital y ciudadanía. KaleTopicPracticeUiTest comprueba controles y transcripciones de los tres proyectos y ambos repartos de tiempo. CI 52520924769 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 98 pendiente con audio físico. Sin APK. Siguiente tarea integrar un simulador de ahorro para calcular aportes y comprobar la meta con importes ficticios, sin guardar datos financieros.
+
+### Simulador de ahorro · base 7837315
+fc4fe80 integra tres semanas de aportes ficticios editables, metas y balance narrado. KaleTopicPracticeUiTest verifica déficit, edición tras restaurar, acumulado, meta exacta, excedente, transcripción y reinicio. CI 52522624239 aprobada con 790 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 99 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea integrar el simulador de presupuesto con ingresos y gastos ficticios para contrastar el saldo disponible con el aporte de ahorro.
