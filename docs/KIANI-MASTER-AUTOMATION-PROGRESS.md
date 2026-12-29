@@ -2392,3 +2392,6 @@ e26bee7 integra la comparación a 8 y 20 °C. KaleMethodTest verifica disponibil
 
 ### Mochi Profesor y condensación · base 211e4fb
 e0e3c90 adapta el repaso a ambas predicciones mediante RetryExample con narración y transcripción. KaleTopicPracticeUiTest verifica preguntas, explicaciones, restauración y cierre. CI 52515908991 aprobada con 788 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 95 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea coordinar el audio de la simulación y el ejemplo principal para evitar narraciones simultáneas y verificar el cambio de transcripción.
+
+### Narración coordinada en condensación · base 179f7a7
+e3f271a comparte NarrationGroup entre explicación inicial y repaso. KaleTopicPracticeUiTest verifica con reproductores simulados el relevo en ambos sentidos, los dos textos de transcripción y la parada al cambiar predicción. CI 52517599444 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 96 pendiente con audio físico. Sin APK. Siguiente tarea incorporar narración y transcripción de los resultados comparados de ambos vasos con el mismo grupo de voz.
