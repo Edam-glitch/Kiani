@@ -2346,6 +2346,75 @@ class KaleTopicPracticeUiTest {
         return start
     }
 
+    @Test fun restoredReviewRetryKeepsOriginalDayAndReplacesPendingSpeech() {
+        ProfileRoomFixture().use { fixture ->
+            val repo = KianiEducationRepository(fixture.db)
+            val owner = runBlocking { repo.register("Luz", "secundaria") }
+            val course = PracticeCourse.BUDGET
+            val key = PracticeSchedule.dueKey(course, owner)
+            val prefs = ApplicationProvider.getApplicationContext<Context>()
+                .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+            var day = 20000L
+            prefs.edit().putLong(key, day).apply()
+            val active = mutableSetOf<String>()
+            val factory = trackNarration(active)
+            val attempts = mutableListOf<String>()
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.example.ui.components.LocalNarrationFactory provides factory
+                ) {
+                    MentiTheme(accessibility = AccessibilitySettings()) {
+                        com.example.ui.components.VerifiedMathPractice(
+                            owner, PedagogicalStrategy.CARGA_COGNITIVA, null, {}, course,
+                            readDay = { day },
+                            onRecordEvidence = { selected, method, correct, total, id ->
+                                attempts.add(id)
+                                runCatching {
+                                    repo.recordVerified(owner,
+                                        VerifiedPracticeEvidence(selected, method, correct, total, id), "secundaria")
+                                    if (attempts.size == 1) throw java.net.SocketTimeoutException()
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            fun awaitTag(tag: String) = compose.waitUntil(10000) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1
+            }
+            tap("verified_math_start")
+            for (choice in listOf(0, 2)) {
+                tap("verified_choice_$choice")
+                tap("verified_math_check")
+                tap("verified_math_next")
+            }
+            awaitTag("kale_evidence_connection")
+            val notice = compose.onNodeWithTag("kale_review_pending_save").fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+            tap("narration_control")
+            compose.runOnIdle {
+                check(notice in active.single() && course.title in notice)
+                assertEquals(day, prefs.getLong(key, 0L))
+                day++
+            }
+            restoration.emulateSavedInstanceStateRestore()
+            awaitTag("kale_evidence_saved")
+            compose.onNodeWithTag("kale_review_pending_save").assertDoesNotExist()
+            compose.onNodeWithTag("kale_review_completed").assertTextContains("en 2 días", substring = true)
+            compose.runOnIdle { check(active.isEmpty()) }
+            tap("narration_control")
+            compose.runOnIdle {
+                check("en 2 días" in active.single() && notice !in active.single())
+                assertEquals(20003L, prefs.getLong(key, 0L))
+                assertEquals(2, attempts.size)
+                assertEquals(1, attempts.distinct().size)
+            }
+            assertEquals(1L, runBlocking { fixture.db.records().verifiedCount(owner) })
+        }
+    }
+
     @Test fun resumedSummaryAnnouncesDueCourseWithoutSavingAgain() {
         val screen = object : androidx.lifecycle.LifecycleOwner {
             override val lifecycle = androidx.lifecycle.LifecycleRegistry(this)

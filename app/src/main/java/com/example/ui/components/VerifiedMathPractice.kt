@@ -1066,7 +1066,11 @@ private fun PracticeContent(
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
                 }
-                val pendingNotice = if (pendingSave) "La agenda se actualizará cuando se confirme el guardado." else null
+                val pendingNotice = when {
+                    !pendingSave -> null
+                    sessionReviewLevel != null -> "Tu repaso de ${course.title} sigue pendiente hasta confirmar el guardado. El plazo se cuenta desde el día en que practicaste."
+                    else -> "La agenda se actualizará cuando se confirme el guardado."
+                }
                 val availableReview = if (PracticeSchedule.isDue(dueDay, today)) {
                     "Ya puedes repasar ${course.title}."
                 } else null
