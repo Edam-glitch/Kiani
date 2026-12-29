@@ -2374,3 +2374,6 @@ b346efc explica la selección de Microaprendizaje cuando faltan viñetas o proye
 
 ### Restauración de la cotización · base cea4f12
 d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. StateRestorationTester verifica restauración antes y después del cálculo y limpieza al cambiar de perfil. CI 52506230690 aprobada con 783 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 89 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea incorporar un proyecto de comprensión lectora para contrastar datos explícitos e inferencias en un aviso escolar.
+
+### Proyecto de lectura crítica · base 1f8f07f
+50375f8 integra el aviso escolar con tres clasificaciones opcionales. KaleTopicPracticeUiTest verifica corrección, restauración, avance y reinicio. CI 52507825063 aprobada con 784 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 90 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de seguridad digital para verificar un aviso escolar por un canal independiente sin introducir datos personales.
