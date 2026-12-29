@@ -2389,3 +2389,6 @@ d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. State
 
 ### Condensación y proyectos en diez temas · base 0f01098
 e26bee7 integra la comparación a 8 y 20 °C. KaleMethodTest verifica disponibilidad y consigna en cada tema. KaleTopicPracticeUiTest cubre ambas predicciones, comparación, restauración, reinicio y alternativa visual sin viñetas. CI 52514340667 aprobada con 788 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 94 pendiente con TalkBack físico. Sin APK. Siguiente tarea integrar en Mochi Profesor una explicación guiada según la predicción inicial de condensación, sin alterar la evaluación.
+
+### Mochi Profesor y condensación · base 211e4fb
+e0e3c90 adapta el repaso a ambas predicciones mediante RetryExample con narración y transcripción. KaleTopicPracticeUiTest verifica preguntas, explicaciones, restauración y cierre. CI 52515908991 aprobada con 788 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 95 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea coordinar el audio de la simulación y el ejemplo principal para evitar narraciones simultáneas y verificar el cambio de transcripción.
