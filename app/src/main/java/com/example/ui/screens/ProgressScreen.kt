@@ -31,6 +31,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +85,7 @@ fun ProgressScreen(
             profile.userId, data.evaluations.asSequence().map { it.kaleSnapshot() }, catalog.keys
         )
     }
+    val historyPage = rememberSaveable(profile.userId, profile.grade, academic.size) { mutableIntStateOf(0) }
     val averageGrade = remember(academic) { academic.takeIf { it.isNotEmpty() }?.map { it.grade }?.average() }
     val last14Days = remember {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -356,7 +362,26 @@ fun ProgressScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        academic.take(8).forEach { ev ->
+                        val pageSize = 8
+                        val lastPage = academic.lastIndex / pageSize
+                        val page = historyPage.intValue.coerceIn(0, lastPage)
+                        val start = page * pageSize
+                        val end = minOf(start + pageSize, academic.size)
+                        if (lastPage > 0) {
+                            Text("Evaluaciones ${start + 1} a $end de ${academic.size}",
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                TextButton(onClick = { historyPage.intValue = page - 1 },
+                                    enabled = page > 0, modifier = Modifier.testTag("history_previous")) {
+                                    Text("Anterior")
+                                }
+                                TextButton(onClick = { historyPage.intValue = page + 1 },
+                                    enabled = page < lastPage, modifier = Modifier.testTag("history_next")) {
+                                    Text("Siguiente")
+                                }
+                            }
+                        }
+                        academic.subList(start, end).forEach { ev ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),

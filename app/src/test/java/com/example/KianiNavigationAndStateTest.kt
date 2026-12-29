@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -466,6 +467,43 @@ class KianiNavigationAndStateTest {
         composeRule.onNodeWithTag("pet_world_back_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Tu ruta de aprendizaje").assertIsDisplayed()
+    }
+
+    @Test
+    fun academicHistoryPagesExcludeOtherProfilesAndVerifiedPractice() {
+        val records = (1..17).map { n ->
+            EvaluationRecord(id = "attempt$n", userId = "student_10", topicId = "equations",
+                topicTitle = "Intento $n", grade = 5.0, correctCount = 3, totalCount = 3, passed = true)
+        }
+        val excluded = listOf(records.first().copy(userId = "other"),
+            records.first().copy(topicId = "verified_water"))
+        val dashboard = sampleDashboardData().copy(evaluations = excluded + records)
+        composeRule.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.ui.screens.ProgressScreen(dashboard) {}
+            }
+        }
+        val scroll = composeRule.onNodeWithTag("progress_scroll")
+        fun show(start: Int, end: Int) {
+            scroll.performScrollToNode(hasText("Evaluaciones $start a $end de 17"))
+            composeRule.onNodeWithText("Intento $start").assertExists()
+            composeRule.onNodeWithText("Intento $end").assertExists()
+            composeRule.onNodeWithText("Intento ${end + 1}").assertDoesNotExist()
+        }
+        val next = composeRule.onNodeWithTag("history_next")
+        val previous = composeRule.onNodeWithTag("history_previous")
+        show(1, 8)
+        previous.assertIsNotEnabled()
+        scroll.performScrollToNode(hasTestTag("history_next"))
+        next.performClick()
+        show(9, 16)
+        scroll.performScrollToNode(hasTestTag("history_next"))
+        next.performClick()
+        show(17, 17)
+        next.assertIsNotEnabled()
+        scroll.performScrollToNode(hasTestTag("history_previous"))
+        previous.performClick()
+        show(9, 16)
     }
 
     @Test
