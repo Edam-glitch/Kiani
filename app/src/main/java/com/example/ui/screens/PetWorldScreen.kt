@@ -1478,14 +1478,22 @@ internal fun HabitacionRoomSection(
                 RoomDecoration(previewPet.equippedDecor, Modifier.matchParentSize())
                 PetAvatarView(pet = previewPet, size = 190.dp, animateFloat = false)
             }
-            val current = equipped?.let { ShopCatalog.byId(it) }
+            val current = equipped?.let { ShopCatalog.byId(it) }?.takeIf { it.category == category }
             Text(when {
                 preview != null -> "Prueba: ${preview.name}"
                 current != null -> "En uso: ${current.name}"
                 else -> "Aspecto actual"
             }, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("wardrobe_status")
                 .semantics { liveRegion = LiveRegionMode.Polite })
-            Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
+            if (preview != null && current != null && preview.catalogId != current.catalogId) {
+                Text(
+                    "En uso ahora: ${current.name}. Si equipas ${preview.name}, ${current.name} seguirá en tu colección.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("wardrobe_replacement").semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            } else {
+                Text("Vista previa provisional. No cambia tu mascota ni consume Koins.", style = MaterialTheme.typography.bodySmall)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { cat ->
                     FilterChip(selected = category == cat, onClick = { category = cat; previewId = null },

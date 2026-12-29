@@ -504,6 +504,7 @@ class ShopGoalUiTest {
         ProfileRoomFixture().use { fx ->
             val repo = KianiEducationRepository(fx.db)
             val sprout = "accesorio_brote_mochi"
+            val jacket = "ropa_basica"
             val glasses = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
             val owner = runBlocking {
                 val id = repo.register("Estudiante", "primaria")
@@ -511,12 +512,13 @@ class ShopGoalUiTest {
                     emptyMap(), emptyList(), emptyList(), "Perfil inicial", 0))
                 repo.hatch(id, "Mochi")
                 val stock = JSONArray()
-                for (code in listOf(sprout, glasses.catalogId)) {
+                for (code in listOf(sprout, glasses.catalogId, jacket)) {
                     stock.put(JSONObject().put("id", code).put("quantity", 1))
                 }
                 KianiRoomSyncStore(fx.db, fx.vault).saveWallet(id, JSONObject()
                     .put("balance", glasses.price + 7L).put("stock", stock)
                     .put("ledger", JSONArray()).put("consumptions", JSONArray()))
+                repo.equip(id, jacket, repo.wallet(id))
                 repo.equip(id, sprout, repo.wallet(id))
                 id
             }
@@ -541,6 +543,14 @@ class ShopGoalUiTest {
             compose.onNodeWithTag("wardrobe_category_${glasses.category.key}").assertIsSelected()
             compose.onNodeWithTag("wardrobe_preview_${glasses.catalogId}").performScrollTo().performClick()
             compose.onNodeWithTag("wardrobe_status").assertTextEquals("Prueba: ${glasses.name}")
+            val original = requireNotNull(ShopCatalog.byId(sprout))
+            compose.onNodeWithTag("wardrobe_replacement").assertTextContains(original.name, substring = true)
+                .assertTextContains(glasses.name, substring = true)
+            compose.onNodeWithText("Cancelar prueba").performScrollTo().performClick()
+            compose.onNodeWithTag("wardrobe_replacement").assertDoesNotExist()
+            compose.onNodeWithTag("wardrobe_status").assertTextEquals("En uso: ${original.name}")
+            compose.runOnIdle { check(selected == null) }
+            compose.onNodeWithTag("wardrobe_preview_${glasses.catalogId}").performScrollTo().performClick()
             compose.onNodeWithTag("wardrobe_equip").performScrollTo().performClick()
             val entry = compose.runOnIdle { requireNotNull(selected) }
             val updated = runBlocking {
@@ -549,13 +559,17 @@ class ShopGoalUiTest {
             }
             compose.runOnIdle { pet.value = updated }
             compose.onNodeWithTag("wardrobe_status").assertTextEquals("En uso: ${glasses.name}")
+            compose.onNodeWithTag("wardrobe_replacement").assertDoesNotExist()
+            check(updated.equippedOutfit == jacket)
             compose.runOnIdle { inventory.value = emptyList() }
             fx.reopen()
             val fresh = KianiEducationRepository(fx.db)
             val restored = runBlocking { requireNotNull(fresh.dashboard(owner).second) }
             val reloaded = runBlocking { fresh.wallet(owner) }
-            check(reloaded.balance == wallet.balance)
-            check(reloaded.inventory.map { it.catalogId }.toSet() == setOf(sprout, glasses.catalogId))
+            check(restored.equippedOutfit == jacket)
+            check(restored.equippedAccessory == glasses.catalogId)
+            check(reloaded == wallet)
+            check(reloaded.inventory.map { it.catalogId }.toSet() == setOf(sprout, glasses.catalogId, jacket))
             compose.runOnIdle { pet.value = restored }
             room("pet_room_tienda")
             compose.onNodeWithTag("shop_goal_detail").performScrollTo().performClick()
