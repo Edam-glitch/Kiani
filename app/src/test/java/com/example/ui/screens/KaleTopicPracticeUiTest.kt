@@ -59,6 +59,13 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun checkProjectTranscript(tag: String, phrase: String) {
+        compose.onNodeWithTag("${tag}_control").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("${tag}_read").performScrollTo().performClick()
+        compose.onNodeWithTag("${tag}_script").assertTextContains(phrase, substring = true)
+        compose.onNodeWithText("Cerrar").performClick()
+    }
+
     @Test fun condensationAndMainLessonTakeTurnsAndUpdateTranscript() {
         val active = mutableSetOf<String>()
         val factory: (android.content.Context) -> com.example.ui.components.NarrationPlayer = {
@@ -178,6 +185,7 @@ class KaleTopicPracticeUiTest {
             hint.assertDoesNotExist()
         }
         summary.assertTextContains("entrada norte", substring = true)
+        checkProjectTranscript("aid_summary", "Aviso de práctica")
         tap("reset")
         summary.assertDoesNotExist()
         compose.onNodeWithTag("aid_question").assertTextContains("¿Desde dónde pides ayuda?")
@@ -202,9 +210,11 @@ class KaleTopicPracticeUiTest {
         tap("rotate")
         restoration.emulateSavedInstanceStateRestore()
         result.assertTextContains("20 minutos", substring = true)
+        checkProjectTranscript("agreement_result", "20 minutos")
         tap("edit")
         tap("equal")
         result.assertTextContains("15 minutos", substring = true)
+        checkProjectTranscript("agreement_result", "15 minutos")
         tap("reset")
         result.assertDoesNotExist()
         compose.onNodeWithTag("agreement_listen").performScrollTo().assertIsDisplayed()
@@ -230,6 +240,7 @@ class KaleTopicPracticeUiTest {
         guide.assertDoesNotExist()
         tap("first")
         guide.assertTextContains("protege tu código", substring = true)
+        checkProjectTranscript("safety_guide", "protege tu código")
         tap("reset")
         guide.assertDoesNotExist()
         compose.onNodeWithTag("safety_first").assertTextContains("Llamar al número del aviso")

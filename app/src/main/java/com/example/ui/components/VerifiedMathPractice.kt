@@ -718,11 +718,11 @@ private fun PracticeContent(
                     androidx.compose.runtime.key(scope, attemptId) { EquationBudgetCheck() }
                 }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.DIGITAL_SAFETY) {
-                    androidx.compose.runtime.key(scope, attemptId) { SafetyNoticeProject() }
+                    androidx.compose.runtime.key(scope, attemptId) { SafetyNoticeProject(narrationSpeed, openingVoice) }
                 } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.CITIZENSHIP) {
-                    androidx.compose.runtime.key(scope, attemptId) { ClassroomAgreement() }
+                    androidx.compose.runtime.key(scope, attemptId) { ClassroomAgreement(narrationSpeed, openingVoice) }
                 } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.FIRST_AID) {
-                    androidx.compose.runtime.key(scope, attemptId) { EmergencyNoticeProject() }
+                    androidx.compose.runtime.key(scope, attemptId) { EmergencyNoticeProject(narrationSpeed, openingVoice) }
                 } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1443,15 +1443,15 @@ private fun ReadingNoticeCheck() {
 }
 
 @Composable
-private fun SafetyNoticeProject() {
+private fun SafetyNoticeProject(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var verified by rememberSaveable { mutableStateOf(false) }
     var complete by rememberSaveable { mutableStateOf(false) }
     var retry by rememberSaveable { mutableStateOf(false) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Text("Actividad opcional sin nota")
     if (complete) {
-        Text("Guía para el grupo. Ante la presión, detente y protege tu código. Consulta a secretaría por un canal oficial que ya conozcas. Si el aviso es falso, repórtalo y avisa al grupo sin compartir capturas ni enlaces.",
-            modifier = announcement.testTag("safety_guide"))
+        ProjectSummary("Guía para el grupo. Ante la presión, detente y protege tu código. Consulta a secretaría por un canal oficial que ya conozcas. Si el aviso es falso, repórtalo y avisa al grupo sin compartir capturas ni enlaces.",
+            "safety_guide", "la guía de seguridad", speed, group)
         TextButton(onClick = { verified = false; complete = false },
             modifier = Modifier.testTag("safety_reset")) { Text("Practicar de nuevo") }
         return
@@ -1478,7 +1478,7 @@ private fun SafetyNoticeProject() {
 }
 
 @Composable
-private fun ClassroomAgreement() {
+private fun ClassroomAgreement(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var stage by rememberSaveable { mutableIntStateOf(0) }
     var hint by rememberSaveable { mutableStateOf("") }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1511,8 +1511,8 @@ private fun ClassroomAgreement() {
         else -> {
             val plan = if (stage == 2) "Cada equipo ensayará 15 minutos al día."
                 else "Hoy el primer equipo ensayará 20 minutos y el segundo 10. Mañana intercambiarán las duraciones."
-            Text("Nuestro acuerdo. $plan Mañana empezará el otro equipo. Después del segundo recreo escucharemos a ambos para comprobar si pudieron ensayar y ajustar los turnos.",
-                modifier = announcement.testTag("agreement_result"))
+            ProjectSummary("Nuestro acuerdo. $plan Mañana empezará el otro equipo. Después del segundo recreo escucharemos a ambos para comprobar si pudieron ensayar y ajustar los turnos.",
+            "agreement_result", "el acuerdo de aula", speed, group)
             TextButton(onClick = { advance(1) }, modifier = Modifier.testTag("agreement_edit")) {
                 Text("Cambiar el reparto")
             }
@@ -1525,14 +1525,14 @@ private fun ClassroomAgreement() {
 }
 
 @Composable
-private fun EmergencyNoticeProject() {
+private fun EmergencyNoticeProject(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var retry by rememberSaveable { mutableStateOf(false) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Text("Simulación opcional sin nota")
     if (step == 3) {
-        Text("Aviso de práctica. Escuela Nube, calle Luna 12, entrada norte. Hay humo en el taller y veo una persona en el suelo. Estoy fuera, a salvo. Responderé a las preguntas del operador y seguiré sus instrucciones.",
-            modifier = announcement.testTag("aid_summary"))
+        ProjectSummary("Aviso de práctica. Escuela Nube, calle Luna 12, entrada norte. Hay humo en el taller y veo una persona en el suelo. Estoy fuera, a salvo. Responderé a las preguntas del operador y seguiré sus instrucciones.",
+            "aid_summary", "el aviso de práctica", speed, group)
         TextButton(onClick = { step = 0 }, modifier = Modifier.testTag("aid_reset")) {
             Text("Repetir la simulación")
         }
@@ -1614,4 +1614,16 @@ private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Flo
     TextButton(onClick = { compared = false; coldFirst = null }, modifier = Modifier.testTag("dew_reset")) {
         Text("Cambiar predicción")
     }
+}
+
+@Composable
+private fun ProjectSummary(
+    text: String, tag: String, label: String,
+    speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup
+) {
+    Text(text, modifier = Modifier.testTag(tag).semantics { liveRegion = LiveRegionMode.Polite })
+    NarrationControl(
+        text = text, label = "Escuchar $label", transcriptLabel = "Leer $label",
+        speedState = speed, group = group, tagPrefix = tag, alwaysOfferTranscript = true
+    )
 }
