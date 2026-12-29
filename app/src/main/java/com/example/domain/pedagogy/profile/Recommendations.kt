@@ -5,6 +5,19 @@ import com.example.domain.pedagogy.PedagogicalStrategy.*
 
 /** Teaching hypotheses, not rankings. Self-report adds choices and never removes practice. */
 internal object Recommendations {
+    fun preferenceRoute(preference: Preference) = when (preference) {
+        Preference.VISUAL -> COGNITIVISMO to "Dibuja un mapa con dos ideas y la relación que tienen."
+        Preference.READING -> METODO_SOCRATICO to "Lee un párrafo y pregunta qué frase apoya la conclusión."
+        Preference.AUDIO -> RECUPERACION_ACTIVA to "Escucha una explicación, haz una pausa y cuéntala a tu manera."
+        Preference.EXAMPLE -> AUSUBEL_SIGNIFICATIVO to "Relaciona un ejemplo resuelto con algo que ya conoces."
+        Preference.STORY -> CONSTRUCTIVISMO to "Inventa el final de una historia y explica por qué tiene sentido."
+        Preference.EXPLORE -> GAMIFICACION to "Busca tres pistas para resolver una misión sin límite de tiempo."
+        Preference.EXPERIMENT -> KOLB_EXPERIENCIAL to "Haz una predicción, prueba y explica qué cambió."
+        Preference.PROBLEM -> APRENDIZAJE_PROBLEMAS to "Elige un problema cotidiano y compara dos soluciones."
+        Preference.TOGETHER -> VYGOTSKY_SOCIOCULTURAL to "Intercambia ideas con alguien y luego explica la tuya."
+        Preference.AUTONOMY -> APRENDIZAJE_PROYECTOS to "Escoge una pregunta y crea una guía breve para responderla."
+    }
+
     fun make(
         observations: List<Observation>,
         preferences: Map<Preference, Int>,
@@ -48,18 +61,7 @@ internal object Recommendations {
             add(support)
         }
         for ((preference, step) in preferences) {
-            val (method, action) = when (preference) {
-                Preference.VISUAL -> COGNITIVISMO to "Dibuja un mapa con dos ideas y la relación que tienen."
-                Preference.READING -> METODO_SOCRATICO to "Lee un párrafo y pregunta qué frase apoya la conclusión."
-                Preference.AUDIO -> RECUPERACION_ACTIVA to "Escucha una explicación, haz una pausa y cuéntala a tu manera."
-                Preference.EXAMPLE -> AUSUBEL_SIGNIFICATIVO to "Relaciona un ejemplo resuelto con algo que ya conoces."
-                Preference.STORY -> CONSTRUCTIVISMO to "Inventa el final de una historia y explica por qué tiene sentido."
-                Preference.EXPLORE -> GAMIFICACION to "Busca tres pistas para resolver una misión sin límite de tiempo."
-                Preference.EXPERIMENT -> KOLB_EXPERIENCIAL to "Haz una predicción, prueba y explica qué cambió."
-                Preference.PROBLEM -> APRENDIZAJE_PROBLEMAS to "Elige un problema cotidiano y compara dos soluciones."
-                Preference.TOGETHER -> VYGOTSKY_SOCIOCULTURAL to "Intercambia ideas con alguien y luego explica la tuya."
-                Preference.AUTONOMY -> APRENDIZAJE_PROYECTOS to "Escoge una pregunta y crea una guía breve para responderla."
-            }
+            val (method, action) = preferenceRoute(preference)
             add(Suggestion(setOf(method), setOf(step), "Elegiste «${preference.description}».", action))
         }
         for ((habit, step) in habits) {

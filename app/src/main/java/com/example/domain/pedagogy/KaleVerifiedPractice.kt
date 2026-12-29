@@ -3,6 +3,7 @@ package com.example.domain.pedagogy
 import com.example.data.model.LearningApproach
 import com.example.data.model.StudentProfile
 import com.example.domain.pedagogy.profile.LessonBrief
+import com.example.domain.pedagogy.profile.Recommendations
 import com.example.domain.pedagogy.profile.Signal
 import com.example.domain.pedagogy.profile.Skill
 import java.text.Normalizer
@@ -147,7 +148,11 @@ internal object KaleVerifiedPractice {
         if (brief.signal == Signal.REPEATED_DIFFICULTY && scoped.count { !it.resolved } >= 2)
             return PedagogicalStrategy.APRENDIZAJE_DOMINIO
         // Only methods traceable to the current skill's observations survive.
-        return brief.practice.filter { it.sources.isNotEmpty() && activities.containsAll(it.sources) }
-            .flatMap { it.methods }.distinct().sortedBy { it.ordinal }.firstOrNull()
+        val candidates = brief.practice.filter { it.sources.isNotEmpty() && activities.containsAll(it.sources) }
+            .flatMap { it.methods }.toSet()
+        // Preferences only break ties between routes supported by the same skill.
+        val preferred = brief.preferences.map { Recommendations.preferenceRoute(it).first }
+            .distinct().filter { it in candidates }.singleOrNull()
+        return preferred ?: candidates.minByOrNull { it.ordinal }
     }
 }

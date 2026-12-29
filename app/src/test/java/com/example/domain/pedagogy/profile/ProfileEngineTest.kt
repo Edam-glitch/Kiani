@@ -1,6 +1,9 @@
 package com.example.domain.pedagogy.profile
 
 import com.example.data.model.EducationLevels
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.KaleVerifiedPractice
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.PedagogicalStrategy
 import com.example.domain.pedagogy.PedagogicalStrategy.*
 import org.junit.Assert.*
@@ -39,6 +42,29 @@ class ProfileEngineTest {
     }
 
     private fun profile(checkpoint: ProfileCheckpoint) = engine.resume(checkpoint).profile
+
+    @Test fun independentStudyUsesSupportedProjectsOnlyWhenThePreferenceIsClear() {
+        fun projected(choice: Preference) = LearningProfileOutput.project(
+            play(ProfileCheckpoint("autodidacta"), report = { prompt ->
+                prompt.options.indices.filter { prompt.options[it] == choice.description }
+            })
+        )
+        val independent = projected(Preference.AUTONOMY)
+        val problems = projected(Preference.PROBLEM)
+        for (course in listOf(PracticeCourse.BUDGET, PracticeCourse.SAVINGS, PracticeCourse.PROBLEM_SOLVING)) {
+            val brief = independent.forLesson(LessonSource.PRELOADED, Skill.SITUATION)
+            fun choose(input: LessonBrief) = KaleVerifiedPractice.recommendation(course, input)
+            val strategy = requireNotNull(choose(brief))
+            assertEquals(APRENDIZAJE_PROYECTOS, strategy)
+            assertEquals(KaleMethod.PROYECTOS, KaleMethod.fromStrategy(strategy, course, false))
+            assertEquals(APRENDIZAJE_PROBLEMAS, choose(problems.forLesson(LessonSource.PRELOADED, Skill.SITUATION)))
+            assertEquals(choose(brief.copy(preferences = emptySet())),
+                choose(brief.copy(preferences = setOf(Preference.PROBLEM, Preference.AUTONOMY))))
+            assertNull(choose(brief.copy(observations = emptyList())))
+        }
+        val math = independent.forLesson(LessonSource.PRELOADED, Skill.MATH)
+        assertNotEquals(APRENDIZAJE_PROYECTOS, KaleVerifiedPractice.recommendation(PracticeCourse.EQUATIONS, math))
+    }
 
     @Test fun everyGradeAndFormFinishesInBoundsForAllBinaryPaths() {
         val starts = mapOf("primaria" to 0, "secundaria" to 1, "decimo" to 2, "undecimo" to 3,
