@@ -22,7 +22,15 @@ internal data class KaleVerifiedRecommendation(
 
     val notice: String? get() = when (attemptCount) {
         0 -> null
-        1 -> "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+        1 -> when (strategy) {
+            PedagogicalStrategy.APRENDIZAJE_DOMINIO ->
+                "Por tu resultado verificado anterior, Mochi sugiere reforzar la base paso a paso. Puedes cambiar el método."
+            PedagogicalStrategy.RECUPERACION_ACTIVA ->
+                "Por tu resultado verificado anterior, Mochi sugiere recordar lo aprendido sin mirar los apuntes. Puedes cambiar el método."
+            PedagogicalStrategy.REPETICION_ESPACIADA ->
+                "Acertaste todo en la práctica anterior. Mochi sugiere espaciar los repasos. Puedes cambiar el método."
+            else -> "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+        }
         else -> "Mochi usó tus últimos $attemptCount resultados verificados de este tema para sugerir el método. Puedes cambiarlo."
     }
 }

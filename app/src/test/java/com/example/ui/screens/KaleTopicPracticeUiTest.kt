@@ -83,12 +83,13 @@ class KaleTopicPracticeUiTest {
             }
             val store = fixture.store()
             val course = PracticeCourse.BUDGET
+            var results by mutableStateOf(emptyList<EvaluationRecord>())
             val restoration = StateRestorationTester(compose)
             restoration.setContent {
                 MentiTheme(accessibility = AccessibilitySettings()) {
                     LearnScreen(
                         data = DashboardData(profile = StudentProfile(userId = owner.account, grade = owner.grade,
-                            age = 20L, testCompleted = false), hasEducationalProfile = true),
+                            age = 20L, testCompleted = false), evaluations = results, hasEducationalProfile = true),
                         onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                         onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                         requestedPractice = course.id,
@@ -118,6 +119,22 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
             checkMethod("Basado en proyectos")
             compose.onNodeWithText(notice).performScrollTo().assertIsDisplayed()
+
+            val saved = runBlocking {
+                val repo = KianiEducationRepository(fixture.db)
+                repo.recordVerified(owner.account, VerifiedPracticeEvidence(
+                    course, com.example.domain.pedagogy.KaleMethod.PROYECTOS,
+                    1, 3, "00000000-0000-4000-8000-000000000057"
+                ), owner.grade)
+                repo.learning(owner.account).second
+            }
+            compose.runOnIdle { results = saved }
+            restoration.emulateSavedInstanceStateRestore()
+            checkMethod("Aprendizaje por dominio")
+            compose.onNodeWithText(notice).assertDoesNotExist()
+            compose.onNodeWithText(
+                "Por tu resultado verificado anterior, Mochi sugiere reforzar la base paso a paso. Puedes cambiar el método."
+            ).performScrollTo().assertIsDisplayed()
         }
     }
 
@@ -1543,7 +1560,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("kale_method_picker").performScrollTo()
             .assertTextContains("Aprendizaje por dominio")
         compose.onNodeWithText(
-            "Mochi adaptó esta práctica con tu resultado verificado anterior. Puedes cambiar el método."
+            "Por tu resultado verificado anterior, Mochi sugiere reforzar la base paso a paso. Puedes cambiar el método."
         ).performScrollTo().assertIsDisplayed()
     }
 
