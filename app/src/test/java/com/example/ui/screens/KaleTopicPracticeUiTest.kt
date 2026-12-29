@@ -2195,6 +2195,12 @@ class KaleTopicPracticeUiTest {
         }
         show("learn_open_practice_library")
         compose.onNodeWithTag("learn_open_practice_library").performClick()
+        // Finish the asynchronous bank update before switching Compose owners in Robolectric.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("practice_library_scroll").fetchSemanticsNodes().size == 1 &&
+                compose.onAllNodesWithTag("library_loading").fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
         reveal("practice_library_scroll", "offline_lesson_fractions")
         compose.onNodeWithTag("offline_lesson_fractions").performClick()
         compose.onNodeWithTag("offline_next").performClick()

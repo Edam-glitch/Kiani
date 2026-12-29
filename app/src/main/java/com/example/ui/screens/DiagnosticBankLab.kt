@@ -259,7 +259,7 @@ private fun PracticeLibrary(
                 item {
                     Text(if (selectedFormat == null) "Banco pedagógico" else bankFormatLabels.getValue(selectedFormat!!), style = MaterialTheme.typography.headlineSmall)
                     Text("Práctica local · sin nota ni recompensas", style = MaterialTheme.typography.bodyMedium)
-                    if (!filtering && loading) Text("Cargando actividades del banco…")
+                    if (!filtering && loading) Text("Cargando actividades del banco…", modifier = Modifier.testTag("library_loading"))
                     else if (!filtering && activities.isNotEmpty()) Text("${activities.size} actividades · versión ${DiagnosticBankArchive.RELEASE}")
                 }
                 if (selectedFormat == null) {
