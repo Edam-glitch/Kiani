@@ -62,6 +62,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
     recallFirst: Boolean = false,
     onPausePractice: ((String) -> Unit)? = null,
     onMockExam: (() -> Unit)? = null,
+    pendingReviewTitle: String? = null,
     onPracticeWithMochi: (() -> Unit)? = null
 ) {
     val supportsGuide = id in guidedLessons
@@ -357,6 +358,12 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         ) { Text("Salir y descartar este repaso") }
                     }
                     if (onPracticeWithMochi != null) {
+                        if (pendingReviewTitle != null) {
+                            Text(
+                                "Aún tienes pendiente el repaso de $pendingReviewTitle. Completa la evaluación con Mochi para actualizar tu agenda.",
+                                modifier = Modifier.testTag("lesson_pending_review")
+                            )
+                        }
                         Button(
                             onClick = {
                                 leave()

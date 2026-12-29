@@ -45,12 +45,13 @@ internal fun DiagnosticBankLab(onClose: () -> Unit, profileId: String, openWater
     narrationSpeed: MutableState<Float>? = null,
     pendingLessons: MutableState<Map<String, String>>? = null,
     resumeRequest: MutableState<String?>? = null,
+    dueCourses: Set<PracticeCourse> = emptySet(),
     onMockExam: ((PracticeCourse) -> Unit)? = null,
     onPractice: ((String) -> Unit)? = null
 ) {
     key(profileId, openWaterComic, persistReading, educationGrade) {
         PracticeLibrary(onClose, profileId, openWaterComic, persistReading && profileId.isNotBlank(), educationGrade, lessonAdvice, recommendedLessonId, narrationSpeed,
-            pendingLessons ?: rememberSaveable { mutableStateOf(mapOf<String, String>()) }, resumeRequest, onMockExam, onPractice)
+            pendingLessons ?: rememberSaveable { mutableStateOf(mapOf<String, String>()) }, resumeRequest, dueCourses, onMockExam, onPractice)
     }
 }
 
@@ -66,6 +67,7 @@ private fun PracticeLibrary(
     narrationSpeed: MutableState<Float>?,
     pendingLessons: MutableState<Map<String, String>>,
     resumeRequest: MutableState<String?>?,
+    dueCourses: Set<PracticeCourse>,
     onMockExam: ((PracticeCourse) -> Unit)?,
     onPractice: ((String) -> Unit)?
 ) {
@@ -143,6 +145,7 @@ private fun PracticeLibrary(
                 OfflineLessonReader(
                     preferredMedia = rememberLessonMedia(course?.id, lessonAdvice),
                     id = localId,
+                    pendingReviewTitle = course?.takeIf { it in dueCourses }?.title,
                     narrationSpeed = librarySpeed,
                     returnLabel = "Volver",
                     onExit = { offlineLessonId = null },

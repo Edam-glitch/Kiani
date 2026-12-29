@@ -194,6 +194,11 @@ private fun LearnSession(
     val review = remember(profile.userId, verifiedEvidence) {
         KaleVerifiedEvidenceSnapshot.nextReview(profile.userId, verifiedEvidence)
     }
+    val today = currentReviewDay()
+    val stored = rememberReviewDates(reviewPrefs, reviewOwner)
+    val reviewGroups = PracticeSchedule.calendar(reviewOwner, stored)
+        .takeWhile { it.date <= today }
+        .groupBy({ it.date }, { it.course })
     if (mangaOpen || libraryOpen) {
         val library: @Composable () -> Unit = {
             DiagnosticBankLab(
@@ -203,6 +208,7 @@ private fun LearnSession(
                 openWaterComic = mangaOpen,
                 narrationSpeed = narrationSpeed,
                 lessonAdvice = connectedRecommendation.takeIf { data.hasEducationalProfile },
+                dueCourses = reviewGroups.values.flatten().toSet(),
                 pendingLessons = pendingLessons,
                 resumeRequest = resumeRequest,
                 recommendedLessonId = review?.course?.optionalReview()?.lessonId,
@@ -328,11 +334,6 @@ private fun LearnSession(
         }
         return
     }
-    val today = currentReviewDay()
-    val stored = rememberReviewDates(reviewPrefs, reviewOwner)
-    val reviewGroups = PracticeSchedule.calendar(reviewOwner, stored)
-        .takeWhile { it.date <= today }
-        .groupBy({ it.date }, { it.course })
     val reviewDue = review != null && reviewGroups.values.any { review.course in it }
     val recommendation: @Composable () -> Unit = {
         if (review != null) {

@@ -2123,6 +2123,12 @@ class KaleTopicPracticeUiTest {
         answer(3)
         answer(2)
         compose.onNodeWithText("Práctica completada").assertExists()
+        val pending = compose.onNodeWithTag("lesson_pending_review")
+        pending.performScrollTo().assertIsDisplayed().assertTextContains("Porcentajes", substring = true)
+        compose.runOnIdle { prefs.edit().putLong(percentKey, PracticeSchedule.today() + 3).apply() }
+        pending.assertDoesNotExist()
+        compose.runOnIdle { prefs.edit().putLong(percentKey, date).apply() }
+        pending.assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Volver").performClick()
         restoration.emulateSavedInstanceStateRestore()
