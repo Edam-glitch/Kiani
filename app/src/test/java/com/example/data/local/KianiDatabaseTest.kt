@@ -27,6 +27,50 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun streakProtectorBridgesOneMissedDayOnlyOnceAcrossRetries() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val clock = java.util.Calendar.getInstance().apply {
+                clear()
+                set(2028, java.util.Calendar.FEBRUARY, 25, 12, 0)
+            }
+            fun repo() = KianiEducationRepository(db) { clock.timeInMillis }
+            val owner = repo().register("Luz", "secundaria")
+            repo().addTopics(owner, "Matematicas")
+            suspend fun practice(id: String, topic: String = "fractions", pass: Boolean = true) {
+                val total = requireNotNull(OfflineLearningLibrary.open(topic)).questions.size
+                repo().recordPractice(owner, id, topic, EvaluationType.QUIZ_LECCION,
+                    if (pass) total else 0, total)
+            }
+            practice("first")
+            practice("second", "equations")
+            repo().buyOffline(owner, "ventaja_protector_racha")
+            val bought = repo().offlineWallet(owner)
+            assertEquals(1L, bought.protectors)
+            assertEquals(1L, bought.streak)
+            clock.add(java.util.Calendar.DATE, 3)
+            practice("long-gap")
+            val reset = repo().offlineWallet(owner)
+            assertEquals(1L, reset.streak)
+            assertEquals(1L, reset.protectors)
+            clock.add(java.util.Calendar.DATE, 2)
+            practice("failed", pass = false)
+            assertEquals(reset, repo().offlineWallet(owner))
+            practice("return")
+            val saved = repo().offlineWallet(owner)
+            assertEquals("2028-03-01", saved.day)
+            assertEquals(2L, saved.streak)
+            assertEquals(0L, saved.protectors)
+            assertEquals(bought.balance, saved.balance)
+            practice("return")
+            assertEquals(saved, repo().offlineWallet(owner))
+            clock.add(java.util.Calendar.DATE, 2)
+            practice("unprotected")
+            assertEquals(1L, repo().offlineWallet(owner).streak)
+        } finally { db.close() }
+    }
+
     @Test fun onlyThreePassedLessonsConsumeTheXpPackAcrossRetries() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

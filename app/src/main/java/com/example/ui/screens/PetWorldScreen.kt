@@ -1104,6 +1104,9 @@ internal fun ShopConfirmationDialog(
         onDismissRequest = { dismiss() },
         text = {
             ShopDialogBody("Confirmar compra") {
+                if (item.catalogId == "ventaja_protector_racha" && reason == null) {
+                    Text("Si dejas pasar un día sin aprobar una práctica, al aprobar al día siguiente se usa un protector. Si faltas dos días o más, la racha empieza de nuevo y conservas el protector.")
+                }
                 if (item.catalogId == "ventaja_pistas" && reason == null) {
                     Text("Las 3 pistas se activan al comprar. Puedes usarlas en la práctica sin cambiar tu nota.")
                 }

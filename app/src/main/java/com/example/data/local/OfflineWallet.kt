@@ -95,14 +95,14 @@ internal class OfflineWallet private constructor(
         state.put(field, state.optInt(field) + amount)
     }
 
-    fun recordXp(isLesson: Boolean): Long {
+    fun recordXp(isLesson: Boolean, nowMillis: Long): Long {
         val boost = if (isLesson) state.optInt("boost") else 0
         val previous = state.optLong("xp")
         val gained = minOf(maxBalance - previous, if (boost > 0) 60L else 30L)
         if (boost > 0) state.put("boost", boost - 1)
         state.put("xp", previous + gained)
         val calendar = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val today = calendar.format(Date())
+        val today = calendar.format(Date(nowMillis))
         calendar.timeZone = TimeZone.getTimeZone("UTC")
         val last = state.optString("lastDay")
         if (last.isEmpty() || today > last) {

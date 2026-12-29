@@ -24,7 +24,10 @@ internal data class LocalWallet(val balance:Long=0,val inventory:List<InventoryI
 
 data class KianiEducationProfile(val accountId: String, val nickname: String, val educationLevel: String, val testCompleted: Boolean)
 
-class KianiEducationRepository(internal val database: KianiDatabase) {
+class KianiEducationRepository(
+    internal val database: KianiDatabase,
+    private val practiceClock: () -> Long = System::currentTimeMillis
+) {
     private val dao = database.records()
     private val education = EducationalRecords(database)
     internal suspend fun protectPreviousProgress(account: String) = education.migrate(account)
@@ -282,7 +285,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             if (passed) {
                 coins = wallet.reward(topicId, EduCoinRewards.COMPLETE_LESSON +
                     EduCoinRewards.COMPLETE_TOPIC + EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS)
-                xp = wallet.recordXp(isLesson = type == EvaluationType.QUIZ_LECCION)
+                xp = wallet.recordXp(isLesson = type == EvaluationType.QUIZ_LECCION, nowMillis = practiceClock())
                 putRecord(accountId, "local_wallet", "state", wallet.encode())
             }
             val result = JSONObject().put("topic", topicId).put("type", type.key)
