@@ -470,6 +470,31 @@ class KianiNavigationAndStateTest {
     }
 
     @Test
+    fun historyOpensPendingPracticeAndChecksPassesAcrossPages() {
+        val attempt = EvaluationRecord(id = "pending", userId = "student_10", topicId = "equations",
+            topicTitle = "Ecuaciones", grade = 1.0, correctCount = 1, totalCount = 5, passed = false)
+        val firstPage = List(8) { attempt.copy(id = "water$it", topicId = "water",
+            topicTitle = "Ciclo del agua", passed = true, grade = 5.0, correctCount = 5) }
+        val dashboard = sampleDashboardData().copy(evaluations = firstPage + listOf(attempt,
+            attempt.copy(id = "done", topicId = "water"), attempt.copy(id = "unknown", topicId = "other"),
+            attempt.copy(id = "foreign", userId = "other", passed = true)))
+        val opened = mutableListOf<String>()
+        composeRule.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.ui.screens.ProgressScreen(dashboard, onOpenPractice = { opened.add(it) })
+            }
+        }
+        val scroll = composeRule.onNodeWithTag("progress_scroll")
+        scroll.performScrollToNode(hasTestTag("history_next"))
+        composeRule.onNodeWithTag("history_next").performClick()
+        scroll.performScrollToNode(hasTestTag("history_practice_pending"))
+        composeRule.onNodeWithTag("history_practice_done").assertDoesNotExist()
+        composeRule.onNodeWithTag("history_practice_unknown").assertDoesNotExist()
+        composeRule.onNodeWithTag("history_practice_pending").performClick()
+        composeRule.runOnIdle { assertEquals(listOf("equations"), opened) }
+    }
+
+    @Test
     fun academicHistoryPagesExcludeOtherProfilesAndVerifiedPractice() {
         val records = (1..17).map { n ->
             EvaluationRecord(id = "attempt$n", userId = "student_10", topicId = "equations",

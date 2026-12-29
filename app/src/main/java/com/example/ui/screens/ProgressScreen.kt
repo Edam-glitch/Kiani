@@ -85,6 +85,9 @@ fun ProgressScreen(
             profile.userId, data.evaluations.asSequence().map { it.kaleSnapshot() }, catalog.keys
         )
     }
+    val passedTopics = remember(academic) {
+        academic.filter { it.passed }.mapTo(mutableSetOf()) { it.topicId }
+    }
     val historyPage = rememberSaveable(profile.userId, profile.grade, academic.size) { mutableIntStateOf(0) }
     val averageGrade = remember(academic) { academic.takeIf { it.isNotEmpty() }?.map { it.grade }?.average() }
     val last14Days = remember {
@@ -401,6 +404,15 @@ fun ProgressScreen(
                                         )
                                         Text(if (ev.passed) "Aprobado" else "Por reforzar",
                                             style = MaterialTheme.typography.labelMedium)
+                                        val course = catalog[ev.topicId]
+                                        if (onOpenPractice != null && course != null && ev.topicId !in passedTopics) {
+                                            TextButton(
+                                                onClick = { onOpenPractice(course.id) },
+                                                modifier = Modifier.testTag("history_practice_${ev.id}")
+                                            ) {
+                                                Text("Practicar ${course.title}")
+                                            }
+                                        }
                                     }
                                     ColombianGradeBadge(grade = ev.grade, passingGrade = profile.passingGrade, passed = ev.passed)
                                 }
