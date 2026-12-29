@@ -45,9 +45,12 @@ class ShopGoalUiTest {
         fun open() = androidx.room.Room.databaseBuilder(context, com.example.data.local.KianiDatabase::class.java, name).build()
         var db = open()
         try {
-            val repo = KianiEducationRepository(db)
+            var repo = KianiEducationRepository(db)
             val owner = runBlocking {
                 val id = repo.register("Luz", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
                 repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
                 repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
                 id
@@ -56,10 +59,19 @@ class ShopGoalUiTest {
             val initial = runBlocking { repo.offlineWallet(owner) }
             val wallet = mutableStateOf(initial)
             val visible = mutableStateOf(true)
+            val atHome = mutableStateOf(false)
+            val pet = mutableStateOf(runBlocking { requireNotNull(repo.dashboard(owner).second) })
             compose.setContent {
                 if (visible.value) Column(Modifier.verticalScroll(rememberScrollState())) {
                     val current = wallet.value
-                    TiendaRoomSection(VirtualPet(userId = owner), current.balance, current.transactions,
+                    if (atHome.value) {
+                        CasaRoomSection(pet.value, current.inventory) { action, food ->
+                            runBlocking {
+                                pet.value = repo.careWithOfflineItem(owner, action, requireNotNull(food).catalogId).updatedPet
+                                wallet.value = repo.offlineWallet(owner)
+                            }
+                        }
+                    } else TiendaRoomSection(pet.value, current.balance, current.transactions,
                         current.inventory, item.category, {}, { offer ->
                             wallet.value = runBlocking {
                                 repo.buyOffline(owner, offer.catalogId)
@@ -82,7 +94,8 @@ class ShopGoalUiTest {
             compose.waitForIdle()
             db.close()
             db = open()
-            val saved = runBlocking { KianiEducationRepository(db).offlineWallet(owner) }
+            repo = KianiEducationRepository(db)
+            val saved = runBlocking { repo.offlineWallet(owner) }
             org.junit.Assert.assertEquals(initial.transactions.size + 1, saved.transactions.size)
             org.junit.Assert.assertEquals("spend", saved.transactions.first().txType)
             org.junit.Assert.assertEquals(remaining, saved.transactions.first().balanceAfter)
@@ -91,6 +104,29 @@ class ShopGoalUiTest {
                 visible.value = true
             }
             checkShop()
+            compose.runOnIdle { atHome.value = true }
+            val feed = compose.onNodeWithContentDescription("Dar ${item.name} a Mochi. Disponibles: 1")
+            feed.performScrollTo().performClick()
+            feed.assertDoesNotExist()
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            db.close()
+            db = open()
+            repo = KianiEducationRepository(db)
+            val after = runBlocking {
+                org.junit.Assert.assertEquals(pet.value.petXp, requireNotNull(repo.dashboard(owner).second).petXp)
+                repo.offlineWallet(owner)
+            }
+            org.junit.Assert.assertEquals(saved.transactions, after.transactions)
+            org.junit.Assert.assertEquals(remaining, after.balance)
+            org.junit.Assert.assertTrue(after.inventory.isEmpty())
+            compose.runOnIdle {
+                wallet.value = after
+                atHome.value = false
+                visible.value = true
+            }
+            compose.onNodeWithTag("shop_stock_fruta_lulo").assertDoesNotExist()
+            compose.onNodeWithText("Saldo disponible: $remaining Koins").assertExists()
         } finally {
             db.close()
             context.deleteDatabase(name)

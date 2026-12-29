@@ -879,7 +879,7 @@ private fun PetStageHeroCard(
 }
 
 @Composable
-private fun CasaRoomSection(
+internal fun CasaRoomSection(
     pet: VirtualPet,
     foodInventory: List<InventoryItem>,
     onCare: (String, InventoryItem?) -> Unit
@@ -915,6 +915,9 @@ private fun CasaRoomSection(
                             Text("${item.name} (x${item.quantity})", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Button(
                                 onClick = { onCare("feed_item", item) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Dar ${item.name} a ${pet.name}. Disponibles: ${item.quantity}"
+                                },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text("Dar")
