@@ -1639,7 +1639,7 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
     var editing by rememberSaveable { mutableIntStateOf(-1) }
     Text("Simulación opcional sin nota. Elige cuánto reunir para materiales en tres semanas. Todas las cantidades son ficticias, en miles de pesos.")
     Row {
-        for (amount in listOf(45, 60, 75)) {
+        for (amount in savingsGoals) {
             androidx.compose.material3.FilterChip(
                 selected = goal == amount, onClick = { goal = amount },
                 label = { Text("$amount mil") }, modifier = Modifier.testTag("goal_$amount")
@@ -1660,7 +1660,7 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
         Text("Aporte de la semana ${week + 1}. Para alcanzar la meta faltan $remaining mil ${if (slots == 1) "en este aporte" else "entre $slots aportes"}.",
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Row {
-            for (amount in listOf(10, 15, 20, 25)) {
+            for (amount in weeklyContributions) {
                 TextButton(onClick = {
                     deposits = if (editing < 0) deposits + amount
                         else deposits.copyOf().also { it[editing] = amount }
@@ -1700,11 +1700,12 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
     var transit by rememberSaveable { mutableIntStateOf(0) }
     var meals by rememberSaveable { mutableIntStateOf(0) }
     var saving by rememberSaveable { mutableIntStateOf(0) }
+    var goal by rememberSaveable { mutableIntStateOf(60) }
     Text("Simulación semanal sin nota. Elige una cantidad ficticia en cada fila. Antes de elegir el ahorro, calcula cuánto quedará después de los dos gastos.")
     BudgetAmounts("Ingreso", "income", listOf(50, 70, 90), income) { income = it }
     BudgetAmounts("Transporte", "transit", listOf(10, 20, 30), transit) { transit = it }
     BudgetAmounts("Alimentación", "meals", listOf(20, 30, 40), meals) { meals = it }
-    BudgetAmounts("Ahorro previsto", "saving", listOf(10, 15, 20), saving) { saving = it }
+    BudgetAmounts("Ahorro previsto", "saving", weeklyContributions, saving) { saving = it }
     if (income > 0 && transit > 0 && meals > 0 && saving > 0) {
         val expenses = transit + meals
         val balance = income - expenses
@@ -1717,11 +1718,31 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
         }
         ProjectSummary("De $income mil pesos, los gastos de $transit mil y $meals mil suman $expenses mil. $advice",
             "weekly_balance", "el balance semanal", speed, group)
+        if (remaining >= 0) {
+            BudgetAmounts("Meta para tres semanas", "goal", savingsGoals, goal) { goal = it }
+            val total = saving * 3
+            val needed = goal / 3
+            val comparison = when {
+                total > goal -> "Superarías la meta por ${total - goal} mil."
+                total == goal -> "Alcanzarías la meta exacta."
+                needed <= balance -> "Faltarían ${goal - total} mil. Tu saldo permite aportar $needed mil por semana para alcanzar la meta."
+                else -> {
+                    val weeks = (goal + saving - 1) / saving
+                    "Faltarían ${goal - total} mil. Necesitarías $needed mil por semana y dispones de $balance mil. Con el aporte elegido alcanzarías la meta en $weeks semanas."
+                }
+            }
+            ProjectSummary("Si repites este presupuesto y ahorras $saving mil pesos por semana, en tres semanas reunirías $total mil de una meta de $goal mil. $comparison",
+                "weekly_projection", "la proyección de ahorro", speed, group)
+        }
     }
     TextButton(onClick = {
         income = 0
         transit = 0
         meals = 0
         saving = 0
+        goal = 60
     }, modifier = Modifier.testTag("weekly_reset")) { Text("Reiniciar presupuesto") }
 }
+
+private val savingsGoals = listOf(45, 60, 75)
+private val weeklyContributions = listOf(10, 15, 20, 25)

@@ -59,6 +59,34 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun weeklyProjectionUsesOnlyAffordableContributionsAndUpdatesWithTheGoal() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("projection-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.BUDGET)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag("weekly_$tag").performScrollTo().performClick()
+        val projection = compose.onNodeWithTag("weekly_projection")
+        tap("income_70")
+        tap("transit_20")
+        tap("meals_30")
+        tap("saving_15")
+        projection.assertTextContains("permite aportar 20 mil", substring = true)
+        tap("goal_75")
+        tap("saving_20")
+        restoration.emulateSavedInstanceStateRestore()
+        projection.assertTextContains("en 4 semanas", substring = true)
+        tap("saving_25")
+        projection.assertDoesNotExist()
+        compose.onNodeWithTag("weekly_projection_read").assertDoesNotExist()
+        tap("income_90")
+        projection.assertTextContains("meta exacta", substring = true)
+        tap("goal_45")
+        checkProjectTranscript("weekly_projection", "Superarías la meta por 30 mil")
+        tap("reset")
+        projection.assertDoesNotExist()
+    }
+
     @Test fun weeklyBudgetDistinguishesExpenseDeficitFromSavingsShortfall() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
