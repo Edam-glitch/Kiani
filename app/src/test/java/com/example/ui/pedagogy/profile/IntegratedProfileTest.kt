@@ -561,9 +561,12 @@ class IntegratedProfileTest {
                 }
                 click("verified_math_check")
                 if (attempt == 1) {
+                    val callHint = com.example.domain.pedagogy.FirstAidFocus.CALL.prompt
+                    find("open_partial_hint").assertTextEquals(callHint)
                     val progress = find("kale_checked_progress").fetchSemanticsNode()
                         .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
                     reconnectWithoutText()
+                    find("open_partial_hint").assertTextEquals(callHint)
                     find("open_privacy_notice").assertTextContains("ya está evaluada", substring = true)
                     find("kale_checked_progress").assertTextEquals(progress)
                     ui.onNodeWithTag("verified_math_check").assertDoesNotExist()

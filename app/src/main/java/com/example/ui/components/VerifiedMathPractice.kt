@@ -307,11 +307,14 @@ private fun PracticeContent(
     LaunchedEffect(stage) { scroll.scrollTo(0) }
 
     // Keep only the presence of a draft when Android recreates the practice.
+    var hintIndex by rememberSaveable(scope, attemptId, stage) { mutableIntStateOf(-1) }
     var hadOpenDraft by rememberSaveable(scope, attemptId, stage) { mutableStateOf(false) }
     var privateAnswerCleared by rememberSaveable(scope, attemptId, stage) { mutableStateOf(false) }
     fun checkAnswer() {
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
+        hintIndex = if (exercise is ReviewedOpenResponse && checked == MathAnswer.INCORRECT)
+            exercise.partialHintIndex(answer) else -1
         if (exercise is PercentageExercise && exercise.answeredWithDiscount(answer)) {
             discountStage = stage
         }
@@ -934,7 +937,7 @@ private fun PracticeContent(
                         Text(if (result == MathAnswer.CORRECT) "Respuesta correcta" else "Respuesta incorrecta",
                             style = MaterialTheme.typography.titleMedium)
                         if (result == MathAnswer.INCORRECT && exercise is ReviewedOpenResponse) {
-                            exercise.partialHint(answer)?.let { Text(it, modifier = Modifier.testTag("open_partial_hint")) }
+                            exercise.hintAt(hintIndex)?.let { Text(it, modifier = Modifier.testTag("open_partial_hint")) }
                         }
                         Text(exercise.explanation)
                     }

@@ -217,6 +217,15 @@ internal class ReviewedOpenResponse(
         }
     }
 
+    // Session state stores only a position in this exercise's authored hints.
+    private val hintOptions = (conceptHints + contradictionHints.values +
+        if (sharesCode != null) listOf(KEEP_CODE_PRIVATE, VERIFY_SEPARATELY) else emptyList()).distinct()
+
+    fun partialHintIndex(answer: String): Int =
+        partialHint(answer)?.let { hintOptions.indexOf(it) } ?: -1
+
+    fun hintAt(index: Int): String? = hintOptions.getOrNull(index)
+
     fun partialHint(answer: String): String? {
         if (conceptHints.isEmpty() || evaluate(answer) != MathAnswer.INCORRECT) return null
         val clean = " ${normalized(answer)} "
