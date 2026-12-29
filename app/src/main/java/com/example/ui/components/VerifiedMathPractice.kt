@@ -707,8 +707,9 @@ private fun PracticeContent(
                 )
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
+                val openingVoice = remember(scope, attemptId) { NarrationGroup() }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.WATER) {
-                    androidx.compose.runtime.key(scope, attemptId) { CondensationProject(narrationSpeed) }
+                    androidx.compose.runtime.key(scope, attemptId) { CondensationProject(narrationSpeed, openingVoice) }
                 }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.READING) {
                     androidx.compose.runtime.key(scope, attemptId) { ReadingNoticeCheck() }
@@ -750,7 +751,7 @@ private fun PracticeContent(
                         androidx.compose.runtime.key(scope) {
                             NarrationControl(
                                 text = speech.text, speedState = narrationSpeed, label = speech.label,
-                                alwaysOfferTranscript = true
+                                alwaysOfferTranscript = true, group = openingVoice
                             )
                         }
                     if (mediaPlan.exampleFirst) {
@@ -763,7 +764,7 @@ private fun PracticeContent(
                     }
                     if (!mediaPlan.voiceFirst && speech != null)
                         androidx.compose.runtime.key(scope) {
-                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label, group = openingVoice)
                         }
                     if (recallFirst) {
                         TextButton(onClick = { showExample = false },
@@ -774,7 +775,7 @@ private fun PracticeContent(
                 } else {
                     KalePracticeEvaluator.openingSpeech(suggested, null, "")?.let { speech ->
                         androidx.compose.runtime.key(scope) {
-                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label)
+                            NarrationControl(text = speech.text, speedState = narrationSpeed, label = speech.label, group = openingVoice)
                         }
                     }
                     TextButton(onClick = { showExample = true },
@@ -1350,7 +1351,7 @@ private fun ReadingRetryExample(
 @Composable
 private fun RetryExample(
     scope: String, tag: String, prompt: String, title: String, example: String,
-    speed: androidx.compose.runtime.MutableState<Float>
+    speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup? = null
 ) {
     var reveal by rememberSaveable(scope, prompt) { mutableStateOf(false) }
     Text(prompt, modifier = Modifier.testTag("${tag}_focus"))
@@ -1361,7 +1362,7 @@ private fun RetryExample(
     NarrationControl(
         text = if (reveal) "$prompt $example" else prompt,
         label = "Escuchar repaso", speedState = speed,
-        tagPrefix = tag, alwaysOfferTranscript = true
+        tagPrefix = tag, alwaysOfferTranscript = true, group = group
     )
 }
 
@@ -1565,7 +1566,7 @@ private fun EmergencyNoticeProject() {
 }
 
 @Composable
-private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Float>) {
+private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
     var coldFirst by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var compared by rememberSaveable { mutableStateOf(false) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1599,7 +1600,7 @@ private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Flo
         } else {
             "A 20 grados todavía faltan 6 grados de enfriamiento para llegar a 14. El vaso a 8 grados sí permite alcanzar ese umbral. Prueba a predecir qué pasaría con una superficie a 12 grados en el mismo aire."
         }
-        RetryExample("dew_$prediction", "dew_teacher", prompt, "explicación de Mochi", explanation, speed)
+        RetryExample("dew_$prediction", "dew_teacher", prompt, "explicación de Mochi", explanation, speed, group)
     }
     TextButton(onClick = { compared = false; coldFirst = null }, modifier = Modifier.testTag("dew_reset")) {
         Text("Cambiar predicción")

@@ -59,6 +59,58 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun condensationAndMainLessonTakeTurnsAndUpdateTranscript() {
+        val active = mutableSetOf<String>()
+        val factory: (android.content.Context) -> com.example.ui.components.NarrationPlayer = {
+            object : com.example.ui.components.NarrationPlayer {
+                override val preparing = false
+                override var playing by mutableStateOf(false)
+                override val message: String? = null
+                var script = ""
+                override fun play(text: String, speed: Float) {
+                    script = text
+                    active.add(text)
+                    playing = true
+                }
+                override fun stop() {
+                    active.remove(script)
+                    playing = false
+                }
+                override fun close() = stop()
+            }
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.ui.components.LocalNarrationFactory provides factory
+            ) {
+                com.example.ui.components.VerifiedMathPractice("dew-audio",
+                    PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.WATER)
+            }
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        tap("dew_20")
+        tap("dew_compare")
+        tap("narration_control")
+        val main = compose.runOnIdle { active.single() }
+        tap("dew_teacher_control")
+        val prompt = compose.runOnIdle { active.single() }
+        org.junit.Assert.assertNotEquals(main, prompt)
+        tap("dew_teacher_read")
+        compose.onNodeWithTag("dew_teacher_script").assertTextContains(prompt)
+        compose.onNodeWithText("Cerrar").performClick()
+        tap("narration_control")
+        compose.runOnIdle { assertEquals(main, active.single()) }
+        tap("dew_teacher_toggle")
+        tap("dew_teacher_control")
+        val expanded = compose.runOnIdle { active.single() }
+        org.junit.Assert.assertTrue(expanded.contains("6 grados"))
+        tap("dew_teacher_read")
+        compose.onNodeWithTag("dew_teacher_script").assertTextContains(expanded)
+        compose.onNodeWithText("Cerrar").performClick()
+        tap("dew_reset")
+        compose.runOnIdle { assertEquals(0, active.size) }
+    }
+
     @Test fun waterProjectComparesBothPredictionsWithoutManga() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
