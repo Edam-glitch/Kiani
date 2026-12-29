@@ -190,6 +190,9 @@ internal fun HomeScreen(
     val lessonStates = androidx.compose.runtime.key(profile.userId, profile.grade) {
         rememberSaveableStateHolder()
     }
+    var pausedLessons by androidx.compose.runtime.key(profile.userId, profile.grade) {
+        rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    }
     var readingCycle by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     val openCycle = {
         readingCycle = true
@@ -217,9 +220,14 @@ internal fun HomeScreen(
                         narrationSpeed = sharedSpeed,
                         preferredMedia = rememberLessonMedia(activeCourse.id, lessonAdvice),
                         onExit = { closeReview() },
+                        onPausePractice = { label ->
+                            // The scheduled water cycle has its own date-specific reader.
+                            if (!cycle) pausedLessons = pausedLessons + (activeCourse.id to label)
+                        },
                         returnLabel = "Volver a Inicio",
                         onPracticeWithMochi = { onOpenPractice(activeCourse.id) },
                         onCompletedExit = {
+                            if (!cycle) pausedLessons = pausedLessons - activeCourse.id
                             lessonStates.removeState(lessonKey)
                             closeReview()
                         }
@@ -369,6 +377,21 @@ internal fun HomeScreen(
                     TextButton(onClick = {
                         reviewPrefs.edit().remove(pinKey).apply()
                     }, modifier = Modifier.testTag("home_mock_remove")) { Text("Quitar de Inicio") }
+                }
+            }
+        }
+
+        if (onOpenPractice != null) {
+            pausedLessons.forEach { (id, label) ->
+                val paused = coursesById[id] ?: return@forEach
+                item(key = "paused_lesson_$id") {
+                    OutlinedButton(
+                        onClick = {
+                            readingCycle = false
+                            reviewCourseId = id
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("home_resume_lesson_$id")
+                    ) { Text("${paused.title} · $label") }
                 }
             }
         }

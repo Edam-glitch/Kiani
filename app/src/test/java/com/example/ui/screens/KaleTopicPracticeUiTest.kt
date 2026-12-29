@@ -1156,6 +1156,49 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("kale_next_method").assertDoesNotExist()
     }
 
+    @Test fun homeKeepsMissedLessonAfterPracticeAndHistoryChange() {
+        val owner = "home-reader"
+        var opened = ""
+        val equation = EvaluationRecord(userId = owner, topicId = "verified_equations", correctCount = 1, totalCount = 3)
+        var history by mutableStateOf(listOf(equation))
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                HomeScreen(
+                    data = DashboardData(
+                        profile = StudentProfile(userId = owner, grade = "decimo", age = 20L, testCompleted = true),
+                        evaluations = history
+                    ),
+                    generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    onOpenPractice = { opened = it }
+                )
+            }
+        }
+        fun open(tag: String) {
+            compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        open("home_reinforce_equations")
+        compose.onNodeWithTag("offline_next").performClick()
+        for (choice in listOf(1, 2, 1)) {
+            compose.onNodeWithTag("offline_option_$choice").performScrollTo().performClick()
+            repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
+        }
+        compose.onNodeWithTag("lesson_practice_mochi").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals("equations", opened)
+            history = listOf(equation.copy(topicId = "verified_water", correctCount = 3))
+        }
+        restoration.emulateSavedInstanceStateRestore()
+        open("home_resume_lesson_equations")
+        compose.onNodeWithTag("lesson_retry_missed").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("lesson_discard_review").performScrollTo().performClick()
+        compose.onNodeWithTag("home_resume_lesson_equations").assertDoesNotExist()
+    }
+
     @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
         val owner = "home-reader"
         val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
