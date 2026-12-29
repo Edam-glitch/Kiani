@@ -2317,3 +2317,6 @@ bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest
 
 ### Voz durante el refuerzo · base a91b079
 093c730 detiene la narración al alternar el concepto o elegir respuesta. NarrationFallbackUiTest verifica con reproductor simulado que ocultar el ejemplo de ecuaciones detiene su voz, seleccionar la respuesta detiene la del reto y el refuerzo termina con 1/1. CI 52460776314 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 70. Sin APK. Siguiente tarea verificar que Mochi Evaluador mantiene separados los resultados de refuerzo y de la evaluación al reanudar tras una interrupción.
+
+### Evaluación y refuerzo interrumpido · base ef457df
+4232d1c separa la primera ronda del repaso en pantalla y guion. IntegratedProfileTest verifica 2/3 y 1/1 al reanudar ecuaciones y compara los registros completos de evaluación en Room antes y después. LessonSpeechTest comprueba varias rondas en el catálogo. CI 52462065613 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 71 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea comprobar el saldo y la ausencia de recompensas duplicadas al repetir un refuerzo desde una actividad de la tienda.
