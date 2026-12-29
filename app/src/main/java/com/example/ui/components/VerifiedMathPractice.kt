@@ -843,14 +843,14 @@ private fun PracticeContent(
                 val canReview = result == MathAnswer.INCORRECT && KaleMediaMode.EXAMPLE in mediaPlan.available
                 val guidance = if (canReview && showGuidance)
                     mediaPlan.explanation(course, includeExample = true) else null
-                val speech = if (guidance == null) exercise.narration(result)
+                val speech = if (guidance == null) exercise.narration(result, hintIndex)
                     else PracticeNarration("Escuchar el repaso de Mochi Profesor", guidance.forPracticeSpeech())
                 val clearedNotice = if (privateAnswerCleared && result == MathAnswer.INVALID)
                     "Borramos tu respuesta porque detectamos posibles datos personales. " else ""
                 androidx.compose.runtime.key(scope, attemptId, stage) {
                     NarrationControl(
                         text = clearedNotice + speech.text, label = speech.label, speedState = narrationSpeed,
-                        alwaysOfferTranscript = mediaPlan.voiceFirst
+                        alwaysOfferTranscript = mediaPlan.voiceFirst || hintIndex >= 0
                     )
                 }
                 if (exercise is ChoicePracticeExercise) {

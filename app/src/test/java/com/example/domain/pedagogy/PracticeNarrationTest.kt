@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PracticeNarrationTest {
+    @Test fun onlyAnIncorrectOpenResponseSpeaksItsReviewedHint() {
+        val task = PracticeCourse.FIRST_AID.openResponse()
+        val draft = "Desde un lugar seguro conozco el número de emergencia. Describiría la ubicación y el peligro."
+        val index = task.partialHintIndex(draft)
+        val spoken = task.narration(MathAnswer.INCORRECT, index)
+        assertTrue(spoken.text.contains(FirstAidFocus.CALL.prompt))
+        assertFalse(spoken.text.contains("conozco el número"))
+        for (result in listOf(null, MathAnswer.INVALID, MathAnswer.CORRECT)) {
+            assertEquals(task.narration(result), task.narration(result, index))
+        }
+        assertEquals(task.narration(MathAnswer.INCORRECT), task.narration(MathAnswer.INCORRECT, Int.MAX_VALUE))
+    }
+
     @Test fun firstAidNeedsAnActionBeyondNamingTheService() {
         val task = PracticeCourse.FIRST_AID.openResponse()
         fun answer(action: String) = "Desde un lugar seguro $action. Describiría la ubicación y el peligro."

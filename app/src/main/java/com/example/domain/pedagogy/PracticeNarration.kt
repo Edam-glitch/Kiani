@@ -22,9 +22,15 @@ internal fun String.forPracticeSpeech(): String = replace(coefficientX, " por eq
     .replace(" - ", " menos ")
     .replace(" = ", " igual a ")
 
-internal fun CheckedPracticeExercise.narration(result: MathAnswer?): PracticeNarration {
+internal fun CheckedPracticeExercise.narration(result: MathAnswer?, hintIndex: Int = -1): PracticeNarration {
     if (result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT) {
         val feedback = if (result == MathAnswer.CORRECT) "Respuesta correcta." else "Respuesta incorrecta."
+        if (result == MathAnswer.INCORRECT && this is ReviewedOpenResponse) {
+            hintAt(hintIndex)?.let { hint ->
+                return PracticeNarration("Escuchar pista y explicación",
+                    "$feedback Pista de Mochi. $hint $explanation".forPracticeSpeech())
+            }
+        }
         return PracticeNarration("Escuchar explicación", "$feedback $explanation".forPracticeSpeech())
     }
     if (result == MathAnswer.INVALID && this is ReviewedOpenResponse) {
