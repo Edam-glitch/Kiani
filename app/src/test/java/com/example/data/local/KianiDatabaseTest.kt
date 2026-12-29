@@ -26,6 +26,33 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun duplicateConsumableConfirmationCannotDebitTwice() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "secundaria")
+            repo.addTopics(owner, "Matematicas")
+            repo.recordPractice(owner, "game", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+            val shown = repo.offlineWallet(owner)
+            val latest = shown.transactions.first().id
+            val item = "fruta_lulo"
+            val price = requireNotNull(ShopCatalog.byId(item)).price
+            val requests = List(2) {
+                async(kotlinx.coroutines.Dispatchers.IO) { repo.buyOffline(owner, item, latest) }
+            }
+            assertEquals(listOf(shown.balance - price), requests.mapNotNull { it.await() })
+            val paid = repo.offlineWallet(owner)
+            assertEquals(1L, paid.inventory.single().quantity)
+            assertEquals(2, paid.transactions.size)
+            val retry = KianiEducationRepository(db)
+            assertNull(retry.buyOffline(owner, item, latest))
+            assertEquals(paid, retry.offlineWallet(owner))
+            assertEquals(paid.balance - price, retry.buyOffline(owner, item, paid.transactions.first().id))
+            assertEquals(2L, retry.offlineWallet(owner).inventory.single().quantity)
+        } finally { db.close() }
+    }
+
     @Test fun restoringOnlyEnablesTheSelectedHiddenRecordOfTheActiveProfile() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

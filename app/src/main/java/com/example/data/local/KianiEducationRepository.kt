@@ -404,16 +404,24 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         return offlineState(accountId).display(accountId)
     }
 
-    internal suspend fun buyOffline(accountId: String, item: String) = database.withTransaction {
-        require(activeAccount() == accountId)
-        val wallet = offlineState(accountId)
-        wallet.buy(item, java.util.UUID.randomUUID().toString())
-        wallet.applyPerk(item)
-        putRecord(accountId, "local_wallet", "state", wallet.encode())
-        val receipt = wallet.display(accountId)
-        reconcileWallet(accountId, receipt)
-        receipt.balance
+    internal suspend fun buyOffline(accountId: String, item: String): Long {
+        val latest = offlineWallet(accountId).transactions.firstOrNull()?.id
+        return checkNotNull(buyOffline(accountId, item, latest))
     }
+
+    /** A stale confirmation cannot debit a newer ledger, even after a lost receipt. */
+    internal suspend fun buyOffline(accountId: String, item: String, expectedLatest: String?): Long? =
+        database.withTransaction {
+            require(activeAccount() == accountId)
+            val wallet = offlineState(accountId)
+            if (wallet.display(accountId).transactions.firstOrNull()?.id != expectedLatest) return@withTransaction null
+            wallet.buy(item, java.util.UUID.randomUUID().toString())
+            wallet.applyPerk(item)
+            putRecord(accountId, "local_wallet", "state", wallet.encode())
+            val receipt = wallet.display(accountId)
+            reconcileWallet(accountId, receipt)
+            receipt.balance
+        }
 
     internal suspend fun careWithOfflineItem(accountId: String, action: String, itemId: String): MochiStateTransition =
         database.withTransaction {

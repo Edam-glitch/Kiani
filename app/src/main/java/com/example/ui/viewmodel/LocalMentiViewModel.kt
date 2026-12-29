@@ -275,11 +275,21 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun buy(item:ShopItem) {
         if(!EduCoinLedgerGuard.isCanonicalOffer(item)){_message.value="Artículo no válido.";return}
         if (sync != null && !_syncConnected.value) { remoteUnavailable(); return }
+        val shown = _dashboard.value ?: return
         work {
             val id = requireNotNull(accountId)
             val owner = currentOwner() ?: return@work
             val confirmation = inventory.purchase(id) {
-                val balance = if (sync == null) repository.buyOffline(id, item.catalogId) else {
+                val balance = if (sync == null) {
+                    check(shown.profile?.userId == id)
+                    val paid = repository.buyOffline(id, item.catalogId, shown.transactions.firstOrNull()?.id)
+                    if (paid == null) {
+                        refresh(requireInventory = true)
+                        return@purchase PurchaseConfirmation(
+                            "El saldo cambió. Revisa tus movimientos antes de volver a comprar. No se hizo otro cobro.", false)
+                    }
+                    paid
+                } else {
                     sync.buy(id, item.catalogId)
                     null
                 }
