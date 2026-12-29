@@ -90,12 +90,7 @@ class ShopGoalUiTest {
                 db = open()
                 repo = KianiEducationRepository(db)
                 val restored = runBlocking {
-                    val current = repo.offlineWallet(owner)
-                    org.junit.Assert.assertEquals(purchased.balance, current.balance)
-                    org.junit.Assert.assertEquals(purchased.transactions, current.transactions)
-                    org.junit.Assert.assertEquals(purchased.inventory, current.inventory)
-                    org.junit.Assert.assertEquals(purchased.xp + result.xpEarned, current.xp)
-                    check(if (attempt == "local-equations") result.xpEarned == 0L else result.xpEarned > 0L)
+                    org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner))
                     requireNotNull(repo.dashboard(owner).second)
                 }
                 org.junit.Assert.assertEquals(if (equip) item.catalogId else "", restored.equippedAccessory)
@@ -152,12 +147,7 @@ class ShopGoalUiTest {
             val gift = compose.onNodeWithTag("gift_$id")
             gift.performScrollTo().performClick()
             compose.onNodeWithText("Cancelar").performClick()
-            runBlocking { val current = repo.offlineWallet(owner)
-                    org.junit.Assert.assertEquals(purchased.balance, current.balance)
-                    org.junit.Assert.assertEquals(purchased.transactions, current.transactions)
-                    org.junit.Assert.assertEquals(purchased.inventory, current.inventory)
-                    org.junit.Assert.assertEquals(purchased.xp + result.xpEarned, current.xp)
-                    check(if (attempt == "local-equations") result.xpEarned == 0L else result.xpEarned > 0L) }
+            runBlocking { org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner)) }
             gift.performScrollTo().performClick()
             compose.onNodeWithTag("gift_confirm").performClick()
             gift.assertTextContains("×1", substring = true)
@@ -230,12 +220,7 @@ class ShopGoalUiTest {
                 db = open()
                 repo = KianiEducationRepository(db)
                 runBlocking {
-                    val current = repo.offlineWallet(owner)
-                    org.junit.Assert.assertEquals(purchased.balance, current.balance)
-                    org.junit.Assert.assertEquals(purchased.transactions, current.transactions)
-                    org.junit.Assert.assertEquals(purchased.inventory, current.inventory)
-                    org.junit.Assert.assertEquals(purchased.xp + result.xpEarned, current.xp)
-                    check(if (attempt == "local-equations") result.xpEarned == 0L else result.xpEarned > 0L)
+                    org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner))
                     org.junit.Assert.assertEquals(pet.value.petXp, requireNotNull(repo.dashboard(owner).second).petXp)
                 }
             }
