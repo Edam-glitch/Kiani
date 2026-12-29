@@ -58,6 +58,31 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "w360dp-h640dp")
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun automaticFallbackExplainsMissingResourcesAndRespectsManualChoice() {
+        var strategy by mutableStateOf(PedagogicalStrategy.COGNITIVISMO)
+        compose.setContent {
+            com.example.ui.components.VerifiedMathPractice("fallback-test", strategy, null, {},
+                course = PracticeCourse.EQUATIONS, recommendationNotice = "Método sugerido")
+        }
+        val reason = compose.onNodeWithTag("kale_method_fallback")
+        val picker = compose.onNodeWithTag("kale_method_picker")
+        reason.assertTextContains("viñetas", substring = true)
+        picker.assertTextContains("Microaprendizaje")
+        compose.onNodeWithText("Método sugerido").assertDoesNotExist()
+        compose.runOnIdle { strategy = PedagogicalStrategy.APRENDIZAJE_PROYECTOS }
+        reason.assertTextContains("actividad por proyectos", substring = true)
+        picker.performScrollTo().performClick()
+        compose.onNodeWithText("Experiencial").performScrollTo().performClick()
+        reason.assertDoesNotExist()
+        picker.assertTextContains("Experiencial")
+        compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
+        reason.assertTextContains("actividad por proyectos", substring = true)
+        compose.runOnIdle { strategy = PedagogicalStrategy.CARGA_COGNITIVA }
+        reason.assertDoesNotExist()
+        compose.onNodeWithText("Método sugerido").assertExists()
+    }
+
     private fun ProfileRoomFixture.confirmAndReopen(owner: ProfileOwner, preference: Preference) = runBlocking {
         val session = ProfileSession(useOwner(owner), store()).settled().act(START)
         while (session.page is ProfilePage.Question) {

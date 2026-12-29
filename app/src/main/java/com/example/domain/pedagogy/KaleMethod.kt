@@ -92,7 +92,21 @@ internal enum class KaleMethod(
 
 
         fun fromStrategy(strategy: PedagogicalStrategy, course: PracticeCourse, hasManga: Boolean): KaleMethod {
-            val mapped = when (strategy) {
+            return preferred(strategy).takeIf { it.available(course, hasManga) } ?: MICROAPRENDIZAJE
+        }
+
+        fun fallbackReason(strategy: PedagogicalStrategy, course: PracticeCourse, hasManga: Boolean): String? {
+            val requested = preferred(strategy)
+            if (requested.available(course, hasManga)) return null
+            return when (requested) {
+                VISUAL -> "Este tema aún no tiene viñetas disponibles para el método visual."
+                PROYECTOS -> "Este tema aún no tiene una actividad por proyectos."
+                else -> null
+            }
+        }
+
+        private fun preferred(strategy: PedagogicalStrategy): KaleMethod =
+            when (strategy) {
                 PedagogicalStrategy.CONSTRUCTIVISMO -> DESCUBRIMIENTO
                 PedagogicalStrategy.CONDUCTISMO -> GAMIFICACION
                 PedagogicalStrategy.COGNITIVISMO -> VISUAL
@@ -109,7 +123,5 @@ internal enum class KaleMethod(
                 PedagogicalStrategy.APRENDIZAJE_DOMINIO -> DOMINIO
                 PedagogicalStrategy.CARGA_COGNITIVA -> MICROAPRENDIZAJE
             }
-            return mapped.takeIf { it.available(course, hasManga) } ?: MICROAPRENDIZAJE
-        }
     }
 }

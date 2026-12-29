@@ -498,7 +498,14 @@ private fun PracticeContent(
         }
         Text("${course.title} con Mochi", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        if (stage == 0 && !methodChosenByLearner) recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (stage == 0 && !methodChosenByLearner) {
+            val reason = KaleMethod.fallbackReason(recommendedStrategy, course, hasManga)
+            if (reason != null && method == KaleMethod.MICROAPRENDIZAJE) {
+                Text("$reason Mochi propone Microaprendizaje para avanzar en pasos breves. Puedes elegir otro método.",
+                    modifier = Modifier.testTag("kale_method_fallback").semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall)
+            } else recommendationNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
         if (stage == 0 && !paused && recovered) {
             Text("En tu último intento acertaste todo. Prueba a explicar cómo lo resolviste sin mirar el ejemplo.",
                 modifier = Modifier.testTag("mochi_recovered"))
