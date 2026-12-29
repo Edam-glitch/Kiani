@@ -59,6 +59,29 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun waterProjectComparesBothPredictionsWithoutManga() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("dew-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.WATER)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag("dew_$tag").performScrollTo().performClick()
+        val conclusion = compose.onNodeWithTag("dew_conclusion")
+        for (temperature in listOf(20, 8)) {
+            tap("$temperature")
+            conclusion.assertDoesNotExist()
+            compose.onNodeWithTag("dew_first").assertTextContains(
+                if (temperature == 8) "aparecen gotas" else "sigue seco", substring = true)
+            tap("compare")
+            if (temperature == 20) restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("dew_other").assertTextContains(
+                if (temperature == 8) "sigue seco" else "aparecen gotas", substring = true)
+            conclusion.assertTextContains("nubes", substring = true)
+            tap("reset")
+            conclusion.assertDoesNotExist()
+        }
+    }
+
     @Test fun emergencyProjectChecksSafetyLocationAndObservations() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -206,14 +229,15 @@ class KaleTopicPracticeUiTest {
         reason.assertTextContains("viñetas", substring = true)
         picker.assertTextContains("Microaprendizaje")
         compose.onNodeWithText("Método sugerido").assertDoesNotExist()
-        compose.runOnIdle { strategy = PedagogicalStrategy.APRENDIZAJE_PROYECTOS }
-        reason.assertTextContains("actividad por proyectos", substring = true)
         picker.performScrollTo().performClick()
         compose.onNodeWithText("Experiencial").performScrollTo().performClick()
         reason.assertDoesNotExist()
         picker.assertTextContains("Experiencial")
         compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
-        reason.assertTextContains("actividad por proyectos", substring = true)
+        reason.assertTextContains("viñetas", substring = true)
+        compose.runOnIdle { strategy = PedagogicalStrategy.APRENDIZAJE_PROYECTOS }
+        reason.assertDoesNotExist()
+        picker.assertTextContains("Basado en proyectos")
         compose.runOnIdle { strategy = PedagogicalStrategy.CARGA_COGNITIVA }
         reason.assertDoesNotExist()
         compose.onNodeWithText("Método sugerido").assertExists()

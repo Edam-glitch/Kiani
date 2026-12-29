@@ -707,6 +707,9 @@ private fun PracticeContent(
                 )
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
+                if (method == KaleMethod.PROYECTOS && course == PracticeCourse.WATER) {
+                    androidx.compose.runtime.key(scope, attemptId) { CondensationProject() }
+                }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.READING) {
                     androidx.compose.runtime.key(scope, attemptId) { ReadingNoticeCheck() }
                 }
@@ -1558,5 +1561,36 @@ private fun EmergencyNoticeProject() {
             else -> "Se desconoce la causa. Describe solo lo que observas sin acercarte."
         }
         Text(hint, modifier = announcement.testTag("aid_hint"))
+    }
+}
+
+@Composable
+private fun CondensationProject() {
+    var coldFirst by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var compared by rememberSaveable { mutableStateOf(false) }
+    val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Simulación opcional sin nota. El aire está a 24 °C y su punto de rocío es 14 °C. ¿En qué vaso aparecerán gotas por fuera?")
+    val prediction = coldFirst
+    if (prediction == null) {
+        for (temperature in listOf(20, 8)) {
+            TextButton(onClick = { coldFirst = temperature < 14 },
+                modifier = Modifier.testTag("dew_$temperature")) { Text("Superficie a $temperature °C") }
+        }
+        return
+    }
+    val cold = "A 8 °C aparecen gotas. La superficie enfría el aire cercano por debajo del punto de rocío."
+    val warm = "A 20 °C el exterior sigue seco. La superficie está por encima del punto de rocío."
+    Text(if (prediction) cold else warm, modifier = announcement.testTag("dew_first"))
+    if (!compared) {
+        TextButton(onClick = { compared = true }, modifier = Modifier.testTag("dew_compare")) {
+            Text("Comparar con el otro vaso")
+        }
+    } else {
+        Text(if (prediction) warm else cold, modifier = Modifier.testTag("dew_other"))
+        Text("El vapor de agua del aire se condensa en la superficie fría. En las nubes, el aire húmedo se enfría hasta saturarse y el vapor forma pequeñas gotas sobre partículas suspendidas.",
+            modifier = announcement.testTag("dew_conclusion"))
+    }
+    TextButton(onClick = { compared = false; coldFirst = null }, modifier = Modifier.testTag("dew_reset")) {
+        Text("Cambiar predicción")
     }
 }

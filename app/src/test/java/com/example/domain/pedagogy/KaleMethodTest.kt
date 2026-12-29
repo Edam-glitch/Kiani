@@ -36,10 +36,8 @@ class KaleMethodTest {
             assertEquals(course == PracticeCourse.WATER, KaleMethod.VISUAL.available(course, true))
             assertEquals(course == PracticeCourse.WATER, KaleMethod.NARRATIVO_MANGA.available(course, true))
             assertFalse(KaleMethod.VISUAL.available(course, false))
-            assertEquals(course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET ||
-                course == PracticeCourse.FIRST_AID || course == PracticeCourse.CITIZENSHIP || course == PracticeCourse.DIGITAL_SAFETY ||
-                course == PracticeCourse.READING || course == PracticeCourse.EQUATIONS || course == PracticeCourse.SAVINGS || course == PracticeCourse.PROBLEM_SOLVING,
-                KaleMethod.PROYECTOS.available(course, false))
+            assertTrue(KaleMethod.PROYECTOS.available(course, false))
+            assertTrue(KaleMethod.PROYECTOS.task(course).isNotBlank())
         }
     }
 
