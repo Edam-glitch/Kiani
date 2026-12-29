@@ -2225,6 +2225,68 @@ class KaleTopicPracticeUiTest {
         return start
     }
 
+    @Test fun resumedSummaryAnnouncesDueCourseWithoutSavingAgain() {
+        val screen = object : androidx.lifecycle.LifecycleOwner {
+            override val lifecycle = androidx.lifecycle.LifecycleRegistry(this)
+        }
+        val active = mutableSetOf<String>()
+        val factory = trackNarration(active)
+        val course = PracticeCourse.BUDGET
+        val owner = "budget-summary-rollover"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        var day = 20000L
+        val attempts = mutableListOf<String>()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.lifecycle.compose.LocalLifecycleOwner provides screen,
+                com.example.ui.components.LocalNarrationFactory provides factory
+            ) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    com.example.ui.components.VerifiedMathPractice(
+                        owner, PedagogicalStrategy.CARGA_COGNITIVA, null, {}, course,
+                        readDay = { day },
+                        onRecordEvidence = { _, _, _, _, id ->
+                            attempts.add(id)
+                            Result.success(Unit)
+                        }
+                    )
+                }
+            }
+        }
+        fun resume() = compose.runOnIdle {
+            screen.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        resume()
+        tap("verified_math_start")
+        for (choice in listOf(1, 2)) {
+            tap("verified_choice_$choice")
+            tap("verified_math_check")
+            tap("verified_math_next")
+        }
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
+        }
+        tap("narration_control")
+        compose.runOnIdle {
+            check("mañana" in active.single())
+            screen.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.STARTED
+            day++
+        }
+        resume()
+        val message = "Ya puedes repasar ${course.title}."
+        compose.onNodeWithText(message).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { check(active.isEmpty()) }
+        tap("narration_control")
+        compose.runOnIdle {
+            check(message in active.single() && "mañana" !in active.single())
+            assertEquals(1, attempts.size)
+            assertEquals(day, prefs.getLong(PracticeSchedule.dueKey(course, owner), 0L))
+            screen.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.DESTROYED
+        }
+    }
+
     @Test fun overdueFinancialReviewsAdvanceOnlyAfterMastery() = checkReviewInterval(0, 3L)
 
     @Test fun secondBudgetReviewAnnouncesSevenDays() = checkReviewInterval(1, 7L)

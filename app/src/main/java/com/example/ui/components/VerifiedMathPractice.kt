@@ -1052,6 +1052,9 @@ private fun PracticeContent(
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
                 }
+                val availableReview = if (PracticeSchedule.isDue(dueDay, today)) {
+                    "Ya puedes repasar ${course.title}."
+                } else null
                 val speech = when {
                     correctionsExpanded && missed.isNotEmpty() -> PracticeNarration(
                         "Escuchar correcciones", assessment.spokenCorrections(sessionResults(), reviewedStages, ::exerciseAt)
@@ -1061,7 +1064,7 @@ private fun PracticeContent(
                     )
                     else -> assessment.resultNarration(
                         course, assessmentView, previousResult, method,
-                        reviewNotice = PracticeSchedule.spokenNotice(dueDay, today)
+                        reviewNotice = availableReview ?: PracticeSchedule.spokenNotice(dueDay, today)
                     )
                 }
                 androidx.compose.runtime.key(scope, attemptId) {
@@ -1121,7 +1124,7 @@ private fun PracticeContent(
                     Text("Para este intento: ${decision.recommendedMethod.label}",
                         style = MaterialTheme.typography.bodyMedium)
                 }
-                Text("Repaso", style = MaterialTheme.typography.titleMedium)
+                Text(availableReview ?: "Repaso", style = MaterialTheme.typography.titleMedium)
                 if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
                     val nextPractice = PracticeSchedule.reviewInterval(dueDay - today)
                     Text("Completaste el repaso de ${course.title}. Vuelve a practicar $nextPractice.",
