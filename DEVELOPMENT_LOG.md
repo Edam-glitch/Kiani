@@ -3328,3 +3328,6 @@ ecc73a3 explica la activación inmediata. hintReceiptRetryAfterReopeningDoesNotR
 
 ### Descuento de pista en curso · base c1faeb1
 2b5582d bloquea avance, cierre y peticiones repetidas hasta resolver el descuento local. pendingHintLocksCloseAndPreventsAnotherDebit comprueba controles Compose. hintReceiptRetryAfterReopeningDoesNotRestoreSpentHints simula fallo antes de escribir, intenta avanzar durante la operación y verifica el descuento en Room tras reabrir. CI 52609248740 aprobada con 813 JUnit sin fallos, errores ni omisiones. Pasaron 44 pruebas locales KALE y OpenMAIC. Paso 127 pendiente en dispositivo físico. Sin APK. Siguiente tarea verificar que el multiplicador de XP se aplique a tres lecciones sin consumir usos por reintentos ni alterar notas.
+
+### XP doble por lección · base 6aa3eaf
+f492d4c reserva el multiplicador local para QUIZ_LECCION aprobada. onlyThreePassedLessonsConsumeTheXpPackAcrossRetries comprueba que fallar, aprobar minijuego y minitest y reenviar intentos no consumen usos. Cuatro lecciones aprobadas aportan 60, 60, 60 y 30 XP sin alterar notas ni repetir Koins del tema. CI 52610997623 aprobada con 814 JUnit sin fallos, errores ni omisiones. Pasaron 36 pruebas locales de sincronización. Paso 128 pendiente en Android físico. Sin APK. Siguiente tarea verificar el protector de racha al faltar un día y al reenviar la práctica.
