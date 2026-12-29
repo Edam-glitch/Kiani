@@ -2398,3 +2398,6 @@ e3f271a comparte NarrationGroup entre explicación inicial y repaso. KaleTopicPr
 
 ### Comparación narrada de los vasos · base 53fdca5
 46d180d añade narración y transcripción en el orden elegido con velocidad y grupo de voz compartidos. KaleTopicPracticeUiTest verifica ambos órdenes, transcripción, relevo y parada con reproductores simulados. CI 52519232747 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 97 pendiente con audio físico. Sin APK. Siguiente tarea extender la narración coordinada al aviso final del proyecto de primeros auxilios, sin incluir datos personales.
+
+### Resultados narrados de conocimientos para la vida · base 8091b59
+9b17a8f comparte ProjectSummary, velocidad y grupo de voz en primeros auxilios, seguridad digital y ciudadanía. KaleTopicPracticeUiTest comprueba controles y transcripciones de los tres proyectos y ambos repartos de tiempo. CI 52520924769 aprobada con 789 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 98 pendiente con audio físico. Sin APK. Siguiente tarea integrar un simulador de ahorro para calcular aportes y comprobar la meta con importes ficticios, sin guardar datos financieros.
