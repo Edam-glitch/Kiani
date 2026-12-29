@@ -59,6 +59,43 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun hiddenBudgetResultsStayOutOfTheLessonUntilRevealed() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("hidden-budget",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.BUDGET)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun enterBudget() {
+            listOf("income_70", "transit_20", "meals_30", "saving_15").forEach { tap("weekly_$it") }
+        }
+        fun assertHidden() {
+            for (prefix in listOf("weekly_balance", "weekly_projection")) {
+                for (suffix in listOf("", "_control", "_read")) {
+                    compose.onNodeWithTag(prefix + suffix).assertDoesNotExist()
+                }
+            }
+            compose.onNodeWithTag("weekly_goal_60").assertDoesNotExist()
+        }
+        tap("weekly_hide_results")
+        enterBudget()
+        assertHidden()
+        tap("balance_pick_20")
+        tap("balance_next")
+        restoration.emulateSavedInstanceStateRestore()
+        assertHidden()
+        tap("balance_pick_5")
+        tap("weekly_hide_results")
+        compose.onNodeWithTag("balance_feedback").assertTextContains("Correcto", substring = true)
+        compose.onNodeWithTag("weekly_balance").assertTextContains("quedan 5 mil", substring = true)
+        compose.onNodeWithTag("weekly_projection").assertTextContains("45 mil", substring = true)
+        tap("weekly_hide_results")
+        assertHidden()
+        tap("weekly_reset")
+        enterBudget()
+        compose.onNodeWithTag("weekly_balance").assertExists()
+    }
+
     @Test fun weeklySelfCheckRestoresFeedbackAndClearsItOnBudgetChange() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

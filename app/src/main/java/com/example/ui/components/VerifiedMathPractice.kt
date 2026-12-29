@@ -1702,6 +1702,12 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
     var saving by rememberSaveable { mutableIntStateOf(0) }
     var goal by rememberSaveable { mutableIntStateOf(60) }
     Text("Simulación semanal sin nota. Elige una cantidad ficticia en cada fila. Antes de elegir el ahorro, calcula cuánto quedará después de los dos gastos.")
+    var hideResults by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.material3.FilterChip(
+        selected = hideResults, onClick = { hideResults = !hideResults },
+        label = { Text("Practicar sin ver el balance ni la proyección") },
+        modifier = Modifier.testTag("weekly_hide_results")
+    )
     BudgetAmounts("Ingreso", "income", listOf(50, 70, 90), income) { income = it }
     BudgetAmounts("Transporte", "transit", listOf(10, 20, 30), transit) { transit = it }
     BudgetAmounts("Alimentación", "meals", listOf(20, 30, 40), meals) { meals = it }
@@ -1712,29 +1718,31 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
         val balance = check.before
         val remaining = check.after
         androidx.compose.runtime.key(income, transit, meals, saving) { BudgetSelfCheck(check) }
-        val advice = when {
-            balance < 0 -> "Faltan ${-balance} mil para cubrir los gastos. Revisa el presupuesto antes de ahorrar."
-            remaining < 0 -> "Dispones de $balance mil. Para ahorrar $saving mil faltan ${-remaining} mil. Prueba otro aporte o ajusta el plazo."
-            remaining == 0 -> "Dispones de $balance mil. Ahorrar $saving mil deja el saldo en cero."
-            else -> "Dispones de $balance mil. Tras ahorrar $saving mil quedan $remaining mil."
-        }
-        ProjectSummary("De $income mil pesos, los gastos de $transit mil y $meals mil suman $expenses mil. $advice",
-            "weekly_balance", "el balance semanal", speed, group)
-        if (remaining >= 0) {
-            BudgetAmounts("Meta para tres semanas", "goal", savingsGoals, goal) { goal = it }
-            val total = saving * 3
-            val needed = goal / 3
-            val comparison = when {
-                total > goal -> "Superarías la meta por ${total - goal} mil."
-                total == goal -> "Alcanzarías la meta exacta."
-                needed <= balance -> "Faltarían ${goal - total} mil. Tu saldo permite aportar $needed mil por semana para alcanzar la meta."
-                else -> {
-                    val weeks = (goal + saving - 1) / saving
-                    "Faltarían ${goal - total} mil. Necesitarías $needed mil por semana y dispones de $balance mil. Con el aporte elegido alcanzarías la meta en $weeks semanas."
-                }
+        if (!hideResults) {
+            val advice = when {
+                balance < 0 -> "Faltan ${-balance} mil para cubrir los gastos. Revisa el presupuesto antes de ahorrar."
+                remaining < 0 -> "Dispones de $balance mil. Para ahorrar $saving mil faltan ${-remaining} mil. Prueba otro aporte o ajusta el plazo."
+                remaining == 0 -> "Dispones de $balance mil. Ahorrar $saving mil deja el saldo en cero."
+                else -> "Dispones de $balance mil. Tras ahorrar $saving mil quedan $remaining mil."
             }
-            ProjectSummary("Si repites este presupuesto y ahorras $saving mil pesos por semana, en tres semanas reunirías $total mil de una meta de $goal mil. $comparison",
-                "weekly_projection", "la proyección de ahorro", speed, group)
+            ProjectSummary("De $income mil pesos, los gastos de $transit mil y $meals mil suman $expenses mil. $advice",
+                "weekly_balance", "el balance semanal", speed, group)
+            if (remaining >= 0) {
+                BudgetAmounts("Meta para tres semanas", "goal", savingsGoals, goal) { goal = it }
+                val total = saving * 3
+                val needed = goal / 3
+                val comparison = when {
+                    total > goal -> "Superarías la meta por ${total - goal} mil."
+                    total == goal -> "Alcanzarías la meta exacta."
+                    needed <= balance -> "Faltarían ${goal - total} mil. Tu saldo permite aportar $needed mil por semana para alcanzar la meta."
+                    else -> {
+                        val weeks = (goal + saving - 1) / saving
+                        "Faltarían ${goal - total} mil. Necesitarías $needed mil por semana y dispones de $balance mil. Con el aporte elegido alcanzarías la meta en $weeks semanas."
+                    }
+                }
+                ProjectSummary("Si repites este presupuesto y ahorras $saving mil pesos por semana, en tres semanas reunirías $total mil de una meta de $goal mil. $comparison",
+                    "weekly_projection", "la proyección de ahorro", speed, group)
+            }
         }
     }
     TextButton(onClick = {
@@ -1743,6 +1751,7 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
         meals = 0
         saving = 0
         goal = 60
+        hideResults = false
     }, modifier = Modifier.testTag("weekly_reset")) { Text("Reiniciar presupuesto") }
 }
 
