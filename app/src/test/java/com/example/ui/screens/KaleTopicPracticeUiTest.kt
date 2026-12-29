@@ -59,6 +59,34 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun weeklyBudgetDistinguishesExpenseDeficitFromSavingsShortfall() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("weekly-project",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.BUDGET)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag("weekly_$tag").performScrollTo().performClick()
+        val result = compose.onNodeWithTag("weekly_balance")
+        compose.onNodeWithTag("kale_method_draft").assertDoesNotExist()
+        tap("income_50")
+        tap("transit_30")
+        tap("meals_40")
+        result.assertDoesNotExist()
+        tap("saving_20")
+        result.assertTextContains("Faltan 20 mil para cubrir los gastos", substring = true)
+        tap("income_70")
+        tap("transit_20")
+        restoration.emulateSavedInstanceStateRestore()
+        result.assertTextContains("Para ahorrar 20 mil faltan 10 mil", substring = true)
+        tap("saving_10")
+        result.assertTextContains("saldo en cero", substring = true)
+        tap("meals_20")
+        checkProjectTranscript("weekly_balance", "quedan 20 mil")
+        tap("reset")
+        result.assertDoesNotExist()
+        compose.onNodeWithTag("weekly_balance_read").assertDoesNotExist()
+    }
+
     @Test fun savingsProjectReplacesContributionsAndRecomputesTheBalance() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

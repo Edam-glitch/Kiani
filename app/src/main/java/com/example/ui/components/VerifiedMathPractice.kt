@@ -725,6 +725,8 @@ private fun PracticeContent(
                     androidx.compose.runtime.key(scope, attemptId) { EmergencyNoticeProject(narrationSpeed, openingVoice) }
                 } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.SAVINGS) {
                     androidx.compose.runtime.key(scope, attemptId) { SavingsProject(narrationSpeed, openingVoice) }
+                } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.BUDGET) {
+                    androidx.compose.runtime.key(scope, attemptId) { WeeklyBudgetProject(narrationSpeed, openingVoice) }
                 } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1677,4 +1679,49 @@ private fun SavingsProject(speed: androidx.compose.runtime.MutableState<Float>, 
     }
     TextButton(onClick = { deposits = intArrayOf(); editing = -1; goal = 60 },
         modifier = Modifier.testTag("savings_restart")) { Text("Reiniciar simulación") }
+}
+
+@Composable
+private fun BudgetAmounts(label: String, tag: String, options: List<Int>, selected: Int, choose: (Int) -> Unit) {
+    Text(label)
+    Row {
+        options.forEach { amount ->
+            androidx.compose.material3.FilterChip(
+                selected = selected == amount, onClick = { choose(amount) },
+                label = { Text("$amount mil") }, modifier = Modifier.testTag("weekly_${tag}_$amount")
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Float>, group: NarrationGroup) {
+    var income by rememberSaveable { mutableIntStateOf(0) }
+    var transit by rememberSaveable { mutableIntStateOf(0) }
+    var meals by rememberSaveable { mutableIntStateOf(0) }
+    var saving by rememberSaveable { mutableIntStateOf(0) }
+    Text("Simulación semanal sin nota. Elige una cantidad ficticia en cada fila. Antes de elegir el ahorro, calcula cuánto quedará después de los dos gastos.")
+    BudgetAmounts("Ingreso", "income", listOf(50, 70, 90), income) { income = it }
+    BudgetAmounts("Transporte", "transit", listOf(10, 20, 30), transit) { transit = it }
+    BudgetAmounts("Alimentación", "meals", listOf(20, 30, 40), meals) { meals = it }
+    BudgetAmounts("Ahorro previsto", "saving", listOf(10, 15, 20), saving) { saving = it }
+    if (income > 0 && transit > 0 && meals > 0 && saving > 0) {
+        val expenses = transit + meals
+        val balance = income - expenses
+        val remaining = balance - saving
+        val advice = when {
+            balance < 0 -> "Faltan ${-balance} mil para cubrir los gastos. Revisa el presupuesto antes de ahorrar."
+            remaining < 0 -> "Dispones de $balance mil. Para ahorrar $saving mil faltan ${-remaining} mil. Prueba otro aporte o ajusta el plazo."
+            remaining == 0 -> "Dispones de $balance mil. Ahorrar $saving mil deja el saldo en cero."
+            else -> "Dispones de $balance mil. Tras ahorrar $saving mil quedan $remaining mil."
+        }
+        ProjectSummary("De $income mil pesos, los gastos de $transit mil y $meals mil suman $expenses mil. $advice",
+            "weekly_balance", "el balance semanal", speed, group)
+    }
+    TextButton(onClick = {
+        income = 0
+        transit = 0
+        meals = 0
+        saving = 0
+    }, modifier = Modifier.testTag("weekly_reset")) { Text("Reiniciar presupuesto") }
 }
