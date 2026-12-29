@@ -2239,3 +2239,6 @@ d753206 añade Retomar en DiagnosticBankLab.kt cuando queda una sola clase filtr
 
 ### Clase recomendada pendiente · base b60c6d4
 641b819 conecta LearnScreen.kt y DiagnosticBankLab.kt para retomar desde Aprender la clase pendiente asociada a la recomendación sin sustituir la práctica nueva. KaleTopicPracticeUiTest.kt verifica porcentajes, restauración, segundo reto de fracciones y retorno al catálogo. CI 52411637201 aprobada con 757 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md incluye el paso 44 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea mostrar el título de la clase vinculada y comprobar el cambio de recomendación al superar el tema con otra clase pausada.
+
+### Cambio de recomendación · base bb98962
+6b4e8a7 muestra título y progreso en LearnScreen.kt. KaleTopicPracticeUiTest.kt verifica el cambio de ecosistema a fracciones al superar ciclo del agua, conserva ambos retos y oculta el acceso al superar porcentajes. CI 52412965043 aprobada con 757 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge pasos 44 y 45 pendientes en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar la integración del repaso recomendado con la agenda de recuperación espaciada y evitar duplicar actividades ya completadas.
