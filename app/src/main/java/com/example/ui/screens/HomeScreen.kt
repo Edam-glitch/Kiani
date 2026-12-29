@@ -1061,7 +1061,10 @@ private fun FirstPracticeSuggestion(
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Tu primera práctica con Mochi", style = MaterialTheme.typography.titleMedium)
-            Text("Según tu diagnóstico, puedes probar el método ${suggested.label} para comparar opciones y resolver una situación cotidiana.")
+            Text("Según tu diagnóstico, puedes probar el método ${suggested.label} para comparar opciones y resolver una situación cotidiana.",
+                modifier = Modifier.testTag("home_first_method"))
+            Text("Puedes cambiar de método antes de empezar sin repetir el diagnóstico.",
+                style = MaterialTheme.typography.bodySmall)
             Button(onClick = { open(course.id) }, modifier = Modifier.testTag("home_first_practice")) {
                 Text(course.title)
             }

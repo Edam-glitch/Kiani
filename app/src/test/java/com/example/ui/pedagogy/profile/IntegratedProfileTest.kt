@@ -223,6 +223,28 @@ class IntegratedProfileTest {
             find("start")
             assertEquals(id, model.dashboard.value?.profile?.userId)
             ui.onNodeWithTag("kiani_registration_form").assertDoesNotExist()
+            click("start")
+            repeat(11) { answer(it) }
+            finish()
+            val course = PracticeCourse.PROBLEM_SOLVING
+            find("home_first_practice")
+            val advice = runBlocking {
+                requireNotNull(navigation.recommendedAdvice(ProfileOwner(id, "student", "primaria"), course.id))
+            }
+            val expected = KaleMethod.fromStrategy(advice.strategy, course, false)
+            find("home_first_method").assertTextContains(expected.label, substring = true)
+            ui.runOnIdle { online = false }
+            find("kiani_online_gate").assertIsDisplayed()
+            ui.onNodeWithTag("home_first_practice").assertDoesNotExist()
+            ui.runOnIdle { online = true }
+            find("home_first_method").assertTextContains(expected.label, substring = true)
+            click("home_first_practice")
+            find("verified_math_start")
+            await { ui.onAllNodes(hasTestTag("kale_method_picker") and hasText(expected.label))
+                .fetchSemanticsNodes().size == 1 }
+            click("verified_math_start")
+            find("verified_choice_1")
+            assertTrue(runBlocking { KianiEducationRepository(fx.db).learning(id).second.isEmpty() })
             unmount()
         }
     }
