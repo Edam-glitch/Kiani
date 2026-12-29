@@ -708,7 +708,7 @@ private fun PracticeContent(
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.EQUATIONS) {
-                    EquationBudgetCheck()
+                    androidx.compose.runtime.key(scope, attemptId) { EquationBudgetCheck() }
                 }
                 if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
@@ -1355,8 +1355,8 @@ private fun RetryExample(
 
 @Composable
 private fun EquationBudgetCheck() {
-    var price by remember { mutableStateOf("") }
-    var checked by remember { mutableStateOf(false) }
+    var price by rememberSaveable { mutableStateOf("") }
+    var checked by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = price,
         onValueChange = { input ->

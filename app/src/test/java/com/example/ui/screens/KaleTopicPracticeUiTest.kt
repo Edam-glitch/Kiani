@@ -59,6 +59,27 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun equationQuoteRestoresOnlyWithinTheSamePractice() {
+        val restoration = StateRestorationTester(compose)
+        var owner by mutableStateOf("quote-a")
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice(owner,
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.EQUATIONS)
+        }
+        val price = compose.onNodeWithTag("quote_price")
+        val result = compose.onNodeWithTag("quote_result")
+        price.performScrollTo().performTextReplacement("8")
+        restoration.emulateSavedInstanceStateRestore()
+        price.assertTextContains("8")
+        result.assertDoesNotExist()
+        compose.onNodeWithTag("quote_check").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        result.assertTextContains("Quedan 6 mil", substring = true)
+        compose.runOnIdle { owner = "quote-b" }
+        price.assertTextContains("")
+        result.assertDoesNotExist()
+    }
+
     @Test fun equationProjectChecksPricesWithoutGradingAndClearsStaleTotals() {
         compose.setContent {
             com.example.ui.components.VerifiedMathPractice("budget-test",
