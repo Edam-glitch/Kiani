@@ -1435,19 +1435,45 @@ class IntegratedProfileTest {
             }
             host(fx)
             mount(fx)
-            await { model.diagnostic.value.currentQuestion != null }
-            assertEquals(ProfileRoute.Classic, navigation.route.value)
-            assertEquals(1, model.diagnostic.value.answers.size)
-            repeat(15) {
-                if (model.dashboard.value?.profile?.testCompleted == true) return@repeat
-                val size = model.diagnostic.value.answers.size
+            fun awaitClassicStep(count: Int) {
+                await {
+                    val state = model.diagnostic.value
+                    check(state.error == null) { "Error de diagnóstico al recuperar $count respuestas" }
+                    navigation.route.value == ProfileRoute.Classic && !state.loading &&
+                        !state.analyzing && state.currentQuestion?.stepIndex == count
+                }
+                assertEquals(count, model.diagnostic.value.answers.size)
+            }
+            awaitClassicStep(1)
+            val checkpoint = runBlocking { repo.loadAnswers(id) }
+            assertEquals(checkpoint, model.diagnostic.value.answers)
+            ui.runOnIdle {
+                val option = requireNotNull(model.diagnostic.value.currentQuestion).options.first()
+                model.submit(option)
+                model.submit(option)
+            }
+            awaitClassicStep(2)
+            val saved = runBlocking { repo.loadAnswers(id) }
+            assertEquals(checkpoint, saved.take(1))
+            assertEquals(model.diagnostic.value.answers, saved)
+            unmount()
+            fx.reopen()
+            mount(fx)
+            awaitClassicStep(2)
+            assertEquals(saved, model.diagnostic.value.answers)
+            for (size in 2 until 12) {
                 ui.runOnIdle { model.submit(requireNotNull(model.diagnostic.value.currentQuestion).options.first()) }
                 await {
                     val state = model.diagnostic.value
-                    model.dashboard.value?.profile?.testCompleted == true ||
-                        (state.answers.size > size && !state.loading && !state.analyzing)
+                    check(state.error == null) { "Error de diagnóstico al guardar el paso $size" }
+                    !state.loading && !state.analyzing && state.answers.size == size + 1 &&
+                        (state.completedAnalysis != null || state.currentQuestion?.stepIndex == size + 1)
                 }
+                if (model.diagnostic.value.completedAnalysis != null) break
             }
+            assertNotNull(model.diagnostic.value.completedAnalysis)
+            await { navigation.route.value == ProfileRoute.Home }
+            assertTrue(runBlocking { KianiEducationRepository(fx.db).loadAnswers(id).isEmpty() })
             find("nav_tab_home")
             val before = runBlocking { requireNotNull(fx.db.records().get(id, "diagnostic", "analysis")) }
             openProfile()
