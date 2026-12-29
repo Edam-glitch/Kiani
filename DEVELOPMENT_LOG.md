@@ -3205,3 +3205,6 @@ c40ed24 ajusta solo IntegratedProfileTest. Espera cada pregunta y el análisis f
 
 ### Recarga del perfil tras guardar el análisis · base fb57483
 cc9c3a8 reintenta solo la lectura del perfil tras confirmar la escritura. IntegratedProfileTest simula el fallo de lectura, comprueba el borrador vacío, pulsa Volver a intentar y verifica el registro intacto y la navegación a Inicio. CI 52498126896 aprobada con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 85 pendiente en Android físico. Sin APK. Siguiente tarea verificar el uso de las preferencias del diagnóstico en la selección inicial de metodología KALE para la primera práctica.
+
+### Selección inicial de KALE · base 50ad9a4
+7e75971 expone en el selector el origen de la elección y el formato recomendado. KaleTopicPracticeUiTest compara la semántica con el formato visible en proyectos según diagnóstico confirmado, elección experiencial, restauración, vuelta al automático y dominio tras evidencia. CI 52501415210 aprobada con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 86 pendiente con TalkBack físico. Sin APK. Siguiente tarea explicar al estudiante la alternativa de KALE cuando el método sugerido requiere recursos no disponibles para el tema.
