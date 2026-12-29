@@ -2419,3 +2419,6 @@ fbfbe55 integra ingreso, dos gastos y ahorro ficticios con balance narrado. Kale
 
 ### Aportes y acumulados · base d25f51a
 d4bf02f añade práctica opcional sin totales y pistas de doble conteo. MochiAssessmentTest cubre 64 combinaciones y KaleTopicPracticeUiTest verifica restauración y recálculo al editar. CI 52532829376 aprobada tras repetir solo el trabajo cancelado en checkout, con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 104 pendiente con TalkBack físico. Sin APK. Siguiente tarea variar el orden de las opciones de Mochi Evaluador en ahorro y presupuesto sin alterar la selección al girar.
+
+### Orden de respuestas de Mochi Evaluador · base 8d422cf
+30c0e61 mezcla las opciones de Ahorro y Presupuesto al avanzar. KaleTopicPracticeUiTest compara las posiciones antes y después del reintento, cambio de pregunta y restauración con respuesta seleccionada. CI 52545278614 aprobada con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 105 pendiente con TalkBack físico. Sin APK. Siguiente tarea hacer explícita la selección de respuesta para TalkBack en ambos simuladores y verificar su limpieza al avanzar.
