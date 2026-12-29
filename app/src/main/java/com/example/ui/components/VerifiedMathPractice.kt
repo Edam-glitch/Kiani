@@ -715,6 +715,8 @@ private fun PracticeContent(
                 }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.DIGITAL_SAFETY) {
                     androidx.compose.runtime.key(scope, attemptId) { SafetyNoticeProject() }
+                } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.CITIZENSHIP) {
+                    androidx.compose.runtime.key(scope, attemptId) { ClassroomAgreement() }
                 } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1467,4 +1469,51 @@ private fun SafetyNoticeProject() {
             else "El número del aviso podría ser del mismo remitente. Busca un canal independiente.",
             modifier = announcement.testTag("safety_retry"))
     }
+}
+
+@Composable
+private fun ClassroomAgreement() {
+    var stage by rememberSaveable { mutableIntStateOf(0) }
+    var hint by rememberSaveable { mutableStateOf("") }
+    val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Acuerdo de aula · actividad opcional sin nota")
+    fun advance(next: Int) {
+        hint = ""
+        stage = next
+    }
+    when (stage) {
+        0 -> {
+            Text("¿Cómo abres el diálogo?", modifier = announcement)
+            TextButton(onClick = { hint = "Si solo habla la mayoría, puedes pasar por alto las necesidades del otro equipo." },
+                modifier = Modifier.testTag("agreement_vote")) { Text("Escuchar solo al equipo más numeroso") }
+            TextButton(onClick = { advance(1) }, modifier = Modifier.testTag("agreement_listen")) {
+                Text("Dar la palabra a ambos equipos sin interrupciones")
+            }
+        }
+        1 -> {
+            Text("Cada equipo necesita al menos 10 minutos. Ambos aceptan cambiar de turno mañana. ¿Qué propones?",
+                modifier = announcement)
+            TextButton(onClick = { advance(2) }, modifier = Modifier.testTag("agreement_equal")) {
+                Text("15 minutos por equipo")
+            }
+            TextButton(onClick = { hint = "Con 25 minutos para uno solo quedan 5 para el otro. Revisa el mínimo de ambos." },
+                modifier = Modifier.testTag("agreement_short")) { Text("25 minutos y 5 minutos") }
+            TextButton(onClick = { advance(3) }, modifier = Modifier.testTag("agreement_rotate")) {
+                Text("20 minutos y 10 minutos, invirtiendo la duración mañana")
+            }
+        }
+        else -> {
+            val plan = if (stage == 2) "Cada equipo ensayará 15 minutos al día."
+                else "Hoy el primer equipo ensayará 20 minutos y el segundo 10. Mañana intercambiarán las duraciones."
+            Text("Nuestro acuerdo. $plan Mañana empezará el otro equipo. Después del segundo recreo escucharemos a ambos para comprobar si pudieron ensayar y ajustar los turnos.",
+                modifier = announcement.testTag("agreement_result"))
+            TextButton(onClick = { advance(1) }, modifier = Modifier.testTag("agreement_edit")) {
+                Text("Cambiar el reparto")
+            }
+            TextButton(onClick = { advance(0) }, modifier = Modifier.testTag("agreement_reset")) {
+                Text("Volver al diálogo")
+            }
+        }
+    }
+    if (hint.isNotEmpty()) Text(hint, modifier = announcement.testTag("agreement_hint"))
 }
