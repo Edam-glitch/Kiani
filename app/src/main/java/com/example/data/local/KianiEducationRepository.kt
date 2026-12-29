@@ -282,7 +282,7 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
             if (passed) {
                 coins = wallet.reward(topicId, EduCoinRewards.COMPLETE_LESSON +
                     EduCoinRewards.COMPLETE_TOPIC + EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS)
-                xp = wallet.recordXp()
+                xp = wallet.recordXp(isLesson = type == EvaluationType.QUIZ_LECCION)
                 putRecord(accountId, "local_wallet", "state", wallet.encode())
             }
             val result = JSONObject().put("topic", topicId).put("type", type.key)

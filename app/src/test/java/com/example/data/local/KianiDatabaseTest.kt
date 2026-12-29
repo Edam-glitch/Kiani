@@ -27,6 +27,41 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun onlyThreePassedLessonsConsumeTheXpPackAcrossRetries() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "secundaria")
+            repo.addTopics(owner, "Matematicas")
+            val lesson = EvaluationType.QUIZ_LECCION
+            repo.recordPractice(owner, "initial", "fractions", lesson, 3, 3)
+            assertEquals(0L, repo.buyOffline(owner, "ventaja_xp_2x"))
+            val purchased = repo.offlineWallet(owner)
+            assertEquals(3L, purchased.multipliers)
+            assertEquals(0L, repo.recordPractice(owner, "failed", "fractions", lesson, 0, 3).xpEarned)
+            assertEquals(purchased, repo.offlineWallet(owner))
+            for (type in listOf(EvaluationType.MINIJUEGO, EvaluationType.MINITEST_ADAPTATIVO)) {
+                assertEquals(30L, repo.recordPractice(owner, type.name, "fractions", type, 3, 3).xpEarned)
+                assertEquals(3L, repo.offlineWallet(owner).multipliers)
+            }
+            for (n in 1..4) {
+                val attempt = "lesson-$n"
+                val result = repo.recordPractice(owner, attempt, "fractions", lesson, 3, 3)
+                assertEquals(if (n <= 3) 60L else 30L, result.xpEarned)
+                val wallet = repo.offlineWallet(owner)
+                assertEquals((3L - n).coerceAtLeast(0L), wallet.multipliers)
+                assertEquals(0L, wallet.balance)
+                val retry = KianiEducationRepository(db)
+                assertEquals(0L, retry.recordPractice(owner, attempt, "fractions", lesson, 3, 3).xpEarned)
+                assertEquals(wallet, retry.offlineWallet(owner))
+            }
+            val grades = repo.learning(owner).second.map { it.grade }
+            assertEquals(listOf(0.0) + List(7) { 5.0 }, grades.sorted())
+            assertEquals(purchased.xp + 270L, repo.offlineWallet(owner).xp)
+        } finally { db.close() }
+    }
+
     @Test fun hintReceiptRetryAfterReopeningDoesNotRestoreSpentHints() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "hints-" + java.util.UUID.randomUUID()

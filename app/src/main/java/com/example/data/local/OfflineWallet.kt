@@ -95,8 +95,8 @@ internal class OfflineWallet private constructor(
         state.put(field, state.optInt(field) + amount)
     }
 
-    fun recordXp(): Long {
-        val boost = state.optInt("boost")
+    fun recordXp(isLesson: Boolean): Long {
+        val boost = if (isLesson) state.optInt("boost") else 0
         val previous = state.optLong("xp")
         val gained = minOf(maxBalance - previous, if (boost > 0) 60L else 30L)
         if (boost > 0) state.put("boost", boost - 1)
