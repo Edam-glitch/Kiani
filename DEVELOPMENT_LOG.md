@@ -3199,3 +3199,6 @@ c40ed24 ajusta solo IntegratedProfileTest. Espera cada pregunta y el análisis f
 
 ### Reintento de escritura del diagnóstico · base b1792a9
 60ed5e8 mantiene la opción pendiente en memoria hasta guardar. Tras el fallo de desplazamiento en CI 52493238226, c860983 permite desplazar el panel de error. IntegratedProfileTest fuerza un fallo SQLite, valida el borrador previo, pulsa Volver a intentar y verifica las respuestas al reabrir Room. CI 52494593847 aprobada con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 83 pendiente en Android físico. Sin APK. Siguiente tarea verificar el reintento del análisis final cuando falla su escritura después de guardar la última respuesta.
+
+### Recuperación del análisis final · base 938eb6c
+0896250 distingue el fallo de escritura del análisis del de una respuesta. IntegratedProfileTest fuerza la reversión de la inserción SQLite, verifica respuestas completas y perfil sin finalizar, pulsa Volver a intentar y comprueba el análisis, las respuestas idénticas y la limpieza del borrador. CI 52496398022 aprobada con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 84 pendiente en Android físico. Sin APK. Siguiente tarea recuperar la pantalla si falla la recarga del perfil después de confirmar la transacción del análisis, sin reiniciar preguntas.
