@@ -2335,3 +2335,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Aprobación histórica · base b113497
 529d5b9 conserva el estado registrado en las insignias de progreso, lecciones y minijuegos. ShopGoalUiTest comprueba en Room el cambio de mínimo 3 a 4 y vuelta a 3 con 2/3 y saldo intacto. NarrationFallbackUiTest verifica en Compose el estado accesible de una aprobación anterior. CI 52470482151 aprobada con 775 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 76 pendiente con TalkBack físico. Sin APK. Siguiente tarea verificar la vista de historial con dos notas iguales y estados distintos y su lectura accesible.
+
+### Historial accesible · base 8c62598
+8ee2e8f muestra el resultado original en texto y agrupa cada fila para accesibilidad. KianiNavigationAndStateTest verifica dos notas de 3.3 con decisiones distintas en Progreso. CI 52471842716 aprobada con 776 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Paso 77 pendiente con TalkBack físico. Sin APK. Siguiente tarea permitir consultar intentos anteriores al límite visible de ocho en Progreso y comprobar la navegación.
