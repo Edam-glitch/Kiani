@@ -3187,3 +3187,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Refuerzo desde el historial · base 122372e
 9adda0f conecta las evaluaciones académicas pendientes con onOpenPractice para temas del catálogo sin aprobación del perfil. KianiNavigationAndStateTest verifica el envío de equations desde la segunda página, una aprobación en otra página, otro perfil y tema desconocido. CI 52474746441 aprobada con 778 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 79 pendiente en Android físico. Sin APK. Siguiente tarea probar la navegación completa desde Progreso hasta la práctica en Aprender y el regreso al historial.
+
+### Regreso al historial tras el refuerzo · base faa9bf9
+4705e59 y 9376718 muestran la última práctica del tema junto a la nota académica. IntegratedProfileTest reabre Room, inicia ecuaciones desde la segunda página, completa dos retos, vuelve desde Perfil y verifica 2/2 y las nueve notas intactas. CI 52476258938 aprobada con 779 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 80 pendiente en Android físico. Sin APK. Siguiente tarea conectar el resultado parcial del refuerzo con la recomendación de Mochi Profesor para el siguiente intento.
