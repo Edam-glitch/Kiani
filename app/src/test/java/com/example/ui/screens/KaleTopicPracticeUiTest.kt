@@ -297,9 +297,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Cerrar").performClick()
     }
 
-    @Test fun condensationAndMainLessonTakeTurnsAndUpdateTranscript() {
-        val active = mutableSetOf<String>()
-        val factory: (android.content.Context) -> com.example.ui.components.NarrationPlayer = {
+    private fun trackNarration(active: MutableSet<String>): (android.content.Context) -> com.example.ui.components.NarrationPlayer = {
             object : com.example.ui.components.NarrationPlayer {
                 override val preparing = false
                 override var playing by mutableStateOf(false)
@@ -317,6 +315,52 @@ class KaleTopicPracticeUiTest {
                 override fun close() = stop()
             }
         }
+
+    @Test fun savingsFeedbackAudioStopsOnCorrectionAndAdvance() {
+        checkFeedbackAudio(PracticeCourse.SAVINGS, "savings",
+            listOf("deposit_10", "deposit_15", "deposit_20"), 45, 20)
+    }
+
+    @Test fun budgetFeedbackAudioStopsOnCorrectionAndAdvance() {
+        checkFeedbackAudio(PracticeCourse.BUDGET, "balance",
+            listOf("weekly_income_70", "weekly_transit_20", "weekly_meals_40", "weekly_saving_20"), -10, 10)
+    }
+
+    private fun checkFeedbackAudio(course: PracticeCourse, prefix: String, setup: List<String>, wrong: Int, right: Int) {
+        val active = mutableSetOf<String>()
+        val factory = trackNarration(active)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.ui.components.LocalNarrationFactory provides factory
+            ) {
+                com.example.ui.components.VerifiedMathPractice("feedback-$prefix",
+                    PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = course)
+            }
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        setup.forEach { tap(it) }
+        val tag = "${prefix}_feedback"
+        compose.onNodeWithTag("${tag}_control").assertDoesNotExist()
+        tap("${prefix}_pick_$wrong")
+        tap("${prefix}_pick_control")
+        tap("${tag}_control")
+        val hint = compose.runOnIdle { active.single() }
+        compose.onNodeWithTag(tag).assertTextContains(hint)
+        checkProjectTranscript(tag, hint, exact = true)
+        tap("${prefix}_pick_$right")
+        compose.runOnIdle { assertEquals(0, active.size) }
+        tap("${tag}_control")
+        val confirmation = compose.runOnIdle { active.single() }
+        org.junit.Assert.assertTrue(confirmation.startsWith("Correcto"))
+        checkProjectTranscript(tag, confirmation, exact = true)
+        tap("${prefix}_next")
+        compose.runOnIdle { assertEquals(0, active.size) }
+        compose.onNodeWithTag("${tag}_read").assertDoesNotExist()
+    }
+
+    @Test fun condensationAndMainLessonTakeTurnsAndUpdateTranscript() {
+        val active = mutableSetOf<String>()
+        val factory = trackNarration(active)
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 com.example.ui.components.LocalNarrationFactory provides factory

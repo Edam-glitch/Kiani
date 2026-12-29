@@ -1783,7 +1783,7 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck, speed: androidx.
         }
     }
     selected?.let { answer ->
-        Text(check.feedback(answer, reserved), modifier = announce.testTag("balance_feedback"))
+        ProjectSummary(check.feedback(answer, reserved), "balance_feedback", "el comentario de Mochi", speed, group)
         if (answer == (if (reserved) check.after else check.before)) {
             TextButton(onClick = {
                 selected = null
@@ -1810,7 +1810,7 @@ private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck, speed: android
         "$it mil pesos"
     }
     selected?.let { answer ->
-        Text(check.feedback(answer, cumulative), modifier = announcement.testTag("savings_feedback"))
+        ProjectSummary(check.feedback(answer, cumulative), "savings_feedback", "el comentario de Mochi", speed, group)
         if (answer == (if (cumulative) check.total else check.third)) {
             TextButton(onClick = {
                 selected = null
