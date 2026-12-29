@@ -2410,3 +2410,6 @@ fbfbe55 integra ingreso, dos gastos y ahorro ficticios con balance narrado. Kale
 
 ### Proyección de ahorro · base 0fd219d
 21b3a73 comparte metas y aportes entre Presupuesto y Ahorro. KaleTopicPracticeUiTest verifica ajuste viable, plazo ampliado, restauración, retirada del cálculo inviable, meta exacta, excedente, transcripción y reinicio. CI 52525882756 aprobada con 792 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 101 pendiente con audio y TalkBack físicos. Sin APK. Siguiente tarea incorporar una comprobación opcional en Mochi Evaluador para interpretar el saldo antes y después del ahorro sin afectar la nota.
+
+### Mochi Evaluador y saldos · base 8e8ca89
+7058b72 incorpora dos preguntas opcionales sin nota. MochiAssessmentTest cubre las 60 combinaciones de ingresos, gastos totales y aportes. KaleTopicPracticeUiTest comprueba pistas, restauración, déficit, reinicio al editar y saldo cero. CI 52527642090 aprobada con 794 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 102 pendiente con TalkBack físico. Sin APK. Siguiente tarea añadir una opción para ocultar el balance y la proyección mientras se responde, sin impedir el uso directo del simulador.
