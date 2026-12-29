@@ -2383,3 +2383,6 @@ d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. State
 
 ### Proyecto de ciudadanía · base 525822b
 6bdb29d incorpora diálogo y reparto de una sala de ensayo. KaleTopicPracticeUiTest verifica pistas, dos acuerdos válidos, restauración, edición y reinicio. CI 52511113125 aprobada con 786 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 92 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de primeros auxilios para practicar cómo pedir ayuda desde un lugar seguro sin llamadas ni datos reales.
+
+### Proyecto de primeros auxilios · base 3eb3201
+5f03e56 simula pedir ayuda sin llamadas ni texto libre. KaleTopicPracticeUiTest verifica seguridad, ubicación, observaciones, restauración, resumen y reinicio. CI 52512715764 aprobada con 787 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 93 pendiente con TalkBack físico. Sin APK. Siguiente tarea completar el décimo tema por proyectos con una actividad de condensación en el ciclo del agua y actualizar la prueba de alternativas para conservar la cobertura de viñetas ausentes.
