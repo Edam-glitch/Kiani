@@ -77,6 +77,15 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithTag("dew_other").assertTextContains(
                 if (temperature == 8) "sigue seco" else "aparecen gotas", substring = true)
             conclusion.assertTextContains("nubes", substring = true)
+            val guide = compose.onNodeWithTag("dew_teacher_example")
+            compose.onNodeWithTag("dew_teacher_focus").assertTextContains(
+                if (temperature == 8) "vaso está cerrado" else "Elegiste 20", substring = true)
+            guide.assertDoesNotExist()
+            tap("teacher_toggle")
+            restoration.emulateSavedInstanceStateRestore()
+            guide.assertTextContains(if (temperature == 8) "espejo" else "6 grados", substring = true)
+            tap("teacher_toggle")
+            guide.assertDoesNotExist()
             tap("reset")
             conclusion.assertDoesNotExist()
         }

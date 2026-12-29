@@ -708,7 +708,7 @@ private fun PracticeContent(
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.WATER) {
-                    androidx.compose.runtime.key(scope, attemptId) { CondensationProject() }
+                    androidx.compose.runtime.key(scope, attemptId) { CondensationProject(narrationSpeed) }
                 }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.READING) {
                     androidx.compose.runtime.key(scope, attemptId) { ReadingNoticeCheck() }
@@ -1565,7 +1565,7 @@ private fun EmergencyNoticeProject() {
 }
 
 @Composable
-private fun CondensationProject() {
+private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Float>) {
     var coldFirst by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var compared by rememberSaveable { mutableStateOf(false) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1589,6 +1589,17 @@ private fun CondensationProject() {
         Text(if (prediction) warm else cold, modifier = Modifier.testTag("dew_other"))
         Text("El vapor de agua del aire se condensa en la superficie fría. En las nubes, el aire húmedo se enfría hasta saturarse y el vapor forma pequeñas gotas sobre partículas suspendidas.",
             modifier = announcement.testTag("dew_conclusion"))
+        val prompt = if (prediction) {
+            "Mochi Profesor · Acertaste con el vaso a 8 grados. Si el vaso está cerrado, ¿de dónde viene el agua que ves por fuera?"
+        } else {
+            "Mochi Profesor · Elegiste 20 grados. Aunque el vaso está más frío que el aire, ¿alcanza el punto de rocío de 14 grados?"
+        }
+        val explanation = if (prediction) {
+            "El aire contiene vapor de agua. Al tocar el vaso a 8 grados, el aire cercano se enfría hasta saturarse y parte del vapor se vuelve líquido. Piensa en un espejo frío después de una ducha."
+        } else {
+            "A 20 grados todavía faltan 6 grados de enfriamiento para llegar a 14. El vaso a 8 grados sí permite alcanzar ese umbral. Prueba a predecir qué pasaría con una superficie a 12 grados en el mismo aire."
+        }
+        RetryExample("dew_$prediction", "dew_teacher", prompt, "explicación de Mochi", explanation, speed)
     }
     TextButton(onClick = { compared = false; coldFirst = null }, modifier = Modifier.testTag("dew_reset")) {
         Text("Cambiar predicción")
