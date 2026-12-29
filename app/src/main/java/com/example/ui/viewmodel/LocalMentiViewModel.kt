@@ -420,8 +420,10 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (!LocalDiagnosticQuestions.containsAnswer(record)) return
         val answers = controller.appendAnswerSafely(state.answers, record) ?: return
         val id = accountId ?: return
+        _diagnostic.value = state.copy(pendingOption = actual)
         diagnosticWork {
             repository.saveAnswers(id, answers)
+            _diagnostic.value = _diagnostic.value.copy(pendingOption = null)
             excluded.clear()
             next(answers)
         }
@@ -432,6 +434,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val state = _diagnostic.value
         if (state.loading || state.analyzing) return
         val id = accountId ?: return
+        if (state.error != null && state.pendingOption != null) return submit(state.pendingOption)
         if (state.error == null) state.currentQuestion?.let { excluded.add(it.questionText) }
         diagnosticWork { next(repository.loadAnswers(id)) }
     }
@@ -443,7 +446,9 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             catch (e: CancellationException) { throw e }
             catch (_: Exception) {
                 _diagnostic.value = _diagnostic.value.copy(loading = false, analyzing = false,
-                    error = "No se pudo continuar el diagnóstico local. Reintenta.")
+                    error = if (_diagnostic.value.pendingOption != null)
+                        "No se guardó tu respuesta. Vuelve a intentarlo antes de cerrar la aplicación."
+                    else "No se pudo continuar el diagnóstico local. Reintenta.")
             }
         }
     }

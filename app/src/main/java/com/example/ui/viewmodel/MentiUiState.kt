@@ -29,6 +29,7 @@ data class DiagnosticUiState(
     val latestInsight: String = "¡Wow! Vamos a descubrir cómo aprende tu cerebro.",
     val completedAnalysis: LearningProfileAnalysis? = null,
     val adaptiveConfidencePercent: Int = 0,
+    val pendingOption: com.example.data.model.DiagnosticOption? = null,
     val error: String? = null
 )
 

@@ -1447,12 +1447,26 @@ class IntegratedProfileTest {
             awaitClassicStep(1)
             val checkpoint = runBlocking { repo.loadAnswers(id) }
             assertEquals(checkpoint, model.diagnostic.value.answers)
-            ui.runOnIdle {
-                val option = requireNotNull(model.diagnostic.value.currentQuestion).options.first()
-                model.submit(option)
-                model.submit(option)
+            val sql = fx.db.openHelper.writableDatabase
+            sql.execSQL("""CREATE TRIGGER reject_answer BEFORE UPDATE ON kiani_records
+                WHEN NEW.category = 'diagnostic' AND NEW.recordId = 'checkpoint'
+                BEGIN SELECT RAISE(ABORT, 'test write failure'); END""")
+            val option = requireNotNull(model.diagnostic.value.currentQuestion).options.first()
+            try {
+                ui.runOnIdle {
+                    model.submit(option)
+                    model.submit(option)
+                }
+                find("diagnostic_retry_button")
+                assertEquals(option, model.diagnostic.value.pendingOption)
+                assertEquals(checkpoint, runBlocking { repo.loadAnswers(id) })
+            } finally {
+                sql.execSQL("DROP TRIGGER reject_answer")
             }
+            click("diagnostic_retry_button")
             awaitClassicStep(2)
+            assertTrue(model.diagnostic.value.pendingOption == null)
+            assertEquals(option.text, model.diagnostic.value.answers.last().selectedOptionText)
             val saved = runBlocking { repo.loadAnswers(id) }
             assertEquals(checkpoint, saved.take(1))
             assertEquals(model.diagnostic.value.answers, saved)
