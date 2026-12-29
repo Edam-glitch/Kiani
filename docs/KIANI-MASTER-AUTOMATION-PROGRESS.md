@@ -2371,3 +2371,6 @@ b346efc explica la selección de Microaprendizaje cuando faltan viñetas o proye
 
 ### Proyecto de ecuaciones · base d4c6159
 2b73598 incorpora una cotización opcional sin nota para resolver 3x + 5 = 35. KaleTopicPracticeUiTest comprueba saldo, exceso, ajuste exacto y retirada del resultado al editar. CI 52504757731 aprobada con 782 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 88 pendiente con TalkBack físico. Sin APK. Siguiente tarea conservar la cotización al girar la pantalla y verificar su aislamiento al cambiar de práctica.
+
+### Restauración de la cotización · base cea4f12
+d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. StateRestorationTester verifica restauración antes y después del cálculo y limpieza al cambiar de perfil. CI 52506230690 aprobada con 783 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 89 pendiente en Android físico con TalkBack. Sin APK. Siguiente tarea incorporar un proyecto de comprensión lectora para contrastar datos explícitos e inferencias en un aviso escolar.
