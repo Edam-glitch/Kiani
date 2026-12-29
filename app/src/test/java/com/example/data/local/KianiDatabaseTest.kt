@@ -4,6 +4,7 @@ import com.example.domain.pedagogy.kaleSnapshot
 import android.content.Context
 import com.example.ui.components.OfflineLearningLibrary
 import com.example.ui.viewmodel.privateSession
+import com.example.ui.viewmodel.requestExtraHint
 import com.example.ui.viewmodel.resultReview
 import com.example.ui.viewmodel.submitActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +46,22 @@ class KianiDatabaseTest {
             assertTrue(paid.inventory.isEmpty())
             assertEquals(before.xp, paid.xp)
             assertEquals(2, paid.transactions.size)
-            repo.useOfflineHint(owner)
+            val content = requireNotNull(OfflineLearningLibrary.open("fractions"))
+            val topic = repo.learning(owner).first.single { it.id == "fractions" }
+            val shown = content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+                .copy(showingIntro = false, showHint = true)
+            val flow = MutableStateFlow(shown)
+            assertTrue(runCatching {
+                shown.requestExtraHint(flow) { error("Simulated write failure") }
+            }.isFailure)
+            assertEquals(shown, flow.value)
+            shown.requestExtraHint(flow) {
+                assertTrue(flow.value.extraHintPending)
+                assertNull(flow.value.submitActivity(flow, true, 1.0, null))
+                shown.requestExtraHint(flow) { error("Duplicate debit") }
+                repo.useOfflineHint(owner)
+            }
+            assertEquals(shown.copy(showExtraHint = true), flow.value)
             db.close()
             db = open()
             val reopened = KianiEducationRepository(db)

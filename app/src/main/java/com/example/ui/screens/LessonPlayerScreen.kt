@@ -106,7 +106,7 @@ fun LessonPlayerScreen(
     onRetrySave: (() -> Unit)? = null,
     onExtraHint: (() -> Unit)? = null
 ) {
-    BackHandler { onClose() }
+    BackHandler { if (!state.extraHintPending) onClose() }
 
     Box(
         modifier = Modifier
@@ -130,6 +130,7 @@ fun LessonPlayerScreen(
             ) {
                 IconButton(
                     onClick = onClose,
+                    enabled = !state.extraHintPending,
                     modifier = Modifier.testTag("lesson_close_button")
                 ) {
                     Icon(imageVector = Icons.Rounded.Close, contentDescription = "Salir de la lección")
@@ -803,7 +804,9 @@ private fun LessonActivityView(
             }
         }
 
-        if (state.showExtraHint) {
+        if (state.extraHintPending) {
+            Text("Preparando la pista extra…")
+        } else if (state.showExtraHint) {
             Text(strategy)
         } else if (!checked && state.showHint && onExtraHint != null && extraHintsAvailable > 0) {
             OutlinedButton(onClick = onExtraHint, modifier = Modifier.testTag("lesson_extra_hint")) {
@@ -934,7 +937,7 @@ private fun LessonActivityView(
                         triggerOptionalHaptic(context, hapticsEnabled, if (right) 35L else 18L)
                     }
                 },
-                enabled = readyToCheck && !state.evaluatingOpenAnswer,
+                enabled = !state.extraHintPending && readyToCheck && !state.evaluatingOpenAnswer,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -954,6 +957,7 @@ private fun LessonActivityView(
             }
         } else {
             Button(
+                enabled = !state.extraHintPending,
                 onClick = {
                     val passedAct = openGrade?.understood ?: isCorrect
                     val scoreFrac = openGrade?.let { (it.scoreOutOfFive / 5.0).coerceIn(0.0, 1.0) }

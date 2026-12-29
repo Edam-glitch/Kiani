@@ -10,17 +10,21 @@ import com.example.data.model.LessonActivity
 import com.example.ui.components.OfflineLearningLibrary
 
 private fun LessonSessionUiState.active(): Boolean =
-    attemptId != null && !loading && !showingIntro && outcome == null && error == null &&
+    attemptId != null && !extraHintPending && !loading && !showingIntro && outcome == null && error == null &&
         lesson != null && currentActivityIndex in lesson.activities.indices
 
 internal suspend fun LessonSessionUiState.requestExtraHint(
     flow: MutableStateFlow<LessonSessionUiState>,
     spend: suspend () -> Boolean
 ) {
-    if (!active() || !showHint || showExtraHint || flow.value != this || !spend()) return
-    val current = flow.value
-    if (current.active() && current.attemptId == attemptId && current.currentActivityIndex == currentActivityIndex) {
-        flow.compareAndSet(current, current.copy(showExtraHint = true))
+    if (!active() || !showHint || showExtraHint) return
+    val pending = copy(extraHintPending = true)
+    if (!flow.compareAndSet(this, pending)) return
+    var paid = false
+    try {
+        paid = spend()
+    } finally {
+        flow.compareAndSet(pending, copy(showExtraHint = paid))
     }
 }
 

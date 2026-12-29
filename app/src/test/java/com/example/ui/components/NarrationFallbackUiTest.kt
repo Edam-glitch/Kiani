@@ -926,6 +926,27 @@ class NarrationFallbackUiTest {
         compose.runOnIdle { check(events.isEmpty()) }
     }
 
+    @Test fun pendingHintLocksCloseAndPreventsAnotherDebit() {
+        val content = requireNotNull(OfflineLearningLibrary.open("equations"))
+        val topic = LearningTopic(id = content.card.id, title = content.card.title)
+        val state = mutableStateOf(content.privateSession(topic, EvaluationType.QUIZ_LECCION)
+            .copy(showingIntro = false, showHint = true))
+        val factory = recordingFactory(mutableListOf<String>())
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(state.value, null, 2L, 3.0, false, {}, {}, {}, {},
+                    { _, _, _ -> error("Advance") }, { error("Close") },
+                    onExtraHint = { state.value = state.value.copy(extraHintPending = true) })
+            }
+        }
+        compose.onNodeWithTag("lesson_extra_hint").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_close_button").assertIsNotEnabled()
+        compose.onNodeWithTag("lesson_extra_hint").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(extraHintPending = false, showExtraHint = true) }
+        compose.onNodeWithTag("lesson_close_button").assertIsEnabled()
+        compose.onNodeWithTag("lesson_extra_hint").assertDoesNotExist()
+    }
+
     @Test fun equationSpeechIncludesVisibleHelpAndExplainsOnlyAfterChecking() {
         val content = requireNotNull(OfflineLearningLibrary.open("equations"))
         val topic = LearningTopic(id = content.card.id, title = content.card.title)

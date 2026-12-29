@@ -641,7 +641,10 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
             _lesson.compareAndSet(pending, next)
         }
     }
-    fun closeLesson() { if (!_lesson.value.loading) { _lesson.value = LessonSessionUiState() } }
+    fun closeLesson() {
+        val current = _lesson.value
+        if (!current.loading && !current.extraHintPending) _lesson.compareAndSet(current, LessonSessionUiState())
+    }
 
     fun startGame(topic: LearningTopic) {
         if (_lesson.value.lesson != null || _minigame.value.game != null) return
