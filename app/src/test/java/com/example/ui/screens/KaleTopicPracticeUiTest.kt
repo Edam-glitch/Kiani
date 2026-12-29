@@ -698,9 +698,14 @@ class KaleTopicPracticeUiTest {
                             onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                             onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                             requestedPractice = course.id,
-                            onRecordVerifiedPractice = { _, _, _, _, _ ->
+                            onRecordVerifiedPractice = { selected, method, correct, total, attempt ->
                                 writes.incrementAndGet()
-                                Result.success(Unit)
+                                runCatching {
+                                    val repo = KianiEducationRepository(fixture.db)
+                                    repo.recordVerified(owner.account,
+                                        VerifiedPracticeEvidence(selected, method, correct, total, attempt), owner.grade)
+                                    results = repo.learning(owner.account).second
+                                }
                             },
                             connectedRecommendation = { id ->
                                 check(id == course.id)
@@ -742,15 +747,29 @@ class KaleTopicPracticeUiTest {
             assertEquals(0, writes.get())
             assertEquals(0, results.size)
 
-            runBlocking {
-                KianiEducationRepository(fixture.db).recordVerified(owner.account, VerifiedPracticeEvidence(
-                    course, com.example.domain.pedagogy.KaleMethod.PROYECTOS,
-                    1, 3, "00000000-0000-4000-8000-000000000109"
-                ), owner.grade)
+            tap("verified_math_start")
+            // The middle option is correct only on the first question in both courses.
+            repeat(2) {
+                tap("verified_choice_1")
+                tap("verified_math_check")
+                tap("verified_math_next")
             }
-            reopen()
-            expectMethod("Aprendizaje por dominio")
-            assertEquals(1, results.size)
+            compose.onNodeWithTag("verified_open_answer").performScrollTo()
+                .performTextInput("Primero pensaría en lo que quiero comprar.")
+            tap("verified_math_check")
+            tap("verified_math_next")
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
+            }
+            val original = results.single()
+            check(original.correctCount == 1L && original.totalCount == 3L)
+            repeat(2) {
+                reopen()
+                expectMethod("Aprendizaje por dominio")
+                assertEquals(original, results.single())
+                assertEquals(1, writes.get())
+                assertEquals(1L, runBlocking { fixture.db.records().verifiedCount(owner.account) })
+            }
         }
     }
 
