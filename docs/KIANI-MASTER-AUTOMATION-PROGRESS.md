@@ -2299,3 +2299,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Agenda y ciclo del agua · base 3523eaf
 15acfb7 observa las fechas del perfil en Inicio y Aprender. KaleTopicPracticeUiTest verifica en Inicio que la pista se conserva en la misma sesión, el lector se cierra al aplazar y la pista no reaparece al restablecer la fecha. CI 52453009488 aprobada con 769 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 64 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la actualización en Aprender con varios temas y fechas de otro perfil.
+
+### Agenda de Aprender por perfil · base 0465930
+2ac781f resume los pendientes de varias fechas. KaleTopicPracticeUiTest verifica la agrupación en vivo de presupuesto y ahorro, el cambio al perfil con agua y la eliminación de una fecha del perfil inactivo. CI 52454186424 aprobada con 770 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 65 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea contrastar la metodología de KALE con el formato multimedia del primer repaso de OpenMAIC cuando cambia el nivel educativo.
