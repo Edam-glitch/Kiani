@@ -201,7 +201,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                             }
                         }
                         TextButton(
-                            onClick = { showConcept = !showConcept },
+                            onClick = {
+                                voice.stop()
+                                showConcept = !showConcept
+                            },
                             modifier = Modifier.testTag("lesson_toggle_concept")
                         ) { Text(if (showConcept) "Ocultar concepto" else "Consultar concepto") }
                     }
@@ -286,7 +289,10 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     q.choices.forEachIndexed { index, option ->
                         val right = checked && index == q.correctIndex
                         val wrong = checked && selected == index && !right
-                        Surface(onClick = { selected = index }, enabled = !checked,
+                        Surface(onClick = {
+                            voice.stop()
+                            selected = index
+                        }, enabled = !checked,
                             shape = RoundedCornerShape(18.dp),
                             border = BorderStroke(if(selected == index) 2.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = when {

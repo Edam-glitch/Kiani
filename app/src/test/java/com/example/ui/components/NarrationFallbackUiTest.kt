@@ -52,6 +52,39 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun guidedEquationStopsTheExampleAndQuestionWhenReturningToAnswer() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, trackStops = true)
+        val questions = requireNotNull(OfflineLearningLibrary.open("equations")).questions
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                OfflineLessonReader("equations", onExit = {}, modifier = androidx.compose.ui.Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun next() = compose.onNodeWithTag("offline_next").performClick()
+        next()
+        questions.forEachIndexed { index, q ->
+            val choice = if (index == 0) (q.correctIndex + 1) % q.choices.size else q.correctIndex
+            click("offline_option_$choice")
+            next()
+            next()
+        }
+        click("lesson_teacher_review")
+        click("ticket_control")
+        click("lesson_toggle_concept")
+        compose.runOnIdle { assertEquals(listOf("stopped"), events.drop(1)) }
+        click("narration_control")
+        click("offline_option_${questions.first().correctIndex}")
+        compose.runOnIdle {
+            assertEquals(4, events.size)
+            assertEquals("stopped", events.last())
+        }
+        next()
+        next()
+        compose.onNodeWithText("1 de 1 respuestas correctas").assertExists()
+    }
+
     @Test fun narratedExampleTracksVisibleOrderAndTranscriptEvenWithVoiceAvailable() {
         val events = mutableListOf<String>()
         val factory = recordingFactory(events)
