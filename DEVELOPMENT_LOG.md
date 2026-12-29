@@ -3172,3 +3172,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Repaso después de la compra · base 7fec2be
 851434b consulta la recompensa previa aun si falla el repaso y aclara que reenviar el intento conserva la experiencia. ShopGoalUiTest verifica el guion con resultados de Room al aprobar, reenviar y repasar con y sin aciertos tras comprar y reabrir. CI 52467553596 aprobada con 775 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Paso 74 pendiente en Android físico. Sin APK. Siguiente tarea verificar el mensaje y la acreditación al pasar de un primer intento fallido a la primera aprobación.
+
+### Meta de aprobación según el perfil · base 9b89d3b
+2d1df06 calcula los aciertos mínimos con la misma escala que la nota. ShopGoalUiTest verifica en Room 1/3 sin premio, guion con meta 2/3, primera aprobación con 2/3, XP y un solo ingreso, compra y reenvío. CI 52469035160 aprobada con 775 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 75 pendiente en Android físico. Sin APK. Siguiente tarea comprobar el cambio de nota mínima desde el perfil y conservar la evaluación histórica al reanudar.
