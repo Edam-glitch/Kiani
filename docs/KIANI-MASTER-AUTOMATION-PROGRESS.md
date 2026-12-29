@@ -2368,3 +2368,6 @@ cc9c3a8 reintenta solo la lectura del perfil tras confirmar la escritura. Integr
 
 ### Alternativa de KALE por recursos ausentes · base 55fa486
 b346efc explica la selección de Microaprendizaje cuando faltan viñetas o proyectos. KaleTopicPracticeUiTest verifica ambos motivos, elección manual, retorno automático y recomendación directa sin aviso. CI 52503002002 aprobada con 781 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 87 pendiente con TalkBack físico. Sin APK. Siguiente tarea ampliar el método por proyectos a ecuaciones mediante una actividad de presupuesto con incógnita y comprobación del resultado.
+
+### Proyecto de ecuaciones · base d4c6159
+2b73598 incorpora una cotización opcional sin nota para resolver 3x + 5 = 35. KaleTopicPracticeUiTest comprueba saldo, exceso, ajuste exacto y retirada del resultado al editar. CI 52504757731 aprobada con 782 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 88 pendiente con TalkBack físico. Sin APK. Siguiente tarea conservar la cotización al girar la pantalla y verificar su aislamiento al cambiar de práctica.
