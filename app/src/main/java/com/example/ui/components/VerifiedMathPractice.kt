@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -581,7 +582,10 @@ private fun PracticeContent(
                 }
                 Box {
                     TextButton(onClick = { menuOpen = true },
-                        modifier = Modifier.testTag("kale_method_picker")) { Text(method.label) }
+                        modifier = Modifier.testTag("kale_method_picker").semantics {
+                            val source = if (methodChosenByLearner) "Método elegido por ti" else "Método automático"
+                            stateDescription = "$source. Formato recomendado: ${mediaPlan.primary.label}"
+                        }) { Text(method.label) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         KaleMethod.entries.forEach { choice ->
                             val available = choice.available(course, hasManga)

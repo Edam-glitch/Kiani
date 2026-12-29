@@ -148,20 +148,24 @@ class KaleTopicPracticeUiTest {
                 }
             }
             val notice = "Mochi usó tu diagnóstico para sugerir este método. Puedes cambiarlo."
-            fun checkMethod(label: String) {
+            fun checkMethod(label: String, manual: Boolean = false) {
                 compose.waitUntil(10000) {
                     compose.onAllNodesWithTag("kale_method_picker").fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(label)
+                val picker = compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(label)
+                val announced = picker.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
+                val source = if (manual) "Método elegido por ti" else "Método automático"
+                check(announced.startsWith("$source. Formato recomendado: "))
+                compose.onNodeWithText(announced.substringAfter(". ")).performScrollTo().assertIsDisplayed()
             }
             checkMethod("Basado en proyectos")
             compose.onNodeWithText(notice).performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("kale_method_picker").performScrollTo().performClick()
             compose.onNodeWithText("Experiencial").performScrollTo().performClick()
-            checkMethod("Experiencial")
+            checkMethod("Experiencial", manual = true)
             compose.onNodeWithText(notice).assertDoesNotExist()
             restoration.emulateSavedInstanceStateRestore()
-            checkMethod("Experiencial")
+            checkMethod("Experiencial", manual = true)
             compose.onNodeWithText(notice).assertDoesNotExist()
             compose.onNodeWithTag("kale_method_auto").performScrollTo().performClick()
             checkMethod("Basado en proyectos")
