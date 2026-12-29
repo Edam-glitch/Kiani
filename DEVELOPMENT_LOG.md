@@ -3322,3 +3322,6 @@ d9cde65 explica el plazo original en pantalla y voz. restoredReviewRetryKeepsOri
 
 ### Pistas tras reiniciar · base ae5f338
 ecc73a3 explica la activación inmediata. hintReceiptRetryAfterReopeningDoesNotRestoreSpentHints abre Room en disco, compra tres pistas, consume una y reabre. Reenviar la confirmación conserva dos pistas y 60 Koins. Una compra nueva deja cinco y 45 Koins. CI 52603838784 aprobada con 811 JUnit sin fallos, errores ni omisiones. Pasaron 44 pruebas locales de KALE y OpenMAIC. Paso 125 pendiente en dispositivo físico. Sin APK. Siguiente tarea separar la pista gratuita de una ayuda adicional en LessonPlayerScreen y LocalMentiViewModel. Actualmente hint revela la misma pista con y sin saldo y solo descuenta si hay saldo local.
+
+### Ayuda opcional en práctica local · base 3967f23
+8a342b5 mantiene la pista básica gratuita y añade una estrategia por tipo de actividad en texto y narración tras descontar una pista extra en Room. Solo en modo local. extraHintRequiresFreeHintAndOneSuccessfulDebit cubre rechazo, repetición y cambio de pregunta. CI 52607489341 aprobada con 812 JUnit sin fallos, errores ni omisiones. Pasaron 44 pruebas locales KALE y OpenMAIC. Paso 126 pendiente en Android físico. Sin APK. Siguiente tarea comprobar con Compose y Room el cambio de actividad durante un descuento pendiente para evitar gastar una pista sin mostrarla.
