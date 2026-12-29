@@ -121,6 +121,24 @@ internal data class KaleAssessmentSummary(
  * This summary never grants coins or grades by itself.
  */
 internal object MochiAssessment {
+    data class BudgetCheck(val income: Int, val expenses: Int, val saving: Int) {
+        val before = income - expenses
+        val after = before - saving
+        val choices = listOf(income, before, after).sorted()
+        fun feedback(answer: Int, reserved: Boolean): String {
+            if (answer == income) return "Ese es el ingreso. Resta primero los $expenses mil de gastos."
+            if (!reserved && answer == after) return "Ya descontaste el ahorro. Calcula primero el saldo tras pagar los gastos."
+            if (reserved && answer == before) return "Falta descontar el aporte previsto de $saving mil."
+            val value = if (reserved) after else before
+            require(answer == value)
+            return when {
+                value < 0 -> "Correcto. Faltan ${-value} mil para cubrir lo previsto."
+                value == 0 -> "Correcto. El saldo queda en cero."
+                else -> "Correcto. Quedan $value mil disponibles."
+            }
+        }
+    }
+
     fun summarize(correct: Int, total: Int, currentMethod: KaleMethod): KaleAssessmentSummary {
         val decision = KalePracticeEvaluator.decide(correct, total, currentMethod)
         val percent = (correct * 100 + total / 2) / total

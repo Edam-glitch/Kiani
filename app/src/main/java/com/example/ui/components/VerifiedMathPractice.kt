@@ -1708,8 +1708,10 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
     BudgetAmounts("Ahorro previsto", "saving", weeklyContributions, saving) { saving = it }
     if (income > 0 && transit > 0 && meals > 0 && saving > 0) {
         val expenses = transit + meals
-        val balance = income - expenses
-        val remaining = balance - saving
+        val check = MochiAssessment.BudgetCheck(income, expenses, saving)
+        val balance = check.before
+        val remaining = check.after
+        androidx.compose.runtime.key(income, transit, meals, saving) { BudgetSelfCheck(check) }
         val advice = when {
             balance < 0 -> "Faltan ${-balance} mil para cubrir los gastos. Revisa el presupuesto antes de ahorrar."
             remaining < 0 -> "Dispones de $balance mil. Para ahorrar $saving mil faltan ${-remaining} mil. Prueba otro aporte o ajusta el plazo."
@@ -1746,3 +1748,32 @@ private fun WeeklyBudgetProject(speed: androidx.compose.runtime.MutableState<Flo
 
 private val savingsGoals = listOf(45, 60, 75)
 private val weeklyContributions = listOf(10, 15, 20, 25)
+
+@Composable
+private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
+    var reserved by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf<Int?>(null) }
+    val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Mochi Evaluador · comprobación opcional sin nota")
+    Text(if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
+        else "¿Qué saldo queda después de los gastos y antes de ahorrar?",
+        modifier = announce.testTag("balance_question"))
+    check.choices.forEach { value ->
+        TextButton(onClick = { selected = value }, modifier = Modifier.testTag("balance_pick_$value")) {
+            Text(when {
+                value < 0 -> "Faltan ${-value} mil"
+                value == 0 -> "Saldo cero"
+                else -> "Quedan $value mil"
+            })
+        }
+    }
+    selected?.let { answer ->
+        Text(check.feedback(answer, reserved), modifier = announce.testTag("balance_feedback"))
+        if (answer == (if (reserved) check.after else check.before)) {
+            TextButton(onClick = { selected = null; reserved = !reserved },
+                modifier = Modifier.testTag("balance_next")) {
+                Text(if (reserved) "Repetir comprobación" else "Comprobar saldo con ahorro")
+            }
+        }
+    }
+}

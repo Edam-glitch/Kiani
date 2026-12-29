@@ -59,6 +59,33 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun weeklySelfCheckRestoresFeedbackAndClearsItOnBudgetChange() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("balance-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.BUDGET)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        listOf("income_70", "transit_20", "meals_40", "saving_20").forEach { tap("weekly_$it") }
+        val feedback = compose.onNodeWithTag("balance_feedback")
+        tap("balance_pick_-10")
+        feedback.assertTextContains("Ya descontaste", substring = true)
+        compose.onNodeWithTag("balance_next").assertDoesNotExist()
+        tap("balance_pick_10")
+        tap("balance_next")
+        tap("balance_pick_10")
+        restoration.emulateSavedInstanceStateRestore()
+        feedback.assertTextContains("Falta descontar", substring = true)
+        tap("balance_pick_-10")
+        feedback.assertTextContains("Correcto. Faltan 10 mil", substring = true)
+        tap("weekly_saving_10")
+        feedback.assertDoesNotExist()
+        tap("balance_pick_10")
+        tap("balance_next")
+        tap("balance_pick_0")
+        feedback.assertTextContains("saldo queda en cero", substring = true)
+    }
+
     @Test fun weeklyProjectionUsesOnlyAffordableContributionsAndUpdatesWithTheGoal() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {

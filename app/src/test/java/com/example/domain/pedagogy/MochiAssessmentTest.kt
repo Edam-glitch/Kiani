@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiAssessmentTest {
+    @Test fun budgetFeedbackSeparatesIncomeAndBothBalances() {
+        for (income in listOf(50, 70, 90)) for (expenses in 30..70 step 10)
+            for (saving in listOf(10, 15, 20, 25)) {
+                val check = MochiAssessment.BudgetCheck(income, expenses, saving)
+                assertEquals(3, check.choices.distinct().size)
+                for (answer in check.choices) {
+                    assertEquals(answer == income - expenses, check.feedback(answer, false).startsWith("Correcto"))
+                    assertEquals(answer == income - expenses - saving, check.feedback(answer, true).startsWith("Correcto"))
+                }
+            }
+    }
+
     @Test fun resultAnnouncesSpanishReviewDateBeforeTheCaseWithoutGivingAwayItsSolution() {
         val result = MochiAssessment.summarize(1, 2, KaleMethod.DOMINIO)
         val notice = requireNotNull(PracticeSchedule.spokenNotice(20001L, 20000L))
