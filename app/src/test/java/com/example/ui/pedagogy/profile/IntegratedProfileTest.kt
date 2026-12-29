@@ -231,7 +231,7 @@ class IntegratedProfileTest {
             val advice = runBlocking {
                 requireNotNull(navigation.recommendedAdvice(ProfileOwner(id, "student", "primaria"), course.id))
             }
-            val expected = KaleMethod.fromStrategy(advice.strategy, course, false)
+            val expected = KaleMethod.fromStrategy(requireNotNull(advice.strategy), course, false)
             find("home_first_method").assertTextContains(expected.label, substring = true)
             ui.runOnIdle { online = false }
             find("kiani_online_gate").assertIsDisplayed()
