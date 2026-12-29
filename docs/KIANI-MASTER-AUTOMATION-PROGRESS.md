@@ -2416,3 +2416,6 @@ fbfbe55 integra ingreso, dos gastos y ahorro ficticios con balance narrado. Kale
 
 ### Práctica de saldos sin resultados visibles · base 2d93ae3
 6c4c996 permite ocultar balance, metas, proyección y controles de audio. KaleTopicPracticeUiTest comprueba restauración, conservación de la respuesta al revelar y vuelta al simulador visible al reiniciar. CI 52529355145 aprobada con 795 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 103 pendiente con TalkBack y audio físicos. Sin APK. Siguiente tarea extender la comprobación formativa al simulador de ahorro para distinguir aporte semanal y acumulado tras editar una semana.
+
+### Aportes y acumulados · base d25f51a
+d4bf02f añade práctica opcional sin totales y pistas de doble conteo. MochiAssessmentTest cubre 64 combinaciones y KaleTopicPracticeUiTest verifica restauración y recálculo al editar. CI 52532829376 aprobada tras repetir solo el trabajo cancelado en checkout, con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 104 pendiente con TalkBack físico. Sin APK. Siguiente tarea variar el orden de las opciones de Mochi Evaluador en ahorro y presupuesto sin alterar la selección al girar.
