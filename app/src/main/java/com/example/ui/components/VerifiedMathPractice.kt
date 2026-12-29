@@ -306,7 +306,9 @@ private fun PracticeContent(
     val scroll = rememberScrollState()
     LaunchedEffect(stage) { scroll.scrollTo(0) }
 
-    var privateAnswerCleared by remember(scope, attemptId, stage) { mutableStateOf(false) }
+    // Keep only the presence of a draft when Android recreates the practice.
+    var hadOpenDraft by rememberSaveable(scope, attemptId, stage) { mutableStateOf(false) }
+    var privateAnswerCleared by rememberSaveable(scope, attemptId, stage) { mutableStateOf(false) }
     fun checkAnswer() {
         if (!canCheck) return
         val checked = exercise.evaluate(answer)
@@ -334,6 +336,7 @@ private fun PracticeContent(
         if (checked == MathAnswer.INVALID) {
             if (exercise is ReviewedOpenResponse && exercise.containsPrivateData(answer)) {
                 answer = ""
+                hadOpenDraft = false
                 privateAnswerCleared = true
             }
             return
@@ -870,7 +873,15 @@ private fun PracticeContent(
                         Text("Compara las dos ideas. ¿Qué puedes justificar con lo que leíste y qué estarías dando por hecho?",
                             modifier = Modifier.testTag("reading_transfer_guide"))
                     }
+                    if (hadOpenDraft && answer.isEmpty()) {
+                        val evaluated = result == MathAnswer.CORRECT || result == MathAnswer.INCORRECT
+                        Text(if (evaluated) "Por privacidad, no se conservó el texto. Tu respuesta ya está evaluada. Puedes continuar."
+                            else "Por privacidad, no se conservó el borrador. Escribe tu respuesta de nuevo.",
+                            modifier = Modifier.testTag("open_privacy_notice")
+                                .semantics { liveRegion = LiveRegionMode.Polite })
+                    }
                     OutlinedTextField(value = answer, onValueChange = {
+                        hadOpenDraft = it.isNotEmpty()
                         privateAnswerCleared = false
                         answer = it
                         if (result == MathAnswer.INVALID) resultName = null

@@ -88,7 +88,7 @@ class IntegratedProfileTest {
         ui.onNodeWithText("Tu repaso está disponible.").assertExists()
     }
 
-    private fun host(fx: ProfileRoomFixture) {
+    private fun host(fx: ProfileRoomFixture, connected: () -> Boolean = { true }) {
         val prefs = AccessibilityPreferences(fx.context)
         ui.setContent {
             val active = mounted ?: return@setContent
@@ -102,7 +102,9 @@ class IntegratedProfileTest {
                 LaunchedEffect(route) { if (request == "auto" && route != "loading") request = route }
                 val settings = AccessibilitySettings()
                 MentiTheme(accessibility = settings) {
-                    KianiAccessContent(active, settings, prefs, route, onRoute = { request = it })
+                    com.example.KianiOnlineGate(connected()) {
+                        KianiAccessContent(active, settings, prefs, route, onRoute = { request = it })
+                    }
                 }
             }
         }
@@ -517,7 +519,8 @@ class IntegratedProfileTest {
 
     @Test fun incompleteEmergencyReportReturnsWithCallExampleAfterDiagnosis() {
         ProfileRoomFixture().use { fx ->
-            host(fx)
+            var online by mutableStateOf(true)
+            host(fx) { online }
             mount(fx)
             val id = begin()
             repeat(11) { answer(it) }
@@ -541,8 +544,31 @@ class IntegratedProfileTest {
                     click("verified_math_check")
                     click("verified_math_next")
                 }
+                fun reconnectWithoutText() {
+                    ui.runOnIdle { online = false }
+                    find("kiani_online_gate").assertIsDisplayed()
+                    ui.onNodeWithTag("verified_open_answer").assertDoesNotExist()
+                    ui.runOnIdle { online = true }
+                    find("verified_open_answer").assert(hasText(answer).not())
+                }
                 find("verified_open_answer").performScrollTo().performTextReplacement(answer)
+                if (attempt == 1) {
+                    reconnectWithoutText()
+                    find("open_privacy_notice").assertTextContains("borrador", substring = true)
+                    find("verified_math_check").assertIsNotEnabled()
+                    find("verified_open_answer").performScrollTo().performTextReplacement(answer)
+                    ui.onNodeWithTag("open_privacy_notice").assertDoesNotExist()
+                }
                 click("verified_math_check")
+                if (attempt == 1) {
+                    val progress = find("kale_checked_progress").fetchSemanticsNode()
+                        .config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+                    reconnectWithoutText()
+                    find("open_privacy_notice").assertTextContains("ya está evaluada", substring = true)
+                    find("kale_checked_progress").assertTextEquals(progress)
+                    ui.onNodeWithTag("verified_math_check").assertDoesNotExist()
+                    assertTrue(savedReports().isEmpty())
+                }
                 click("verified_math_next")
                 find("kale_evidence_saved").performScrollTo().assertIsDisplayed()
                 val reports = savedReports()
