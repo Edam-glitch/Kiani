@@ -2290,3 +2290,6 @@ e32cee0 explica cuándo se programa el primer repaso. KaleTopicPracticeUiTest re
 
 ### Repaso guardado en Inicio · base a093df9
 ad636fa comparte la selección del último resultado válido entre Inicio y Aprender. El cierre distingue el método fijado tras el simulacro. KaleTopicPracticeUiTest comprueba la espera del historial tras la confirmación, descarta un intento anterior y otro perfil, y muestra recuperación al llegar la fila correcta de Room sin otro envío. CI 52440026548 aprobada con 767 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 61 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar el paso desde una lección OpenMAIC de Inicio a la práctica con Mochi y la conservación del punto de lectura.
+
+### Lecciones pendientes en Inicio · base 4f27bc5
+6c292af permite reanudar lecciones por perfil y nivel aunque cambie el tema recomendado. KaleTopicPracticeUiTest verifica la solicitud de práctica de ecuaciones, cambio de historial, restauración de pantalla y descarte de retos pendientes. CI 52450342441 aprobada con 768 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 62 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la reanudación mediante navegación real entre pestañas y completar el refuerzo con Mochi Profesor.
