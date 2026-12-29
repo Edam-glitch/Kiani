@@ -2443,3 +2443,6 @@ d4bf02f añade práctica opcional sin totales y pistas de doble conteo. MochiAss
 
 ### Recordatorios financieros vencidos · base 65f5b7b
 f95f162 muestra el plazo hasta el próximo repaso. overdueFinancialReviewsAdvanceOnlyAfterMastery abre dos recordatorios desde el calendario de Compose, restaura la pantalla entre ambos y comprueba fechas independientes en preferencias. Presupuesto con 2/2 pasa a tres días y Ahorro con 1/2 vuelve mañana. El guardado de notas se simula en esta prueba. CI 52560427765 aprobada con 802 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 112 pendiente en Android físico. Sin APK. Siguiente tarea sincronizar el intervalo del mensaje de logro con la narración de Mochi y probar el nivel de siete días.
+
+### Plazos narrados del repaso · base a1b57f7
+924bb94 comparte el plazo entre la pantalla y el resumen hablado de Mochi. KaleTopicPracticeUiTest comprueba las fechas guardadas y el guion enviado al reproductor simulado para mañana, tres y siete días. CI 52562293637 aprobada con 803 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 113 pendiente con audio físico. Sin APK. Siguiente tarea comprobar la actualización de fecha y voz al cambiar de día con el resumen abierto, sin registrar otra evaluación.
