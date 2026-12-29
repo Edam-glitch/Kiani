@@ -26,6 +26,40 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun hintReceiptRetryAfterReopeningDoesNotRestoreSpentHints() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "hints-" + java.util.UUID.randomUUID()
+        fun open() = Room.databaseBuilder(context, KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "secundaria")
+            repo.addTopics(owner, "Matematicas")
+            repo.recordPractice(owner, "game", "fractions", EvaluationType.MINIJUEGO, 3, 3)
+            val before = repo.offlineWallet(owner)
+            val latest = before.transactions.first().id
+            val item = "ventaja_pistas"
+            assertEquals(60L, repo.buyOffline(owner, item, latest))
+            val paid = repo.offlineWallet(owner)
+            assertEquals(3L, paid.hints)
+            assertTrue(paid.inventory.isEmpty())
+            assertEquals(before.xp, paid.xp)
+            assertEquals(2, paid.transactions.size)
+            repo.useOfflineHint(owner)
+            db.close()
+            db = open()
+            val reopened = KianiEducationRepository(db)
+            assertEquals(paid.copy(hints = 2L), reopened.offlineWallet(owner))
+            assertNull(reopened.buyOffline(owner, item, latest))
+            assertEquals(paid.copy(hints = 2L), reopened.offlineWallet(owner))
+            assertEquals(45L, reopened.buyOffline(owner, item, paid.transactions.first().id))
+            assertEquals(5L, reopened.offlineWallet(owner).hints)
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun duplicateConsumableConfirmationCannotDebitTwice() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()

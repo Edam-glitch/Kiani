@@ -1104,6 +1104,9 @@ internal fun ShopConfirmationDialog(
         onDismissRequest = { dismiss() },
         text = {
             ShopDialogBody("Confirmar compra") {
+                if (item.catalogId == "ventaja_pistas" && reason == null) {
+                    Text("Las 3 pistas se activan al comprar. Puedes usarlas en la práctica sin cambiar tu nota.")
+                }
                 Text("${item.name} · ${item.price} Koins. " +
                     (reason ?: "Después de la compra te quedarían ${balance - item.price} Koins."),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
