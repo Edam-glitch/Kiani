@@ -3127,3 +3127,6 @@ e2f1da6 conecta PetWorldScreen.kt con give_gift y confirma antes de gastar una u
 
 ### Agenda desde la práctica breve · base 2381d61
 e32cee0 explica cuándo se programa el primer repaso. KaleTopicPracticeUiTest responde en pantalla y guarda en Room. Con 1/2 comprueba reintento sin fecha y recuperación activa al volver. Con 2/2 verifica la agenda de mañana antes de ahorro y repetición espaciada. CI 52436095354 aprobada con 766 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 59 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar si el método sugerido al finalizar coincide con el que KALE selecciona al reabrir tras varios intentos.
+
+### Método automático al volver · base cb627f0
+25c4839 distingue el consejo inmediato del método basado en historial en Aprender. Solo anuncia este último cuando el identificador del resultado guardado coincide con el último del tema y perfil. KaleTopicPracticeUiTest verifica en Room que 1/2 seguido de 2/2 mantiene recuperación en el cierre y al volver, sin sugerencia local contradictoria. CI 52437408237 aprobada con 767 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 60 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar el acceso desde Inicio y un guardado con actualización tardía del historial.
