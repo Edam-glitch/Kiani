@@ -1110,6 +1110,48 @@ class ShopGoalUiTest {
         }
     }
 
+    @Test fun purchasedPaletteRespectsContrastAndProfileOwnership() {
+        val owner = mutableStateOf("student")
+        val stock = mutableStateOf(emptyList<InventoryItem>())
+        val settings = mutableStateOf(com.example.data.preferences.AccessibilitySettings(
+            themeMode = com.example.data.preferences.ThemeMode.LIGHT))
+        var primary = androidx.compose.ui.graphics.Color.Unspecified
+        compose.setContent {
+            com.example.ui.theme.MentiTheme(accessibility = settings.value) {
+                val color = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                androidx.compose.runtime.SideEffect { primary = color }
+                Column {
+                    AccentPicker(owner.value, stock.value, settings.value) {
+                        settings.value = settings.value.copy(accentTheme = it)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Esmeralda").assertDoesNotExist()
+        val original = compose.runOnIdle {
+            stock.value = listOf(InventoryItem(userId = "student", catalogId = "ventaja_tema_interfaz",
+                category = "ventaja", quantity = 1L))
+            primary
+        }
+        compose.onNodeWithText("Esmeralda").performClick().assertIsSelected()
+        compose.runOnIdle {
+            check(primary != original)
+            settings.value = settings.value.copy(highContrast = true)
+        }
+        compose.onNodeWithText("El alto contraste tiene prioridad", substring = true).assertExists()
+        val contrast = compose.runOnIdle { primary }
+        compose.onNodeWithText("Atardecer").performClick().assertIsSelected()
+        compose.runOnIdle {
+            check(primary == contrast)
+            settings.value = settings.value.copy(highContrast = false)
+        }
+        compose.runOnIdle {
+            check(primary != contrast && primary != original)
+            owner.value = "other"
+        }
+        compose.onNodeWithText("Atardecer").assertDoesNotExist()
+    }
+
     @Test fun missionRequiresOwnedPassAndCanBeReplayedWithoutPaying() {
         val item = requireNotNull(ShopCatalog.byId("ventaja_mision_especial"))
         val owner = mutableStateOf("other")

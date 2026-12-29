@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.EducationLevels
+import com.example.data.model.InventoryItem
 import com.example.data.preferences.AccessibilitySettings
 import com.example.data.preferences.FontStyleOption
 import com.example.data.preferences.ThemeMode
@@ -87,7 +88,6 @@ fun ProfileScreen(
     var grade by remember(profile.grade) { mutableStateOf(profile.grade) }
     var dailyGoal by remember(profile.dailyGoalLessons) { mutableIntStateOf(profile.dailyGoalLessons.toInt()) }
     var passingGrade by remember(profile.passingGrade) { mutableDoubleStateOf(profile.passingGrade) }
-    val unlockedCustomThemes = data.inventory.any { profile.userId.isNotBlank() && it.userId == profile.userId && it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("profile_scroll"),
@@ -214,19 +214,7 @@ fun ProfileScreen(
                         }
                     }
 
-                    // Unlockable Accent Theme Palette
-                    if (unlockedCustomThemes) {
-                        Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
-                                FilterChip(
-                                    selected = accessibility.accentTheme == key,
-                                    onClick = { onSetAccentTheme(key) },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-                    }
+                    AccentPicker(profile.userId, data.inventory, accessibility, onSetAccentTheme)
 
                     // Optional Haptics Toggle
                     Row(
@@ -369,5 +357,35 @@ fun ProfileScreen(
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+internal fun ownsPalette(owner: String, inventory: List<InventoryItem>): Boolean =
+    owner.isNotBlank() && inventory.any {
+        it.userId == owner && it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AccentPicker(
+    owner: String,
+    inventory: List<InventoryItem>,
+    settings: AccessibilitySettings,
+    select: (String) -> Unit
+) {
+    if (!ownsPalette(owner, inventory)) return
+    Text("Paleta desbloqueada (Tienda)", style = MaterialTheme.typography.labelLarge)
+    if (settings.highContrast) {
+        Text("El alto contraste tiene prioridad. Tu paleta se aplicará al desactivarlo.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("indigo" to "Lavanda Kiani", "emerald" to "Esmeralda", "sunset" to "Atardecer").forEach { (key, label) ->
+            FilterChip(
+                selected = settings.accentTheme == key,
+                onClick = { select(key) },
+                label = { Text(label) }
+            )
+        }
     }
 }

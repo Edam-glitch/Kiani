@@ -165,9 +165,7 @@ internal fun LocalClassicEntry(model: LocalMentiViewModel, accessibility: Access
     val pendingReload by model.practiceReload.collectAsStateWithLifecycle()
     PracticeNotices(snackbar, practiceOwner, pendingReload, recovery,
         model::resolvePracticeReload, model::dismissRecovery)
-    val unlocked = profile.userId.isNotBlank() && data.inventory.any {
-        it.userId == profile.userId && it.catalogId == "ventaja_tema_interfaz" && it.quantity > 0L
-    }
+    val unlocked = com.example.ui.screens.ownsPalette(profile.userId, data.inventory)
     val personal = if (unlocked) key(profile.userId) {
         LaunchedEffect(prefs) { prefs.migrateAccent(profile.userId) }
         val flow = remember(prefs) { prefs.settingsFor(profile.userId) }
