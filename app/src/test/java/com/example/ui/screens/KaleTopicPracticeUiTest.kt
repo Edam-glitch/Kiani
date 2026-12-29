@@ -63,7 +63,7 @@ class KaleTopicPracticeUiTest {
             val owner = exampleOwner.copy(grade = "autodidacta")
             val lease = runBlocking {
                 val session = ProfileSession(fixture.useOwner(owner), fixture.store()).settled().act(START)
-                repeat(12) {
+                while (session.page is ProfilePage.Question) {
                     val card = session.question.activity
                     if (card.multiple) {
                         val option = card.options.singleOrNull { it.text == Preference.AUTONOMY.description }
