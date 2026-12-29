@@ -3148,3 +3148,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Formato del lector por nivel · base 0fb87d9
 7d43cea conecta OfflineLessonReader con KaleMediaPlanner y muestra el formato de lectura o audio. KaleTopicPracticeUiTest usa recomendaciones simuladas para comprobar la preferencia por ejemplos en décimo, el cambio a lectura en otro nivel y el ajuste manual. CI 52455595698 aprobada con 770 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 66 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar la recomendación multimedia desde un diagnóstico confirmado en Room hasta el lector de OpenMAIC.
+
+### Del diagnóstico al lector · base 7a57c90
+1e6c6a7 permite restaurar el orden recomendado por Mochi. KaleTopicPracticeUiTest confirma la preferencia por ejemplos, reabre Room y consulta el perfil desde Inicio con un resultado de agua de prueba. Comprueba el cambio a lectura, la recreación de pantalla y el regreso al ejemplo. CI 52456904204 aprobada con 771 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 67 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la combinación de voz y ejemplo en el lector, incluida la correspondencia entre el orden visible y la transcripción.
