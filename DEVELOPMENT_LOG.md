@@ -3151,3 +3151,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Del diagnóstico al lector · base 7a57c90
 1e6c6a7 permite restaurar el orden recomendado por Mochi. KaleTopicPracticeUiTest confirma la preferencia por ejemplos, reabre Room y consulta el perfil desde Inicio con un resultado de agua de prueba. Comprueba el cambio a lectura, la recreación de pantalla y el regreso al ejemplo. CI 52456904204 aprobada con 771 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 67 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la combinación de voz y ejemplo en el lector, incluida la correspondencia entre el orden visible y la transcripción.
+
+### Transcripción de la clase · base 453a0b8
+bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest compara el orden visible en fracciones con la transcripción y el guion enviado al reproductor de prueba antes y después de invertir y restaurar el orden. CI 52458122196 aprobada con 772 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 68. Sin APK. Siguiente tarea comprobar la transición de la narración de la clase a la explicación interactiva de fracciones y el control de velocidad compartido.
