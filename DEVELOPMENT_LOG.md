@@ -3193,3 +3193,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Guía tras un refuerzo parcial · base a660d9e
 9b73c4c reutiliza guidanceFor de Aprender en el historial. KianiNavigationAndStateTest comprueba el perfil, el tema y la retirada del consejo tras un resultado perfecto. CI 52477537254 aprobada al repetir el trabajo fallido sin cambios, con 780 JUnit sin fallos, errores ni omisiones y 44 Node. El primer intento agotó la espera en pendingClassicAnswersTakePriorityAndNewAttemptNeverDeletesClassicResult. Pasaron 44 Node locales. Paso 81 pendiente en Android físico. Sin APK. Siguiente tarea investigar la espera intermitente al reanudar el diagnóstico clásico y verificar la conservación de respuestas.
+
+### Reanudación del diagnóstico clásico · base 5543d93
+c40ed24 ajusta solo IntegratedProfileTest. Espera cada pregunta y el análisis final, comprueba doble envío, respuestas exactas tras reabrir Room y limpieza del borrador al finalizar. CI 52480549292 aprobada al primer intento con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Causa del timeout previo sin confirmar. Paso 82 pendiente en Android físico. Sin APK. Siguiente tarea comprobar recuperación ante fallo de guardado del diagnóstico sin perder la respuesta ni el progreso anterior.
