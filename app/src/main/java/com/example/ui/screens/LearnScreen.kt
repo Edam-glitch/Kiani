@@ -328,6 +328,26 @@ private fun LearnSession(
     val reviewGroups = PracticeSchedule.calendar(reviewOwner, stored)
         .takeWhile { it.date <= today }
         .groupBy({ it.date }, { it.course })
+    val reviewDue = review != null && reviewGroups.values.any { review.course in it }
+    val recommendation: @Composable () -> Unit = {
+        if (review != null) {
+            Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
+                style = MaterialTheme.typography.bodySmall)
+            val lessonId = review.course.optionalReview()?.lessonId
+            com.example.ui.components.OfflineLearningLibrary.cards.find { it.id == lessonId }?.let { card ->
+                pendingLessons.value[card.id]?.let { progress ->
+                    OutlinedButton(
+                        onClick = {
+                            resumeRequest.value = card.id
+                            libraryOpen = true
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("learn_resume_recommended")
+                    ) { Text("${card.title} · $progress") }
+                }
+            }
+            review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
     val upcoming = PracticeSchedule.nextReview(reviewOwner, stored, today)
     LaunchedEffect(restoredTopic, data.topics) {
         val id = restoredTopic ?: return@LaunchedEffect
@@ -410,6 +430,11 @@ private fun LearnSession(
                     modifier = Modifier.semantics { heading() }.testTag("learn_review_day_$date"))
             }
             items(dueCourses, key = { "scheduled_${it.id}" }) { due ->
+                if (due == review?.course) {
+                    Column(Modifier.testTag("learn_scheduled_advice_${due.id}")) {
+                        recommendation()
+                    }
+                }
                 OutlinedButton(
                     onClick = {
                         entry = PracticeEntry.REMINDER
@@ -452,22 +477,8 @@ private fun LearnSession(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Práctica con Mochi", style = MaterialTheme.typography.titleMedium)
-                if (review != null) {
-                    Text("En tu último intento acertaste ${review.correct} de ${review.total}. Mochi te propone practicar este tema.",
-                        style = MaterialTheme.typography.bodySmall)
-                    val lessonId = review.course.optionalReview()?.lessonId
-                    com.example.ui.components.OfflineLearningLibrary.cards.find { it.id == lessonId }?.let { card ->
-                        pendingLessons.value[card.id]?.let { progress ->
-                            OutlinedButton(
-                                onClick = {
-                                    resumeRequest.value = card.id
-                                    libraryOpen = true
-                                },
-                                modifier = Modifier.fillMaxWidth().testTag("learn_resume_recommended")
-                            ) { Text("${card.title} · $progress") }
-                        }
-                    }
-                    review.guidance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (review != null && !reviewDue) {
+                    recommendation()
                     OutlinedButton(
                         onClick = { selectedCourse = review.course.id },
                         modifier = Modifier.fillMaxWidth().testTag("learn_review_verified")

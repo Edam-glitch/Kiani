@@ -1055,12 +1055,15 @@ class KaleTopicPracticeUiTest {
         val percentKey = PracticeSchedule.dueKey(PracticeCourse.PERCENTAGE, owner)
         val date = PracticeSchedule.today() - 1
         prefs.edit().putLong(percentKey, date).putLong(waterKey, date).apply()
+        val percent = EvaluationRecord(userId = owner, topicId = "verified_percent", correctCount = 1, totalCount = 3)
+        val water = percent.copy(topicId = "verified_water", correctCount = 2)
+        var results by mutableStateOf(listOf(percent, water))
         val grade = "primaria"
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true), evaluations = results),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
                     onRecordVerifiedPractice = { course, _, _, _, _ ->
@@ -1073,6 +1076,13 @@ class KaleTopicPracticeUiTest {
         fun show(tag: String) {
             compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
         }
+        fun checkAdvice(course: String) {
+            show("learn_scheduled_advice_$course")
+            compose.onNodeWithTag("learn_scheduled_advice_$course").assertIsDisplayed()
+            show("learn_open_verified_math")
+            compose.onNodeWithTag("learn_review_verified").assertDoesNotExist()
+        }
+        checkAdvice("percent")
         for ((course, clue) in listOf("water" to "energía", "percent" to "fracciones")) {
             show("learn_review_day_$date")
             compose.onNodeWithTag("learn_review_day_$date").assertTextContains("2 repasos pendientes", substring = true)
@@ -1087,6 +1097,8 @@ class KaleTopicPracticeUiTest {
         assertEquals(emptyList<PracticeCourse>(), writes)
 
         val start = completePercentReview()
+        compose.runOnIdle { results = listOf(percent.copy(correctCount = 3)) + results }
+        checkAdvice("water")
         show("learn_upcoming_review")
         compose.onNodeWithTag("learn_reviews_current").assertDoesNotExist()
         show("learn_review_day_$date")
