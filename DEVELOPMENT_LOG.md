@@ -3184,3 +3184,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Historial paginado · base 842c07f
 461f7b4 permite recorrer todas las evaluaciones académicas disponibles en páginas de ocho. KianiNavigationAndStateTest verifica tres páginas con 17 registros, límites, retroceso y exclusión de otro perfil y de prácticas verificadas. CI 52473217665 aprobada con 777 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 78 pendiente con TalkBack físico. Sin APK. Siguiente tarea integrar en Progreso el acceso al refuerzo de un tema pendiente desde su historial usando la ruta de práctica existente.
+
+### Refuerzo desde el historial · base 122372e
+9adda0f conecta las evaluaciones académicas pendientes con onOpenPractice para temas del catálogo sin aprobación del perfil. KianiNavigationAndStateTest verifica el envío de equations desde la segunda página, una aprobación en otra página, otro perfil y tema desconocido. CI 52474746441 aprobada con 778 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 79 pendiente en Android físico. Sin APK. Siguiente tarea probar la navegación completa desde Progreso hasta la práctica en Aprender y el regreso al historial.
