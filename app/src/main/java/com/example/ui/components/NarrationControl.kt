@@ -305,6 +305,8 @@ internal fun NarrationControl(
                 Text(if (session.playing || session.preparing) "  Detener" else "  $label")
             }
             FilterChip(modifier = Modifier.testTag("${tagPrefix}_speed"), selected = false, enabled = !session.playing && !session.preparing, onClick = {
+                // Another control can still be narrating at the previous shared rate.
+                group?.stop()
                 speed.value = when(speed.value) { .8f -> .95f; .95f -> 1.15f; else -> .8f }
             }, label = { Text(when(speed.value) { .8f -> "0,8×"; .95f -> "Normal"; else -> "1,15×" }) })
         }

@@ -1140,7 +1140,37 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("narration_script").assertDoesNotExist()
     }
 
-    private fun recordingFactory(events: MutableList<String>, unavailable: Boolean = false):
+    @Test fun fractionAndLessonShareSpeedAndStopBeforeSwitchingAudio() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events, trackStops = true)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                OfflineLessonReader("fractions", onExit = {}, modifier = androidx.compose.ui.Modifier.fillMaxSize())
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        val lesson = requireNotNull(OfflineLearningLibrary.open("fractions")).speech()
+        click("narration_control")
+        click("arepa_speed")
+        compose.runOnIdle { assertEquals(listOf("0.95 $lesson", "stopped"), events) }
+        compose.onNodeWithTag("narration_speed").assertTextEquals("1,15×")
+        click("arepa_control")
+        click("narration_control")
+        compose.runOnIdle {
+            assertEquals(listOf("1.15 Una de dos partes está marcada. Es la mitad de la arepa.",
+                "stopped", "1.15 $lesson"), events.takeLast(3))
+        }
+        click("arepa_control")
+        compose.runOnIdle { assertEquals("stopped", events[events.lastIndex - 1]) }
+        compose.onNodeWithText("Dividir en cuatro partes").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("closed", events.last()) }
+        click("arepa_control")
+        compose.runOnIdle {
+            assertEquals("1.15 Dos de cuatro partes están marcadas. Dos cuartos equivalen a una mitad.", events.last())
+        }
+    }
+
+    private fun recordingFactory(events: MutableList<String>, unavailable: Boolean = false, trackStops: Boolean = false):
         (android.content.Context) -> NarrationPlayer = {
             object : NarrationPlayer {
                 override val preparing = false
@@ -1150,10 +1180,13 @@ class NarrationFallbackUiTest {
                     events.add("$speed $text")
                     playing = true
                 }
-                override fun stop() { playing = false }
+                override fun stop() {
+                    if (trackStops && playing) events.add("stopped")
+                    playing = false
+                }
                 override fun close() {
                     if (playing) events.add("closed")
-                    stop()
+                    playing = false
                 }
             }
         }
