@@ -16,6 +16,22 @@ import org.robolectric.annotation.Config
 class ShopConfirmationUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun newMovementBlocksOldConfirmationEvenWithTheSameBalance() {
+        val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+        val request = ShopConfirmation(item, "first")
+        val latest = mutableStateOf("first")
+        compose.setContent {
+            ShopConfirmationDialog(request, 75L, 0L, latestMovement = latest.value,
+                onDismiss = { request.cancel() }, onBuy = { error("Stale purchase") })
+        }
+        compose.onNodeWithTag("shop_confirm").assertIsEnabled()
+        compose.runOnIdle { latest.value = "second" }
+        compose.onNodeWithTag("shop_confirm").assertIsNotEnabled()
+        compose.onNodeWithText("Tus movimientos cambiaron.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Cancelar").performClick()
+        request.confirm(true) { error("Cancelled purchase") }
+    }
+
     @Test fun balanceChangesBlockPurchaseAndCancellationInvalidatesRequest() {
         val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
         val request = ShopConfirmation(item)

@@ -4,7 +4,7 @@ import com.example.data.model.ShopItem
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One authorization per dialog, even if the wallet finishes before a second tap. */
-internal class ShopConfirmation(val item: ShopItem) {
+internal class ShopConfirmation(val item: ShopItem, val latestMovement: String? = null) {
     private val pending = AtomicBoolean(true)
 
     fun cancel() {

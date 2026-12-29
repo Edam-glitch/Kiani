@@ -1089,10 +1089,13 @@ internal fun ShopConfirmationDialog(
     balance: Long,
     stock: Long,
     onDismiss: () -> Unit,
+    latestMovement: String? = null,
     onBuy: (ShopItem) -> Unit
 ) {
     val item = request.item
-    val reason = EduCoinLedgerGuard.validatePurchase(balance, item, stock)
+    val reason = if (request.latestMovement != latestMovement) {
+        "Tus movimientos cambiaron. Cancela y revisa la tienda antes de comprar."
+    } else EduCoinLedgerGuard.validatePurchase(balance, item, stock)
     fun dismiss() {
         request.cancel()
         onDismiss()
@@ -1233,7 +1236,7 @@ internal fun TiendaRoomSection(
                 TextButton(enabled = eligibility == null, onClick = {
                     if (detailId == detail.catalogId && pendingPurchase == null) {
                         detailId = null
-                        pendingPurchase = ShopConfirmation(detail)
+                        pendingPurchase = ShopConfirmation(detail, transactions.firstOrNull()?.id)
                     }
                 }) { Text("Comprar") }
             }
@@ -1242,6 +1245,7 @@ internal fun TiendaRoomSection(
     val wish = ShopCatalog.items.firstOrNull { it.catalogId == wishId }
     pendingPurchase?.let { request ->
         ShopConfirmationDialog(request, eduCoins, quantity(request.item),
+            latestMovement = transactions.firstOrNull()?.id,
             onDismiss = { if (pendingPurchase === request) pendingPurchase = null },
             onBuy = { item ->
                 if (pendingPurchase === request) {
