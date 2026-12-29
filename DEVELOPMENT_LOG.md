@@ -3157,3 +3157,6 @@ bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest
 
 ### Velocidad compartida en fracciones · base 675969f
 49f5d9e detiene la voz del grupo al cambiar la velocidad desde otro control. NarrationFallbackUiTest verifica con reproductor simulado el cambio a 1,15×, la alternancia entre clase y arepa y la actualización del guion al dividir en cuartos. CI 52459484170 aprobada con 773 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 69. Sin APK. Siguiente tarea comprobar si la narración de Mochi Profesor durante el refuerzo se detiene al pasar del ejemplo al reto.
+
+### Voz durante el refuerzo · base a91b079
+093c730 detiene la narración al alternar el concepto o elegir respuesta. NarrationFallbackUiTest verifica con reproductor simulado que ocultar el ejemplo de ecuaciones detiene su voz, seleccionar la respuesta detiene la del reto y el refuerzo termina con 1/1. CI 52460776314 aprobada con 774 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 70. Sin APK. Siguiente tarea verificar que Mochi Evaluador mantiene separados los resultados de refuerzo y de la evaluación al reanudar tras una interrupción.
