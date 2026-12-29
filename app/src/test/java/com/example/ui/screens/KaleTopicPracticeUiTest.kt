@@ -59,6 +59,27 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun readingProjectSeparatesFactsInferencesAndUnsupportedClaims() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            com.example.ui.components.VerifiedMathPractice("notice-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.READING)
+        }
+        fun tap(tag: String) = compose.onNodeWithTag("notice_$tag").performScrollTo().performClick()
+        val feedback = compose.onNodeWithTag("notice_feedback")
+        tap("IMPLIED")
+        feedback.assertTextContains("Revisa", substring = true)
+        compose.onNodeWithTag("notice_next").assertDoesNotExist()
+        for (choice in listOf("DIRECT", "IMPLIED", "UNSUPPORTED")) {
+            tap(choice)
+            if (choice == "IMPLIED") restoration.emulateSavedInstanceStateRestore()
+            feedback.assertTextContains("Correcto", substring = true)
+            tap("next")
+            feedback.assertDoesNotExist()
+        }
+        compose.onNodeWithTag("notice_claim").assertTextContains("16 h", substring = true)
+    }
+
     @Test fun equationQuoteRestoresOnlyWithinTheSamePractice() {
         val restoration = StateRestorationTester(compose)
         var owner by mutableStateOf("quote-a")
@@ -101,7 +122,7 @@ class KaleTopicPracticeUiTest {
         var strategy by mutableStateOf(PedagogicalStrategy.COGNITIVISMO)
         compose.setContent {
             com.example.ui.components.VerifiedMathPractice("fallback-test", strategy, null, {},
-                course = PracticeCourse.READING, recommendationNotice = "Método sugerido")
+                course = PracticeCourse.DIGITAL_SAFETY, recommendationNotice = "Método sugerido")
         }
         val reason = compose.onNodeWithTag("kale_method_fallback")
         val picker = compose.onNodeWithTag("kale_method_picker")

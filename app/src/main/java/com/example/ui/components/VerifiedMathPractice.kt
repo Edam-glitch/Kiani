@@ -707,6 +707,9 @@ private fun PracticeContent(
                 )
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
+                if (method == KaleMethod.PROYECTOS && course == PracticeCourse.READING) {
+                    androidx.compose.runtime.key(scope, attemptId) { ReadingNoticeCheck() }
+                }
                 if (method == KaleMethod.PROYECTOS && course == PracticeCourse.EQUATIONS) {
                     androidx.compose.runtime.key(scope, attemptId) { EquationBudgetCheck() }
                 }
@@ -1384,5 +1387,47 @@ private fun EquationBudgetCheck() {
         }
         Text("3 × $x + 5 = $total mil pesos. $advice",
             modifier = Modifier.testTag("quote_result").semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
+private enum class NoticeEvidence(val label: String) {
+    DIRECT("Dato explícito"), IMPLIED("Inferencia"), UNSUPPORTED("Sin respaldo")
+}
+
+private data class NoticeClaim(val text: String, val evidence: NoticeEvidence, val reason: String)
+
+private val noticeClaims = listOf(
+    NoticeClaim("El viernes la biblioteca cierra a las 16 h.", NoticeEvidence.DIRECT,
+        "El aviso indica el día y la hora de cierre."),
+    NoticeClaim("A las 17 h del viernes se podrá devolver un libro sin entrar.", NoticeEvidence.IMPLIED,
+        "Las 17 h son posteriores al cierre y el buzón está fuera. Al unir esas pistas puedes deducirlo."),
+    NoticeClaim("La biblioteca seguirá cerrada el sábado.", NoticeEvidence.UNSUPPORTED,
+        "El aviso solo habla del viernes. Consulta el horario antes de afirmar algo sobre el sábado.")
+)
+
+@Composable
+private fun ReadingNoticeCheck() {
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var answer by rememberSaveable { mutableStateOf<String?>(null) }
+    val claim = noticeClaims[index]
+    Text("Clasificación opcional sin nota · ${index + 1} de ${noticeClaims.size}")
+    Text(claim.text, modifier = Modifier.testTag("notice_claim").semantics { liveRegion = LiveRegionMode.Polite })
+    NoticeEvidence.entries.forEach { option ->
+        TextButton(onClick = { answer = option.name },
+            modifier = Modifier.testTag("notice_${option.name}")) { Text(option.label) }
+    }
+    answer?.let { choice ->
+        val correct = choice == claim.evidence.name
+        val hint = if (correct) "Correcto. ${claim.evidence.label}." else "Revisa tu elección."
+        Text("$hint ${claim.reason}",
+            modifier = Modifier.testTag("notice_feedback").semantics { liveRegion = LiveRegionMode.Polite })
+        if (correct) {
+            TextButton(onClick = {
+                answer = null
+                index = (index + 1) % noticeClaims.size
+            }, modifier = Modifier.testTag("notice_next")) {
+                Text(if (index == noticeClaims.lastIndex) "Practicar de nuevo" else "Siguiente afirmación")
+            }
+        }
     }
 }
