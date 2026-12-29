@@ -13,6 +13,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.PracticeSchedule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasTestTag
@@ -74,16 +76,27 @@ class KaleTopicPracticeUiTest {
         val initial = order()
         val feedback = compose.onNodeWithTag("savings_feedback")
         compose.onNodeWithTag("savings_plan_read").assertDoesNotExist()
+        fun checkSelection(expected: Int?) {
+            order().forEach { value ->
+                val option = compose.onNodeWithTag("savings_pick_$value")
+                if (expected == value) option.assertIsSelected() else option.assertIsNotSelected()
+            }
+        }
+        checkSelection(null)
         tap("savings_pick_45")
+        checkSelection(45)
         feedback.assertTextContains("Ese es el acumulado", substring = true)
         tap("savings_pick_20")
+        checkSelection(20)
         assertEquals(initial, order())
         tap("savings_next")
+        checkSelection(null)
         val next = order()
         org.junit.Assert.assertNotEquals(initial, next)
         tap("savings_pick_65")
         restoration.emulateSavedInstanceStateRestore()
         assertEquals(next, order())
+        checkSelection(65)
         feedback.assertTextContains("dos veces", substring = true)
         tap("week_0")
         tap("deposit_25")
@@ -147,17 +160,28 @@ class KaleTopicPracticeUiTest {
         }
         val initial = order()
         val feedback = compose.onNodeWithTag("balance_feedback")
+        fun checkSelection(expected: Int?) {
+            order().forEach { value ->
+                val option = compose.onNodeWithTag("balance_pick_$value")
+                if (expected == value) option.assertIsSelected() else option.assertIsNotSelected()
+            }
+        }
+        checkSelection(null)
         tap("balance_pick_-10")
+        checkSelection(-10)
         feedback.assertTextContains("Ya descontaste", substring = true)
         compose.onNodeWithTag("balance_next").assertDoesNotExist()
         tap("balance_pick_10")
+        checkSelection(10)
         assertEquals(initial, order())
         tap("balance_next")
+        checkSelection(null)
         val next = order()
         org.junit.Assert.assertNotEquals(initial, next)
         tap("balance_pick_10")
         restoration.emulateSavedInstanceStateRestore()
         assertEquals(next, order())
+        checkSelection(10)
         feedback.assertTextContains("Falta descontar", substring = true)
         tap("balance_pick_-10")
         feedback.assertTextContains("Correcto. Faltan 10 mil", substring = true)

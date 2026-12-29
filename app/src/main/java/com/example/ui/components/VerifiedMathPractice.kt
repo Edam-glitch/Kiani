@@ -1775,13 +1775,11 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
     Text(if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
         else "¿Qué saldo queda después de los gastos y antes de ahorrar?",
         modifier = announce.testTag("balance_question"))
-    order.forEach { value ->
-        TextButton(onClick = { selected = value }, modifier = Modifier.testTag("balance_pick_$value")) {
-            Text(when {
-                value < 0 -> "Faltan ${-value} mil"
-                value == 0 -> "Saldo cero"
-                else -> "Quedan $value mil"
-            })
+    SelfCheckOptions(order, selected, "balance_pick", { selected = it }) {
+        when {
+            it < 0 -> "Faltan ${-it} mil"
+            it == 0 -> "Saldo cero"
+            else -> "Quedan $it mil"
         }
     }
     selected?.let { answer ->
@@ -1808,10 +1806,8 @@ private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck) {
     Text("Mochi Evaluador · comprobación opcional sin nota")
     Text(if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?",
         modifier = announcement.testTag("savings_question"))
-    order.forEach { amount ->
-        TextButton(onClick = { selected = amount }, modifier = Modifier.testTag("savings_pick_$amount")) {
-            Text("$amount mil pesos")
-        }
+    SelfCheckOptions(order, selected, "savings_pick", { selected = it }) {
+        "$it mil pesos"
     }
     selected?.let { answer ->
         Text(check.feedback(answer, cumulative), modifier = announcement.testTag("savings_feedback"))
@@ -1836,4 +1832,25 @@ private fun IntArray.nextChoiceOrder(): IntArray {
         next[1] = first
     }
     return next
+}
+
+@Composable
+private fun SelfCheckOptions(
+    order: IntArray, selected: Int?, tag: String, choose: (Int) -> Unit, label: (Int) -> String
+) {
+    Column(Modifier.selectableGroup()) {
+        order.forEach { value ->
+            val checked = selected == value
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                    selected = checked, role = Role.RadioButton, onClick = { choose(value) }
+                ).testTag("${tag}_$value"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RadioButton(selected = checked, onClick = null)
+                Text(label(value))
+            }
+        }
+    }
 }
