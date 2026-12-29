@@ -2281,3 +2281,6 @@ e2f1da6 conecta PetWorldScreen.kt con give_gift y confirma antes de gastar una u
 
 ### Primer resultado de presupuesto · base 4986957
 4ca28af adapta el aviso al método de repaso. KaleTopicPracticeUiTest guarda 1/3 mediante recordVerified en Room, recarga las evaluaciones y recrea la pantalla. Comprueba que dominio sustituye a proyectos y desaparece el aviso del diagnóstico. CI 52434781145 aprobada con 765 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 58 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar el recorrido desde el envío de respuestas en pantalla hasta la agenda de repaso para recuperación activa y repetición espaciada.
+
+### Agenda desde la práctica breve · base 2381d61
+e32cee0 explica cuándo se programa el primer repaso. KaleTopicPracticeUiTest responde en pantalla y guarda en Room. Con 1/2 comprueba reintento sin fecha y recuperación activa al volver. Con 2/2 verifica la agenda de mañana antes de ahorro y repetición espaciada. CI 52436095354 aprobada con 766 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 59 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar si el método sugerido al finalizar coincide con el que KALE selecciona al reabrir tras varios intentos.
