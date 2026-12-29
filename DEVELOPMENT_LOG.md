@@ -3220,3 +3220,6 @@ d7e45f8 conserva el precio y la comprobación por perfil, curso e intento. State
 
 ### Proyecto de lectura crítica · base 1f8f07f
 50375f8 integra el aviso escolar con tres clasificaciones opcionales. KaleTopicPracticeUiTest verifica corrección, restauración, avance y reinicio. CI 52507825063 aprobada con 784 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 90 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de seguridad digital para verificar un aviso escolar por un canal independiente sin introducir datos personales.
+
+### Proyecto de seguridad digital · base 8da42ca
+62a2bf7 integra una simulación de verificación independiente y aviso al grupo sin texto libre. KaleTopicPracticeUiTest verifica ambas correcciones, restauración, guía y reinicio. CI 52509537082 aprobada con 785 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 91 pendiente con TalkBack físico. Sin APK. Siguiente tarea incorporar un proyecto de ciudadanía para construir un acuerdo ante un desacuerdo escolar.
