@@ -2225,7 +2225,13 @@ class KaleTopicPracticeUiTest {
         return start
     }
 
-    @Test fun overdueFinancialReviewsAdvanceOnlyAfterMastery() {
+    @Test fun overdueFinancialReviewsAdvanceOnlyAfterMastery() = checkReviewInterval(0, 3L)
+
+    @Test fun secondBudgetReviewAnnouncesSevenDays() = checkReviewInterval(1, 7L)
+
+    private fun checkReviewInterval(level: Int, days: Long) {
+        val active = mutableSetOf<String>()
+        val factory = trackNarration(active)
         val owner = "financial-review"
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
@@ -2233,21 +2239,26 @@ class KaleTopicPracticeUiTest {
         val savings = PracticeSchedule.dueKey(PracticeCourse.SAVINGS, owner)
         val today = PracticeSchedule.today()
         val writes = mutableListOf<Pair<PracticeCourse, Int>>()
-        prefs.edit().putLong(budget, today - 1).putLong(savings, today - 1).apply()
+        prefs.edit().putInt("${PracticeCourse.BUDGET.progressScope(owner)}:level", level)
+            .putLong(budget, today - 1).putLong(savings, today - 1).apply()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            MentiTheme(accessibility = AccessibilitySettings()) {
-                LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, grade = "autodidacta",
-                        age = 20L, testCompleted = true)),
-                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
-                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    onRecordVerifiedPractice = { course, _, correct, total, _ ->
-                        check(total == 2)
-                        writes.add(course to correct)
-                        Result.success(Unit)
-                    }
-                )
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.ui.components.LocalNarrationFactory provides factory
+            ) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    LearnScreen(
+                        data = DashboardData(profile = StudentProfile(userId = owner, grade = "autodidacta",
+                            age = 20L, testCompleted = true)),
+                        onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                        onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                        onRecordVerifiedPractice = { course, _, correct, total, _ ->
+                            check(total == 2)
+                            writes.add(course to correct)
+                            Result.success(Unit)
+                        }
+                    )
+                }
             }
         }
         fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -2269,16 +2280,24 @@ class KaleTopicPracticeUiTest {
                 compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
             }
         }
-        review(PracticeCourse.BUDGET, 0)
-        compose.onNodeWithTag("kale_review_completed").assertTextContains("en 3 días", substring = true)
-        assertEquals(today + 3, prefs.getLong(budget, 0L))
+        review(PracticeCourse.BUDGET, if (level == 0) 0 else 2)
+        compose.onNodeWithTag("kale_review_completed").assertTextContains("en $days días", substring = true)
+        assertEquals(today + days, prefs.getLong(budget, 0L))
+        tap("narration_control")
+        compose.runOnIdle {
+            val script = active.single()
+            check("en $days días" in script)
+            check(requireNotNull(PracticeSchedule.spokenNotice(today + days, today)) in script)
+        }
         assertEquals(today - 1, prefs.getLong(savings, 0L))
         tap("kale_finish")
         restoration.emulateSavedInstanceStateRestore()
         review(PracticeCourse.SAVINGS, 2)
         compose.onNodeWithTag("kale_review_tomorrow").assertExists()
+        tap("narration_control")
+        compose.runOnIdle { check("mañana" in active.single()) }
         assertEquals(today + 1, prefs.getLong(savings, 0L))
-        assertEquals(today + 3, prefs.getLong(budget, 0L))
+        assertEquals(today + days, prefs.getLong(budget, 0L))
         assertEquals(listOf(PracticeCourse.BUDGET to 2, PracticeCourse.SAVINGS to 1), writes)
     }
 

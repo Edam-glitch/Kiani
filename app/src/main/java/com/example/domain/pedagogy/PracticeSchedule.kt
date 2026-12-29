@@ -90,12 +90,17 @@ internal object PracticeSchedule {
         return HomeReviews(visible.toSet(), pending)
     }
 
+    fun reviewInterval(days: Long): String {
+        require(days > 0)
+        return if (days == 1L) "mañana" else "en $days días"
+    }
+
     fun spokenNotice(due: Long, today: Long): String? {
         if (day(due) == 0L || isDue(due, today)) return notice(due, today)
         val date = DateFormat.getDateInstance(DateFormat.LONG, java.util.Locale("es", "CO"))
         date.timeZone = TimeZone.getTimeZone("UTC")
-        val whenToReview = if (due == today + 1L) "mañana," else "el"
-        return "Te sugiero repasar $whenToReview ${date.format(Date(due * DAY_MS))}."
+        val whenToReview = reviewInterval(due - today)
+        return "Te sugiero repasar $whenToReview, el ${date.format(Date(due * DAY_MS))}."
     }
 
     fun notice(due: Long, today: Long): String? {
