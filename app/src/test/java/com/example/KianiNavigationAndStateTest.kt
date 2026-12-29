@@ -469,6 +469,24 @@ class KianiNavigationAndStateTest {
     }
 
     @Test
+    fun historyGroupsEachGradeWithItsOriginalDecision() {
+        val dashboard = sampleDashboardData()
+        val attempt = EvaluationRecord(id = "one", userId = "student_10", topicId = "equations",
+            topicTitle = "Ecuaciones", grade = 10.0 / 3, correctCount = 2, totalCount = 3, passed = true)
+        composeRule.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                com.example.ui.screens.ProgressScreen(dashboard.copy(
+                    evaluations = listOf(attempt, attempt.copy(id = "two", passed = false)))) {}
+            }
+        }
+        for (decision in listOf("Aprobado", "Por reforzar")) {
+            val row = hasText("Ecuaciones") and hasText("3.3 / 5.0") and hasText(decision)
+            composeRule.onNodeWithTag("progress_scroll").performScrollToNode(row)
+            composeRule.onNode(row).assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun progressRecommendsTheNextWeakestCourseUntilAllLatestAttemptsArePerfect() {
         val dashboard = sampleDashboardData()
         val water = EvaluationRecord(userId = "student_10", topicId = "verified_water",

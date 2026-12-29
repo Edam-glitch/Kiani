@@ -338,7 +338,7 @@ fun ProgressScreen(
                         Column(Modifier.weight(1f)) {
                             Text("Rendimiento académico", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                text = "Escala Colombia 0.0 – 5.0 (aprueba con ${String.format(Locale.US, "%.1f", profile.passingGrade)})",
+                                text = "Mínimo actual de ${String.format(Locale.US, "%.1f", profile.passingGrade)} sobre 5. Cada intento conserva su resultado original.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -363,7 +363,7 @@ fun ProgressScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(12.dp).semantics(mergeDescendants = true) {},
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -374,6 +374,8 @@ fun ProgressScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Text(if (ev.passed) "Aprobado" else "Por reforzar",
+                                            style = MaterialTheme.typography.labelMedium)
                                     }
                                     ColombianGradeBadge(grade = ev.grade, passingGrade = profile.passingGrade, passed = ev.passed)
                                 }
