@@ -3112,3 +3112,6 @@ e2f1da6 conecta PetWorldScreen.kt con give_gift y confirma antes de gastar una u
 
 ### Cambio de accesorio en el vestidor · base 02309e0
 4f08906 identifica la sustitución en PetWorldScreen.kt. ShopGoalUiTest.kt comprueba cancelar la prueba, cambiar el brote por gafas, conservar la chaqueta y recuperar cartera e inventario al reabrir Room. CI 52426850450 aprobada tras reintentar únicamente firestore-revocation por cancelación durante checkout. Pasaron 762 JUnit y 44 Node en CI y 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 54 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea comprobar que la vista previa del vestidor se descarta al cambiar de perfil y al perder la propiedad del artículo.
+
+### Vista previa por perfil · base 3c0c4de
+0f2ae68 aísla el vestidor en PetWorldScreen.kt y cierra la vista previa al perder un artículo. ShopGoalUiTest.kt verifica restauración, retirada, reposición sin reapertura, cambio de perfil y prueba sin permiso de equipar. CI 52429450384 aprobada con 763 JUnit y 44 Node sin fallos ni omisiones. Pasaron 44 Node locales. PRUEBA-PERSONALIZACION-MOCHI.md recoge el paso 55 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea revisar la integración del diagnóstico con la selección de metodologías de KALE para perfiles adultos y comprobar un recorrido pendiente del plan rector.
