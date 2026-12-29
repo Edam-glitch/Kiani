@@ -346,6 +346,20 @@ private fun PracticeContent(
         }
     }
 
+    // A retry may be confirmed on another day. Keep the date of the actual practice.
+    var completedDay by rememberSaveable(scope) { mutableStateOf(readDay()) }
+    fun updateSchedule(currentScore: Int, edit: android.content.SharedPreferences.Editor) {
+        val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
+        val review = PracticeSchedule.afterPractice(
+            previous, sessionReviewLevel, completedDay, currentScore == sessionPlan.maxStage
+        )
+        if (review != null) {
+            dueDay = review.dueDay
+            reviewLevel = review.level
+            edit.putLong(dueKey, dueDay).putInt(levelKey, reviewLevel)
+        }
+    }
+
     fun advancePractice() {
         if (paused || !practice || resultName !in listOf(MathAnswer.CORRECT.name, MathAnswer.INCORRECT.name)) return
         if (stage == sessionPlan.maxStage) {
@@ -384,15 +398,8 @@ private fun PracticeContent(
                 firstAidFocus = FirstAidFocus.entries.firstOrNull { it.name == attemptFocus }
                 edit.putString(firstAidKey, firstAidFocus?.name)
             }
-            val previous = dueDay.takeIf { it > 0L }?.let { MathReview(it, reviewLevel) }
-            val review = PracticeSchedule.afterPractice(
-                previous, sessionReviewLevel, readDay(), currentScore == sessionPlan.maxStage
-            )
-            if (review != null) {
-                dueDay = review.dueDay
-                reviewLevel = review.level
-                edit.putLong(dueKey, dueDay).putInt(levelKey, reviewLevel)
-            }
+            completedDay = readDay()
+            if (onRecordEvidence == null) updateSchedule(currentScore, edit)
             edit.apply()
         }
         answer = ""
@@ -963,7 +970,14 @@ private fun PracticeContent(
                         val status = saveKaleEvidence {
                             recorder(course, method, score, sessionPlan.maxStage, id)
                         }
-                        if (attemptId == id) evidenceStatus = status
+                        if (attemptId == id) {
+                            if (status == "saved") {
+                                val edit = preferences.edit()
+                                updateSchedule(score, edit)
+                                edit.apply()
+                            }
+                            evidenceStatus = status
+                        }
                     } finally {
                         saveLock.unlock()
                     }
@@ -1052,6 +1066,7 @@ private fun PracticeContent(
                     }
                     if (solution != null) Text(solution, modifier = Modifier.testTag("kale_case_solution"))
                 }
+                val pendingNotice = if (pendingSave) "La agenda se actualizará cuando se confirme el guardado." else null
                 val availableReview = if (PracticeSchedule.isDue(dueDay, today)) {
                     "Ya puedes repasar ${course.title}."
                 } else null
@@ -1064,7 +1079,7 @@ private fun PracticeContent(
                     )
                     else -> assessment.resultNarration(
                         course, assessmentView, previousResult, method,
-                        reviewNotice = availableReview ?: PracticeSchedule.spokenNotice(dueDay, today)
+                        reviewNotice = pendingNotice ?: availableReview ?: PracticeSchedule.spokenNotice(dueDay, today)
                     )
                 }
                 androidx.compose.runtime.key(scope, attemptId) {
@@ -1124,8 +1139,10 @@ private fun PracticeContent(
                     Text("Para este intento: ${decision.recommendedMethod.label}",
                         style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(availableReview ?: "Repaso", style = MaterialTheme.typography.titleMedium)
-                if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
+                Text(if (pendingSave) "Repaso" else availableReview ?: "Repaso", style = MaterialTheme.typography.titleMedium)
+                if (pendingNotice != null) {
+                    Text(pendingNotice, modifier = Modifier.testTag("kale_review_pending_save"))
+                } else if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
                     val nextPractice = PracticeSchedule.reviewInterval(dueDay - today)
                     Text("Completaste el repaso de ${course.title}. Vuelve a practicar $nextPractice.",
                         modifier = Modifier.testTag("kale_review_completed"))
@@ -1137,7 +1154,7 @@ private fun PracticeContent(
                         modifier = Modifier.testTag("kale_review_retry"))
                 }
                 Text(course.rule)
-                PracticeSchedule.notice(dueDay, today)?.let {
+                if (!pendingSave) PracticeSchedule.notice(dueDay, today)?.let {
                     Text(it, modifier = Modifier.testTag("kale_review_date"))
                 }
                 if (decision.action != KaleNextAction.ADVANCE) {

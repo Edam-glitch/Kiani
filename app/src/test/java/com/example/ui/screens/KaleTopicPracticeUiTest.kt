@@ -1529,11 +1529,15 @@ class KaleTopicPracticeUiTest {
 
     @Test fun dueReviewFromLibraryPreservesMissedChallenge() = reviewAfterDetours(false, due = true)
 
-    @Test fun completedLibraryReviewPersistsOnceAndKeepsMissedChallenge() {
+    @Test fun completedLibraryReviewPersistsOnceAndKeepsMissedChallenge() = completeLibraryReview(false)
+
+    @Test fun libraryReviewWaitsForConfirmationBeforeRescheduling() = completeLibraryReview(true)
+
+    private fun completeLibraryReview(retry: Boolean) {
         ProfileRoomFixture().use { fixture ->
             val repo = KianiEducationRepository(fixture.db)
             val owner = runBlocking { repo.register("Luz", "secundaria") }
-            reviewAfterDetours(false, due = true, repo = repo, owner = owner)
+            reviewAfterDetours(false, due = true, repo = repo, owner = owner, retry = retry)
             fixture.reopen()
             runBlocking {
                 assertEquals(1L, fixture.db.records().verifiedCount(owner))
@@ -1547,7 +1551,7 @@ class KaleTopicPracticeUiTest {
 
     private fun reviewAfterDetours(
         pauseSavings: Boolean, due: Boolean = false,
-        repo: KianiEducationRepository? = null, owner: String = "library-ana"
+        repo: KianiEducationRepository? = null, owner: String = "library-ana", retry: Boolean = false
     ) {
         val grade = if (repo == null) "10" else "secundaria"
         val writes = mutableListOf<String>()
@@ -1566,8 +1570,10 @@ class KaleTopicPracticeUiTest {
                     onRecordVerifiedPractice = { course, method, correct, total, attempt ->
                         writes.add(attempt)
                         runCatching {
+                            if (retry && writes.size == 1) throw java.net.SocketTimeoutException()
                             checkNotNull(repo).recordVerified(owner,
                                 VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+                            if (retry && writes.size == 2) throw java.net.SocketTimeoutException()
                         }
                     }
                 )
@@ -1624,6 +1630,17 @@ class KaleTopicPracticeUiTest {
                 click("verified_math_check")
                 click("verified_math_next")
             }
+            if (retry) repeat(2) { failed ->
+                compose.waitUntil(10000) {
+                    compose.onAllNodesWithTag("kale_evidence_connection").fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithTag("kale_review_pending_save").assertExists()
+                compose.onNodeWithTag("kale_review_completed").assertDoesNotExist()
+                compose.onNodeWithTag("kale_review_date").assertDoesNotExist()
+                assertEquals(yesterday, prefs.getLong(key, 0L))
+                assertEquals(failed, runBlocking { repo.learning(owner).second.size })
+                click("kale_evidence_retry")
+            }
             compose.waitUntil(10000) {
                 compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
             }
@@ -1643,7 +1660,8 @@ class KaleTopicPracticeUiTest {
         if (due && repo == null) compose.onNodeWithTag("lesson_pending_review").assertExists()
         else compose.onNodeWithTag("lesson_pending_review").assertDoesNotExist()
         if (due) assertEquals(expectedDate, prefs.getLong(key, 0L))
-        assertEquals(if (repo == null) 0 else 1, writes.size)
+        assertEquals(if (repo == null) 0 else 1, writes.distinct().size)
+        if (retry) assertEquals(3, writes.size)
         compose.onNodeWithTag("lesson_return").performClick()
         if (pauseSavings) {
             restoration.emulateSavedInstanceStateRestore()
