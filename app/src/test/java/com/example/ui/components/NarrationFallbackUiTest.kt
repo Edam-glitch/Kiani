@@ -748,6 +748,34 @@ class NarrationFallbackUiTest {
         compose.onNodeWithTag("lesson_hint").assertDoesNotExist()
     }
 
+    @Test fun lessonShowsAndReadsFirstRewardAndReviewWithoutRepeatingAmounts() {
+        val first = "Recibiste 75 Koins por aprobar este tema por primera vez."
+        val review = "Ya recibiste los Koins de este tema. Puedes seguir practicando sin cambiar tu saldo."
+        val result = mutableStateOf(AssessmentOutcome(5.0, true, 75L, 30L, listOf(first),
+            MasteryStatus.COMPRENDIDO, 1, 0L, null))
+        val lesson = requireNotNull(OfflineLearningLibrary.open("fractions"))
+            .privateSession(LearningTopic(id = "fractions"), EvaluationType.QUIZ_LECCION)
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                LessonPlayerScreen(lesson.copy(showingIntro = false, outcome = result.value),
+                    null, 0L, 3.0, false, {}, {}, {}, {}, { _, _, _ -> }, {})
+            }
+        }
+        for (notice in listOf(first, review)) {
+            if (notice == review) compose.runOnIdle {
+                result.value = result.value.copy(coinsEarned = 0L, rewardDetails = listOf(review))
+            }
+            compose.onNodeWithText(notice).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("narration_control").performScrollTo().performClick()
+            compose.runOnIdle {
+                assertEquals("0.95 Tu nota es 5 sobre 5. Aprobaste. Ganaste 30 puntos de experiencia. $notice",
+                    events.last().substringBefore(" Próximo repaso"))
+            }
+        }
+    }
+
     @Test fun optionalResultSpeechFollowsGradeRewardsAndNextReview() {
         val result = AssessmentOutcome(3.5, true, 75L, 10L, emptyList(),
             MasteryStatus.COMPRENDIDO, 1, 0L, null)

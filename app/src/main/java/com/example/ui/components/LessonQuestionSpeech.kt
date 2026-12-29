@@ -61,7 +61,13 @@ internal fun AssessmentOutcome.resultSpeech(summary: String = "", currency: Stri
         add(if (passed) "Aprobaste." else "Puedes seguir practicando.")
         val points = if (xpEarned == 1L) "punto" else "puntos"
         val coins = if (coinsEarned == 1L) currency.removeSuffix("s") else currency
-        add("Ganaste $xpEarned $points de experiencia y $coinsEarned $coins.")
+        val notice = rewardDetails.singleOrNull()?.takeIf { currency == "Koins" && it.isNotBlank() }
+        if (notice != null) {
+            if (xpEarned > 0) add("Ganaste $xpEarned $points de experiencia.")
+            add(notice)
+        } else {
+            add("Ganaste $xpEarned $points de experiencia y $coinsEarned $coins.")
+        }
         add("${reviewTiming()}.")
         if (summary.isNotBlank()) add("Para recordar. ${summary.spokenNotation()}")
     }.joinToString(" ")
