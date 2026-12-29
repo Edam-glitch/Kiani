@@ -174,7 +174,7 @@ fun MinigameScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        ColombianGradeBadge(grade = state.outcome.grade, passingGrade = passingGrade)
+                        ColombianGradeBadge(grade = state.outcome.grade, passingGrade = passingGrade, passed = state.outcome.passed)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "+${state.outcome.xpEarned} XP · +${state.outcome.coinsEarned} EduCoins",

@@ -375,7 +375,7 @@ fun ProgressScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    ColombianGradeBadge(grade = ev.grade, passingGrade = profile.passingGrade)
+                                    ColombianGradeBadge(grade = ev.grade, passingGrade = profile.passingGrade, passed = ev.passed)
                                 }
                             }
                         }

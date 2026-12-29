@@ -986,7 +986,7 @@ private fun LessonOutcomeView(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ColombianGradeBadge(grade = outcome.grade, passingGrade = passingGrade)
+            ColombianGradeBadge(grade = outcome.grade, passingGrade = passingGrade, passed = outcome.passed)
             MasteryBadge(status = outcome.newMasteryStatus)
         }
 

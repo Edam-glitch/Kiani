@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -638,10 +639,10 @@ fun MasteryBadge(status: MasteryStatus, modifier: Modifier = Modifier) {
 fun ColombianGradeBadge(
     grade: Double,
     passingGrade: Double = 3.0,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    passed: Boolean = grade >= passingGrade
 ) {
-    val passed = grade >= passingGrade
-    val outstanding = grade >= 4.5
+    val outstanding = passed && grade >= 4.5
     val bg = when {
         outstanding -> Color(0xFFFEF3C7)
         passed -> Color(0xFFD1FAE5)
@@ -655,7 +656,9 @@ fun ColombianGradeBadge(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = bg,
-        modifier = modifier
+        modifier = modifier.semantics {
+            stateDescription = if (passed) "Aprobado" else "Por reforzar"
+        }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

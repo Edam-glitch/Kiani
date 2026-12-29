@@ -306,6 +306,14 @@ class ShopGoalUiTest {
             repo = KianiEducationRepository(db)
             val saved = runBlocking {
                 val purchased = repo.offlineWallet(owner)
+                repo.updateSettings(owner, "Luz", "primaria", 3, 4.0)
+                val type = com.example.data.model.EvaluationType.QUIZ_LECCION
+                val previous = repo.recordPractice(owner, "local-equations", "equations", type, 2, 3)
+                val stricter = repo.recordPractice(owner, "strict-equations", "equations", type, 2, 3)
+                check(previous.passed && !stricter.passed && previous.grade == stricter.grade)
+                repo.updateSettings(owner, "Luz", "primaria", 3, 3.0)
+                check(!repo.recordPractice(owner, "strict-equations", "equations", type, 2, 3).passed)
+                org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner))
                 for (attempt in listOf("local-equations", "equations-review")) {
                     val result = repo.recordPractice(owner, attempt, "equations",
                         com.example.data.model.EvaluationType.QUIZ_LECCION, 2, 3)

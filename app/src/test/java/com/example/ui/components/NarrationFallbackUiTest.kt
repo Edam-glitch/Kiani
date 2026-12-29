@@ -788,7 +788,7 @@ class NarrationFallbackUiTest {
             CompositionLocalProvider(LocalNarrationFactory provides factory) {
                 if (!game.value) LessonPlayerScreen(lesson.copy(showingIntro = false, outcome = result,
                     lesson = requireNotNull(lesson.lesson).copy(reviewSummary = "1/2 equivale a 2/4.")),
-                    null, 0L, 3.0, false, {}, {}, {}, {}, { _, _, _ -> }, { game.value = true })
+                    null, 0L, 4.0, false, {}, {}, {}, {}, { _, _, _ -> }, { game.value = true })
                 else MinigameScreen(MinigameUiState(outcome = result.copy(grade = 2.0, passed = false,
                     coinsEarned = 0L, xpEarned = 0L, nextReviewDays = 3)),
                     null, 3.0, false, {}, {})
@@ -798,6 +798,8 @@ class NarrationFallbackUiTest {
         compose.onNodeWithText("Próximo repaso mañana").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(emptyList<String>(), events) }
         click("narration_control")
+        compose.onNode(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Aprobado")).assertExists()
         click("lesson_outcome_done_button")
         compose.onNodeWithText("Próximo repaso en 3 días").performScrollTo().assertIsDisplayed()
         click("narration_control")
