@@ -736,6 +736,12 @@ class KaleTopicPracticeUiTest {
                 compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(label)
             }
             fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+            val prefs = ApplicationProvider.getApplicationContext<Context>()
+                .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+            val other = if (course == PracticeCourse.BUDGET) PracticeCourse.SAVINGS else PracticeCourse.BUDGET
+            val otherKey = PracticeSchedule.dueKey(other, owner.account)
+            val otherDay = PracticeSchedule.today() + 7L
+            prefs.edit().putLong(otherKey, otherDay).apply()
             expectMethod("Basado en proyectos")
             setup.forEach { tap(it) }
             tap("${prefix}_pick_$wrong")
@@ -747,20 +753,21 @@ class KaleTopicPracticeUiTest {
             assertEquals(0, writes.get())
             assertEquals(0, results.size)
 
-            tap("verified_math_start")
-            // The middle option is correct only on the first question in both courses.
-            repeat(2) {
-                tap("verified_choice_1")
+            fun completeAttempt(secondChoice: Int, explanation: String) {
+                tap("verified_math_start")
+                for (choice in listOf(1, secondChoice)) {
+                    tap("verified_choice_$choice")
+                    tap("verified_math_check")
+                    tap("verified_math_next")
+                }
+                compose.onNodeWithTag("verified_open_answer").performScrollTo().performTextInput(explanation)
                 tap("verified_math_check")
                 tap("verified_math_next")
+                compose.waitUntil(10000) {
+                    compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
+                }
             }
-            compose.onNodeWithTag("verified_open_answer").performScrollTo()
-                .performTextInput("Primero pensaría en lo que quiero comprar.")
-            tap("verified_math_check")
-            tap("verified_math_next")
-            compose.waitUntil(10000) {
-                compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
-            }
+            completeAttempt(1, "Primero pensaría en lo que quiero comprar.")
             val original = results.single()
             check(original.correctCount == 1L && original.totalCount == 3L)
             repeat(2) {
@@ -770,6 +777,23 @@ class KaleTopicPracticeUiTest {
                 assertEquals(1, writes.get())
                 assertEquals(1L, runBlocking { fixture.db.records().verifiedCount(owner.account) })
             }
+            val dueKey = PracticeSchedule.dueKey(course, owner.account)
+            assertEquals(0L, prefs.getLong(dueKey, 0L))
+            if (course == PracticeCourse.BUDGET) {
+                completeAttempt(2, "Resto los gastos de los ingresos para comprobar el saldo disponible.")
+            } else {
+                completeAttempt(0, "Defino una meta y un plazo, calculo el aporte y reviso el avance.")
+            }
+            val due = prefs.getLong(dueKey, 0L)
+            assertEquals(PracticeSchedule.today() + 1L, due)
+            reopen()
+            expectMethod("Práctica de recuperación")
+            compose.onNodeWithTag("mochi_recovered_review").performScrollTo()
+                .assertTextContains(requireNotNull(PracticeSchedule.notice(due, PracticeSchedule.today())))
+            assertEquals(listOf(3L, 1L), results.map { it.correctCount })
+            assertEquals(original, results.last())
+            assertEquals(2, writes.get())
+            assertEquals(otherDay, prefs.getLong(otherKey, 0L))
         }
     }
 

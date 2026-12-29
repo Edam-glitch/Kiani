@@ -509,6 +509,9 @@ private fun PracticeContent(
         if (stage == 0 && !paused && recovered) {
             Text("En tu último intento acertaste todo. Prueba a explicar cómo lo resolviste sin mirar el ejemplo.",
                 modifier = Modifier.testTag("mochi_recovered"))
+            PracticeSchedule.notice(dueDay, today)?.let {
+                Text(it, modifier = Modifier.testTag("mochi_recovered_review"))
+            }
             RecoveryExplanation(course, narrationSpeed)
         }
         if (stage == 0 && !paused) (currentGuidance ?: retryGuidance)?.let {
@@ -734,7 +737,7 @@ private fun PracticeContent(
                         modifier = Modifier.fillMaxWidth().testTag("kale_method_draft")
                     )
                 }
-                PracticeSchedule.notice(dueDay, today)?.let { Text(it) }
+                if (!recovered || paused) PracticeSchedule.notice(dueDay, today)?.let { Text(it) }
                 if (readerRecall && reviewLesson != null) {
                     TextButton(onClick = { reviewingLesson = true },
                         modifier = Modifier.testTag("kale_review_${reviewLesson.lessonId}")) {
