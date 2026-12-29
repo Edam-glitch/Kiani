@@ -1459,17 +1459,37 @@ internal fun HabitacionRoomSection(
     inventory: List<InventoryItem>,
     onEquip: (InventoryItem) -> Unit
 ) {
+    androidx.compose.runtime.key(pet.userId) {
+        WardrobeContent(pet, inventory, onEquip)
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun WardrobeContent(
+    pet: VirtualPet,
+    inventory: List<InventoryItem>,
+    onEquip: (InventoryItem) -> Unit
+) {
     val categories = ShopStock.equipmentCategories
-    var category by rememberSaveable(pet.userId) { mutableStateOf(ShopCategory.SKIN) }
-    var previewId by rememberSaveable(pet.userId) { mutableStateOf<String?>(null) }
+    var category by rememberSaveable { mutableStateOf(ShopCategory.SKIN) }
+    var selection by rememberSaveable { mutableStateOf<String?>(null) }
+    var wasOwned by rememberSaveable(selection) { mutableStateOf(false) }
     val owned = inventory.filter { it.userId == pet.userId && it.quantity > 0L &&
         ShopCatalog.byId(it.catalogId)?.category?.let { category ->
             category in categories && category.key == it.category
         } == true
     }
+    val selectedOwned = owned.firstOrNull { it.catalogId == selection }
+    // Keep catalog previews available, but invalidate a previously owned selection.
+    val lostItem = wasOwned && selectedOwned == null
+    val previewId = selection.takeUnless { lostItem }
+    androidx.compose.runtime.SideEffect {
+        if (lostItem) selection = null
+        else if (selectedOwned != null) wasOwned = true
+    }
     val preview = ShopCatalog.items.firstOrNull { it.catalogId == previewId && it.category == category && !it.consumable }
     val previewPet = pet.previewing(preview)
-    val selectedOwned = owned.firstOrNull { it.catalogId == previewId }
     val equipped = pet.equippedFor(category)
     MentiCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1496,14 +1516,14 @@ internal fun HabitacionRoomSection(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { cat ->
-                    FilterChip(selected = category == cat, onClick = { category = cat; previewId = null },
+                    FilterChip(selected = category == cat, onClick = { category = cat; selection = null },
                         modifier = Modifier.testTag("wardrobe_category_${cat.key}"), label = { Text(cat.label) })
                 }
             }
             if (category == ShopCategory.DECORACION) Text("La decoración se aplica a la habitación, no al cuerpo de Mochi.", style = MaterialTheme.typography.bodySmall)
             ShopCatalog.items.filter { it.category == category && !it.consumable }.forEach { item ->
                 val isOwned = owned.any { it.catalogId == item.catalogId }
-                Surface(onClick = { previewId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                Surface(onClick = { selection = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("wardrobe_preview_${item.catalogId}"), shape = RoundedCornerShape(14.dp), color = if (previewId == item.catalogId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(item.name, fontWeight = FontWeight.Bold)
@@ -1516,10 +1536,10 @@ internal fun HabitacionRoomSection(
                     WardrobeActions(
                         owned = selectedOwned != null,
                         equipped = equipped == item.catalogId,
-                        onCancel = { previewId = null },
+                        onCancel = { selection = null },
                         onEquip = {
                             selectedOwned?.let(onEquip)
-                            previewId = null
+                            selection = null
                         }
                     )
                 }

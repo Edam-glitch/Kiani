@@ -500,6 +500,40 @@ class ShopGoalUiTest {
         compose.onNodeWithTag("shop_confirm").assertDoesNotExist()
     }
 
+    @Test fun wardrobeDropsLostItemsAndIsolatesRestoredPreviews() {
+        val glasses = requireNotNull(ShopCatalog.byId("accesorio_gafas_estudio"))
+        val owner = mutableStateOf("ana")
+        val item = InventoryItem(userId = "ana", catalogId = glasses.catalogId,
+            category = glasses.category.key, quantity = 1L)
+        val inventory = mutableStateOf(listOf(item))
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                HabitacionRoomSection(VirtualPet(userId = owner.value), inventory.value) {
+                    error("No se solicitó equipar")
+                }
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        val equip = compose.onNodeWithTag("wardrobe_equip")
+        click("wardrobe_category_${glasses.category.key}")
+        click("wardrobe_preview_${glasses.catalogId}")
+        restoration.emulateSavedInstanceStateRestore()
+        equip.assertIsEnabled()
+        compose.runOnIdle { inventory.value = listOf(item.copy(quantity = 0L)) }
+        equip.assertDoesNotExist()
+        compose.runOnIdle { inventory.value = listOf(item) }
+        equip.assertDoesNotExist()
+        click("wardrobe_preview_${glasses.catalogId}")
+        compose.runOnIdle { owner.value = "luz" }
+        equip.assertDoesNotExist()
+        click("wardrobe_category_${glasses.category.key}")
+        click("wardrobe_preview_${glasses.catalogId}")
+        equip.assertIsNotEnabled()
+        restoration.emulateSavedInstanceStateRestore()
+        equip.assertIsNotEnabled()
+    }
+
     @Test fun wardrobeSwitchPersistsIntoShopAfterRoomReopens() {
         ProfileRoomFixture().use { fx ->
             val repo = KianiEducationRepository(fx.db)
