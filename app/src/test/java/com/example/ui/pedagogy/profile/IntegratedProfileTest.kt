@@ -1475,16 +1475,36 @@ class IntegratedProfileTest {
             mount(fx)
             awaitClassicStep(2)
             assertEquals(saved, model.diagnostic.value.answers)
-            for (size in 2 until 12) {
-                ui.runOnIdle { model.submit(requireNotNull(model.diagnostic.value.currentQuestion).options.first()) }
-                await {
-                    val state = model.diagnostic.value
-                    check(state.error == null) { "Error de diagnóstico al guardar el paso $size" }
-                    !state.loading && !state.analyzing && state.answers.size == size + 1 &&
-                        (state.completedAnalysis != null || state.currentQuestion?.stepIndex == size + 1)
+            val reopened = fx.db.openHelper.writableDatabase
+            reopened.execSQL("""CREATE TRIGGER reject_analysis AFTER INSERT ON kiani_records
+                WHEN NEW.category = 'diagnostic' AND NEW.recordId = 'analysis'
+                BEGIN SELECT RAISE(ABORT, 'test analysis failure'); END""")
+            val finalAnswers = try {
+                for (size in 2 until 12) {
+                    ui.runOnIdle { model.submit(requireNotNull(model.diagnostic.value.currentQuestion).options.first()) }
+                    await {
+                        val state = model.diagnostic.value
+                        !state.loading && !state.analyzing && (state.error != null ||
+                            state.currentQuestion?.stepIndex == size + 1)
+                    }
+                    if (model.diagnostic.value.error != null) break
                 }
-                if (model.diagnostic.value.completedAnalysis != null) break
+                find("diagnostic_retry_button")
+                val failed = model.diagnostic.value
+                assertTrue(failed.error.orEmpty().contains("sin repetir las preguntas"))
+                assertTrue(failed.pendingOption == null && failed.completedAnalysis == null)
+                runBlocking {
+                    assertEquals(failed.answers, KianiEducationRepository(fx.db).loadAnswers(id))
+                    assertTrue(fx.db.records().get(id, "diagnostic", "analysis") == null)
+                    assertTrue(!KianiEducationRepository(fx.db).dashboard(id).first.testCompleted)
+                }
+                failed.answers
+            } finally {
+                reopened.execSQL("DROP TRIGGER reject_analysis")
             }
+            click("diagnostic_retry_button")
+            await { model.diagnostic.value.completedAnalysis != null }
+            assertEquals(finalAnswers, model.diagnostic.value.answers)
             assertNotNull(model.diagnostic.value.completedAnalysis)
             await { navigation.route.value == ProfileRoute.Home }
             assertTrue(runBlocking { KianiEducationRepository(fx.db).loadAnswers(id).isEmpty() })

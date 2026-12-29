@@ -463,7 +463,15 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (decision.shouldFinalize) {
             _diagnostic.value = DiagnosticUiState(active = true, analyzing = true, answers = answers)
             val analysis = LocalLearningRecommendation.analyze(answers)
-            repository.saveDiagnostic(id, analysis)
+            try {
+                repository.saveDiagnostic(id, analysis)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _diagnostic.value = DiagnosticUiState(active = true, answers = answers,
+                    error = "Tus respuestas están guardadas. Vuelve a intentar guardar el resultado sin repetir las preguntas.")
+                return
+            }
             refresh()
             _diagnostic.value = DiagnosticUiState(completedAnalysis = analysis, answers = answers)
             _retaking.value = false
