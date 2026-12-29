@@ -210,6 +210,9 @@ class ProfileExperienceTest {
                             with(colors) {
                                 schemes += listOf(
                                     onSurface to surface, onBackground to background, onPrimary to primary,
+                                    onSecondary to secondary, onTertiary to tertiary,
+                                    primary to surfaceVariant, secondary to surfaceVariant,
+                                    primary to background, secondary to background, secondary to surface,
                                     onPrimaryContainer to primaryContainer, onSecondaryContainer to secondaryContainer,
                                     onTertiaryContainer to tertiaryContainer, onSurfaceVariant to surface,
                                     onSurfaceVariant to surfaceVariant, primary to surface, onBackground to primaryContainer

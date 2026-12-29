@@ -149,8 +149,8 @@ fun MentiTheme(
             secondary = if (isDark) MentiIndigoLight else MentiIndigo
         )
         "sunset" -> if (accessibility.highContrast) baseScheme else baseScheme.copy(
-            primary = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48),
-            secondary = if (isDark) Color(0xFFFBBF24) else MentiAmber
+            primary = if (isDark) Color(0xFFFB7185) else Color(0xFFBE123C),
+            secondary = if (isDark) Color(0xFFFBBF24) else Color(0xFF994800)
         )
         else -> baseScheme
     }
