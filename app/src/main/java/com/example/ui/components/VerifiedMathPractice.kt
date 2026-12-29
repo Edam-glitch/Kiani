@@ -1767,6 +1767,7 @@ private val weeklyContributions = listOf(10, 15, 20, 25)
 
 @Composable
 private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
+    var order by rememberSaveable(check) { mutableStateOf(check.choices.shuffled().toIntArray()) }
     var reserved by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1774,7 +1775,7 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
     Text(if (reserved) "¿Qué saldo resultaría al reservar también el ahorro previsto?"
         else "¿Qué saldo queda después de los gastos y antes de ahorrar?",
         modifier = announce.testTag("balance_question"))
-    check.choices.forEach { value ->
+    order.forEach { value ->
         TextButton(onClick = { selected = value }, modifier = Modifier.testTag("balance_pick_$value")) {
             Text(when {
                 value < 0 -> "Faltan ${-value} mil"
@@ -1786,7 +1787,11 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
     selected?.let { answer ->
         Text(check.feedback(answer, reserved), modifier = announce.testTag("balance_feedback"))
         if (answer == (if (reserved) check.after else check.before)) {
-            TextButton(onClick = { selected = null; reserved = !reserved },
+            TextButton(onClick = {
+                selected = null
+                order = order.nextChoiceOrder()
+                reserved = !reserved
+            },
                 modifier = Modifier.testTag("balance_next")) {
                 Text(if (reserved) "Repetir comprobación" else "Comprobar saldo con ahorro")
             }
@@ -1796,13 +1801,14 @@ private fun BudgetSelfCheck(check: MochiAssessment.BudgetCheck) {
 
 @Composable
 private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck) {
+    var order by rememberSaveable(check) { mutableStateOf(check.choices.shuffled().toIntArray()) }
     var cumulative by rememberSaveable(check) { mutableStateOf(false) }
     var selected by rememberSaveable(check) { mutableStateOf<Int?>(null) }
     val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Text("Mochi Evaluador · comprobación opcional sin nota")
     Text(if (cumulative) "¿Cuánto reuniste en las tres semanas?" else "¿Cuánto aportaste solo en la tercera semana?",
         modifier = announcement.testTag("savings_question"))
-    check.choices.forEach { amount ->
+    order.forEach { amount ->
         TextButton(onClick = { selected = amount }, modifier = Modifier.testTag("savings_pick_$amount")) {
             Text("$amount mil pesos")
         }
@@ -1810,10 +1816,24 @@ private fun SavingsSelfCheck(check: MochiAssessment.SavingsCheck) {
     selected?.let { answer ->
         Text(check.feedback(answer, cumulative), modifier = announcement.testTag("savings_feedback"))
         if (answer == (if (cumulative) check.total else check.third)) {
-            TextButton(onClick = { selected = null; cumulative = !cumulative },
+            TextButton(onClick = {
+                selected = null
+                order = order.nextChoiceOrder()
+                cumulative = !cumulative
+            },
                 modifier = Modifier.testTag("savings_next")) {
                 Text(if (cumulative) "Repetir comprobación" else "Comprobar el acumulado")
             }
         }
     }
+}
+
+private fun IntArray.nextChoiceOrder(): IntArray {
+    val next = copyOf().apply { shuffle() }
+    if (next.contentEquals(this)) {
+        val first = next[0]
+        next[0] = next[1]
+        next[1] = first
+    }
+    return next
 }

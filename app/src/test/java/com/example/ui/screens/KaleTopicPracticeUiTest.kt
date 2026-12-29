@@ -68,14 +68,22 @@ class KaleTopicPracticeUiTest {
         fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         tap("savings_hide")
         listOf(10, 15, 20).forEach { tap("deposit_$it") }
+        fun order() = listOf(20, 45, 65).sortedBy {
+            compose.onNodeWithTag("savings_pick_$it").fetchSemanticsNode().positionInRoot.y
+        }
+        val initial = order()
         val feedback = compose.onNodeWithTag("savings_feedback")
         compose.onNodeWithTag("savings_plan_read").assertDoesNotExist()
         tap("savings_pick_45")
         feedback.assertTextContains("Ese es el acumulado", substring = true)
         tap("savings_pick_20")
+        assertEquals(initial, order())
         tap("savings_next")
+        val next = order()
+        org.junit.Assert.assertNotEquals(initial, next)
         tap("savings_pick_65")
         restoration.emulateSavedInstanceStateRestore()
+        assertEquals(next, order())
         feedback.assertTextContains("dos veces", substring = true)
         tap("week_0")
         tap("deposit_25")
@@ -134,14 +142,22 @@ class KaleTopicPracticeUiTest {
         }
         fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         listOf("income_70", "transit_20", "meals_40", "saving_20").forEach { tap("weekly_$it") }
+        fun order() = listOf(-10, 10, 70).sortedBy {
+            compose.onNodeWithTag("balance_pick_$it").fetchSemanticsNode().positionInRoot.y
+        }
+        val initial = order()
         val feedback = compose.onNodeWithTag("balance_feedback")
         tap("balance_pick_-10")
         feedback.assertTextContains("Ya descontaste", substring = true)
         compose.onNodeWithTag("balance_next").assertDoesNotExist()
         tap("balance_pick_10")
+        assertEquals(initial, order())
         tap("balance_next")
+        val next = order()
+        org.junit.Assert.assertNotEquals(initial, next)
         tap("balance_pick_10")
         restoration.emulateSavedInstanceStateRestore()
+        assertEquals(next, order())
         feedback.assertTextContains("Falta descontar", substring = true)
         tap("balance_pick_-10")
         feedback.assertTextContains("Correcto. Faltan 10 mil", substring = true)
