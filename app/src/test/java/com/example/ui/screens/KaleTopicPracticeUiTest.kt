@@ -2094,16 +2094,22 @@ class KaleTopicPracticeUiTest {
                 )
             }
         }
-        fun show(tag: String) {
-            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+        fun reveal(list: String, tag: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(list).fetchSemanticsNodes().singleOrNull()
+                    ?.boundsInRoot?.isEmpty == false
+            }
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).assertIsDisplayed()
         }
+        fun show(tag: String) = reveal("learn_scroll", tag)
         fun answer(index: Int) {
             compose.onNodeWithTag("offline_option_$index").performScrollTo().performClick()
             repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         }
         show("learn_open_practice_library")
         compose.onNodeWithTag("learn_open_practice_library").performClick()
-        compose.onNodeWithTag("practice_library_scroll").performScrollToNode(hasTestTag("offline_lesson_fractions"))
+        reveal("practice_library_scroll", "offline_lesson_fractions")
         compose.onNodeWithTag("offline_lesson_fractions").performClick()
         compose.onNodeWithTag("offline_next").performClick()
         answer(1)
@@ -2119,6 +2125,7 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Práctica completada").assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Volver").performClick()
+        restoration.emulateSavedInstanceStateRestore()
         show("learn_due_percent")
         compose.onNodeWithTag("learn_resume_recommended").assertDoesNotExist()
         compose.onNodeWithTag("learn_pending_review_notice").assertDoesNotExist()
@@ -2135,7 +2142,18 @@ class KaleTopicPracticeUiTest {
             assertEquals(2L, attempts.first().correctCount)
             assertEquals(2L, attempts.first().totalCount)
         }
-        org.junit.Assert.assertTrue(prefs.getLong(percentKey, 0L) in (start + 3)..(PracticeSchedule.today() + 3))
+        val next = prefs.getLong(percentKey, 0L)
+        org.junit.Assert.assertTrue(next in (start + 3)..(PracticeSchedule.today() + 3))
+        restoration.emulateSavedInstanceStateRestore()
+        show("learn_upcoming_review")
+        compose.onNodeWithTag("learn_reviews_current").assertIsDisplayed()
+        compose.onNodeWithTag("learn_review_date").assertTextContains(
+            requireNotNull(PracticeSchedule.notice(next, PracticeSchedule.today())))
+        compose.onNodeWithTag("learn_due_percent").assertDoesNotExist()
+        runBlocking {
+            assertEquals(wallet, repo.offlineWallet(owner))
+            assertEquals(2, repo.learning(owner).second.count { it.topicId == "verified_percent" })
+        }
     }
 
     @Test fun sameDayReviewsKeepDatesUntilOnlyOneCourseIsCompleted() {

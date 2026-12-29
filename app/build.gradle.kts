@@ -182,6 +182,12 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
   if (System.getenv("KIANI_RETRY_ROBOLECTRIC") == "true") {
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
   }
+  // Keep application and test frames when Compose throws inside an inline helper.
+  testLogging {
+    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    showCauses = true
+    showStackTraces = true
+  }
   maxHeapSize = "2g"
   forkEvery = 40L
   maxParallelForks = 1
