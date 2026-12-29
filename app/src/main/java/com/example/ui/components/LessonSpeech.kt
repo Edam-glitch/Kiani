@@ -28,6 +28,9 @@ internal fun OfflineLearningLibrary.Lesson.speech(media: KaleMediaMode? = null):
 
 internal fun OfflineLearningLibrary.Lesson.conceptSpeech(): String = intro.forPracticeSpeech()
 
+internal fun OfflineLearningLibrary.Lesson.initialPracticeResult(initialMisses: IntArray): String =
+    "En la primera ronda acertaste ${questions.size - initialMisses.size} de ${questions.size}. El repaso no cambia tu nota ni tus Koins."
+
 internal fun OfflineLearningLibrary.Lesson.resultSpeech(
     total: Int,
     initialMisses: IntArray,
@@ -36,7 +39,10 @@ internal fun OfflineLearningLibrary.Lesson.resultSpeech(
     val retry = initialMisses.isNotEmpty()
     append(if (retry) "Repaso completado. " else "Práctica completada. ")
     append("En esta ronda acertaste ${total - missed.size} de $total. ")
-    if (retry) append(retrySummary(initialMisses, missed)).append(' ')
+    if (retry) {
+        append(initialPracticeResult(initialMisses)).append(' ')
+        append(retrySummary(initialMisses, missed)).append(' ')
+    }
     append(when (missed.size) {
         0 -> "Has resuelto todos los retos."
         1 -> "Puedes repetir el reto pendiente."

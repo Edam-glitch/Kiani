@@ -1123,12 +1123,16 @@ class IntegratedProfileTest {
             find("lesson_teacher_step").assertExists()
             click("offline_option_0")
             repeat(2) { find("offline_next").performClick() }
+            find("lesson_initial_result").assertTextEquals(
+                "En la primera ronda acertaste 2 de 3. El repaso no cambia tu nota ni tus Koins.")
+            ui.onNodeWithText("1 de 1 respuestas correctas").assertExists()
             find("lesson_retry_progress").assertExists()
             find("offline_next").performClick()
             find("home_scroll")
             ui.onNodeWithTag(resume).assertDoesNotExist()
-            assertEquals(1, runBlocking { KianiEducationRepository(fx.db).learning(id).second }
-                .count { it.topicId == "verified_equations" })
+            val afterReview = runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+            assertEquals(history.filter { it.topicId == "verified_equations" },
+                afterReview.filter { it.topicId == "verified_equations" })
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")
             find("verified_math_start")

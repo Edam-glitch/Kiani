@@ -314,6 +314,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     Text(if (retrying) "Repaso completado" else "Práctica completada", style = MaterialTheme.typography.headlineSmall)
                     Text("$correct de $total respuestas correctas", style = MaterialTheme.typography.titleLarge)
                     if (retrying) {
+                        Text(lesson.initialPracticeResult(initialMisses),
+                            modifier = Modifier.testTag("lesson_initial_result"))
                         Text(lesson.retrySummary(initialMisses, missed),
                             modifier = Modifier.testTag("lesson_retry_progress"))
                     }
@@ -334,7 +336,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         transcriptLabel = "Leer resultado y progreso",
                         modifier = Modifier.testTag("lesson_result_audio")
                     )
-                    Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
+                    if (!retrying) Text("Puedes repetir esta práctica las veces que quieras. No modifica tus notas ni tus Koins.")
                     if (missed.isNotEmpty()) {
                         if (supportsGuide) {
                             OutlinedButton(

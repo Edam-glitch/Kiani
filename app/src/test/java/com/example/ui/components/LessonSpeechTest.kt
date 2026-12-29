@@ -12,9 +12,11 @@ class LessonSpeechTest {
             assertEquals("Práctica completada. En esta ronda acertaste 1 de 3. Puedes repetir los 2 retos pendientes.",
                 lesson.resultSpeech(3, intArrayOf(), initial))
             assertEquals("Repaso completado. En esta ronda acertaste 1 de 2. " +
+                "En la primera ronda acertaste 1 de 3. El repaso no cambia tu nota ni tus Koins. " +
                 "Retos resueltos desde el inicio: 2 de 3. Retos corregidos en los repasos: 1. " +
                 "Puedes repetir el reto pendiente.", lesson.resultSpeech(2, initial, intArrayOf(2)))
             assertEquals("Repaso completado. En esta ronda acertaste 1 de 1. " +
+                "En la primera ronda acertaste 1 de 3. El repaso no cambia tu nota ni tus Koins. " +
                 "Retos resueltos desde el inicio: 3 de 3. Retos corregidos en los repasos: 1, 3. " +
                 "Has resuelto todos los retos.", lesson.resultSpeech(1, initial, intArrayOf()))
         }
