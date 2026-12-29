@@ -2296,3 +2296,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Refuerzo entre pestañas · base 18208c1
 5e4b6ab identifica el repaso guiado y el número de reto. IntegratedProfileTest recorre Inicio y Aprender en Compose, retoma el error de ecuaciones con Mochi Profesor, lo corrige y verifica que desaparece el acceso y sigue una sola evaluación en Room. ComicCompletionUiTest cubre la etiqueta en fracciones. CI 52451656402 aprobada con 768 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 63 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la continuidad del repaso programado del ciclo del agua cuando cambia la fecha de la agenda.
+
+### Agenda y ciclo del agua · base 3523eaf
+15acfb7 observa las fechas del perfil en Inicio y Aprender. KaleTopicPracticeUiTest verifica en Inicio que la pista se conserva en la misma sesión, el lector se cierra al aplazar y la pista no reaparece al restablecer la fecha. CI 52453009488 aprobada con 769 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 64 pendiente en Android físico y TalkBack. Sin APK. Siguiente tarea verificar la actualización en Aprender con varios temas y fechas de otro perfil.
