@@ -2428,3 +2428,6 @@ d4bf02f añade práctica opcional sin totales y pistas de doble conteo. MochiAss
 
 ### Preguntas narradas de Mochi Evaluador · base a6930ea
 9c1040f comparte voz y velocidad en Ahorro y Presupuesto. KaleTopicPracticeUiTest compara la transcripción exacta con cada pregunta y sus tres opciones en orden visual, también después de restaurar con una respuesta marcada. CI 52549162589 aprobada con 797 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 107 pendiente con audio físico. Sin APK. Siguiente tarea integrar lectura separada de la retroalimentación tras responder, deteniéndola al corregir o avanzar.
+
+### Comentarios narrados de Mochi Evaluador · base f9e8123
+145e1b6 añade narración opcional y transcripción tras responder en Ahorro y Presupuesto. Dos pruebas de KaleTopicPracticeUiTest verifican con reproductores simulados el relevo de voz, la transcripción y la parada al corregir o avanzar. CI 52551025817 aprobada con 799 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 108 pendiente con TalkBack y audio físicos. Sin APK. Siguiente tarea comprobar la integración de la evaluación de conocimientos para la vida con las recomendaciones de práctica de KALE tras cerrar y reabrir la aplicación, manteniendo los ejercicios opcionales fuera de la nota.
