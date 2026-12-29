@@ -39,6 +39,70 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun giftConfirmationConsumesOneBoxAndPersistsAffection() {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "shop-${java.util.UUID.randomUUID()}.db"
+        fun open() = androidx.room.Room.databaseBuilder(context, com.example.data.local.KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            var repo = KianiEducationRepository(db)
+            val owner = runBlocking {
+                val id = repo.register("Luz", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
+                repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                id
+            }
+            val id = "regalo_cajita_sorpresa"
+            val purchased = runBlocking {
+                repeat(2) { repo.buyOffline(owner, id) }
+                repo.offlineWallet(owner)
+            }
+            val before = runBlocking { requireNotNull(repo.dashboard(owner).second) }
+            val wallet = mutableStateOf(purchased)
+            val pet = mutableStateOf(before)
+            compose.setContent {
+                val data = com.example.ui.viewmodel.DashboardData(
+                    profile = com.example.data.model.StudentProfile(userId = owner, age = 20L),
+                    pet = pet.value, inventory = wallet.value.inventory
+                )
+                PetWorldScreen(data, { action, item ->
+                    org.junit.Assert.assertEquals("give_gift", action)
+                    runBlocking {
+                        pet.value = repo.careWithOfflineItem(owner, action, requireNotNull(item).catalogId).updatedPet
+                        wallet.value = repo.offlineWallet(owner)
+                    }
+                }, { error("Unexpected purchase") }, {}, {}, {})
+            }
+            compose.onNodeWithTag("pet_room_scroll").performScrollToIndex(1)
+            val gift = compose.onNodeWithTag("gift_$id")
+            gift.performScrollTo().performClick()
+            compose.onNodeWithText("Cancelar").performClick()
+            runBlocking { org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner)) }
+            gift.performScrollTo().performClick()
+            compose.onNodeWithTag("gift_confirm").performClick()
+            gift.assertTextContains("×1", substring = true)
+            compose.onNodeWithTag("gift_confirm").assertDoesNotExist()
+            db.close()
+            db = open()
+            repo = KianiEducationRepository(db)
+            runBlocking {
+                val saved = repo.offlineWallet(owner)
+                org.junit.Assert.assertEquals(1L, saved.inventory.single().quantity)
+                org.junit.Assert.assertEquals(purchased.balance, saved.balance)
+                org.junit.Assert.assertEquals(purchased.transactions, saved.transactions)
+                val updated = requireNotNull(repo.dashboard(owner).second)
+                org.junit.Assert.assertEquals(before.giftCount + 1, updated.giftCount)
+                org.junit.Assert.assertEquals(minOf(100L, before.affection + 22), updated.affection)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun arcadeToyCanBePlayedTwiceWithoutAnotherCharge() {
         val context = RuntimeEnvironment.getApplication()
         val name = "shop-${java.util.UUID.randomUUID()}.db"

@@ -300,6 +300,7 @@ fun PetWorldScreen(
                 when (currentRoom) {
                     PetRoom.CASA -> CasaRoomSection(
                         pet = pet,
+                        giftInventory = profileInventory.filter { it.category == ShopCategory.REGALO.key },
                         foodInventory = profileInventory.filter { it.category == ShopCategory.COMIDA.key && it.quantity > 0L },
                         onCare = onCareAction
                     )
@@ -894,6 +895,7 @@ private fun PetStageHeroCard(
 internal fun CasaRoomSection(
     pet: VirtualPet,
     foodInventory: List<InventoryItem>,
+    giftInventory: List<InventoryItem> = emptyList(),
     onCare: (String, InventoryItem?) -> Unit
 ) {
     MentiCard(modifier = Modifier.fillMaxWidth()) {
@@ -910,6 +912,36 @@ internal fun CasaRoomSection(
 
             Text("Usa los objetos del escenario para alimentar, descansar o jugar. El baño tiene su propio espacio.",
                 style = MaterialTheme.typography.bodyMedium)
+
+            if (pet.hatched && pet.userId.isNotBlank()) {
+                giftInventory.filter { it.userId == pet.userId && it.quantity > 0L }
+                    .distinctBy { it.catalogId }.forEach { gift ->
+                        val offer = ShopCatalog.byId(gift.catalogId)
+                        if (offer?.category == ShopCategory.REGALO && offer.consumable) {
+                            var confirming by remember(pet.userId, gift.catalogId, gift.quantity) { mutableStateOf(false) }
+                            OutlinedButton(
+                                onClick = { confirming = true },
+                                modifier = Modifier.fillMaxWidth().testTag("gift_${gift.catalogId}")
+                            ) { Text("Regalar a ${pet.name} · ${offer.name} (×${gift.quantity})") }
+                            if (confirming) AlertDialog(
+                                onDismissRequest = { confirming = false },
+                                title = { Text("¿Entregar ${offer.name} a ${pet.name}?") },
+                                text = { Text("Usarás una unidad de tu inventario. No se cobrarán más Koins.") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        if (confirming) {
+                                            confirming = false
+                                            onCare("give_gift", gift)
+                                        }
+                                    }, modifier = Modifier.testTag("gift_confirm")) { Text("Entregar") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { confirming = false }) { Text("Cancelar") }
+                                }
+                            )
+                        }
+                    }
+            }
 
             if (foodInventory.isNotEmpty()) {
                 Text("Alimentos en tu despensa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
