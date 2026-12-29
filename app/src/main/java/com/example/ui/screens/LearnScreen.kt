@@ -326,9 +326,8 @@ private fun LearnSession(
         }
         return
     }
-    val schedule = reviewPrefs
     val today = currentReviewDay()
-    val stored = schedule.all
+    val stored = rememberReviewDates(reviewPrefs, reviewOwner)
     val reviewGroups = PracticeSchedule.calendar(reviewOwner, stored)
         .takeWhile { it.date <= today }
         .groupBy({ it.date }, { it.course })

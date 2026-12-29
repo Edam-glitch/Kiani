@@ -1199,6 +1199,50 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_resume_lesson_equations").assertDoesNotExist()
     }
 
+    @Test fun waterCycleFollowsLiveDatesWithoutReusingOldHints() {
+        val owner = "home-reader"
+        val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
+        val grade = "decimo"
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val key = PracticeSchedule.dueKey(PracticeCourse.WATER, owner)
+        val today = PracticeSchedule.today()
+        fun schedule(day: Long) = prefs.edit().putLong(key, day).apply()
+        schedule(today)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                HomeScreen(
+                    data = DashboardData(
+                        profile = StudentProfile(userId = owner, grade = grade, age = 20L, testCompleted = true),
+                        evaluations = listOf(water)
+                    ),
+                    generatingTopics = false, surpriseDismissed = true,
+                    onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
+                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                    onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    onOpenPractice = { error("Review should stay in Home") }
+                )
+            }
+        }
+        fun openCycle() {
+            compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_due_water_cycle"))
+            compose.onNodeWithTag("home_due_water_cycle").performClick()
+        }
+        openCycle()
+        compose.onNodeWithTag("lesson_toggle_hint").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_return").performClick()
+        openCycle()
+        compose.onNodeWithTag("lesson_hint").assertExists()
+        compose.runOnIdle { schedule(today + 2) }
+        compose.onNodeWithTag("lesson_return").assertDoesNotExist()
+        compose.onNodeWithTag("home_due_water_cycle").assertDoesNotExist()
+        compose.runOnIdle { schedule(today) }
+        openCycle()
+        compose.onNodeWithTag("lesson_recall").assertExists()
+        compose.onNodeWithTag("lesson_hint").assertDoesNotExist()
+    }
+
     @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
         val owner = "home-reader"
         val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)

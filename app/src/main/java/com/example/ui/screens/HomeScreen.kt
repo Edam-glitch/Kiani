@@ -130,7 +130,7 @@ internal fun HomeScreen(
     val recent = practice?.recent
     val review = practice?.additionalReview
     val schedule = if (onOpenPractice == null) emptyMap<String, Any>() else
-        reviewPrefs.all
+        rememberReviewDates(reviewPrefs, reviewOwner)
     val pinKey = "$reviewOwner:mock_review"
     val savedReview = if (onOpenPractice != null) rememberMockReview(reviewPrefs, pinKey) else null
     val pinnedCourse = savedReview?.course
@@ -193,6 +193,8 @@ internal fun HomeScreen(
     var pausedLessons by androidx.compose.runtime.key(profile.userId, profile.grade) {
         rememberSaveable { mutableStateOf(mapOf<String, String>()) }
     }
+    val waterDate = PracticeSchedule.day(schedule[PracticeSchedule.dueKey(PracticeCourse.WATER, reviewOwner)])
+    val cycleStates = androidx.compose.runtime.key(reviewOwner, waterDate) { rememberSaveableStateHolder() }
     var readingCycle by rememberSaveable(profile.userId, profile.grade) { mutableStateOf(false) }
     val openCycle = {
         readingCycle = true
@@ -204,8 +206,11 @@ internal fun HomeScreen(
     }
     val activeCourse = reviewCourseId?.let { coursesById[it] }
     val cycle = activeCourse == PracticeCourse.WATER && readingCycle
+    val cycleDue = PracticeSchedule.isDue(waterDate, reviewDay)
+    if (cycle && !cycleDue) androidx.compose.runtime.LaunchedEffect(waterDate) { closeReview() }
     val lessonId = if (cycle) OpenMaicVerifiedWaterCycle.card.id else activeCourse?.optionalReview()?.lessonId
-    if (onOpenPractice != null && activeCourse != null && lessonId != null) {
+    if (onOpenPractice != null && activeCourse != null && lessonId != null && (!cycle || cycleDue)) {
+        val readerStates = if (cycle) cycleStates else lessonStates
         val lessonKey = activeCourse.progressScope(profile.userId) + ":" + profile.grade + ":" + lessonId +
             if (cycle) ":scheduled:${schedule[PracticeSchedule.dueKey(activeCourse, reviewOwner)]}" else ""
         Dialog(
@@ -213,7 +218,7 @@ internal fun HomeScreen(
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(Modifier.fillMaxSize()) {
-                lessonStates.SaveableStateProvider(lessonKey) {
+                readerStates.SaveableStateProvider(lessonKey) {
                     OfflineLessonReader(
                         id = lessonId,
                         recallFirst = cycle,
@@ -228,7 +233,7 @@ internal fun HomeScreen(
                         onPracticeWithMochi = { onOpenPractice(activeCourse.id) },
                         onCompletedExit = {
                             if (!cycle) pausedLessons = pausedLessons - activeCourse.id
-                            lessonStates.removeState(lessonKey)
+                            readerStates.removeState(lessonKey)
                             closeReview()
                         }
                     )
@@ -1062,4 +1067,20 @@ private fun FirstPracticeSuggestion(
             }
         }
     }
+}
+
+@Composable
+internal fun rememberReviewDates(prefs: android.content.SharedPreferences, owner: String): Map<String, *> {
+    val keys = remember(owner) { PracticeCourse.entries.map { PracticeSchedule.dueKey(it, owner) }.toSet() }
+    fun read() = prefs.all.filterKeys { it in keys }
+    var dates by remember(prefs, owner) { mutableStateOf(read()) }
+    androidx.compose.runtime.DisposableEffect(prefs, owner) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == null || changed in keys) dates = read()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        dates = read()
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return dates
 }
