@@ -59,11 +59,28 @@ import org.robolectric.annotation.Config
 class KaleTopicPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun equationProjectChecksPricesWithoutGradingAndClearsStaleTotals() {
+        compose.setContent {
+            com.example.ui.components.VerifiedMathPractice("budget-test",
+                PedagogicalStrategy.APRENDIZAJE_PROYECTOS, null, {}, course = PracticeCourse.EQUATIONS)
+        }
+        val result = compose.onNodeWithTag("quote_result")
+        fun checkPrice(price: String, feedback: String) {
+            compose.onNodeWithTag("quote_price").performScrollTo().performTextReplacement(price)
+            result.assertDoesNotExist()
+            compose.onNodeWithTag("quote_check").performScrollTo().performClick()
+            result.assertTextContains(feedback, substring = true)
+        }
+        checkPrice("8", "29 mil pesos. Quedan 6 mil")
+        checkPrice("11", "38 mil pesos. Te pasas por 3 mil")
+        checkPrice("10", "35 mil pesos. Presupuesto exacto")
+    }
+
     @Test fun automaticFallbackExplainsMissingResourcesAndRespectsManualChoice() {
         var strategy by mutableStateOf(PedagogicalStrategy.COGNITIVISMO)
         compose.setContent {
             com.example.ui.components.VerifiedMathPractice("fallback-test", strategy, null, {},
-                course = PracticeCourse.EQUATIONS, recommendationNotice = "Método sugerido")
+                course = PracticeCourse.READING, recommendationNotice = "Método sugerido")
         }
         val reason = compose.onNodeWithTag("kale_method_fallback")
         val picker = compose.onNodeWithTag("kale_method_picker")

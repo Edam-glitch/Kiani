@@ -707,6 +707,9 @@ private fun PracticeContent(
                 )
                 Text(mediaPlan.reason, style = MaterialTheme.typography.bodySmall)
                 Text(method.task(course), modifier = Modifier.testTag("kale_method_task"))
+                if (method == KaleMethod.PROYECTOS && course == PracticeCourse.EQUATIONS) {
+                    EquationBudgetCheck()
+                }
                 if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1348,4 +1351,38 @@ private fun RetryExample(
         label = "Escuchar repaso", speedState = speed,
         tagPrefix = tag, alwaysOfferTranscript = true
     )
+}
+
+@Composable
+private fun EquationBudgetCheck() {
+    var price by remember { mutableStateOf("") }
+    var checked by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = price,
+        onValueChange = { input ->
+            if (input.length <= 3 && input.all { it in '0'..'9' }) {
+                price = input
+                checked = false
+            }
+        },
+        label = { Text("Precio por cuaderno (miles de pesos)") },
+        supportingText = { Text("Opcional, sin nota. Usa un entero de 0 a 999.") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("quote_price")
+    )
+    TextButton(onClick = { checked = true }, enabled = price.isNotEmpty(),
+        modifier = Modifier.testTag("quote_check")) {
+        Text("Comprobar presupuesto")
+    }
+    if (checked) {
+        val x = price.toInt()
+        val total = 3 * x + 5
+        val advice = when {
+            total < 35 -> "Quedan ${35 - total} mil pesos. Prueba un precio mayor."
+            total > 35 -> "Te pasas por ${total - 35} mil pesos. Prueba un precio menor."
+            else -> "Presupuesto exacto. Al descontar el envío quedan 30 mil pesos. Entre tres son 10 mil por cuaderno."
+        }
+        Text("3 × $x + 5 = $total mil pesos. $advice",
+            modifier = Modifier.testTag("quote_result").semantics { liveRegion = LiveRegionMode.Polite })
+    }
 }

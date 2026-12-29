@@ -32,7 +32,7 @@ internal enum class KaleMethod(
     fun available(course: PracticeCourse, hasManga: Boolean): Boolean = when (this) {
         VISUAL, NARRATIVO_MANGA -> course == PracticeCourse.WATER && hasManga
         PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET ||
-            course == PracticeCourse.SAVINGS || course == PracticeCourse.PROBLEM_SOLVING
+            course == PracticeCourse.EQUATIONS || course == PracticeCourse.SAVINGS || course == PracticeCourse.PROBLEM_SOLVING
         else -> true
     }
 
@@ -61,6 +61,7 @@ internal enum class KaleMethod(
         GAMIFICACION -> "Completa dos retos con retroalimentación. Avanza a tu ritmo; no se conceden Koins por esta práctica."
         PROBLEMAS -> "Intenta resolver el primer reto sin leer la solución. Puedes pedir el ejemplo cuando lo necesites."
         PROYECTOS -> when (course) {
+            PracticeCourse.EQUATIONS -> "Prepara una cotización para tres cuadernos de igual precio y un envío de 5 mil pesos. Tienes 35 mil pesos. En miles de pesos, 3x + 5 = 35. ¿Qué precio por cuaderno agota el presupuesto? Explica cómo lo comprobaste."
             PracticeCourse.BUDGET -> "Crea un presupuesto sencillo con un ingreso y dos gastos ficticios. Suma los gastos y calcula el saldo; no escribas datos personales ni bancarios."
             PracticeCourse.SAVINGS -> "Diseña una meta ficticia con monto, plazo y aporte posible. Registra tres avances simulados y ajusta uno sin usar datos personales, cuentas ni productos reales."
             PracticeCourse.PROBLEM_SOLVING -> "Elige un problema ficticio, escribe la meta y dos restricciones, compara dos opciones, aplica una y define cómo comprobarías el resultado. No incluyas datos personales."
