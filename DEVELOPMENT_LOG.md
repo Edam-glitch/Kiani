@@ -3154,3 +3154,6 @@ ad636fa comparte la selección del último resultado válido entre Inicio y Apre
 
 ### Transcripción de la clase · base 453a0b8
 bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest compara el orden visible en fracciones con la transcripción y el guion enviado al reproductor de prueba antes y después de invertir y restaurar el orden. CI 52458122196 aprobada con 772 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 68. Sin APK. Siguiente tarea comprobar la transición de la narración de la clase a la explicación interactiva de fracciones y el control de velocidad compartido.
+
+### Velocidad compartida en fracciones · base 675969f
+49f5d9e detiene la voz del grupo al cambiar la velocidad desde otro control. NarrationFallbackUiTest verifica con reproductor simulado el cambio a 1,15×, la alternancia entre clase y arepa y la actualización del guion al dividir en cuartos. CI 52459484170 aprobada con 773 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Audio real y TalkBack pendientes en Android físico, paso 69. Sin APK. Siguiente tarea comprobar si la narración de Mochi Profesor durante el refuerzo se detiene al pasar del ejemplo al reto.
