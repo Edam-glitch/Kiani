@@ -43,9 +43,11 @@ internal class OfflineWallet private constructor(
         change(item, count - 1)
     }
 
+    fun alreadyRewarded(topic: String): Boolean = rewards.has(topic)
+
     fun reward(topic: String, amount: Long): Long {
         require(id.matches(topic) && id.matches("practice-$topic") && amount in 1L..2500L)
-        if (rewards.has(topic) || rewards.length() >= 5000 || amount > maxBalance - balance) return 0
+        if (alreadyRewarded(topic) || rewards.length() >= 5000 || amount > maxBalance - balance) return 0
         rewards.put(topic, true)
         transact("practice-$topic", "earn", topic, amount)
         return amount

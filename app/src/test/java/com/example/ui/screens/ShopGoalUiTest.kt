@@ -286,7 +286,19 @@ class ShopGoalUiTest {
             db.close()
             db = open()
             repo = KianiEducationRepository(db)
-            val saved = runBlocking { repo.offlineWallet(owner) }
+            val saved = runBlocking {
+                val purchased = repo.offlineWallet(owner)
+                for (attempt in listOf("local-equations", "equations-review")) {
+                    val result = repo.recordPractice(owner, attempt, "equations",
+                        com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                    org.junit.Assert.assertEquals(0L, result.coinsEarned)
+                    val expected = if (attempt == "local-equations") "Este intento ya estaba registrado"
+                        else "Ya recibiste los Koins de este tema"
+                    check(result.rewardDetails.single().startsWith(expected))
+                    org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner))
+                }
+                purchased
+            }
             org.junit.Assert.assertEquals(initial.transactions.size + 1, saved.transactions.size)
             org.junit.Assert.assertEquals("spend", saved.transactions.first().txType)
             org.junit.Assert.assertEquals(remaining, saved.transactions.first().balanceAfter)

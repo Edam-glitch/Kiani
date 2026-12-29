@@ -273,11 +273,13 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
         val old = education.get(accountId, "local_practice", attemptId)
         val passed = old?.let { JSONObject(it.payload).getBoolean("passed") } ?: (grade >= profile.passingGrade)
         val mastery = if (passed) MasteryStatus.COMPRENDIDO else MasteryStatus.NECESITA_REPASO
+        var previouslyRewarded = false
         var coins = 0L
         var xp = 0L
         if (old == null) {
             if (passed) {
                 val wallet = offlineState(accountId)
+                previouslyRewarded = wallet.alreadyRewarded(topicId)
                 coins = wallet.reward(topicId, EduCoinRewards.COMPLETE_LESSON +
                     EduCoinRewards.COMPLETE_TOPIC + EduCoinRewards.NEW_TOPIC_FIRST_LESSON_BONUS)
                 xp = wallet.recordXp()
@@ -299,7 +301,14 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
                 j.getInt("correct") == correct && j.getInt("total") == total)
         }
         dao.delete(accountId, "pending_practice", attemptId)
-        AssessmentOutcome(grade, passed, coins, xp, listOf("Práctica y recompensas de este perfil local."),
+        val rewardNotice = when {
+            old != null -> "Este intento ya estaba registrado. Tu saldo sigue igual."
+            previouslyRewarded -> "Ya recibiste los Koins de este tema. Puedes seguir practicando sin cambiar tu saldo."
+            coins > 0 -> "Recibiste $coins Koins por aprobar este tema por primera vez."
+            !passed -> "Para conseguir Koins, aprueba un tema que todavía no haya recibido recompensa."
+            else -> "Práctica registrada sin añadir Koins."
+        }
+        AssessmentOutcome(grade, passed, coins, xp, listOf(rewardNotice),
             mastery, 1, 0, null)
     }
 
