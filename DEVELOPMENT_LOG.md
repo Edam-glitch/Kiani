@@ -3181,3 +3181,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Historial accesible · base 8c62598
 8ee2e8f muestra el resultado original en texto y agrupa cada fila para accesibilidad. KianiNavigationAndStateTest verifica dos notas de 3.3 con decisiones distintas en Progreso. CI 52471842716 aprobada con 776 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Paso 77 pendiente con TalkBack físico. Sin APK. Siguiente tarea permitir consultar intentos anteriores al límite visible de ocho en Progreso y comprobar la navegación.
+
+### Historial paginado · base 842c07f
+461f7b4 permite recorrer todas las evaluaciones académicas disponibles en páginas de ocho. KianiNavigationAndStateTest verifica tres páginas con 17 registros, límites, retroceso y exclusión de otro perfil y de prácticas verificadas. CI 52473217665 aprobada con 777 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 78 pendiente con TalkBack físico. Sin APK. Siguiente tarea integrar en Progreso el acceso al refuerzo de un tema pendiente desde su historial usando la ruta de práctica existente.
