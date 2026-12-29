@@ -113,6 +113,7 @@ internal fun VerifiedMathPractice(
     readDay: () -> Long = PracticeSchedule::today,
     gameForResult: ((List<Int>) -> MochiArcade.Game?)? = null,
     sharedSpeed: androidx.compose.runtime.MutableState<Float>? = null,
+    latestVerifiedId: String? = null,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)? = null
 ) {
     androidx.compose.runtime.key(profileId) {
@@ -120,7 +121,7 @@ internal fun VerifiedMathPractice(
         androidx.compose.runtime.key(course.id) {
             PracticeContent(profileId, recommendedStrategy, pet, onExit, course, onOpenManga,
                 recommendationNotice, retryGuidance, recovered, preferredMedia, gameForResult ?: { practiceGame },
-                entry, onRelatedPractice, readDay, narrationSpeed, onRecordEvidence)
+                entry, onRelatedPractice, readDay, narrationSpeed, latestVerifiedId, onRecordEvidence)
         }
     }
 }
@@ -142,6 +143,7 @@ private fun PracticeContent(
     onRelatedPractice: ((PracticeCourse) -> Unit)?,
     readDay: () -> Long,
     narrationSpeed: androidx.compose.runtime.MutableState<Float>,
+    latestVerifiedId: String?,
     onRecordEvidence: (suspend (PracticeCourse, KaleMethod, Int, Int, String) -> Result<Unit>)?
 ) {
     val context = LocalContext.current
@@ -558,7 +560,8 @@ private fun PracticeContent(
                     showExample = false
                     menuOpen = false
                 }
-                val suggested = KalePracticeEvaluator.savedSuggestion(nextMethod, course, hasManga, method)
+                val suggested = if (latestVerifiedId != null) null else
+                    KalePracticeEvaluator.savedSuggestion(nextMethod, course, hasManga, method)
                 if (suggested != null) {
                     KalePracticeEvaluator.reason(suggested)?.let { reason ->
                         Text(reason, modifier = Modifier.testTag("kale_next_method_reason"))
@@ -1066,8 +1069,21 @@ private fun PracticeContent(
                         modifier = Modifier.testTag("kale_related_practice")
                     ) { Text("Practicar otro tema · ${related.title}") }
                 }
-                Text("Siguiente método sugerido: ${decision.recommendedMethod.label}",
-                    style = MaterialTheme.typography.bodyMedium)
+                // Wait for the dashboard to include this attempt before describing the next opening.
+                val reflected = evidenceStatus == "saved" && latestVerifiedId != null && attemptId.isNotBlank() &&
+                    latestVerifiedId == com.example.data.repository.VerifiedPracticeEvidence(
+                        course, method, score, sessionPlan.maxStage, attemptId
+                    ).documentId
+                if (reflected) {
+                    val automatic = KaleMethod.fromStrategy(recommendedStrategy, course, hasManga)
+                    Text("Al volver, según tu historial: ${automatic.label}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("kale_return_method"))
+                }
+                if (!reflected || decision.action != KaleNextAction.ADVANCE) {
+                    Text("Para este intento: ${decision.recommendedMethod.label}",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
                 Text("Repaso", style = MaterialTheme.typography.titleMedium)
                 if (sessionReviewLevel != null && dueDay > today && score == sessionPlan.maxStage) {
                     Text("Completaste el repaso de ${course.title}. Ya tienes una nueva fecha para practicar.",

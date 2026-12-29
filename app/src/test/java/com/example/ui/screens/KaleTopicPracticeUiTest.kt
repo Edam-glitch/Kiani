@@ -1065,17 +1065,26 @@ class KaleTopicPracticeUiTest {
 
     @Test fun partialBudgetOffersRetrievalBeforeScheduling() = budgetReturn(false)
 
-    private fun budgetReturn(perfect: Boolean) {
+    @Test fun perfectBudgetAfterPartialUsesCombinedHistoryOnReturn() = budgetReturn(true, true)
+
+    private fun budgetReturn(perfect: Boolean, priorPartial: Boolean = false) {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
         ).build()
-        try { checkBudgetReturn(KianiEducationRepository(db), perfect) } finally { db.close() }
+        try { checkBudgetReturn(KianiEducationRepository(db), perfect, priorPartial) } finally { db.close() }
     }
 
-    private fun checkBudgetReturn(repo: KianiEducationRepository, perfect: Boolean) {
+    private fun checkBudgetReturn(repo: KianiEducationRepository, perfect: Boolean, priorPartial: Boolean) {
         val grade = "secundaria"
         val owner = runBlocking { repo.register("Luz", grade) }
-        var results by mutableStateOf(emptyList<EvaluationRecord>())
+        val initial = runBlocking {
+            if (priorPartial) repo.recordVerified(owner, VerifiedPracticeEvidence(
+                PracticeCourse.BUDGET, com.example.domain.pedagogy.KaleMethod.VISUAL,
+                1, 2, "00000000-0000-4000-8000-000000000060"
+            ), grade)
+            repo.learning(owner).second
+        }
+        var results by mutableStateOf(initial)
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val today = PracticeSchedule.today()
@@ -1108,6 +1117,9 @@ class KaleTopicPracticeUiTest {
         compose.waitUntil(10000) {
             compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
         }
+        val expected = if (perfect && !priorPartial) "Repetición espaciada" else "Práctica de recuperación"
+        compose.onNodeWithTag("kale_return_method").performScrollTo()
+            .assertTextContains("Al volver, según tu historial: $expected")
         val due = prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.BUDGET, owner), 0L)
         if (!perfect) {
             assertEquals(0L, due)
@@ -1129,7 +1141,8 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_later_savings").assertTextContains(requireNotNull(PracticeSchedule.notice(today + 7, today)))
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_budget"))
         compose.onNodeWithTag("learn_open_budget").performClick()
-        compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Repetición espaciada")
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains(expected)
+        compose.onNodeWithTag("kale_next_method").assertDoesNotExist()
     }
 
     @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
