@@ -68,7 +68,7 @@ class ComicCompletionUiTest {
         compose.onNodeWithTag("lesson_teacher_review").performScrollTo().performClick()
         leave()
         filter.performClick()
-        open("fractions", "Continuar repaso · Reto 1 de 1")
+        open("fractions", "Continuar con Mochi Profesor · Reto 1 de 1")
         answer(2)
         next()
         filter.assertDoesNotExist()

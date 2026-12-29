@@ -87,6 +87,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 val label = when {
                     stage >= total && missed.size == 1 -> "Repasar 1 reto pendiente"
                     stage >= total -> "Repasar ${missed.size} retos pendientes"
+                    guided -> "Continuar con Mochi Profesor · Reto ${stage + 1} de $total"
                     retrying -> "Continuar repaso · Reto ${stage + 1} de $total"
                     else -> "Continuar práctica · Reto ${stage + 1} de $total"
                 }

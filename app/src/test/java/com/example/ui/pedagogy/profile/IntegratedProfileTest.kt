@@ -1085,7 +1085,7 @@ class IntegratedProfileTest {
             click("home_reinforce_equations")
             find("offline_option_0").assertExists()
             ui.onNodeWithTag("lesson_practice_mochi").assertDoesNotExist()
-            for (choice in listOf(1, 2, 0)) {
+            for (choice in listOf(1, 2, 1)) {
                 click("offline_option_$choice")
                 find("offline_next").performClick()
                 find("offline_next").performClick()
@@ -1108,6 +1108,27 @@ class IntegratedProfileTest {
             find("nav_tab_home").performClick()
             ui.onNodeWithTag("lesson_return").assertDoesNotExist()
             ui.onNodeWithTag("lesson_practice_mochi").assertDoesNotExist()
+            val resume = "home_resume_lesson_equations"
+            find("home_scroll").performScrollToNode(hasTestTag(resume))
+            click(resume)
+            click("lesson_teacher_review")
+            find("lesson_teacher_step").assertTextContains("Mochi Profesor", substring = true)
+            find("lesson_return").performClick()
+            find("nav_tab_learn").performClick()
+            find("learn_scroll")
+            find("nav_tab_home").performClick()
+            find("home_scroll").performScrollToNode(hasTestTag(resume))
+            find(resume).assertTextContains("Continuar con Mochi Profesor · Reto 1 de 1", substring = true)
+            click(resume)
+            find("lesson_teacher_step").assertExists()
+            click("offline_option_0")
+            repeat(2) { find("offline_next").performClick() }
+            find("lesson_retry_progress").assertExists()
+            find("offline_next").performClick()
+            find("home_scroll")
+            ui.onNodeWithTag(resume).assertDoesNotExist()
+            assertEquals(1, runBlocking { KianiEducationRepository(fx.db).learning(id).second }
+                .count { it.topicId == "verified_equations" })
             find("home_scroll").performScrollToNode(hasTestTag("home_repeat_water"))
             click("home_repeat_water")
             find("verified_math_start")
