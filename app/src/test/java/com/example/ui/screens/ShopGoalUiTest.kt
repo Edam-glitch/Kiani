@@ -39,6 +39,64 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun lessonRewardBuysFruitAndSurvivesDatabaseReopen() {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "shop-${java.util.UUID.randomUUID()}.db"
+        fun open() = androidx.room.Room.databaseBuilder(context, com.example.data.local.KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = runBlocking {
+                val id = repo.register("Luz", "primaria")
+                repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
+                repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                id
+            }
+            val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
+            val initial = runBlocking { repo.offlineWallet(owner) }
+            val wallet = mutableStateOf(initial)
+            val visible = mutableStateOf(true)
+            compose.setContent {
+                if (visible.value) Column(Modifier.verticalScroll(rememberScrollState())) {
+                    val current = wallet.value
+                    TiendaRoomSection(VirtualPet(userId = owner), current.balance, current.transactions,
+                        current.inventory, item.category, {}, { offer ->
+                            wallet.value = runBlocking {
+                                repo.buyOffline(owner, offer.catalogId)
+                                repo.offlineWallet(owner)
+                            }
+                        })
+                }
+            }
+            compose.onNodeWithTag("shop_stock_fruta_lulo").assertDoesNotExist()
+            compose.onNodeWithTag("shop_buy_fruta_lulo").performScrollTo().performClick()
+            compose.onNodeWithText("Comprar").performClick()
+            compose.onNodeWithTag("shop_confirm").performClick()
+            val remaining = initial.balance - item.price
+            fun checkShop() {
+                compose.onNodeWithText("Saldo disponible: $remaining Koins").assertExists()
+                compose.onNodeWithTag("shop_stock_fruta_lulo").assertTextContains("En inventario: 1")
+            }
+            checkShop()
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            db.close()
+            db = open()
+            val saved = runBlocking { KianiEducationRepository(db).offlineWallet(owner) }
+            org.junit.Assert.assertEquals(initial.transactions.size + 1, saved.transactions.size)
+            org.junit.Assert.assertEquals("spend", saved.transactions.first().txType)
+            org.junit.Assert.assertEquals(remaining, saved.transactions.first().balanceAfter)
+            compose.runOnIdle {
+                wallet.value = saved
+                visible.value = true
+            }
+            checkShop()
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun petWorldBackReturnsToMemoryBeforeLeavingTheScreen() {
         val owner = "world-memory"
         RuntimeEnvironment.getApplication().shopGoal(owner).select("decoracion_habitacion")

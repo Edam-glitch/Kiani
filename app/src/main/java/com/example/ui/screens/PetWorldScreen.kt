@@ -1281,7 +1281,8 @@ internal fun TiendaRoomSection(
                 for (group in filtered.drop(visiblePage*8).take(8).chunked(columns)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         group.forEach { item ->
-                            val owned = !item.consumable && quantity(item) > 0L
+                            val units = quantity(item)
+                            val owned = !item.consumable && units > 0L
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -1299,6 +1300,10 @@ internal fun TiendaRoomSection(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (!owned) KoinsCoin(Modifier.size(20.dp))
                                         Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    if (item.consumable && units > 0L) {
+                                        Text("En inventario: $units", style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.testTag("shop_stock_${item.catalogId}"))
                                     }
                                     Button(onClick = { detailId = item.catalogId }, modifier = Modifier.fillMaxWidth().testTag("shop_buy_${item.catalogId}")) {
                                         Text("Ver artículo", style = MaterialTheme.typography.labelMedium)
