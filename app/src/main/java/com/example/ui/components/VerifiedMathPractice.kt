@@ -1075,6 +1075,9 @@ private fun PracticeContent(
                 } else if (sessionReviewLevel != null && score < sessionPlan.maxStage && dueDay == today + 1L) {
                     Text("Mañana volverás a practicar ${course.title}. Hoy puedes revisar los errores con Mochi.",
                         modifier = Modifier.testTag("kale_review_tomorrow"))
+                } else if (dueDay == 0L && score < sessionPlan.maxStage) {
+                    Text("Revisa tus errores y vuelve a intentarlo. Cuando aciertes todos los retos, Mochi programará el primer repaso.",
+                        modifier = Modifier.testTag("kale_review_retry"))
                 }
                 Text(course.rule)
                 PracticeSchedule.notice(dueDay, today)?.let {

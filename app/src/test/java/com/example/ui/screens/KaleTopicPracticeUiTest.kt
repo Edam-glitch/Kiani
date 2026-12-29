@@ -1061,8 +1061,21 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("learn_scroll").assertExists()
     }
 
-    @Test fun completedBudgetMovesAheadOfLaterSavingsOnReturn() {
-        val owner = "finance-return"
+    @Test fun completedBudgetMovesAheadOfLaterSavingsOnReturn() = budgetReturn(true)
+
+    @Test fun partialBudgetOffersRetrievalBeforeScheduling() = budgetReturn(false)
+
+    private fun budgetReturn(perfect: Boolean) {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), KianiDatabase::class.java
+        ).build()
+        try { checkBudgetReturn(KianiEducationRepository(db), perfect) } finally { db.close() }
+    }
+
+    private fun checkBudgetReturn(repo: KianiEducationRepository, perfect: Boolean) {
+        val grade = "secundaria"
+        val owner = runBlocking { repo.register("Luz", grade) }
+        var results by mutableStateOf(emptyList<EvaluationRecord>())
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val today = PracticeSchedule.today()
@@ -1070,10 +1083,16 @@ class KaleTopicPracticeUiTest {
         compose.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, testCompleted = true)),
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, age = 20L, testCompleted = true), evaluations = results),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    requestedPractice = PracticeCourse.BUDGET.id
+                    requestedPractice = PracticeCourse.BUDGET.id,
+                    onRecordVerifiedPractice = { course, method, correct, total, attempt ->
+                        runCatching {
+                            repo.recordVerified(owner, VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+                            results = repo.learning(owner).second
+                        }
+                    }
                 )
             }
         }
@@ -1081,12 +1100,26 @@ class KaleTopicPracticeUiTest {
         click("kale_pace_picker")
         compose.onNodeWithText("Breve").performClick()
         click("verified_math_start")
-        for (choice in listOf(1, 2)) {
+        for (choice in listOf(1, if (perfect) 2 else 0)) {
             click("verified_choice_$choice")
             click("verified_math_check")
             click("verified_math_next")
         }
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
+        }
         val due = prefs.getLong(PracticeSchedule.dueKey(PracticeCourse.BUDGET, owner), 0L)
+        if (!perfect) {
+            assertEquals(0L, due)
+            compose.onNodeWithTag("kale_review_retry").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("kale_review_date").assertDoesNotExist()
+            click("kale_finish")
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_review_verified"))
+            compose.onNodeWithTag("learn_review_verified").performClick()
+            compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Práctica de recuperación")
+            return
+        }
+        assertEquals(today + 1L, due)
         val notice = requireNotNull(PracticeSchedule.notice(due, today))
         compose.onNodeWithTag("kale_review_date").assertTextContains(notice)
         click("kale_finish")
@@ -1094,6 +1127,9 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText(notice).assertIsDisplayed()
         compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_later_savings"))
         compose.onNodeWithTag("learn_later_savings").assertTextContains(requireNotNull(PracticeSchedule.notice(today + 7, today)))
+        compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag("learn_open_budget"))
+        compose.onNodeWithTag("learn_open_budget").performClick()
+        compose.onNodeWithTag("kale_method_picker").performScrollTo().assertTextContains("Repetición espaciada")
     }
 
     @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
