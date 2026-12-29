@@ -39,6 +39,73 @@ import org.robolectric.annotation.Config
 class ShopGoalUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun accessoryStatusSurvivesEquipAndRemovalWithoutChargingAgain() {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "shop-${java.util.UUID.randomUUID()}.db"
+        fun open() = androidx.room.Room.databaseBuilder(context, com.example.data.local.KianiDatabase::class.java, name).build()
+        var db = open()
+        try {
+            var repo = KianiEducationRepository(db)
+            val owner = runBlocking {
+                val id = repo.register("Luz", "primaria")
+                repo.saveDiagnostic(id, LearningProfileAnalysis("experiencial", emptyList(), emptyMap(),
+                    emptyList(), emptyList(), "Perfil inicial", 0))
+                repo.hatch(id, "Mochi")
+                for (topic in listOf("equations", "fractions")) {
+                    val lesson = requireNotNull(com.example.ui.components.OfflineLearningLibrary.open(topic))
+                    repo.addTopics(id, lesson.card.title)
+                    val total = lesson.questions.size
+                    repo.recordPractice(id, "lesson-$topic", topic, com.example.data.model.EvaluationType.QUIZ_LECCION, total, total)
+                }
+                id
+            }
+            val item = requireNotNull(ShopCatalog.byId("accesorio_brote_mochi"))
+            val purchased = runBlocking {
+                repo.buyOffline(owner, item.catalogId)
+                repo.offlineWallet(owner)
+            }
+            val pet = mutableStateOf(runBlocking { requireNotNull(repo.dashboard(owner).second) })
+            val visible = mutableStateOf(true)
+            compose.setContent {
+                if (visible.value) Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TiendaRoomSection(pet.value, purchased.balance, purchased.transactions, purchased.inventory,
+                        item.category, {}, { error("Unexpected purchase") }, { accessory ->
+                            runBlocking {
+                                repo.equip(owner, accessory.catalogId, repo.offlineWallet(owner))
+                                pet.value = requireNotNull(repo.dashboard(owner).second)
+                            }
+                        })
+                }
+            }
+            val status = compose.onNodeWithTag("shop_status_${item.catalogId}")
+            status.assertTextEquals("Tuyo")
+            for (equip in listOf(true, false)) {
+                compose.onNodeWithTag("shop_buy_${item.catalogId}").performScrollTo().performClick()
+                compose.onNodeWithTag("shop_equip").assertTextEquals(if (equip) "Equipar" else "Desequipar").performClick()
+                val label = if (equip) "Equipado" else "Tuyo"
+                status.assertTextEquals(label)
+                compose.runOnIdle { visible.value = false }
+                compose.waitForIdle()
+                db.close()
+                db = open()
+                repo = KianiEducationRepository(db)
+                val restored = runBlocking {
+                    org.junit.Assert.assertEquals(purchased, repo.offlineWallet(owner))
+                    requireNotNull(repo.dashboard(owner).second)
+                }
+                org.junit.Assert.assertEquals(if (equip) item.catalogId else "", restored.equippedAccessory)
+                compose.runOnIdle {
+                    pet.value = restored
+                    visible.value = true
+                }
+                status.assertTextEquals(label)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun giftConfirmationConsumesOneBoxAndPersistsAffection() {
         val context = RuntimeEnvironment.getApplication()
         val name = "shop-${java.util.UUID.randomUUID()}.db"

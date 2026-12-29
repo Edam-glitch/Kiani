@@ -1346,7 +1346,13 @@ internal fun TiendaRoomSection(
                                         maxLines = 2, modifier = Modifier.height(42.dp), textAlign = TextAlign.Center)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (!owned) KoinsCoin(Modifier.size(20.dp))
-                                        Text(if (owned) "Tuyo" else "${item.price} Koins", style = MaterialTheme.typography.labelMedium)
+                                        val status = when {
+                                            owned && pet.equippedFor(item.category) == item.catalogId -> "Equipado"
+                                            owned -> "Tuyo"
+                                            else -> "${item.price} Koins"
+                                        }
+                                        Text(status, style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.testTag("shop_status_${item.catalogId}"))
                                     }
                                     if (item.consumable && units > 0L) {
                                         Text("En inventario: $units", style = MaterialTheme.typography.labelMedium,
