@@ -1529,9 +1529,28 @@ class KaleTopicPracticeUiTest {
 
     @Test fun dueReviewFromLibraryPreservesMissedChallenge() = reviewAfterDetours(false, due = true)
 
-    private fun reviewAfterDetours(pauseSavings: Boolean, due: Boolean = false) {
-        val owner by mutableStateOf("library-ana")
-        val grade by mutableStateOf("10")
+    @Test fun completedLibraryReviewPersistsOnceAndKeepsMissedChallenge() {
+        ProfileRoomFixture().use { fixture ->
+            val repo = KianiEducationRepository(fixture.db)
+            val owner = runBlocking { repo.register("Luz", "secundaria") }
+            reviewAfterDetours(false, due = true, repo = repo, owner = owner)
+            fixture.reopen()
+            runBlocking {
+                assertEquals(1L, fixture.db.records().verifiedCount(owner))
+                val saved = KianiEducationRepository(fixture.db).learning(owner).second.single()
+                assertEquals("verified_equations", saved.topicId)
+                assertEquals(2L, saved.correctCount)
+                assertEquals(2L, saved.totalCount)
+            }
+        }
+    }
+
+    private fun reviewAfterDetours(
+        pauseSavings: Boolean, due: Boolean = false,
+        repo: KianiEducationRepository? = null, owner: String = "library-ana"
+    ) {
+        val grade = if (repo == null) "10" else "secundaria"
+        val writes = mutableListOf<String>()
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
         val key = PracticeSchedule.dueKey(PracticeCourse.EQUATIONS, owner)
@@ -1544,7 +1563,13 @@ class KaleTopicPracticeUiTest {
                     data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true)),
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    onRecordVerifiedPractice = { _, _, _, _, _ -> error("Ungraded lesson") }
+                    onRecordVerifiedPractice = { course, method, correct, total, attempt ->
+                        writes.add(attempt)
+                        runCatching {
+                            checkNotNull(repo).recordVerified(owner,
+                                VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+                        }
+                    }
                 )
             }
         }
@@ -1587,9 +1612,27 @@ class KaleTopicPracticeUiTest {
             compose.onNodeWithText("Tu repaso está disponible.").performScrollTo().assertIsDisplayed()
             restoration.emulateSavedInstanceStateRestore()
         }
-        click("verified_math_start")
-        click("verified_math_exit")
-        if (due) assertEquals(yesterday, prefs.getLong(key, 0L))
+        if (repo == null) {
+            click("verified_math_start")
+            click("verified_math_exit")
+        } else {
+            click("kale_pace_picker")
+            compose.onNodeWithText("Breve").performClick()
+            click("verified_math_start")
+            for (answer in listOf("4", "-4")) {
+                compose.onNodeWithTag("verified_math_answer").performScrollTo().performTextInput(answer)
+                click("verified_math_check")
+                click("verified_math_next")
+            }
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithTag("kale_evidence_saved").fetchSemanticsNodes().size == 1
+            }
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithTag("kale_review_completed").assertTextContains("en 3 días", substring = true)
+            click("kale_finish")
+        }
+        val expectedDate = if (repo == null) yesterday else PracticeSchedule.today() + 3L
+        if (due) assertEquals(expectedDate, prefs.getLong(key, 0L))
         library()
         compose.onNodeWithTag("library_close_filtered").assertExists()
         equations()
@@ -1597,10 +1640,10 @@ class KaleTopicPracticeUiTest {
         click("offline_option_1")
         repeat(2) { compose.onNodeWithTag("offline_next").performClick() }
         compose.onNodeWithText("Repaso completado").assertExists()
-        if (due) {
-            compose.onNodeWithTag("lesson_pending_review").assertExists()
-            assertEquals(yesterday, prefs.getLong(key, 0L))
-        }
+        if (due && repo == null) compose.onNodeWithTag("lesson_pending_review").assertExists()
+        else compose.onNodeWithTag("lesson_pending_review").assertDoesNotExist()
+        if (due) assertEquals(expectedDate, prefs.getLong(key, 0L))
+        assertEquals(if (repo == null) 0 else 1, writes.size)
         compose.onNodeWithTag("lesson_return").performClick()
         if (pauseSavings) {
             restoration.emulateSavedInstanceStateRestore()
