@@ -2458,3 +2458,6 @@ f54ccff conecta la agenda de Aprender con el cierre de la biblioteca. checkAgend
 
 ### Aviso narrado al terminar la lección · base 12334dc
 34781a7 comparte el aviso de agenda entre pantalla y narración. checkAgendaWallet verifica con reproductor simulado que Fracciones anuncia Porcentajes, excluye Ahorro, corta la lectura al cambiar la fecha y conserva el resto del resumen. CI 52571604055 aprobada con 804 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 117 pendiente con audio físico. Sin APK. Siguiente tarea comprobar el acceso directo desde Practicar con Mochi al repaso pendiente y la conservación de los retos fallados al volver a biblioteca.
+
+### Acceso al repaso desde biblioteca · base 75c50be
+44e6548 distingue el botón de repaso pendiente y abre la práctica sin repetir la lectura. dueReviewFromLibraryPreservesMissedChallenge verifica en Compose la restauración, salida sin responder, recuperación del reto fallado de Ecuaciones y fecha intacta tras corregirlo en biblioteca. CI 52573469518 aprobada con 805 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 118 pendiente en Android físico. Sin APK. Siguiente tarea completar la evaluación por este acceso directo y verificar con Room la nueva fecha en preferencias, un solo registro de nota y el regreso a los retos pendientes.
