@@ -1502,8 +1502,22 @@ class IntegratedProfileTest {
             } finally {
                 reopened.execSQL("DROP TRIGGER reject_analysis")
             }
+            fx.vault.rejectAnalysisRead = true
+            val committed = try {
+                click("diagnostic_retry_button")
+                await { model.diagnostic.value.savedAnalysisAwaitingRefresh != null }
+                assertTrue(model.diagnostic.value.error.orEmpty().contains("ya está guardado"))
+                assertEquals(finalAnswers, model.diagnostic.value.answers)
+                runBlocking {
+                    assertTrue(KianiEducationRepository(fx.db).loadAnswers(id).isEmpty())
+                    requireNotNull(fx.db.records().get(id, "diagnostic", "analysis"))
+                }
+            } finally {
+                fx.vault.rejectAnalysisRead = false
+            }
             click("diagnostic_retry_button")
             await { model.diagnostic.value.completedAnalysis != null }
+            assertEquals(committed, runBlocking { fx.db.records().get(id, "diagnostic", "analysis") })
             assertEquals(finalAnswers, model.diagnostic.value.answers)
             assertNotNull(model.diagnostic.value.completedAnalysis)
             await { navigation.route.value == ProfileRoute.Home }

@@ -365,7 +365,8 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
     fun startDiagnostic() {
         if (education != null && education.route.value != ProfileRoute.Classic) return
         val state = _diagnostic.value
-        if (state.loading || state.analyzing || state.currentQuestion != null || state.completedAnalysis != null) return
+        if (state.loading || state.analyzing || state.currentQuestion != null ||
+            state.completedAnalysis != null || state.savedAnalysisAwaitingRefresh != null) return
         val id = accountId ?: return
         diagnosticWork {
             val answers = repository.loadAnswers(id)
@@ -434,6 +435,10 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         val state = _diagnostic.value
         if (state.loading || state.analyzing) return
         val id = accountId ?: return
+        if (state.savedAnalysisAwaitingRefresh != null) {
+            diagnosticWork { refreshSavedAnalysis(id, state) }
+            return
+        }
         if (state.error != null && state.pendingOption != null) return submit(state.pendingOption)
         if (state.error == null) state.currentQuestion?.let { excluded.add(it.questionText) }
         diagnosticWork { next(repository.loadAnswers(id)) }
@@ -451,6 +456,23 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                     else "No se pudo continuar el diagnóstico local. Reintenta.")
             }
         }
+    }
+
+    private suspend fun refreshSavedAnalysis(id: String, state: DiagnosticUiState) {
+        val analysis = requireNotNull(state.savedAnalysisAwaitingRefresh)
+        try {
+            refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            if (accountId == id) _diagnostic.value = state.copy(loading = false, analyzing = false,
+                error = "Tu resultado ya está guardado. Vuelve a intentar cargar tu perfil.")
+            return
+        }
+        if (accountId != id) return
+        _diagnostic.value = DiagnosticUiState(completedAnalysis = analysis, answers = state.answers)
+        _retaking.value = false
+        enterEducation(retry = true)
     }
 
     private suspend fun next(answers: List<DiagnosticAnswerRecord>) {
@@ -472,10 +494,7 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
                     error = "Tus respuestas están guardadas. Vuelve a intentar guardar el resultado sin repetir las preguntas.")
                 return
             }
-            refresh()
-            _diagnostic.value = DiagnosticUiState(completedAnalysis = analysis, answers = answers)
-            _retaking.value = false
-            enterEducation(retry = true)
+            refreshSavedAnalysis(id, _diagnostic.value.copy(savedAnalysisAwaitingRefresh = analysis))
         } else {
             val question = LocalDiagnosticQuestions.select(0, profile.grade, decision, answers, excluded)
                 ?: LocalDiagnosticQuestions.select(0, profile.grade, decision, answers, emptyList())

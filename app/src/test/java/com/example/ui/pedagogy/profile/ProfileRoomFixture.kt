@@ -30,7 +30,11 @@ internal class ProfileRoomFixture(private val seed: Byte = 11) : Closeable {
     class TestVault(seed: Byte) : SyncVault {
         private val key = SecretKeySpec(ByteArray(32) { seed }, "AES")
         override fun seal(localId: String, plaintext: String) = SyncCrypto.seal(key, localId, plaintext)
-        override fun open(localId: String, ciphertext: String) = SyncCrypto.open(key, localId, ciphertext)
+        @Volatile var rejectAnalysisRead = false
+        override fun open(localId: String, ciphertext: String): String {
+            check(!rejectAnalysisRead || !localId.contains("\"diagnostic\",\"analysis\""))
+            return SyncCrypto.open(key, localId, ciphertext)
+        }
     }
 
     val vault = TestVault(seed)
