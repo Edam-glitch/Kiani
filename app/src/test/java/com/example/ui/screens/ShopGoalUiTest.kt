@@ -10,6 +10,7 @@ import org.json.JSONObject
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import com.example.ui.components.MochiArcadeSection
+import com.example.ui.components.resultSpeech
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -243,7 +244,11 @@ class ShopGoalUiTest {
                     emptyList(), emptyList(), "Perfil inicial", 0))
                 repo.hatch(id, "Mochi")
                 repo.addTopics(id, com.example.ui.components.OfflineLearningLibrary.cards.single { it.id == "equations" }.title)
-                repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                val first = repo.recordPractice(id, "local-equations", "equations", com.example.data.model.EvaluationType.QUIZ_LECCION, 3, 3)
+                check(first.coinsEarned > 0)
+                val award = "Recibiste ${first.coinsEarned} Koins por aprobar este tema por primera vez."
+                org.junit.Assert.assertEquals(award, first.rewardDetails.single())
+                check(first.resultSpeech(currency = "Koins").split(award).size == 2)
                 id
             }
             val item = requireNotNull(ShopCatalog.byId("fruta_lulo"))
@@ -294,7 +299,12 @@ class ShopGoalUiTest {
                     org.junit.Assert.assertEquals(0L, result.coinsEarned)
                     val expected = if (attempt == "local-equations") "Este intento ya estaba registrado"
                         else "Ya recibiste los Koins de este tema"
-                    check(result.rewardDetails.single().startsWith(expected))
+                    val notice = result.rewardDetails.single()
+                    check(notice.startsWith(expected))
+                    val speech = result.resultSpeech(currency = "Koins")
+                    check(speech.contains(notice))
+                    check(speech.contains("Ganaste") == (result.xpEarned > 0))
+                    check(!speech.contains("0 Koins"))
                     val current = repo.offlineWallet(owner)
                     org.junit.Assert.assertEquals(purchased.balance, current.balance)
                     org.junit.Assert.assertEquals(purchased.transactions, current.transactions)
@@ -302,6 +312,12 @@ class ShopGoalUiTest {
                     org.junit.Assert.assertEquals(purchased.xp + result.xpEarned, current.xp)
                     check(if (attempt == "local-equations") result.xpEarned == 0L else result.xpEarned > 0L)
                 }
+                val beforeMiss = repo.offlineWallet(owner)
+                val miss = repo.recordPractice(owner, "equations-miss", "equations",
+                    com.example.data.model.EvaluationType.QUIZ_LECCION, 0, 3)
+                check(!miss.passed && miss.rewardDetails.single().startsWith("Ya recibiste los Koins"))
+                check(miss.resultSpeech(currency = "Koins").contains(miss.rewardDetails.single()))
+                org.junit.Assert.assertEquals(beforeMiss, repo.offlineWallet(owner))
                 purchased
             }
             org.junit.Assert.assertEquals(initial.transactions.size + 1, saved.transactions.size)
