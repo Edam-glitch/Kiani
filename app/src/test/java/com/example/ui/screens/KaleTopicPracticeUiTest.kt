@@ -92,6 +92,14 @@ class KaleTopicPracticeUiTest {
         tap("dew_compare")
         tap("narration_control")
         val main = compose.runOnIdle { active.single() }
+        tap("dew_results_control")
+        val comparison = compose.runOnIdle { active.single() }
+        org.junit.Assert.assertTrue(comparison.startsWith("A 20 grados Celsius"))
+        org.junit.Assert.assertTrue(comparison.contains("8 grados Celsius aparecen gotas"))
+        org.junit.Assert.assertTrue(comparison.contains("nubes"))
+        tap("dew_results_read")
+        compose.onNodeWithTag("dew_results_script").assertTextContains(comparison)
+        compose.onNodeWithText("Cerrar").performClick()
         tap("dew_teacher_control")
         val prompt = compose.runOnIdle { active.single() }
         org.junit.Assert.assertNotEquals(main, prompt)
@@ -107,6 +115,13 @@ class KaleTopicPracticeUiTest {
         tap("dew_teacher_read")
         compose.onNodeWithTag("dew_teacher_script").assertTextContains(expanded)
         compose.onNodeWithText("Cerrar").performClick()
+        tap("dew_reset")
+        compose.runOnIdle { assertEquals(0, active.size) }
+        tap("dew_8")
+        compose.onNodeWithTag("dew_results_read").assertDoesNotExist()
+        tap("dew_compare")
+        tap("dew_results_control")
+        compose.runOnIdle { org.junit.Assert.assertTrue(active.single().startsWith("A 8 grados Celsius")) }
         tap("dew_reset")
         compose.runOnIdle { assertEquals(0, active.size) }
     }

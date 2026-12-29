@@ -1581,15 +1581,24 @@ private fun CondensationProject(speed: androidx.compose.runtime.MutableState<Flo
     }
     val cold = "A 8 °C aparecen gotas. La superficie enfría el aire cercano por debajo del punto de rocío."
     val warm = "A 20 °C el exterior sigue seco. La superficie está por encima del punto de rocío."
-    Text(if (prediction) cold else warm, modifier = announcement.testTag("dew_first"))
+    val first = if (prediction) cold else warm
+    Text(first, modifier = announcement.testTag("dew_first"))
     if (!compared) {
         TextButton(onClick = { compared = true }, modifier = Modifier.testTag("dew_compare")) {
             Text("Comparar con el otro vaso")
         }
     } else {
-        Text(if (prediction) warm else cold, modifier = Modifier.testTag("dew_other"))
-        Text("El vapor de agua del aire se condensa en la superficie fría. En las nubes, el aire húmedo se enfría hasta saturarse y el vapor forma pequeñas gotas sobre partículas suspendidas.",
-            modifier = announcement.testTag("dew_conclusion"))
+        val other = if (prediction) warm else cold
+        Text(other, modifier = Modifier.testTag("dew_other"))
+        val conclusion = "El vapor de agua del aire se condensa en la superficie fría. En las nubes, el aire húmedo se enfría hasta saturarse y el vapor forma pequeñas gotas sobre partículas suspendidas."
+        Text(conclusion, modifier = announcement.testTag("dew_conclusion"))
+        NarrationControl(
+            text = "$first $other $conclusion".replace("°C", "grados Celsius"),
+            label = "Escuchar comparación de los vasos",
+            transcriptLabel = "Leer comparación de los vasos",
+            tagPrefix = "dew_results", speedState = speed,
+            alwaysOfferTranscript = true, group = group
+        )
         val prompt = if (prediction) {
             "Mochi Profesor · Acertaste con el vaso a 8 grados. Si el vaso está cerrado, ¿de dónde viene el agua que ves por fuera?"
         } else {
