@@ -3190,3 +3190,6 @@ f9adba3 comparte el aviso visible de Koins con la narración de la lección. Nar
 
 ### Regreso al historial tras el refuerzo · base faa9bf9
 4705e59 y 9376718 muestran la última práctica del tema junto a la nota académica. IntegratedProfileTest reabre Room, inicia ecuaciones desde la segunda página, completa dos retos, vuelve desde Perfil y verifica 2/2 y las nueve notas intactas. CI 52476258938 aprobada con 779 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 80 pendiente en Android físico. Sin APK. Siguiente tarea conectar el resultado parcial del refuerzo con la recomendación de Mochi Profesor para el siguiente intento.
+
+### Guía tras un refuerzo parcial · base a660d9e
+9b73c4c reutiliza guidanceFor de Aprender en el historial. KianiNavigationAndStateTest comprueba el perfil, el tema y la retirada del consejo tras un resultado perfecto. CI 52477537254 aprobada al repetir el trabajo fallido sin cambios, con 780 JUnit sin fallos, errores ni omisiones y 44 Node. El primer intento agotó la espera en pendingClassicAnswersTakePriorityAndNewAttemptNeverDeletesClassicResult. Pasaron 44 Node locales. Paso 81 pendiente en Android físico. Sin APK. Siguiente tarea investigar la espera intermitente al reanudar el diagnóstico clásico y verificar la conservación de respuestas.
