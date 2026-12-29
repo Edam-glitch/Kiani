@@ -146,7 +146,8 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                     }
                     val introVoice = remember(id) { NarrationGroup() }
                     val narration: @Composable () -> Unit = {
-                        NarrationControl(text = lesson.speech(format), group = introVoice, label = "Escuchar clase", speedState = speed)
+                        NarrationControl(text = lesson.speech(format), group = introVoice, label = "Escuchar clase",
+                            speedState = speed, alwaysOfferTranscript = true, transcriptLabel = "Leer la narración de la clase")
                     }
                     val readFirst = preferredMedia == KaleMediaMode.TEXT || preferredMedia == KaleMediaMode.EXAMPLE
                     if (!readFirst) narration()

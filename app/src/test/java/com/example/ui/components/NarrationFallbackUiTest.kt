@@ -52,6 +52,37 @@ import org.robolectric.annotation.Config
 class NarrationFallbackUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun narratedExampleTracksVisibleOrderAndTranscriptEvenWithVoiceAvailable() {
+        val events = mutableListOf<String>()
+        val factory = recordingFactory(events)
+        val lesson = requireNotNull(OfflineLearningLibrary.open("fractions"))
+        compose.setContent {
+            CompositionLocalProvider(LocalNarrationFactory provides factory) {
+                OfflineLessonReader("fractions", onExit = {},
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                    preferredMedia = com.example.domain.pedagogy.KaleMediaMode.NARRATED_EXAMPLE)
+            }
+        }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        fun checkOrder(exampleFirst: Boolean) {
+            val sample = compose.onNodeWithText("Un ejemplo cercano").getUnclippedBoundsInRoot().top
+            val concept = compose.onNodeWithText("El concepto").getUnclippedBoundsInRoot().top
+            assertEquals(exampleFirst, sample < concept)
+            val expected = (if (exampleFirst) "${lesson.example}\n${lesson.intro}"
+                else "${lesson.intro}\n${lesson.example}").forPracticeSpeech()
+            click("narration_read")
+            compose.onNodeWithTag("narration_script").assertTextEquals(expected)
+            compose.onNodeWithText("Cerrar").performClick()
+            click("narration_control")
+            compose.runOnIdle { assertEquals("0.95 $expected", events.last()) }
+        }
+        checkOrder(true)
+        click("lesson_swap_order")
+        checkOrder(false)
+        click("lesson_restore_order")
+        checkOrder(true)
+    }
+
     @Test fun restoringPracticeKeepsSpeedAndChallengeOnlyForTheOriginalLearner() {
         val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         val events = mutableListOf<String>()
