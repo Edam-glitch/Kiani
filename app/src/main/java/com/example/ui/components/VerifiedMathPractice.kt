@@ -717,6 +717,8 @@ private fun PracticeContent(
                     androidx.compose.runtime.key(scope, attemptId) { SafetyNoticeProject() }
                 } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.CITIZENSHIP) {
                     androidx.compose.runtime.key(scope, attemptId) { ClassroomAgreement() }
+                } else if (method == KaleMethod.PROYECTOS && course == PracticeCourse.FIRST_AID) {
+                    androidx.compose.runtime.key(scope, attemptId) { EmergencyNoticeProject() }
                 } else if (method.draft) {
                     OutlinedTextField(value = draft, onValueChange = { draft = it.take(500) },
                         label = { Text("Borrador opcional") },
@@ -1516,4 +1518,45 @@ private fun ClassroomAgreement() {
         }
     }
     if (hint.isNotEmpty()) Text(hint, modifier = announcement.testTag("agreement_hint"))
+}
+
+@Composable
+private fun EmergencyNoticeProject() {
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var retry by rememberSaveable { mutableStateOf(false) }
+    val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    Text("Simulación opcional sin nota")
+    if (step == 3) {
+        Text("Aviso de práctica. Escuela Nube, calle Luna 12, entrada norte. Hay humo en el taller y veo una persona en el suelo. Estoy fuera, a salvo. Responderé a las preguntas del operador y seguiré sus instrucciones.",
+            modifier = announcement.testTag("aid_summary"))
+        TextButton(onClick = { step = 0 }, modifier = Modifier.testTag("aid_reset")) {
+            Text("Repetir la simulación")
+        }
+        return
+    }
+    val question = when (step) {
+        0 -> "¿Desde dónde pides ayuda?"
+        1 -> "¿Cómo indicas dónde deben acudir?"
+        else -> "¿Qué puedes confirmar desde fuera?"
+    }
+    val options = when (step) {
+        0 -> listOf("Desde dentro del taller", "Desde el lugar seguro, sin entrar")
+        1 -> listOf("Escuela Nube, calle Luna 12, taller, entrada norte", "En una escuela")
+        else -> listOf("La persona se desmayó por el humo", "Veo humo y una persona en el suelo")
+    }
+    Text(question, modifier = announcement.testTag("aid_question"))
+    options.forEachIndexed { index, label ->
+        TextButton(onClick = {
+            retry = index != (if (step == 1) 0 else 1)
+            if (!retry) step++
+        }, modifier = Modifier.testTag("aid_option_$index")) { Text(label) }
+    }
+    if (retry) {
+        val hint = when (step) {
+            0 -> "No entres en el humo. Pide ayuda de inmediato desde un lugar seguro."
+            1 -> "Indica la dirección y el acceso para que el equipo pueda localizar el taller."
+            else -> "Se desconoce la causa. Describe solo lo que observas sin acercarte."
+        }
+        Text(hint, modifier = announcement.testTag("aid_hint"))
+    }
 }

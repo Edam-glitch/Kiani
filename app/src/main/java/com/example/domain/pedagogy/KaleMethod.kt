@@ -31,9 +31,7 @@ internal enum class KaleMethod(
 
     fun available(course: PracticeCourse, hasManga: Boolean): Boolean = when (this) {
         VISUAL, NARRATIVO_MANGA -> course == PracticeCourse.WATER && hasManga
-        PROYECTOS -> course == PracticeCourse.PERCENTAGE || course == PracticeCourse.BUDGET ||
-            course == PracticeCourse.CITIZENSHIP || course == PracticeCourse.DIGITAL_SAFETY ||
-                course == PracticeCourse.READING || course == PracticeCourse.EQUATIONS || course == PracticeCourse.SAVINGS || course == PracticeCourse.PROBLEM_SOLVING
+        PROYECTOS -> course != PracticeCourse.WATER
         else -> true
     }
 
@@ -62,6 +60,7 @@ internal enum class KaleMethod(
         GAMIFICACION -> "Completa dos retos con retroalimentación. Avanza a tu ritmo; no se conceden Koins por esta práctica."
         PROBLEMAS -> "Intenta resolver el primer reto sin leer la solución. Puedes pedir el ejemplo cuando lo necesites."
         PROYECTOS -> when (course) {
+            PracticeCourse.FIRST_AID -> "Prepara un aviso de emergencia ficticio. Desde un lugar seguro ves humo y una persona en el suelo dentro del taller de la Escuela Nube, calle Luna 12, entrada norte. Esta práctica no realiza llamadas. En una emergencia real, ponte a salvo y llama de inmediato al servicio local de emergencias."
             PracticeCourse.CITIZENSHIP -> "Dos equipos necesitan la única sala de ensayo durante el mismo recreo de 30 minutos. Construye un acuerdo que respete el derecho de ambos a participar y permita revisar el reparto."
             PracticeCourse.DIGITAL_SAFETY -> "Crea una guía para tu grupo. Recibes un aviso inesperado que amenaza con cancelar tu matrícula hoy si no envías un código. Elige cómo verificarlo y cómo proteger al grupo. Es una simulación sin envíos ni datos personales."
             PracticeCourse.READING -> "Prepara un mensaje para tu grupo a partir de este aviso escolar. «El viernes la biblioteca cerrará a las 16 h por mantenimiento. Las devoluciones posteriores se depositarán en el buzón exterior». En tu borrador separa un dato del aviso de una recomendación que puedas justificar."
