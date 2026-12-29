@@ -1288,34 +1288,44 @@ class KaleTopicPracticeUiTest {
     @Test fun homeReviewReopensOnlyInTheOriginalGrade() {
         val owner = "home-reader"
         val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
-        var grade = "10"
+        var grade = "decimo"
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MentiTheme(accessibility = AccessibilitySettings()) {
                 HomeScreen(
                     data = DashboardData(
-                        profile = StudentProfile(userId = owner, grade = grade, testCompleted = true),
-                        evaluations = listOf(water)
+                        profile = StudentProfile(userId = owner, grade = grade, age = 20L, testCompleted = true),
+                        evaluations = listOf(water), hasEducationalProfile = true
                     ),
                     generatingTopics = false, surpriseDismissed = true,
                     onGenerateTopics = {}, onOpenPetWorld = {}, onOpenProgress = {},
                     onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
                     onStartMinigame = {}, onDismissEvolution = {}, onPostponeSurprise = {},
+                    lessonAdvice = {
+                        val preferred = if (grade == "decimo") com.example.domain.pedagogy.KaleMediaMode.EXAMPLE else null
+                        KaleProfileAdvice(PedagogicalStrategy.METACOGNICION, preferred)
+                    },
                     onOpenPractice = { error("Review should stay in Home") }
                 )
             }
         }
         compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_reinforce_water"))
         compose.onNodeWithTag("home_reinforce_water").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_format").assertTextContains("Formato de la clase: Ejemplo práctico")
         compose.onNodeWithTag("offline_next").performClick()
         compose.onNodeWithTag("offline_option_0").assertExists()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("offline_option_0").assertExists()
-        compose.runOnIdle { grade = "11" }
+        compose.runOnIdle { grade = "once" }
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("home_scroll").assertExists()
         compose.onNodeWithTag("lesson_return").assertDoesNotExist()
         compose.onNodeWithTag("offline_option_0").assertDoesNotExist()
+        compose.onNodeWithTag("home_scroll").performScrollToNode(hasTestTag("home_reinforce_water"))
+        compose.onNodeWithTag("home_reinforce_water").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_format").assertTextContains("Formato de la clase: Texto y lectura")
+        compose.onNodeWithTag("lesson_swap_order").performScrollTo().performClick()
+        compose.onNodeWithTag("lesson_format").assertTextContains("Formato de la clase: Ejemplo práctico")
     }
 
     @Test fun resumingLibraryLessonDoesNotSettleScheduledReview() {

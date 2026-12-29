@@ -2,6 +2,9 @@ package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
 import com.example.domain.pedagogy.KaleMediaMode
+import com.example.domain.pedagogy.KaleMediaPlanner
+import com.example.domain.pedagogy.KaleMethod
+import com.example.domain.pedagogy.PracticeCourse
 import com.example.domain.pedagogy.KaleProfileAdvice
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.BorderStroke
@@ -34,7 +37,13 @@ internal fun rememberLessonMedia(
     var media by remember(courseId) { mutableStateOf<KaleMediaMode?>(null) }
     LaunchedEffect(courseId) {
         media = try {
-            advice(courseId)?.media
+            val profile = advice(courseId)
+            val course = PracticeCourse.entries.firstOrNull { it.id == courseId }
+            val strategy = profile?.strategy
+            if (course == null || strategy == null) profile?.media else {
+                val method = KaleMethod.fromStrategy(strategy, course, hasManga = false)
+                KaleMediaPlanner.plan(course, method, hasManga = false, preferred = profile.media).primary
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -117,6 +126,11 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                 stage < 0 -> {
                     var manualOrder by rememberSaveable(id) { mutableStateOf<Boolean?>(null) }
                     val format = lessonOrder(preferredMedia, manualOrder)
+                    if (format != null && format != KaleMediaMode.INTERACTIVE && format != KaleMediaMode.MANGA) {
+                        Text("Formato de la clase: ${format.label}",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.testTag("lesson_format"))
+                    }
                     val exampleFirst = format == KaleMediaMode.EXAMPLE || format == KaleMediaMode.NARRATED_EXAMPLE
                     TextButton(
                         onClick = { manualOrder = !exampleFirst },
