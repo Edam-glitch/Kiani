@@ -1104,6 +1104,9 @@ internal fun ShopConfirmationDialog(
         onDismissRequest = { dismiss() },
         text = {
             ShopDialogBody("Confirmar compra") {
+                if (item.catalogId == "ventaja_mision_especial" && reason == null) {
+                    Text("El pase permanente abre Organiza una feria en la tienda. Puedes repetir el reto sin gastar más Koins.")
+                }
                 if (item.catalogId == "ventaja_protector_racha" && reason == null) {
                     Text("Si dejas pasar un día sin aprobar una práctica, al aprobar al día siguiente se usa un protector. Si faltas dos días o más, la racha empieza de nuevo y conservas el protector.")
                 }
@@ -1189,6 +1192,10 @@ internal fun TiendaRoomSection(
     LaunchedEffect(search, onlyOwned, onlyAffordable, selectedCategory) { page = 0 }
     val stockByProfile = remember(pet, inventory) { ShopStock(pet.userId, inventory, pet) }
     fun quantity(item: ShopItem) = stockByProfile.quantity(item)
+    val pass = ShopCatalog.byId("ventaja_mision_especial")
+    val unlocked = pass != null && quantity(pass) > 0L
+    var mission by rememberSaveable(pet.userId, unlocked) { mutableStateOf(false) }
+    if (unlocked && mission) BudgetMission { mission = false }
     val detail = ShopCatalog.items.firstOrNull { it.catalogId == detailId }
     if (detail != null) {
         val stock = quantity(detail)
@@ -1227,7 +1234,9 @@ internal fun TiendaRoomSection(
                 }
             }
         }, confirmButton = {
-            if (equipment != null && onEquip != null) {
+            if (unlocked && detail == pass) {
+                TextButton(onClick = { detailId = null; mission = true }) { Text("Iniciar misión") }
+            } else if (equipment != null && onEquip != null) {
                 TextButton(onClick = {
                     if (detailId == detail.catalogId && pendingPurchase == null) {
                         detailId = null
@@ -1263,6 +1272,11 @@ internal fun TiendaRoomSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MentiCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (unlocked) {
+                    Button(onClick = { mission = true }, modifier = Modifier.testTag("mission_start")) {
+                        Text("Misión especial · Organiza una feria")
+                    }
+                }
                 Text("Tienda Koins", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     text = "Gana Koins aprendiendo de verdad. Sin dinero real, sin cajas aleatorias y sin comprar calificaciones.",
@@ -1890,4 +1904,33 @@ private fun ShopDialogBody(title: String, content: @Composable () -> Unit) {
         Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         content()
     }
+}
+
+@Composable
+private fun BudgetMission(close: () -> Unit) {
+    var posters by rememberSaveable { mutableStateOf(0) }
+    var tables by rememberSaveable { mutableStateOf(0) }
+    val cost = posters * 3 + tables * 5
+    val feedback = when {
+        cost > 21 -> "Te excedes por ${cost - 21}. Reinicia y prueba con más carteles y menos mesas."
+        posters == 0 || tables == 0 -> "Incluye al menos un cartel y una mesa."
+        posters + tables < 5 -> "Aún necesitas ${5 - posters - tables} artículos."
+        else -> "¡Feria lista! Gastaste $cost y reservaste ${24 - cost}. ¿Cómo usarías la reserva?"
+    }
+    AlertDialog(onDismissRequest = close, text = {
+        ShopDialogBody("Organiza una feria") {
+            Text("Tienes 24 créditos ficticios. Reserva al menos 3 para imprevistos y consigue cinco artículos o más, de ambos tipos.")
+            Text("Carteles a 3 créditos · $posters")
+            Text("Mesas a 5 créditos · $tables")
+            Row {
+                TextButton(enabled = posters < 7, onClick = { posters++ },
+                    modifier = Modifier.testTag("mission_poster")) { Text("+ Cartel") }
+                TextButton(enabled = tables < 5, onClick = { tables++ },
+                    modifier = Modifier.testTag("mission_table")) { Text("+ Mesa") }
+            }
+            Text("Gasto: $posters × 3 + $tables × 5 = $cost")
+            Text(feedback, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }, confirmButton = { TextButton(onClick = close) { Text("Cerrar misión") } },
+        dismissButton = { TextButton(onClick = { posters = 0; tables = 0 }) { Text("Reiniciar") } })
 }

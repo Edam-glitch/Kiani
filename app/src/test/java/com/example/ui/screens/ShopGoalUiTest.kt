@@ -1110,6 +1110,29 @@ class ShopGoalUiTest {
         }
     }
 
+    @Test fun missionRequiresOwnedPassAndCanBeReplayedWithoutPaying() {
+        val item = requireNotNull(ShopCatalog.byId("ventaja_mision_especial"))
+        val owner = mutableStateOf("other")
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                val pass = InventoryItem(userId = owner.value, catalogId = item.catalogId,
+                    category = item.category.key, quantity = 1L)
+                TiendaRoomSection(VirtualPet(userId = "student"), 0L, emptyList(), listOf(pass),
+                    item.category, {}, onBuy = { error("Unexpected debit") })
+            }
+        }
+        compose.onNodeWithTag("mission_start").assertDoesNotExist()
+        compose.runOnIdle { owner.value = "student" }
+        fun click(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        click("mission_start")
+        repeat(3) { click("mission_poster") }
+        repeat(2) { click("mission_table") }
+        compose.onNodeWithText("Gastaste 19 y reservaste 5", substring = true).assertExists()
+        compose.onNodeWithText("Cerrar misión").performClick()
+        click("mission_start")
+        compose.onNodeWithText("Carteles a 3 créditos · 0").assertExists()
+    }
+
     @Test fun ownedClothingCanBeEquippedAndRemovedWithoutBuyingAgain() {
         val owner = "shop-outfit"
         val item = ShopCatalog.items.first { it.category == ShopCategory.ROPA && !it.consumable }

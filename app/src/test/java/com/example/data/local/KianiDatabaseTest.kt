@@ -27,6 +27,30 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class KianiDatabaseTest {
+    @Test fun permanentMissionPassSurvivesRetryWithoutAnotherDebit() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
+            KianiDatabase::class.java).build()
+        try {
+            val repo = KianiEducationRepository(db)
+            val owner = repo.register("Luz", "secundaria")
+            repo.addTopics(owner, "Matematicas")
+            for (topic in listOf("fractions", "equations")) {
+                val total = requireNotNull(OfflineLearningLibrary.open(topic)).questions.size
+                repo.recordPractice(owner, topic, topic, EvaluationType.QUIZ_LECCION, total, total)
+            }
+            val item = "ventaja_mision_especial"
+            val before = repo.offlineWallet(owner)
+            val latest = before.transactions.first().id
+            assertEquals(before.balance - 100L, repo.buyOffline(owner, item, latest))
+            val paid = repo.offlineWallet(owner)
+            assertEquals(item, paid.inventory.single().catalogId)
+            assertEquals(1L, paid.inventory.single().quantity)
+            assertNull(repo.buyOffline(owner, item, latest))
+            assertTrue(runCatching { repo.buyOffline(owner, item) }.isFailure)
+            assertEquals(paid, KianiEducationRepository(db).offlineWallet(owner))
+        } finally { db.close() }
+    }
+
     @Test fun streakProtectorBridgesOneMissedDayOnlyOnceAcrossRetries() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             KianiDatabase::class.java).build()
