@@ -2455,3 +2455,6 @@ e7ccdb5 identifica el tema disponible en pantalla y voz. resumedSummaryAnnounces
 
 ### Repaso pendiente al cerrar la lección · base 2ef8ea4
 f54ccff conecta la agenda de Aprender con el cierre de la biblioteca. checkAgendaWallet comprueba en Fracciones que el aviso de Porcentajes desaparece al simular una fecha futura y reaparece al restaurar la fecha vencida. CI 52569628044 aprobada con 804 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 116 pendiente en Android físico. Sin APK. Siguiente tarea incluir el aviso en la narración del cierre y comprobar que el guion se actualiza sin leer recordatorios de otros temas.
+
+### Aviso narrado al terminar la lección · base 12334dc
+34781a7 comparte el aviso de agenda entre pantalla y narración. checkAgendaWallet verifica con reproductor simulado que Fracciones anuncia Porcentajes, excluye Ahorro, corta la lectura al cambiar la fecha y conserva el resto del resumen. CI 52571604055 aprobada con 804 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 117 pendiente con audio físico. Sin APK. Siguiente tarea comprobar el acceso directo desde Practicar con Mochi al repaso pendiente y la conservación de los retos fallados al volver a biblioteca.
