@@ -917,6 +917,9 @@ private fun PracticeContent(
                 }
                 if (result == MathAnswer.INCORRECT || result == MathAnswer.CORRECT) {
                     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Text("Reto $stage de ${sessionPlan.maxStage} · Aciertos hasta ahora: ${sessionScore()}",
+                            modifier = Modifier.testTag("kale_checked_progress"),
+                            style = MaterialTheme.typography.bodyMedium)
                         Text(if (result == MathAnswer.CORRECT) "Respuesta correcta" else "Respuesta incorrecta",
                             style = MaterialTheme.typography.titleMedium)
                         if (result == MathAnswer.INCORRECT && exercise is ReviewedOpenResponse) {

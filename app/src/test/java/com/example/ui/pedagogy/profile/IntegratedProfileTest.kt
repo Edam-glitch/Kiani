@@ -259,12 +259,29 @@ class IntegratedProfileTest {
             find("verified_choice_1")
             val repo = KianiEducationRepository(fx.db)
             assertTrue(runBlocking { repo.learning(id).second.isEmpty() })
-            for (option in listOf(1, 0)) {
+            fun reconnect() {
+                ui.runOnIdle { online = false }
+                find("kiani_online_gate").assertIsDisplayed()
+                ui.onNodeWithTag("verified_math_next").assertDoesNotExist()
+                ui.runOnIdle { online = true }
+            }
+            for ((index, option) in listOf(1, 2).withIndex()) {
                 click("verified_choice_$option")
                 click("verified_math_check")
+                val progress = "Reto ${index + 1} de 2 · Aciertos hasta ahora: 1"
+                find("kale_checked_progress").assertTextEquals(progress)
+                reconnect()
+                find("kale_checked_progress").assertTextEquals(progress)
+                ui.onNodeWithTag("verified_math_check").assertDoesNotExist()
+                assertTrue(runBlocking { repo.learning(id).second.isEmpty() })
                 click("verified_math_next")
             }
             find("kale_evidence_saved")
+            val beforeReconnect = runBlocking { repo.learning(id).second.single() }
+            reconnect()
+            find("kale_evidence_saved")
+            find("kale_traditional_result").assertTextContains("1 de 2", substring = true)
+            assertEquals(beforeReconnect, runBlocking { repo.learning(id).second.single() })
             find("kale_completed_method").assertTextContains(chosen.label, substring = true)
             val saved = runBlocking { repo.learning(id).second.single() }
             assertEquals("verified_${course.id}", saved.topicId)
