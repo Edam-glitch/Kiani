@@ -119,9 +119,11 @@ internal class OfflineWallet private constructor(
         return gained
     }
 
-    fun useHint() {
+    fun useHint(): Boolean {
         val count = state.optInt("hints")
-        if (count > 0) state.put("hints", count - 1)
+        if (count <= 0) return false
+        state.put("hints", count - 1)
+        return true
     }
 
     companion object {

@@ -607,10 +607,14 @@ class LocalMentiViewModel internal constructor(private val repository: KianiEduc
         if (state.lesson != null && state.showingIntro) _lesson.compareAndSet(state, state.copy(showingIntro = false))
     }
     fun hint(state: LessonSessionUiState) {
-        if (!state.revealHint(_lesson)) return
+        state.revealHint(_lesson)
+    }
+    fun extraHint(state: LessonSessionUiState) {
         val id = accountId ?: return
-        if (sync == null && (_dashboard.value?.profile?.extraHints ?: 0L) > 0) {
-            work { repository.useOfflineHint(id); refresh() }
+        if (sync != null) return
+        work {
+            state.requestExtraHint(_lesson) { repository.useOfflineHint(id) }
+            refresh()
         }
     }
     fun alternative(state: LessonSessionUiState) = state.toggleExample(_lesson)

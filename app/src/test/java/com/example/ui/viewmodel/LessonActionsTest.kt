@@ -44,6 +44,22 @@ class LessonActionsTest {
         return LessonSessionUiState(lesson = content.copy(activities = activities), showingIntro = false, attemptId = "A")
     }
 
+    @Test fun extraHintRequiresFreeHintAndOneSuccessfulDebit() = kotlinx.coroutines.runBlocking {
+        val flow = MutableStateFlow(start())
+        flow.value.requestExtraHint(flow) { error("No free hint yet") }
+        assertTrue(flow.value.revealHint(flow))
+        val shown = flow.value
+        shown.requestExtraHint(flow) { false }
+        assertFalse(flow.value.showExtraHint)
+        shown.requestExtraHint(flow) { true }
+        assertTrue(flow.value.showExtraHint)
+        shown.requestExtraHint(flow) { error("Repeated tap") }
+        flow.value.requestExtraHint(flow) { error("Already visible") }
+        assertNotNull(flow.value.submitActivity(flow, true, 1.0, null))
+        assertFalse(flow.value.showExtraHint)
+        shown.requestExtraHint(flow) { error("Previous activity") }
+    }
+
     @Test fun staleHintsAndAnswersNeverReachTheNextQuestion() {
         val first = start()
         val flow = MutableStateFlow(first)

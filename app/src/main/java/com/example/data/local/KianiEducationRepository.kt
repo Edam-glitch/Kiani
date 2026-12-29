@@ -446,8 +446,9 @@ class KianiEducationRepository(internal val database: KianiDatabase) {
     internal suspend fun useOfflineHint(accountId: String) = database.withTransaction {
         require(activeAccount() == accountId)
         val wallet = offlineState(accountId)
-        wallet.useHint()
+        if (!wallet.useHint()) return@withTransaction false
         putRecord(accountId, "local_wallet", "state", wallet.encode())
+        true
     }
 
     /** The wallet cache is a projection of an authenticated server response, not a minting authority. */

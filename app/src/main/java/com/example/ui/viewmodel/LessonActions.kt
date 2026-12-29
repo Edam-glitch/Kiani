@@ -13,6 +13,17 @@ private fun LessonSessionUiState.active(): Boolean =
     attemptId != null && !loading && !showingIntro && outcome == null && error == null &&
         lesson != null && currentActivityIndex in lesson.activities.indices
 
+internal suspend fun LessonSessionUiState.requestExtraHint(
+    flow: MutableStateFlow<LessonSessionUiState>,
+    spend: suspend () -> Boolean
+) {
+    if (!active() || !showHint || showExtraHint || flow.value != this || !spend()) return
+    val current = flow.value
+    if (current.active() && current.attemptId == attemptId && current.currentActivityIndex == currentActivityIndex) {
+        flow.compareAndSet(current, current.copy(showExtraHint = true))
+    }
+}
+
 internal fun LessonSessionUiState.revealHint(flow: MutableStateFlow<LessonSessionUiState>): Boolean =
     active() && !showHint && flow.compareAndSet(this, copy(showHint = true, hintsUsedCount = hintsUsedCount + 1))
 
@@ -35,6 +46,7 @@ internal fun LessonSessionUiState.submitActivity(
         earnedScorePoints = earnedScorePoints + score.coerceIn(0.0, 1.0),
         weakConcepts = if (!correct && weak != null) weakConcepts + weak else weakConcepts,
         showHint = false,
+        showExtraHint = false,
         showAlternativeExample = false
     )
     return if (flow.compareAndSet(this, next)) next else null

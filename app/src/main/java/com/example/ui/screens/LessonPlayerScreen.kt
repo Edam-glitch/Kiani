@@ -103,7 +103,8 @@ fun LessonPlayerScreen(
     onEvaluateOpenAnswer: (String) -> Unit,
     onAdvanceActivity: (wasCorrect: Boolean, scoreFraction: Double, weakConcept: String?) -> Unit,
     onClose: () -> Unit,
-    onRetrySave: (() -> Unit)? = null
+    onRetrySave: (() -> Unit)? = null,
+    onExtraHint: (() -> Unit)? = null
 ) {
     BackHandler { onClose() }
 
@@ -265,6 +266,7 @@ fun LessonPlayerScreen(
                             extraHintsAvailable = extraHintsAvailable,
                             hapticsEnabled = hapticsEnabled,
                             onRequestHint = onRequestHint,
+                            onExtraHint = onExtraHint,
                             onToggleAlternativeExample = onToggleAlternativeExample,
                             onEvaluateOpenAnswer = onEvaluateOpenAnswer,
                             onAdvance = onAdvanceActivity
@@ -428,10 +430,19 @@ private fun LessonActivityView(
     extraHintsAvailable: Long,
     hapticsEnabled: Boolean,
     onRequestHint: () -> Unit,
+    onExtraHint: (() -> Unit)? = null,
     onToggleAlternativeExample: () -> Unit,
     onEvaluateOpenAnswer: (String) -> Unit,
     onAdvance: (Boolean, Double, String?) -> Unit
 ) {
+    val strategy = when (activity.kind) {
+        ActivityKind.MATCH_PAIRS -> "Une primero la pareja más clara. Descarta esa opción antes de comparar las demás."
+        ActivityKind.ORDER_STEPS -> "Busca el paso que puedes hacer sin completar ningún otro. Luego revisa qué paso depende de él."
+        ActivityKind.TRUE_FALSE -> "Busca un caso que contradiga la frase. Si lo encuentras, la afirmación es falsa."
+        ActivityKind.OPEN_ENDED -> "Escribe tu idea principal y añade un dato del reto que la respalde. Explica cómo se relacionan."
+        ActivityKind.FILL_BLANK -> "Lee la frase completa con tu palabra y comprueba si conserva el sentido del texto."
+        else -> "Compara dos opciones. Señala qué palabra cambia entre ellas y busca en el enunciado un dato que descarte una."
+    }
     val context = LocalContext.current
 
     // Local interactive state keyed by activity.id + stepNumber so each activity resets cleanly
@@ -519,6 +530,7 @@ private fun LessonActivityView(
                 else -> if (activity.options.isNotEmpty()) add(activity.options.joinToString(". "))
             }
             if (state.showHint) add("Pista. ${activity.hint}")
+            if (state.showExtraHint) add(strategy)
             if (readExplanation) add("Explicación. ${activity.explanation}")
             if ((state.showAlternativeExample || (readExplanation && !isCorrect)) &&
                 activity.alternativeExample.isNotBlank()) add("Otro ejemplo. ${activity.alternativeExample}")
@@ -765,7 +777,7 @@ private fun LessonActivityView(
             ) {
                 Icon(imageVector = Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(if (extraHintsAvailable > 0) "Pista ($extraHintsAvailable)" else "Pista")
+                Text("Pista")
             }
             TextButton(
                 onClick = onToggleAlternativeExample,
@@ -788,6 +800,14 @@ private fun LessonActivityView(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
                 )
+            }
+        }
+
+        if (state.showExtraHint) {
+            Text(strategy)
+        } else if (!checked && state.showHint && onExtraHint != null && extraHintsAvailable > 0) {
+            OutlinedButton(onClick = onExtraHint, modifier = Modifier.testTag("lesson_extra_hint")) {
+                Text("Usar 1 pista extra (disponibles $extraHintsAvailable)")
             }
         }
 

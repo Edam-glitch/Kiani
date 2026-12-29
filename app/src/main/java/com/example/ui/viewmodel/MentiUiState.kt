@@ -47,6 +47,7 @@ data class LessonSessionUiState(
     val latestOpenGrade: OpenAnswerGrade? = null,
     val evaluationError: String? = null,
     val showHint: Boolean = false,
+    val showExtraHint: Boolean = false,
     val showAlternativeExample: Boolean = false,
     val outcome: AssessmentOutcome? = null,
     val error: String? = null,
