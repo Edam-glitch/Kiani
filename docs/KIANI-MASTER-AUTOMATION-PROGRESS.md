@@ -2326,3 +2326,6 @@ bbca242 ofrece la transcripción aun con voz disponible. NarrationFallbackUiTest
 
 ### Narración de recompensas · base ab9c924
 f9adba3 comparte el aviso visible de Koins con la narración de la lección. NarrationFallbackUiTest comprueba en Compose la primera aprobación y el repaso con resultados simulados y reproductor de prueba. CI 52466282048 aprobada con 775 JUnit sin fallos, errores ni omisiones. 44 Node locales aprobadas. Pendiente paso 73 con voz real en Android. Sin APK. Siguiente tarea conectar la comprobación de mensajes con resultados reales de Room y cubrir el reenvío sin XP.
+
+### Repaso después de la compra · base 7fec2be
+851434b consulta la recompensa previa aun si falla el repaso y aclara que reenviar el intento conserva la experiencia. ShopGoalUiTest verifica el guion con resultados de Room al aprobar, reenviar y repasar con y sin aciertos tras comprar y reabrir. CI 52467553596 aprobada con 775 JUnit sin fallos, errores ni omisiones y 44 Node. También pasaron 44 Node locales. Paso 74 pendiente en Android físico. Sin APK. Siguiente tarea verificar el mensaje y la acreditación al pasar de un primer intento fallido a la primera aprobación.
