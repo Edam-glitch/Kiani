@@ -2446,3 +2446,6 @@ f95f162 muestra el plazo hasta el próximo repaso. overdueFinancialReviewsAdvanc
 
 ### Plazos narrados del repaso · base a1b57f7
 924bb94 comparte el plazo entre la pantalla y el resumen hablado de Mochi. KaleTopicPracticeUiTest comprueba las fechas guardadas y el guion enviado al reproductor simulado para mañana, tres y siete días. CI 52562293637 aprobada con 803 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 113 pendiente con audio físico. Sin APK. Siguiente tarea comprobar la actualización de fecha y voz al cambiar de día con el resumen abierto, sin registrar otra evaluación.
+
+### Resumen al reanudar tras medianoche · base 4a01dcb
+e7ccdb5 identifica el tema disponible en pantalla y voz. resumedSummaryAnnouncesDueCourseWithoutSavingAgain simula reloj, ciclo de vida, reproductor y guardado. Comprueba el nuevo guion tras otro toque, la fecha en preferencias y una sola llamada de guardado. CI 52564127446 aprobada al repetir el trabajo fallido con 804 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. El fallo inicial en resumingLibraryLessonDoesNotSettleScheduledReview no se reprodujo. Causa pendiente. Paso 114 pendiente en Android físico. Sin APK. Siguiente tarea mejorar el diagnóstico de fallos intermitentes de navegación en biblioteca y verificar la vuelta desde lección a repaso.
