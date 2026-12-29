@@ -2365,3 +2365,6 @@ cc9c3a8 reintenta solo la lectura del perfil tras confirmar la escritura. Integr
 
 ### Selección inicial de KALE · base 50ad9a4
 7e75971 expone en el selector el origen de la elección y el formato recomendado. KaleTopicPracticeUiTest compara la semántica con el formato visible en proyectos según diagnóstico confirmado, elección experiencial, restauración, vuelta al automático y dominio tras evidencia. CI 52501415210 aprobada con 780 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 86 pendiente con TalkBack físico. Sin APK. Siguiente tarea explicar al estudiante la alternativa de KALE cuando el método sugerido requiere recursos no disponibles para el tema.
+
+### Alternativa de KALE por recursos ausentes · base 55fa486
+b346efc explica la selección de Microaprendizaje cuando faltan viñetas o proyectos. KaleTopicPracticeUiTest verifica ambos motivos, elección manual, retorno automático y recomendación directa sin aviso. CI 52503002002 aprobada con 781 JUnit sin fallos, errores ni omisiones y 44 Node. Pasaron 44 Node locales. Paso 87 pendiente con TalkBack físico. Sin APK. Siguiente tarea ampliar el método por proyectos a ecuaciones mediante una actividad de presupuesto con incógnita y comprobación del resultado.
