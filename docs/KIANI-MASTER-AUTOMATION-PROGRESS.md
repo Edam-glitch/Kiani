@@ -2491,3 +2491,6 @@ f492d4c reserva el multiplicador local para QUIZ_LECCION aprobada. onlyThreePass
 
 ### Protector de racha · base d3f34a2
 f15afe0 explica la cobertura antes de comprar. streakProtectorBridgesOneMissedDayOnlyOnceAcrossRetries usa Room y reloj simulado. Dos días ausente reinician la racha sin gastar el protector. Tras faltar el 29 de febrero, fallar lo conserva y aprobar el 1 de marzo lo consume una sola vez. El reenvío conserva la billetera y una ausencia posterior sin protector reinicia la racha. CI 52612631647 aprobada con 815 JUnit sin fallos, errores ni omisiones. Pasaron 36 pruebas locales de sincronización. Paso 129 pendiente en dispositivo físico. Sin APK. Siguiente tarea comprobar la compra y activación de la misión especial y evitar cobros si no se puede iniciar.
+
+### Misión especial · base 6c463ac
+2a668cc conecta el pase permanente de 100 Koins con Organiza una feria. Room verifica un único descuento ante reenvío y recompra. Compose comprueba que un pase ajeno no habilita el acceso, resuelve el presupuesto con tres carteles y dos mesas y reabre sin pedir otro pago. CI 52614469776 aprobada con 817 JUnit sin fallos, errores ni omisiones. Pasaron 36 pruebas locales de sincronización. Paso 130 pendiente en Android físico. Sin APK. Siguiente tarea verificar la activación de ventaja_tema_interfaz y la persistencia de la personalización por perfil.
