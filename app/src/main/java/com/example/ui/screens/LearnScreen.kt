@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
@@ -426,6 +428,17 @@ private fun LearnSession(
                 onClick = { libraryOpen = true },
                 modifier = Modifier.fillMaxWidth().testTag("learn_open_practice_library")
             ) { Text("Manga y biblioteca de práctica") }
+        }
+
+        if (reviewGroups.size > 1) {
+            item(key = "review_summary") {
+                val total = reviewGroups.values.sumOf { it.size }
+                Text("Tienes $total repasos pendientes de ${reviewGroups.size} fechas. Empieza por el más antiguo.",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("learn_review_summary").semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    })
+            }
         }
 
         reviewGroups.forEach { (date, dueCourses) ->

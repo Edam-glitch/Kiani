@@ -1199,6 +1199,48 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithTag("home_resume_lesson_equations").assertDoesNotExist()
     }
 
+    @Test fun learnRefreshesGroupedDatesOnlyForTheActiveProfile() {
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(PracticeSchedule.PREFERENCES, Context.MODE_PRIVATE)
+        val today = PracticeSchedule.today()
+        val first = "agenda-first"
+        val second = "agenda-second"
+        var owner by mutableStateOf(first)
+        val budget = PracticeSchedule.dueKey(PracticeCourse.BUDGET, first)
+        val savings = PracticeSchedule.dueKey(PracticeCourse.SAVINGS, first)
+        val water = PracticeSchedule.dueKey(PracticeCourse.WATER, second)
+        prefs.edit().putLong(budget, today - 1).putLong(savings, today)
+            .putLong(water, today + 4).apply()
+        compose.setContent {
+            MentiTheme(accessibility = AccessibilitySettings()) {
+                LearnScreen(
+                    data = DashboardData(profile = StudentProfile(userId = owner, grade = "decimo",
+                        age = 20L, testCompleted = true)),
+                    onStartLesson = { _, _, _ -> error("Unexpected lesson") },
+                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {}
+                )
+            }
+        }
+        fun expect(tag: String, text: String) {
+            compose.onNodeWithTag("learn_scroll").performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).assertTextContains(text)
+        }
+        expect("learn_review_summary", "Tienes 2 repasos pendientes de 2 fechas. Empieza por el más antiguo.")
+        compose.runOnIdle { prefs.edit().putLong(budget, today).apply() }
+        expect("learn_review_day_$today", "Hoy · 2 repasos pendientes")
+        compose.onNodeWithTag("learn_review_summary").assertDoesNotExist()
+        compose.runOnIdle { prefs.edit().putLong(budget, today + 2).putLong(savings, today + 2).apply() }
+        val pair = "${PracticeCourse.BUDGET.title} · ${PracticeCourse.SAVINGS.title}"
+        expect("learn_review_courses", pair)
+        compose.runOnIdle { owner = second }
+        expect("learn_review_courses", PracticeCourse.WATER.title)
+        compose.runOnIdle { prefs.edit().remove(savings).apply() }
+        expect("learn_review_courses", PracticeCourse.WATER.title)
+        expect("learn_review_date", requireNotNull(PracticeSchedule.notice(today + 4, today)))
+        compose.runOnIdle { owner = first }
+        expect("learn_review_courses", PracticeCourse.BUDGET.title)
+    }
+
     @Test fun waterCycleFollowsLiveDatesWithoutReusingOldHints() {
         val owner = "home-reader"
         val water = EvaluationRecord(userId = owner, topicId = "verified_water", correctCount = 1, totalCount = 3)
