@@ -327,10 +327,13 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         "Mochi Evaluador · Empieza por el reto ${index + 1} con Mochi Profesor. $activity"
                     }
                     recommendation?.let { Text(it, Modifier.testTag("lesson_evaluator_recommendation")) }
+                    val reviewNotice = if (onPracticeWithMochi != null && pendingReviewTitle != null) {
+                        "Aún tienes pendiente el repaso de $pendingReviewTitle. Completa la evaluación con Mochi para actualizar tu agenda."
+                    } else null
                     val resultVoice = remember(id) { NarrationGroup() }
                     NarrationControl(
                         group = resultVoice,
-                        text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice, recommendation).joinToString(" "),
+                        text = listOfNotNull(lesson.resultSpeech(total, initialMisses, missed), advice, recommendation, reviewNotice).joinToString(" "),
                         speedState = speed,
                         label = "Escuchar resultado y progreso",
                         alwaysOfferTranscript = true,
@@ -358,12 +361,7 @@ internal fun OfflineLessonReader(id: String, onExit: () -> Unit, modifier: Modif
                         ) { Text("Salir y descartar este repaso") }
                     }
                     if (onPracticeWithMochi != null) {
-                        if (pendingReviewTitle != null) {
-                            Text(
-                                "Aún tienes pendiente el repaso de $pendingReviewTitle. Completa la evaluación con Mochi para actualizar tu agenda.",
-                                modifier = Modifier.testTag("lesson_pending_review")
-                            )
-                        }
+                        reviewNotice?.let { Text(it, modifier = Modifier.testTag("lesson_pending_review")) }
                         Button(
                             onClick = {
                                 leave()

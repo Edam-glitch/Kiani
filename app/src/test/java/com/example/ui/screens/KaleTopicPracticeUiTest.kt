@@ -2080,18 +2080,24 @@ class KaleTopicPracticeUiTest {
         val date = PracticeSchedule.today() - 1
         prefs.edit().putLong(percentKey, date).apply()
         val restoration = StateRestorationTester(compose)
+        val active = mutableSetOf<String>()
+        val factory = trackNarration(active)
         restoration.setContent {
-            MentiTheme(accessibility = AccessibilitySettings()) {
-                LearnScreen(
-                    data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true), evaluations = results),
-                    onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
-                    onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
-                    onRecordVerifiedPractice = { course, method, correct, total, attempt ->
-                        runCatching {
-                            repo.recordVerified(owner, VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.ui.components.LocalNarrationFactory provides factory
+            ) {
+                MentiTheme(accessibility = AccessibilitySettings()) {
+                    LearnScreen(
+                        data = DashboardData(profile = StudentProfile(userId = owner, grade = grade, testCompleted = true), evaluations = results),
+                        onStartLesson = { _, _, _ -> error("Unexpected remote lesson") },
+                        onStartMinigame = {}, onDeleteTopic = {}, onOpenPetWorld = {}, onGoHomeToAddTopics = {},
+                        onRecordVerifiedPractice = { course, method, correct, total, attempt ->
+                            runCatching {
+                                repo.recordVerified(owner, VerifiedPracticeEvidence(course, method, correct, total, attempt), grade)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
         fun reveal(list: String, tag: String) {
@@ -2125,9 +2131,20 @@ class KaleTopicPracticeUiTest {
         compose.onNodeWithText("Práctica completada").assertExists()
         val pending = compose.onNodeWithTag("lesson_pending_review")
         pending.performScrollTo().assertIsDisplayed().assertTextContains("Porcentajes", substring = true)
+        val otherKey = PracticeSchedule.dueKey(PracticeCourse.SAVINGS, owner)
+        compose.runOnIdle { prefs.edit().putLong(otherKey, date).apply() }
+        fun listen(): String {
+            compose.onNodeWithTag("narration_control").performScrollTo().performClick()
+            return compose.runOnIdle { active.single() }
+        }
+        val notice = pending.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        val withReminder = listen()
+        check(withReminder.endsWith(notice) && PracticeCourse.SAVINGS.title !in withReminder)
         compose.runOnIdle { prefs.edit().putLong(percentKey, PracticeSchedule.today() + 3).apply() }
         pending.assertDoesNotExist()
-        compose.runOnIdle { prefs.edit().putLong(percentKey, date).apply() }
+        compose.runOnIdle { check(active.isEmpty()) }
+        assertEquals(withReminder.removeSuffix(" $notice"), listen())
+        compose.runOnIdle { prefs.edit().remove(otherKey).putLong(percentKey, date).apply() }
         pending.assertExists()
         compose.onNodeWithTag("lesson_return").performClick()
         compose.onNodeWithText("Volver").performClick()
